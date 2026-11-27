@@ -9,6 +9,8 @@ import type {
   WindowRulePickerState,
   WindowRuleState,
 } from '../bridge/protocol.js';
+import { icon } from '../icons.js';
+import { WindowEventController } from '../lit/window-event-controller.js';
 import { t } from '../strings/strings.js';
 
 export function emptyRule(): WindowRuleState {
@@ -61,6 +63,13 @@ export class WgWindowRule extends LitElement {
 
   static styles = windowRuleDialogCss;
 
+  protected readonly keyController = new WindowEventController(this, 'keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.cancel();
+    }
+  });
+
   connectedCallback(): void {
     super.connectedCallback();
     this.rule = { ...this.rule };
@@ -68,15 +77,24 @@ export class WgWindowRule extends LitElement {
     void this.loadWindows();
   }
 
+  protected firstUpdated(): void {
+    this.renderRoot.querySelector<HTMLElement>('.dialog')?.focus();
+  }
+
   render() {
     return html`
       <div class="backdrop" @pointerdown=${this.onBackdrop}>
         <div class="dialog" role="dialog" aria-modal="true" aria-label=${this.title}
-          @input=${this.emitChange} @change=${this.emitChange}>
-          <div>
-            <h2>${this.title}</h2>
-            <p class="hint">${t('WindowRule.CaptureHint')}</p>
-          </div>
+          tabindex="-1" @input=${this.emitChange} @change=${this.emitChange}>
+          <header class="dialog-head">
+            <div>
+              <h2>${this.title}</h2>
+              <p class="hint">${t('WindowRule.CaptureHint')}</p>
+            </div>
+            <button type="button" class="close"
+              title=${t('Common.Close')} aria-label=${t('Common.Close')}
+              @click=${this.cancel}>${icon('close')}</button>
+          </header>
           <div class="body">
             <section class="panel">
               <label>
@@ -88,9 +106,15 @@ export class WgWindowRule extends LitElement {
                 ${this.filteredWindows().map((window) => html`
                   <button type="button" class="window"
                     data-selected=${String(window.handle === this.selectedHandle)}
+                    aria-pressed=${String(window.handle === this.selectedHandle)}
                     @click=${() => this.chooseWindow(window)}>
-                    <strong>${window.title || t('WindowPick.Untitled')}</strong>
-                    <span>${window.summary}</span>
+                    <span class="window-text">
+                      <strong>${window.title || t('WindowPick.Untitled')}</strong>
+                      <span>${window.summary}</span>
+                    </span>
+                    ${window.handle === this.selectedHandle
+                      ? html`<span class="tick" aria-hidden="true">${icon('check')}</span>`
+                      : nothing}
                   </button>
                 `)}
                 ${this.filteredWindows().length === 0

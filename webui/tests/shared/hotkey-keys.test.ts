@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { hotkeyKeys } from '../../src/app/nav-model.js';
+import { hotkeyKeys } from '../../src/shared/input/hotkey-keys.js';
 
-describe('system hotkey lines', () => {
+describe('display hotkey keys', () => {
   it('keeps a single key on one line', () => {
     expect(hotkeyKeys('Home')).toEqual(['Home']);
   });
 
-  it('splits a chord into the keys the side bar stacks', () => {
+  it('splits a chord into the keys the display shows', () => {
     expect(hotkeyKeys('Ctrl+K+L')).toEqual(['Ctrl', 'K', 'L']);
   });
 

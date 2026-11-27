@@ -64,6 +64,7 @@ const icons = {
   library: bookOpen,
   settings,
   about: info,
+  info,
   pin,
   power,
   minimize: minus,

@@ -55,10 +55,27 @@ export const settingsPageCss = css`
 
     .rail button:hover { background: var(--colorNeutralBackground2Hover); }
 
+    .rail button[aria-current='true'] {
+      background: var(--colorNeutralBackground1);
+      box-shadow: inset var(--strokeWidthThick) 0 0 var(--colorBrandBackground);
+    }
+
+    .rail button:focus-visible {
+      outline: var(--strokeWidthThicker) solid var(--colorStrokeFocus2);
+      outline-offset: -2px;
+    }
+
     .content {
       min-height: 0;
       overflow: auto;
       padding: var(--spacingVerticalL) var(--spacingHorizontalXXL);
+    }
+
+    .no-match {
+      margin: var(--spacingVerticalL) 0;
+      color: var(--colorNeutralForeground3);
+      font-size: var(--fontSizeBase200);
+      text-align: center;
     }
 
     h3 {
@@ -78,6 +95,11 @@ export const settingsPageCss = css`
       border: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
       border-radius: var(--borderRadiusLarge);
       background: var(--colorNeutralBackground1);
+    }
+
+    /* display: grid 会盖过 hidden 的 UA 样式，搜索过滤必须显式收掉这一条。 */
+    .card[hidden] {
+      display: none;
     }
 
     .card-head {
@@ -100,9 +122,53 @@ export const settingsPageCss = css`
 
     .row {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 180px;
+      grid-template-columns: minmax(0, 1fr) 220px;
       gap: var(--spacingHorizontalM);
       align-items: center;
+      padding: var(--spacingVerticalXS) 0;
+    }
+
+    .row-label {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .label-text {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px;
+      color: var(--colorNeutralForeground1);
+      min-width: 0;
+    }
+
+    .row-label .hint {
+      color: var(--colorNeutralForeground3);
+      font-size: var(--fontSizeBase200);
+      line-height: 1.4;
+    }
+
+    .row .control {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--spacingHorizontalS);
+      min-width: 0;
+    }
+
+    .row .control > select,
+    .row .control > input {
+      width: 100%;
+      max-width: 280px;
+      font: inherit;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: var(--spacingHorizontalXS);
+      min-width: 0;
     }
 
     .row label,
@@ -157,16 +223,24 @@ export const settingsPageCss = css`
       white-space: nowrap;
     }
 
-    .check-row {
+    .switch-cell {
       display: flex;
       align-items: center;
       gap: var(--spacingHorizontalS);
       min-height: 28px;
+      min-width: 0;
       color: var(--colorNeutralForeground1);
     }
 
-    .check-row input {
-      width: auto;
+    .switch-cell span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .hotkey {
+      display: grid;
+      gap: var(--spacingVerticalXS);
+      padding: var(--spacingVerticalXS) 0;
     }
 
     .hotkey-row {
@@ -186,6 +260,31 @@ export const settingsPageCss = css`
       background: var(--colorNeutralBackground2);
       font-family: var(--fontFamilyMonospace);
       font-size: var(--fontSizeBase200);
+    }
+
+    .hotkey-binding {
+      min-height: 34px;
+      padding: 2px var(--spacingHorizontalXS);
+      border-color: transparent;
+      background: transparent;
+      color: var(--colorNeutralForeground1);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .hotkey-binding:hover {
+      background: var(--colorNeutralBackground1Hover);
+    }
+
+    .hotkey-binding:focus-visible {
+      outline: var(--strokeWidthThicker) solid var(--colorStrokeFocus2);
+      outline-offset: -2px;
+    }
+
+    .hotkey-binding.capture-target {
+      border-color: var(--colorBrandStroke1);
+      background: var(--colorBrandBackground2);
+      cursor: default;
     }
 
     .capture-target {

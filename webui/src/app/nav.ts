@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing } from 'lit';
+import { LitElement, css, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { bridge } from '../shared/bridge/bridge.js';
 import { icon } from '../shared/icons.js';
@@ -6,7 +6,7 @@ import { go, routes, type Route } from '../shared/navigation/router.js';
 import { systemSwitch } from '../shared/system/system.js';
 import { strings, t } from '../shared/strings/strings.js';
 import { StoreController } from '../shared/lit/store-controller.js';
-import { hotkeyKeys } from './nav-model.js';
+import '../shared/input/hotkey-keys.js';
 import type { SystemSwitchState } from '../shared/bridge/protocol.js';
 
 /**
@@ -179,22 +179,6 @@ export class WgNav extends LitElement {
       color: var(--colorNeutralForeground1);
     }
 
-    .hotkey .key {
-      max-width: 54px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-family: var(--fontFamilyMonospace);
-      font-size: 10px;
-      line-height: 1.15;
-    }
-
-    .hotkey .plus {
-      color: var(--colorNeutralForeground3);
-      font-size: 10px;
-      line-height: 1;
-    }
-
   `;
 
   private labels: Record<string, string> = {};
@@ -282,22 +266,10 @@ export class WgNav extends LitElement {
           title=${title}
           @click=${() => void go('settings')}
         >
-          ${this.hotkeyLines()}
+          <wg-hotkey-keys .display=${key} layout="stack" size="compact"></wg-hotkey-keys>
         </button>
       </div>
     `;
-  }
-
-  private hotkeyLines() {
-    const keys = hotkeyKeys(this.system?.hotkeyDisplay ?? '');
-    if (keys.length === 0) {
-      return html`<span class="key">${t('Common.None')}</span>`;
-    }
-
-    return keys.map((key, index) => html`
-      ${index > 0 ? html`<span class="plus">+</span>` : nothing}
-      <span class="key">${key}</span>
-    `);
   }
 
   private async toggleSystem(): Promise<void> {

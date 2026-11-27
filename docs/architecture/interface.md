@@ -96,18 +96,21 @@ XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口�
 
 ### 7.5 设置页
 
-设置页是网页：`webui/src/features/settings/settings-page.ts` 从 `settings.state` 读一份快照；常规卡片里的
+设置是主壳内容区里的网页窗口：`webui/src/features/settings/settings-window.ts` 管外框，页面
+`settings-page.ts` 从 `settings.state` 读一份快照；常规卡片里的
 “自动保存项目”默认开，开启后 `ProjectSaver` 在宏提交进项目、启停宏或改触发器之后把工程包写回，
 关闭后仍由显式保存与退出询问负责。没有上次项目的首次启动落到
 `%APPDATA%\WhaleGenie\projects\default.wgmacro`（默认项目），在第一次真正保存前不创建空文件。常规、语言、主题、热键、声音、屏幕读取、画面、
-输入、驱动、存储、菜单呼出、窗口规则、轮盘菜单与轮盘动作都在页面里编辑。改动逐项经桥写回同一个
+输入、驱动、存储、菜单呼出、窗口规则、轮盘菜单与轮盘动作都在页面里编辑。设置项统一成标题、短说明
+与右侧控件；布尔项用 `fluent-switch`，快捷键用共享的 `wg-hotkey-keys`，长说明用 `wg-info-hint`
+气泡；搜索与分类高亮由 `settings-navigation-controller.ts` 管。改动逐项经桥写回同一个
 `SettingsViewModel/LocalSettings`；主题走
 `theme.get/theme.set`，语言变化由 `strings.changed` 推回页面。C# 仍是唯一设置模型，页面不保存第二份
 设置文件；设置项一律即时生效并立即落盘。
 
-菜单规则、轮盘场景和编辑器窗口标题字段共用一个窗口列表：`window.list` 由
-`WindowListBridge` 提供当前打开的窗口，网页的 `wg-window-list` 对话框挑一条；`window.pick` 只打开
-原生 `WindowPickWindow` 覆盖层取得一个窗口。规则本身由页面编辑后经
+菜单规则、轮盘场景和编辑器/宏触发里的窗口规则字段共用一个 `wg-window-rule` 对话框；编辑器里只写
+标题的字段用较短的 `wg-window-list` 列表。两者都从 `window.list` 取当前打开的窗口，`window.pick`
+只打开原生 `WindowPickWindow` 覆盖层取得一个窗口。规则本身由页面编辑后经
 `settings.menu.rule.*` / `settings.wheel.scene.*` 写回项目。轮盘的扇区动作在网页里选宏、备注和图标，
 位置坐标与扇区几何由 C# 的 `WheelGeometry` 算好后随快照返回，保证编辑器和实时轮盘不会各画一套。
 图标选择在页面内完成：`icon.names` 列出本构建认识的图标名、`icon.path` 按名取 Lucide 路径，

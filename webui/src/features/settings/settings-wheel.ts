@@ -5,6 +5,8 @@ import type {
   SettingsWheelState,
 } from '../../shared/bridge/protocol.js';
 import { t } from '../../shared/strings/strings.js';
+import '../../shared/input/hotkey-keys.js';
+import { controlRow, rowLabel, switchCell, switchRow } from './settings-rows.js';
 
 export interface WheelSlotDraft {
   ring: string;
@@ -50,34 +52,24 @@ export function renderWheelSettings(
       </div>
       <p class="hint">${t('Settings.WheelGestureHint')}</p>
 
-      <div class="settings-grid">
-        <label class="field">
-          <span>${t('Settings.WheelLauncher')}</span>
-          <select ?disabled=${!state.enabled}
-            @change=${(event: Event) => actions.setLauncher(
-              (event.target as HTMLSelectElement).value)}>
-            <option value="" ?selected=${state.launcher === ''}>${t('Common.None')}</option>
-            ${state.launcherChoices.map((choice) => html`
-              <option value=${choice.value} ?selected=${choice.value === state.launcher}>
-                ${choice.label}
-              </option>
-            `)}
-          </select>
-        </label>
-        <label class="check-row">
-          <input type="checkbox" .checked=${state.enabled}
-            @change=${(event: Event) => actions.setEnabled(
-              (event.target as HTMLInputElement).checked)} />
-          <span>${t('Settings.WheelEnabled')}</span>
-        </label>
-        <label class="check-row">
-          <input type="checkbox" .checked=${state.onlyInPrograms}
-            @change=${(event: Event) => actions.update('onlyInPrograms',
-              String((event.target as HTMLInputElement).checked))} />
-          <span>${t('Settings.WheelOnlyInPrograms')}</span>
-        </label>
-      </div>
-      <p class="hint">${state.launcherStatus}</p>
+      ${controlRow('Settings.WheelLauncher', html`
+        <select ?disabled=${!state.enabled}
+          @change=${(event: Event) => actions.setLauncher(
+            (event.target as HTMLSelectElement).value)}>
+          <option value="" ?selected=${state.launcher === ''}>${t('Common.None')}</option>
+          ${state.launcherChoices.map((choice) => html`
+            <option value=${choice.value} ?selected=${choice.value === state.launcher}>
+              ${choice.label}
+            </option>
+          `)}
+        </select>
+      `)}
+      ${switchRow('Settings.WheelEnabled', state.enabled, actions.setEnabled,
+        { hint: 'Settings.WheelEnabledHint' })}
+      ${switchRow('Settings.WheelOnlyInPrograms', state.onlyInPrograms,
+        (value) => actions.update('onlyInPrograms', String(value)),
+        { hint: 'Settings.WheelOnlyInProgramsHint', info: 'Settings.WheelOnlyInProgramsInfo' })}
+      <p class="status">${state.launcherStatus}</p>
       ${state.isSystemOff
         ? html`<div class="actions">
             <fluent-button appearance="accent" @click=${actions.enableSystem}>
@@ -86,87 +78,107 @@ export function renderWheelSettings(
           </div>`
         : nothing}
 
-      <div class="settings-grid compact">
-        <label class="field">
-          <span>${t('Settings.WheelSize')}</span>
-          <span class="inline-unit">
-            <input type="number" min="150" max="600" step="10" .value=${String(state.diameter)}
-              @change=${(event: Event) => actions.update('diameter',
-                (event.target as HTMLInputElement).value)} />
-            <em>${t('Settings.WheelSizeUnit')}</em>
-          </span>
-        </label>
-        <label class="field">
-          <span>${t('Settings.WheelTextSize')}</span>
-          <span class="inline-unit">
-            <input type="number" min="8" max="24" step="1" .value=${String(state.fontSize)}
-              @change=${(event: Event) => actions.update('fontSize',
-                (event.target as HTMLInputElement).value)} />
-            <em>${t('Settings.WheelSizeUnit')}</em>
-          </span>
-        </label>
-        <label class="field">
-          <span>${t('Settings.WheelThird')}</span>
-          <select
-            @change=${(event: Event) => actions.update('thirdCapacity',
-              (event.target as HTMLSelectElement).value)}>
-            ${state.thirdChoices.map((choice) => html`
-              <option value=${String(choice.value)}
-                ?selected=${String(choice.value) === String(state.thirdCapacity)}>
-                ${choice.label}
-              </option>
-            `)}
-          </select>
-        </label>
-        <label class="field">
-          <span>${t('Settings.WheelTimeout')}</span>
-          <span class="inline-unit">
-            <input type="number" min="0" max="120000" step="1000" .value=${String(state.timeoutMs)}
-              @change=${(event: Event) => actions.update('timeoutMs',
-                (event.target as HTMLInputElement).value)} />
-            <em>${t('Settings.WheelTimeoutUnit')}</em>
-          </span>
-        </label>
-        <div class="field">
-          <span>${t('Settings.WheelRepeat')}</span>
-          <div class="hotkey-row">
-            <code class="binding">${state.repeatDisplay}</code>
+      ${controlRow('Settings.WheelSize', html`
+        <span class="inline-unit">
+          <input type="number" min="150" max="600" step="10" .value=${String(state.diameter)}
+            @change=${(event: Event) => actions.update('diameter',
+              (event.target as HTMLInputElement).value)} />
+          <em>${t('Settings.WheelSizeUnit')}</em>
+        </span>
+      `, { hint: 'Settings.WheelSizeHint' })}
+      ${controlRow('Settings.WheelTextSize', html`
+        <span class="inline-unit">
+          <input type="number" min="8" max="24" step="1" .value=${String(state.fontSize)}
+            @change=${(event: Event) => actions.update('fontSize',
+              (event.target as HTMLInputElement).value)} />
+          <em>${t('Settings.WheelSizeUnit')}</em>
+        </span>
+      `, { hint: 'Settings.WheelTextSizeHint' })}
+      ${controlRow('Settings.WheelThird', html`
+        <select @change=${(event: Event) => actions.update('thirdCapacity',
+          (event.target as HTMLSelectElement).value)}>
+          ${state.thirdChoices.map((choice) => html`
+            <option value=${String(choice.value)}
+              ?selected=${String(choice.value) === String(state.thirdCapacity)}>
+              ${choice.label}
+            </option>
+          `)}
+        </select>
+      `, { hint: 'Settings.WheelThirdHint', info: 'Settings.WheelThirdInfo' })}
+      ${controlRow('Settings.WheelTimeout', html`
+        <span class="inline-unit">
+          <input type="number" min="0" max="120000" step="1000" .value=${String(state.timeoutMs)}
+            @change=${(event: Event) => actions.update('timeoutMs',
+              (event.target as HTMLInputElement).value)} />
+          <em>${t('Settings.WheelTimeoutUnit')}</em>
+        </span>
+      `, { hint: 'Settings.WheelTimeoutHint', info: 'Settings.WheelTimeoutInfo' })}
+      <div class="hotkey">
+        ${rowLabel('Settings.WheelRepeat', { hint: 'Settings.WheelRepeatHint' })}
+        <div class="hotkey-row">
+          <button type="button" class="binding hotkey-binding ${capturingRepeat ? 'capture-target' : ''}"
+            data-wheel-repeat aria-label=${t('Settings.WheelRepeat')}
+            @click=${actions.beginRepeatCapture}
+            @keydown=${(event: KeyboardEvent) => actions.captureRepeatKey(event)}
+            @auxclick=${(event: MouseEvent) => event.preventDefault()}>
             ${capturingRepeat
-              ? html`<button type="button" class="capture-target" data-wheel-repeat
-                  @keydown=${(event: KeyboardEvent) => actions.captureRepeatKey(event)}
-                  @auxclick=${(event: MouseEvent) => event.preventDefault()}>
-                  ${t('Settings.HotkeyPress')}
-                </button>`
-              : html`<fluent-button appearance="subtle" @click=${actions.beginRepeatCapture}>
-                  ${t('Settings.HotkeySet')}
-                </fluent-button>`}
-          </div>
+              ? html`<span>${t('Settings.HotkeyPress')}</span>`
+              : html`<wg-hotkey-keys .display=${state.repeatDisplay}></wg-hotkey-keys>`}
+          </button>
+          ${capturingRepeat
+            ? nothing
+            : html`<fluent-button appearance="subtle" @click=${actions.beginRepeatCapture}>
+                ${t('Settings.HotkeySet')}
+              </fluent-button>`}
         </div>
       </div>
 
+      <h3>${t('Settings.WheelLayout')}</h3>
+      <p class="hint">${t('Settings.WheelLayoutHint')}</p>
       <div class="settings-grid compact">
-        ${toggle('wideOuter', 'Settings.WheelWideOuter', state.wideOuter, actions)}
-        ${toggle('hideEmptyOuter', 'Settings.WheelHideEmptyOuter', state.hideEmptyOuter, actions)}
-        ${toggle('hideLabelWithIcon', 'Settings.WheelIconOnly', state.hideLabelWithIcon, actions)}
-        ${toggle('centerName', 'Settings.WheelCenterName', state.centerName, actions)}
-        ${toggle('clampToScreen', 'Settings.WheelClamp', state.clampToScreen, actions)}
-        ${toggle('movePointerToCenter', 'Settings.WheelMovePointer', state.movePointerToCenter, actions)}
-        ${toggle('showGuide', 'Settings.WheelGuide', state.showGuide, actions)}
-        ${toggle('extendedHint', 'Settings.WheelExtendedHint', state.extendedHint, actions)}
-        ${toggle('followTheme', 'Settings.WheelFollowTheme', state.followTheme, actions)}
-        ${toggle('gloss', 'Settings.WheelGloss', state.gloss, actions)}
-        ${toggle('hoverBorder', 'Settings.WheelHoverBorder', state.hoverBorder, actions)}
-        ${toggle('popAnimation', 'Settings.WheelPopAnimation', state.popAnimation, actions)}
-        <label class="field">
-          <span>${t('Settings.WheelPopDuration')}</span>
-          <span class="inline-unit">
-            <input type="range" min="60" max="600" step="10" .value=${String(state.popAnimationMs)}
-              @input=${(event: Event) => actions.update('popAnimationMs',
-                (event.target as HTMLInputElement).value)} />
-            <em>${state.popAnimationMs} ms</em>
-          </span>
-        </label>
+        ${switchCell('Settings.WheelWideOuter', state.wideOuter,
+          (value) => actions.update('wideOuter', String(value)))}
+        ${switchCell('Settings.WheelHideEmptyOuter', state.hideEmptyOuter,
+          (value) => actions.update('hideEmptyOuter', String(value)))}
+        ${switchCell('Settings.WheelIconOnly', state.hideLabelWithIcon,
+          (value) => actions.update('hideLabelWithIcon', String(value)))}
+        ${switchCell('Settings.WheelCenterName', state.centerName,
+          (value) => actions.update('centerName', String(value)))}
       </div>
+
+      <h3>${t('Settings.WheelBehaviour')}</h3>
+      <p class="hint">${t('Settings.WheelBehaviourHint')}</p>
+      <div class="settings-grid compact">
+        ${switchCell('Settings.WheelClamp', state.clampToScreen,
+          (value) => actions.update('clampToScreen', String(value)))}
+        ${switchCell('Settings.WheelMovePointer', state.movePointerToCenter,
+          (value) => actions.update('movePointerToCenter', String(value)))}
+        ${switchCell('Settings.WheelGuide', state.showGuide,
+          (value) => actions.update('showGuide', String(value)))}
+        ${switchCell('Settings.WheelExtendedHint', state.extendedHint,
+          (value) => actions.update('extendedHint', String(value)))}
+      </div>
+
+      <h3>${t('Settings.WheelAppearance')}</h3>
+      <p class="hint">${t('Settings.WheelAppearanceHint')}</p>
+      <div class="settings-grid compact">
+        ${switchCell('Settings.WheelFollowTheme', state.followTheme,
+          (value) => actions.update('followTheme', String(value)))}
+        ${switchCell('Settings.WheelGloss', state.gloss,
+          (value) => actions.update('gloss', String(value)))}
+        ${switchCell('Settings.WheelHoverBorder', state.hoverBorder,
+          (value) => actions.update('hoverBorder', String(value)))}
+        ${switchCell('Settings.WheelPopAnimation', state.popAnimation,
+          (value) => actions.update('popAnimation', String(value)))}
+      </div>
+      ${controlRow('Settings.WheelPopDuration', html`
+        <span class="inline-unit">
+          <input type="range" min="60" max="600" step="10" .value=${String(state.popAnimationMs)}
+            @input=${(event: Event) => actions.update('popAnimationMs',
+              (event.target as HTMLInputElement).value)} />
+          <em>${state.popAnimationMs} ${t('Settings.WheelTimeoutUnit')}</em>
+        </span>
+      `)}
       ${state.problem ? html`<p class="error">${state.problem}</p>` : nothing}
 
       <h3>${t('Settings.WheelPreview')}</h3>
@@ -334,17 +346,6 @@ function renderSlotEditor(state: SettingsWheelState, draft: WheelSlotDraft, acti
         </fluent-button>
       </div>
     </div>
-  `;
-}
-
-function toggle(field: string, label: string, value: boolean, actions: WheelActions) {
-  return html`
-    <label class="check-row">
-      <input type="checkbox" .checked=${value}
-        @change=${(event: Event) => actions.update(field,
-          String((event.target as HTMLInputElement).checked))} />
-      <span>${t(label)}</span>
-    </label>
   `;
 }
 

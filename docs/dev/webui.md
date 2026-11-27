@@ -37,7 +37,7 @@ features/<feature>/
   index.ts                只有需要被其他 feature 组合时才建
 ```
 
-共享代码按用途放 `shared/bridge`、`shared/lit`、`shared/input`、`shared/navigation`、
+共享代码按用途放 `shared/bridge`、`shared/lit`、`shared/input`、`shared/hints`、`shared/navigation`、
 `shared/window-rule` 与既有的 `shared/strings|theme|app|project|window`。
 
 ## 3. 文件命名

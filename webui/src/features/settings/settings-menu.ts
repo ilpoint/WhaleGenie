@@ -1,6 +1,8 @@
 import { html, nothing } from 'lit';
 import type { SettingsMenuState } from '../../shared/bridge/protocol.js';
 import { t } from '../../shared/strings/strings.js';
+import '../../shared/input/hotkey-keys.js';
+import { switchRow } from './settings-rows.js';
 
 export interface MenuActions {
   beginCapture(): void;
@@ -26,15 +28,19 @@ export function renderMenu(state: SettingsMenuState, capturing: boolean, actions
       </div>
       <p class="hint">${t('Settings.MenuLauncherHint')}</p>
       <div class="hotkey-row">
-        <code class="binding">${state.display}</code>
+        <button type="button" class="binding hotkey-binding ${capturing ? 'capture-target' : ''}"
+          data-menu-capture aria-label=${t('Settings.MenuLauncher')}
+          @click=${actions.beginCapture}
+          @keydown=${(event: KeyboardEvent) => actions.captureKey(event)}
+          @pointerdown=${(event: PointerEvent) => actions.capturePointer(event)}
+          @auxclick=${(event: MouseEvent) => event.preventDefault()}
+          @contextmenu=${(event: MouseEvent) => event.preventDefault()}>
+          ${capturing
+            ? html`<span>${t('Settings.HotkeyPress')}</span>`
+            : html`<wg-hotkey-keys .display=${state.display}></wg-hotkey-keys>`}
+        </button>
         ${capturing
-          ? html`<button type="button" class="capture-target" data-menu-capture
-              @keydown=${(event: KeyboardEvent) => actions.captureKey(event)}
-              @pointerdown=${(event: PointerEvent) => actions.capturePointer(event)}
-              @auxclick=${(event: MouseEvent) => event.preventDefault()}
-              @contextmenu=${(event: MouseEvent) => event.preventDefault()}>
-              ${t('Settings.HotkeyPress')}
-            </button>`
+          ? nothing
           : html`<fluent-button appearance="subtle" @click=${actions.beginCapture}>
               ${t('Settings.HotkeySet')}
             </fluent-button>`}
@@ -46,13 +52,8 @@ export function renderMenu(state: SettingsMenuState, capturing: boolean, actions
         </fluent-button>
       </div>
       <p class="status">${state.status}</p>
-      <label class="check-row">
-        <input type="checkbox" .checked=${state.rememberPinned}
-          @change=${(event: Event) =>
-            actions.setRememberPinned((event.target as HTMLInputElement).checked)} />
-        <span>${t('Settings.RememberMenuPin')}</span>
-      </label>
-      <p class="hint">${t('Settings.RememberMenuPinNote')}</p>
+      ${switchRow('Settings.RememberMenuPin', state.rememberPinned, actions.setRememberPinned,
+        { hint: 'Settings.RememberMenuPinNote' })}
     </section>
 
     <section class="card" data-settings-section="menu">

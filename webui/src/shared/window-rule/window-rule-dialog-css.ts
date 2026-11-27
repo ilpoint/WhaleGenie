@@ -36,6 +36,50 @@ export const windowRuleDialogCss = css`
       font-size: var(--fontSizeBase400);
     }
 
+    .dialog-head {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--spacingHorizontalM);
+    }
+
+    .dialog-head > div {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .dialog-head .close {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: none;
+      border-radius: var(--borderRadiusMedium);
+      background: transparent;
+      color: var(--colorNeutralForeground1);
+      cursor: default;
+    }
+
+    .dialog-head .close:hover {
+      background: var(--colorNeutralBackground1Hover);
+    }
+
+    .dialog-head .close:focus-visible {
+      outline: var(--strokeWidthThicker) solid var(--colorStrokeFocus2);
+      outline-offset: -2px;
+    }
+
+    .dialog-head .close svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .dialog:focus-visible {
+      outline: var(--strokeWidthThicker) solid var(--colorStrokeFocus2);
+      outline-offset: -2px;
+    }
+
     .hint {
       margin: 0;
       color: var(--colorNeutralForeground3);
@@ -64,8 +108,9 @@ export const windowRuleDialogCss = css`
     }
 
     .window {
-      display: grid;
-      gap: 2px;
+      display: flex;
+      align-items: center;
+      gap: var(--spacingHorizontalS);
       width: 100%;
       text-align: left;
       padding: var(--spacingVerticalS) var(--spacingHorizontalS);
@@ -75,6 +120,13 @@ export const windowRuleDialogCss = css`
       color: inherit;
       font: inherit;
       cursor: default;
+    }
+
+    .window-text {
+      display: grid;
+      gap: 2px;
+      flex: 1;
+      min-width: 0;
     }
 
     .window:hover {
@@ -94,12 +146,23 @@ export const windowRuleDialogCss = css`
       white-space: nowrap;
     }
 
-    .window span {
+    .window-text span {
       color: var(--colorNeutralForeground3);
       font-size: var(--fontSizeBase200);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    .window .tick {
+      display: inline-flex;
+      flex: none;
+      color: var(--colorBrandForeground1);
+    }
+
+    .window .tick svg {
+      width: 14px;
+      height: 14px;
     }
 
     .row {

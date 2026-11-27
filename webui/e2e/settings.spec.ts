@@ -177,6 +177,68 @@ test('设置页内编辑轮盘动作', async ({ page }) => {
     .toBe(true);
 });
 
+test('窗口规则对话框可 Esc 或右上角关闭，选中窗口有勾选标记', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const rules = page.locator('wg-settings .card').filter({ hasText: '下半区窗口规则' }).first();
+  await rules.locator('fluent-button', { hasText: '新增规则' }).click();
+
+  const dialog = page.locator('wg-window-rule .dialog');
+  await expect(dialog).toBeVisible();
+  const first = dialog.locator('.window').first();
+  await first.click();
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await expect(first.locator('.tick')).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('wg-window-rule')).toHaveCount(0);
+  await expect(page.locator('wg-settings-window')).toBeVisible();
+
+  await rules.locator('fluent-button', { hasText: '新增规则' }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.locator('.dialog-head .close').click();
+  await expect(page.locator('wg-window-rule')).toHaveCount(0);
+});
+
+test('设置项的 info 说明可悬停打开，Esc 或点别处收起', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const row = page.locator('wg-settings .hotkey').first();
+  const info = row.locator('wg-info-hint .hint-button');
+  await info.hover();
+
+  const bubble = row.locator('wg-info-hint .hint-bubble');
+  await expect(bubble).toBeVisible();
+  await expect(bubble).toContainText('全局快捷键');
+
+  await page.keyboard.press('Escape');
+  await expect(bubble).toHaveCount(0);
+  await expect(page.locator('wg-settings-window')).toBeVisible();
+
+  await info.click();
+  await expect(bubble).toBeVisible();
+  await page.locator('wg-settings .header input').click();
+  await expect(bubble).toHaveCount(0);
+});
+
+test('设置搜索隐藏不匹配的卡片并给出空结果，分类标出当前段落', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const rail = page.locator('wg-settings .rail');
+  await expect(rail.locator('button[aria-current="true"]')).toHaveText('语言与启动');
+
+  await rail.getByRole('button', { name: '存储位置' }).click();
+  await expect(rail.locator('button[aria-current="true"]')).toHaveText('存储位置');
+
+  const search = page.locator('wg-settings .header input');
+  await search.fill('zzzz-not-a-setting');
+  await expect(page.locator('wg-settings .no-match')).toHaveText('没有匹配你输入内容的设置项。');
+  await expect(page.locator('wg-settings .card:not([hidden])')).toHaveCount(0);
+  await expect(page.locator('wg-settings .card').first()).toBeHidden();
+
+  await search.fill('驱动');
+  await expect(page.locator('wg-settings .no-match')).toHaveCount(0);
+  await expect(page.locator('wg-settings .card', { hasText: '驱动级输入' })).toBeVisible();
+  await expect(page.locator('wg-settings .card', { hasText: '主题' }).first()).toBeHidden();
+});
+
 test('设置页内编辑菜单呼出键与窗口规则', async ({ page }) => {
   await page.locator('wg-nav .activity button[aria-label="设置"]').click();
   const menu = page.locator('wg-settings .card').filter({ hasText: '菜单呼出键' }).first();
@@ -200,7 +262,7 @@ test('设置页内编辑菜单呼出键与窗口规则', async ({ page }) => {
 test('设置页可改驱动与画面来源', async ({ page }) => {
   await page.locator('wg-nav .activity button[aria-label="设置"]').click();
   const driver = page.locator('wg-settings .card').filter({ hasText: '驱动级输入' }).first();
-  await driver.locator('input[type="checkbox"]').first().check();
+  await driver.locator('fluent-switch').first().click();
   const reading = page.locator('wg-settings .card').filter({ hasText: '窗口画面' }).first();
   await reading.locator('select').nth(0).selectOption('PrintWindow');
   await reading.locator('select').nth(1).selectOption('Gdi');
@@ -224,7 +286,8 @@ test('设置页可捕获系统热键', async ({ page }) => {
   const hotkey = page.locator('wg-settings .hotkey').first();
   await hotkey.locator('fluent-button', { hasText: '设置快捷键' }).click();
   await page.keyboard.press('Control+Alt+F9');
-  await expect(hotkey.locator('input')).toHaveValue('Ctrl+Alt+F9');
+  await expect(hotkey.locator('wg-hotkey-keys .key')).toHaveText(['Ctrl', 'Alt', 'F9']);
+  await expect(hotkey.locator('wg-hotkey-keys .plus')).toHaveCount(2);
   await expect(page.locator('wg-nav .system .hotkey')).toContainText('Alt');
 });
 
@@ -248,9 +311,9 @@ test('设置页可改语言与主题', async ({ page }) => {
 test('设置页可开关自动保存项目', async ({ page }) => {
   await page.locator('wg-nav .activity button[aria-label="设置"]').click();
   const general = page.locator('wg-settings .card').first();
-  const autoSave = general.locator('input[type="checkbox"]').nth(1);
-  await expect(autoSave).toBeChecked();
-  await autoSave.uncheck();
+  const autoSave = general.locator('fluent-switch').nth(1);
+  await expect(autoSave).toHaveJSProperty('checked', true);
+  await autoSave.click();
 
   await expect
     .poll(() => page.evaluate(() => window.__mock!.calls.some((call) =>
@@ -263,10 +326,10 @@ test('设置页可改常规与画面选项', async ({ page }) => {
   await page.locator('wg-nav .activity button[aria-label="设置"]').click();
   await expect(page.locator('wg-settings-window .name')).toHaveText('设置');
   const general = page.locator('wg-settings .card').first();
-  await general.locator('input[type="checkbox"]').first().uncheck();
+  await general.locator('fluent-switch').first().click();
   const frames = page.locator('wg-settings .card')
     .filter({ has: page.getByRole('heading', { name: '画面捕获', exact: true }) }).first();
-  await frames.locator('input[type="checkbox"]').first().uncheck();
+  await frames.locator('fluent-switch').first().click();
   await frames.locator('input[type="number"]').first().fill('30');
   await frames.locator('input[type="number"]').first().press('Tab');
 

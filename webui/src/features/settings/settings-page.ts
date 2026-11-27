@@ -23,6 +23,7 @@ import {
 } from './settings-model.js';
 import { patchFor } from './settings-patch.js';
 import { SettingsCaptureController } from './settings-capture-controller.js';
+import { SettingsNavigationController } from './settings-navigation-controller.js';
 import { renderSettingsCards } from './settings-sections.js';
 import '../../shared/icons/icon-picker.js';
 
@@ -61,12 +62,11 @@ export class WgSettings extends LitElement {
   @state()
   private iconPickerOpen = false;
 
-  @state()
-  private search = '';
-
   static styles = settingsPageCss;
 
   readonly capture = new SettingsCaptureController(this);
+
+  readonly navigation = new SettingsNavigationController(this);
 
   protected readonly stringsController = new StoreController(this, strings);
 
@@ -79,22 +79,32 @@ export class WgSettings extends LitElement {
     void this.load();
   }
 
+  protected updated(): void {
+    this.navigation.apply();
+  }
+
   render() {
     return html`
       <nav class="rail" aria-label=${t('Shell.Settings')}>
         ${this.categories().map((category) => html`
-          <button type="button" @click=${() => this.jump(category.key)}>${t(category.label)}</button>
+          <button type="button"
+            aria-current=${this.navigation.activeSection === category.key ? 'true' : 'false'}
+            @click=${() => this.navigation.jump(category.key)}>${t(category.label)}</button>
         `)}
       </nav>
       <div class="pane">
         <header class="header">
-          <input type="search" .value=${this.search} placeholder=${t('Settings.Search')}
+          <input type="search" .value=${this.navigation.search} placeholder=${t('Settings.Search')}
             aria-label=${t('Settings.Search')}
-            @input=${(event: Event) => this.setSearch((event.target as HTMLInputElement).value)} />
+            @input=${(event: Event) =>
+              this.navigation.setSearch((event.target as HTMLInputElement).value)} />
         </header>
-        <div class="content">
+        <div class="content" @scroll=${this.navigation.scroll}>
           ${this.error ? html`<p class="error">${this.error}</p>` : nothing}
           ${this.settings ? renderSettingsCards(this) : nothing}
+          ${this.navigation.noMatch
+            ? html`<p class="no-match">${t('Settings.NoMatch')}</p>`
+            : nothing}
         </div>
       </div>
       <wg-icon-picker
@@ -123,25 +133,6 @@ export class WgSettings extends LitElement {
       { key: 'wheel', label: 'Settings.WheelTitle' },
       { key: 'storage', label: 'Settings.Storage' },
     ];
-  }
-
-  private jump(key: string): void {
-    const node = this.renderRoot.querySelector<HTMLElement>(
-      `[data-settings-section="${key}"]`);
-    node?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  }
-
-  private setSearch(value: string): void {
-    this.search = value;
-    void this.updateComplete.then(() => this.applySearch());
-  }
-
-  private applySearch(): void {
-    const wanted = this.search.trim().toLocaleLowerCase();
-    this.renderRoot.querySelectorAll<HTMLElement>('.cards > .card').forEach((card) => {
-      card.hidden = wanted.length > 0
-        && !(card.textContent ?? '').toLocaleLowerCase().includes(wanted);
-    });
   }
 
   menuActions(): MenuActions {
@@ -216,7 +207,7 @@ export class WgSettings extends LitElement {
       ? '[data-menu-capture]'
       : kind === 'wheelRepeat'
         ? '[data-wheel-repeat]'
-        : `input[data-hotkey="${kind}"]`;
+        : `[data-hotkey="${kind}"]`;
     this.renderRoot.querySelector<HTMLElement>(selector)?.focus();
   }
 
