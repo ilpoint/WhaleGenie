@@ -19,5 +19,7 @@ internal sealed class ShellWindowCommands(WebShellWindow window)
 
     public void BeginDrag() => window.BeginNativeDrag();
 
+    public void BeginResize(WhaleGenie.Contracts.WindowEdge edge) => window.BeginNativeResize(edge);
+
     public void SetTextInputFocused(bool focused) => window.SetTextInputFocused(focused);
 }

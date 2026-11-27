@@ -10,6 +10,7 @@ using WhaleGenie.Localization;
 using WhaleGenie.Runtime;
 using WhaleGenie.ViewModels;
 using WhaleGenie.Views;
+using WindowEdge = WhaleGenie.Contracts.WindowEdge;
 using WindowState = Avalonia.Controls.WindowState;
 
 namespace WhaleGenie.Web;
@@ -129,6 +130,8 @@ public sealed class WorkbenchWindowHost(
     }
 
     public void BeginDrag() => _window?.BeginNativeDrag();
+
+    public void BeginResize(WindowEdge edge) => _window?.BeginNativeResize(edge);
 
     public void SetTextInputFocused(bool focused) => _window?.SetTextInputFocused(focused);
 

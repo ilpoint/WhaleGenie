@@ -4,32 +4,31 @@ export const settingsPageCss = css`
     :host {
       display: grid;
       grid-template-columns: 220px minmax(0, 1fr);
-      grid-template-rows: auto 1fr;
       height: 100%;
       min-height: 0;
       overflow: hidden;
       background: var(--colorNeutralBackground1);
     }
 
+    .pane {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      min-width: 0;
+      min-height: 0;
+    }
+
     .header {
-      grid-column: 1 / -1;
       display: flex;
       align-items: center;
-      gap: var(--spacingHorizontalM);
+      justify-content: flex-end;
+      min-width: 0;
       padding: var(--spacingVerticalS) var(--spacingHorizontalL);
       border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
       background: var(--colorNeutralBackground1);
     }
 
-    .header h1 {
-      margin: 0;
-      flex: 1;
-      font-size: var(--fontSizeBase400);
-      font-weight: var(--fontWeightSemibold);
-    }
-
     .header input {
-      width: min(340px, 42vw);
+      width: min(340px, 100%);
       font: inherit;
     }
 
@@ -60,12 +59,6 @@ export const settingsPageCss = css`
       min-height: 0;
       overflow: auto;
       padding: var(--spacingVerticalL) var(--spacingHorizontalXXL);
-    }
-
-    .content h1 {
-      margin: 0 0 var(--spacingVerticalL);
-      font-size: var(--fontSizeBase500);
-      font-weight: var(--fontWeightSemibold);
     }
 
     h3 {

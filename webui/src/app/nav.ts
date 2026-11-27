@@ -241,6 +241,7 @@ export class WgNav extends LitElement {
     return html`
       <button
         type="button"
+        data-route=${route}
         title=${this.labels[route] ?? route}
         aria-label=${this.labels[route] ?? route}
         aria-current=${this.active === route ? 'page' : 'false'}
@@ -249,6 +250,11 @@ export class WgNav extends LitElement {
         ${icon(route)}
       </button>
     `;
+  }
+
+  /** 设置窗口关掉以后，把焦点还给打开它的那枚按钮。 */
+  focusSettings(): void {
+    this.renderRoot.querySelector<HTMLButtonElement>('button[data-route="settings"]')?.focus();
   }
 
   private systemBlock() {

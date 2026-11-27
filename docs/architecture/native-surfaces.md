@@ -22,7 +22,7 @@
 
 | 面 | 位置 | 为什么保留 |
 | --- | --- | --- |
-| 网页外壳 | `Web/WebShellWindow` | 主壳与工作台共用的 WebView2 宿主、窗口外框、尺寸/拖动与焦点探测；网页本身负责页面，`WorkbenchWindowHost` 管工作台关闭询问 |
+| 网页外壳 | `Web/WebShellWindow` | 主壳与工作台共用的 WebView2 宿主、窗口外框、尺寸/拖动/缩放与焦点探测；网页本身负责页面，`WorkbenchWindowHost` 管工作台关闭询问 |
 | 网页浮层宿主 | `Web/WebOverlayWindow` | 透明置顶、点击穿透的网页路由（菜单/轮盘/面板）；窗口与输入策略只能原生做 |
 | 系统级钩子与呼出 | `Runtime/TriggerHost`、`Runtime/NativeSurfaceHost` | 全局钩子与指针轨迹必须在本进程最前面；浮层本身已由网页承载 |
 | 取色覆盖层 | `Views/Pickers/ColorPickerWindow` | 冻结桌面、放大镜与像素读数只能在原生窗口里完成 |

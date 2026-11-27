@@ -139,10 +139,12 @@ export type BridgeMethod =
   | 'window.minimize'
   | 'window.pick'
   | 'window.pin'
+  | 'window.resize'
   | 'workbench.focusMain'
   | 'workbench.window.close'
   | 'workbench.window.drag'
   | 'workbench.window.focus'
   | 'workbench.window.maximize'
   | 'workbench.window.minimize'
-  | 'workbench.window.pin';
+  | 'workbench.window.pin'
+  | 'workbench.window.resize';

@@ -80,31 +80,22 @@ export class WgSettings extends LitElement {
   }
 
   render() {
-    const header = html`
-      <header class="header">
-        <h1>${t('Shell.Settings')}</h1>
-        <input type="search" .value=${this.search} placeholder=${t('Settings.Search')}
-          aria-label=${t('Settings.Search')}
-          @input=${(event: Event) => this.setSearch((event.target as HTMLInputElement).value)} />
-      </header>
+    return html`
       <nav class="rail" aria-label=${t('Shell.Settings')}>
         ${this.categories().map((category) => html`
           <button type="button" @click=${() => this.jump(category.key)}>${t(category.label)}</button>
         `)}
       </nav>
-    `;
-
-    if (!this.settings) {
-      return html`${header}<div class="content">
-        ${this.error ? html`<p class="error">${this.error}</p>` : nothing}
-      </div>`;
-    }
-
-    return html`
-      ${header}
-      <div class="content">
-      ${this.error ? html`<p class="error">${this.error}</p>` : nothing}
-${renderSettingsCards(this)}
+      <div class="pane">
+        <header class="header">
+          <input type="search" .value=${this.search} placeholder=${t('Settings.Search')}
+            aria-label=${t('Settings.Search')}
+            @input=${(event: Event) => this.setSearch((event.target as HTMLInputElement).value)} />
+        </header>
+        <div class="content">
+          ${this.error ? html`<p class="error">${this.error}</p>` : nothing}
+          ${this.settings ? renderSettingsCards(this) : nothing}
+        </div>
       </div>
       <wg-icon-picker
         .open=${this.iconPickerOpen}

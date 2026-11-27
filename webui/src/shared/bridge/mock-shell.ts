@@ -19,7 +19,7 @@ export function handleShell(host: MockShellContext, method: string, params: Reco
           const accentHex = (params['accentHex'] as string | null) ?? null;
           host.theme = {
             mode,
-            baseLight: params['baseLight'] === true,
+            baseLight: mode === 'custom' ? params['baseLight'] === true : mode === 'light',
             accentHex,
             accentUsable: true,
             fill: accentHex ?? '#c8401c',
@@ -42,14 +42,14 @@ export function handleShell(host: MockShellContext, method: string, params: Reco
           };
           host.push('window.changed', host.windowState);
           break;
-        case 'window.close':
-          break;
         case 'window.pin':
           host.windowState = { ...host.windowState, topmost: !host.windowState.topmost };
           host.push('window.changed', host.windowState);
           break;
+        case 'window.close':
         case 'window.drag':
         case 'window.focus':
+        case 'window.resize':
         case 'app.quit':
         case 'app.restartElevated':
         case 'app.openExternal':

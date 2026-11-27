@@ -38,3 +38,26 @@ const workbenchCommands = {
 export function windowCommand(command: WindowCommand): BridgeMethod {
   return (isWorkbench() ? workbenchCommands : mainCommands)[command];
 }
+
+/**
+ * The eight directions a frameless window is stretched from. The page draws the grips because the
+ * web view covers the window's client area, where Windows would otherwise hit-test its own frame.
+ */
+export type WindowEdge =
+  | 'top'
+  | 'bottom'
+  | 'left'
+  | 'right'
+  | 'topLeft'
+  | 'topRight'
+  | 'bottomLeft'
+  | 'bottomRight';
+
+// One name per shell, for the reason the window buttons have two: a resize asked for in the
+// workbench must never move the main window.
+const mainResize = 'window.resize' as const;
+const workbenchResize = 'workbench.window.resize' as const;
+
+export function windowResize(): BridgeMethod {
+  return isWorkbench() ? workbenchResize : mainResize;
+}

@@ -222,7 +222,7 @@ export class WgTitlebar extends LitElement {
         @dblclick=${this.onToggleMaximize}
       >
         <img class="whale" src=${whale} alt="" />
-        <div class="menus">
+        <div class="menus" @keydown=${this.onBarKeydown}>
           <div class="menu">
             <button
               type="button"
@@ -320,6 +320,16 @@ export class WgTitlebar extends LitElement {
       this.menu = null;
     }
   };
+
+  /** 菜单打开时 Esc 属于菜单：先收起菜单，不要把设置窗口一起关掉。 */
+  private onBarKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Escape' || this.menu === null) {
+      return;
+    }
+
+    event.preventDefault();
+    this.menu = null;
+  }
 
   private toggleMenu(menu: 'file' | 'help'): void {
     this.menu = this.menu === menu ? null : menu;

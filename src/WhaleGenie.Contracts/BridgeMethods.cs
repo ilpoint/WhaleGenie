@@ -158,6 +158,7 @@ public static class BridgeMethods
         "window.minimize",
         "window.pick",
         "window.pin",
+        "window.resize",
         "workbench.focusMain",
         "workbench.window.close",
         "workbench.window.drag",
@@ -165,5 +166,6 @@ public static class BridgeMethods
         "workbench.window.maximize",
         "workbench.window.minimize",
         "workbench.window.pin",
+        "workbench.window.resize",
     ];
 }

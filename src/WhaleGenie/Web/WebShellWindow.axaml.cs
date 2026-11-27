@@ -9,6 +9,7 @@ using Avalonia.Platform;
 using WhaleGenie.Bridge;
 using WhaleGenie.Localization;
 using WhaleGenie.Runtime;
+using WindowEdge = WhaleGenie.Contracts.WindowEdge;
 using WindowStateSnapshot = WhaleGenie.Contracts.WindowState;
 
 namespace WhaleGenie.Web;
@@ -26,6 +27,14 @@ public partial class WebShellWindow : Window, ITriggerFocusProbe
 {
     private const int WM_NCLBUTTONDOWN = 0x00A1;
     private const int HTCAPTION = 2;
+    private const int HTLEFT = 10;
+    private const int HTRIGHT = 11;
+    private const int HTTOP = 12;
+    private const int HTTOPLEFT = 13;
+    private const int HTTOPRIGHT = 14;
+    private const int HTBOTTOM = 15;
+    private const int HTBOTTOMLEFT = 16;
+    private const int HTBOTTOMRIGHT = 17;
 
     private readonly BridgeServer? _bridge;
     private readonly ShellHostFactory? _hosts;
@@ -160,6 +169,37 @@ public partial class WebShellWindow : Window, ITriggerFocusProbe
         ReleaseCapture();
         _ = SendMessage(hwnd, WM_NCLBUTTONDOWN, (IntPtr)HTCAPTION, IntPtr.Zero);
     }
+
+    /// <summary>
+    /// Starts the frame's own sizing loop from one edge. The page draws the grips because the web
+    /// view covers the client area, where Windows would otherwise never hit-test its sizing border.
+    /// </summary>
+    public void BeginNativeResize(WindowEdge edge)
+    {
+        var handle = TryGetPlatformHandle();
+        if (handle?.Handle is not { } hwnd || hwnd == IntPtr.Zero
+            || WindowState == WindowState.Maximized)
+        {
+            return;
+        }
+
+        ReleaseCapture();
+        _ = SendMessage(hwnd, WM_NCLBUTTONDOWN, (IntPtr)HitTestFor(edge), IntPtr.Zero);
+    }
+
+    /// <summary>The frame hit test each of the page's edges stands for.</summary>
+    internal static int HitTestFor(WindowEdge edge) => edge switch
+    {
+        WindowEdge.Left => HTLEFT,
+        WindowEdge.Right => HTRIGHT,
+        WindowEdge.Top => HTTOP,
+        WindowEdge.TopLeft => HTTOPLEFT,
+        WindowEdge.TopRight => HTTOPRIGHT,
+        WindowEdge.Bottom => HTBOTTOM,
+        WindowEdge.BottomLeft => HTBOTTOMLEFT,
+        WindowEdge.BottomRight => HTBOTTOMRIGHT,
+        _ => throw new ArgumentOutOfRangeException(nameof(edge), edge, null),
+    };
 
     /// <summary>
     /// The shell creates the process's browser environment, so the folder and options it asks for are

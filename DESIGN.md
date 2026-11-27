@@ -163,9 +163,9 @@ RequestedThemeVariant="HighContrast" 制造半套主题。系统高对比度下�
 
 - 网页设置页的卡片、行、开关、数字框与颜色选择器只取 Fluent CSS 令牌：`--colorNeutral*`、
   `--spacing*`、`--borderRadius*` 与 `--font-size-base-*`；不新建页面自己的颜色或间距体系。
-- 网页设置页是独立的两栏：左列分类、右列搜索框与卡片，不嵌入宏编辑器 workbench；卡片只承担
-  标题、说明与行，标题不是按钮；行内标签、字段和说明沿同一纵向节奏。设置项使用普通 Fluent 输入、
-  开关与选择器，不另造一套外观。菜单规则和窗口规则共用
+- 网页设置窗口内部是独立的两栏：左列分类、右列搜索框与卡片；窗口本身浮在主壳内容区，不嵌入
+  宏编辑器 workbench；卡片只承担标题、说明与行，标题不是按钮；行内标签、字段和说明沿同一纵向
+  节奏。设置项使用普通 Fluent 输入、开关与选择器，不另造一套外观。菜单规则和窗口规则共用
   `wg-window-rule` 对话框；规则按钮只打开它，页面不再跳原生编辑器。
 - 网页轮盘动作管理用一张 340×340 的圆形画布：环半径、扇区标签坐标和命中顺序来自 C#
   `WheelGeometry` 的快照，页面只按坐标画圆与按钮。全局、程序覆盖与划动圈用同一组中性/品牌令牌
@@ -182,7 +182,7 @@ RequestedThemeVariant="HighContrast" 制造半套主题。系统高对比度下�
 | 状态词表与登记表一致 | `StyleVocabularyTests` |
 | 每个类画悬停或登记为层 1 | `ControlsRegistryTests` |
 | 右键菜单有主题、有尺寸和 `ItemsPresenter` | `MenuThemeTests` |
-| 设置页可改菜单、窗口规则、轮盘动作与主题；窗口规则对话框可取窗口并写回 | `webui/e2e/shell.spec.ts` |
+| 设置页可改菜单、窗口规则、轮盘动作与主题；窗口规则对话框可取窗口并写回 | `webui/e2e/settings.spec.ts` |
 | 关于页显示支持码、项目链接和第三方组件清单 | `webui/e2e/shell.spec.ts`、`AboutPageTests` |
 | 强调色派生与对比度底线 | `ThemePaletteTests` |
 
@@ -256,6 +256,10 @@ RequestedThemeVariant="HighContrast" 制造半套主题。系统高对比度下�
   （`--colorPaletteRedBackground3`）并换 `--colorNeutralForegroundOnBrand`；置顶态图标取品牌前景色。
 - 拖动与双击最大化经桥（`window.drag` / `window.maximize`）交给 Win32；按钮的真实状态由宿主的
   `window.changed` 推送驱动，页面从不假设自己的点击已经生效。
+- 窗口四边与四角由网页画的缩放手柄（`wg-window-grips`）承担：网页视图盖住整个客户区，Windows
+  自己那条细边框永远收不到指针。手柄按下发 `window.resize` 并带八向之一，窗口把它换成对应
+  `HT*` 的 `WM_NCLBUTTONDOWN`；最大化时手柄不画。标题栏顶部 5px 算上边手柄，按在那里拉的是
+  窗口高度，不是拖动窗口。
 - 标题栏上的文字与按钮提示一律经 `t()` 取词；页面源不得出现用户可见文案（对账测试）。
 
 ### 14.4 运行期浮层（菜单 / 轮盘 / 面板）
@@ -305,8 +309,12 @@ RequestedThemeVariant="HighContrast" 制造半套主题。系统高对比度下�
   下面是被边框包起来的开关键列。组合键按 `+` 从上到下逐行显示（例如 `Ctrl`、`+`、`K`、`+`、`L`），
   单键只有一行；超长名称省略，`title` 与 aria-label 给全称。点电源按钮开关系统，点键列进入设置。
   开关与开关键来自 `system.state` 快照，之后由 `system.changed` 推送，页面不自己翻转。
-- **主内容区**是当前页面，独立滚动，最小宽度 0；设置页也走主内容区，但用独立两栏布局
-  （左侧分类、右侧搜索与卡片），不嵌入宏编辑器 workbench。
+- **主内容区**是当前页面，独立滚动，最小宽度 0；**设置是主内容区里的一扇网页窗口**：打开时浮在
+  当前页面上，带自己的 40px 标题栏（设置图标、标题、最大化/还原、关闭），可拖动、双击标题栏
+  最大化/还原、从八条边和角缩放，最小 820×480，默认在内容区里居中，移动和缩放都夹在内容区内。
+  标题栏顶部 5px 是上边手柄，按在那里拉的是窗口高度。关闭后回到打开前的那一页，位置与大小在本次
+  运行里保留；点活动栏换页等同关闭，窗口不挡住标题栏与活动栏。设置窗口内部仍是左侧分类、右侧
+  搜索与卡片的两栏布局。
 - **宏列表就是首页**：打开程序直接看到它，没有单独的欢迎页或重复的工程信息页。文件栏保留项目
   路径、保存状态、重载与 MCP；右上角是“新建宏”。空列表给出新建与打开项目。
 - **宏卡片**：左侧拖动手柄调整项目顺序；拖拽后顺序写入工程并关闭“已启用优先”的自动分组，
@@ -437,6 +445,8 @@ RequestedThemeVariant="HighContrast" 制造半套主题。系统高对比度下�
 | 触发入口可加删与绑定，录制结果进当前文档 | `EditorGateTests` 与 webui e2e |
 | 试运行与取景结果 | `HeadlessActionSessionTests` 与手动清单（不可撤销确认、Esc、焦点恢复） |
 | 主壳不显示编辑器状态条、标题栏项目自动保存括号、文件菜单导出 | webui `e2e/shell.spec.ts` 与 `e2e/editor.spec.ts` |
+| 设置窗口开在原页面上、标题栏拖动、上沿上下拉伸、关闭回原页面、四边发 `window.resize` | webui `e2e/settings.spec.ts` |
+| 八向边与 Win32 命中测试的对应、主壳与工作台各拉自己的窗口 | `WindowBridgeTests` |
 | 步骤多选/右键/复制粘贴/分组/提取/拖放与公共宏 | webui `e2e/editor.spec.ts` 与 `StepEditingTests` |
 | C# 编辑器快照：分节/摘要/问题/动作分组/变量组/多文档页签 | `EditorGateTests` |
 

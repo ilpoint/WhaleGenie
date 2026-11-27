@@ -141,7 +141,8 @@ ProjectSession、NativeSurfaceHost 与 TriggerHost，工作台只共享 `BridgeS
 与运行会话。设置页、运行面板、编辑器、关于与帮助都已走网页入口；`MainViewModel` 只为原生拾取器
 转发项目视图，项目替换与未保存询问由
 `ProjectSession`/`ShellProjectChangeGuard` 负责。窗口本体 `WebShellWindow` 只保留外框
-职责——尺寸、窗口状态与拖动——其余全部是页面的事。
+职责——尺寸、窗口状态、拖动与缩放——其余全部是页面的事；页面画的四边/角手柄经
+`window.resize` 把方向交回来，窗口换成对应 `HT*` 的边框消息，网页视图盖住客户区时也能拉伸。
 
 关闭窗口或退出时有未保存宏，原生侧不再直接弹 `ConfirmDialog`，而是通过
 `editor.leaveAsked` 请网页画同一个“保存 / 不保存 / 取消”对话框，页面以 `editor.leaveAnswered`

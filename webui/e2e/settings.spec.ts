@@ -1,0 +1,276 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * 设置窗口：开在当前页面上、拖动与上下拉伸、关闭回原页面，以及窗口里的设置卡片。跑在 mock 模式
+ * 上——真实桥的真机验收在手动清单里，这里守住的是页面本身的约定。
+ */
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/?bridge=mock');
+  await expect(page.locator('wg-titlebar .title')).toContainText('鲸灵');
+});
+
+/** 页面按命令域发方法名，具体命令在 params 的 kind 里；断言一条调用，而不是去看方法名。 */
+function called(page: Page, method: string, params: Record<string, string>): Promise<boolean> {
+  return page.evaluate(({ method: wanted, params: wantedParams }) => window.__mock!.calls.some(
+    (call) => call.method === wanted
+      && Object.entries(wantedParams).every(([name, value]) => call.params[name] === value)),
+  { method, params });
+}
+
+test('设置页读取并显示常规设置', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const window = page.locator('wg-settings-window');
+  await expect(window).toBeVisible();
+  await expect(window.locator('.window')).toBeFocused();
+  await expect(window.locator('.name')).toHaveText('设置');
+  await expect(window.locator('.buttons .close')).toBeVisible();
+  // 轮盘菜单并进设置后，rail 是六项。
+  await expect(page.locator('wg-settings .rail button')).toHaveCount(6);
+  await expect(page.locator('wg-settings .header input[type="search"]')).toBeVisible();
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('settings.state')))
+    .toBe(true);
+});
+
+test('设置开在页面上方，关闭后回到原页面', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="公共宏库"]').click();
+  await expect(page.locator('wg-library')).toBeVisible();
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+
+  const window = page.locator('wg-settings-window');
+  await expect(window).toBeVisible();
+  await expect(page.locator('wg-library')).toBeVisible();
+  await expect(page.locator('wg-nav .activity button[aria-label="设置"]'))
+    .toHaveAttribute('aria-current', 'page');
+
+  await window.locator('.buttons .close').click();
+  await expect(window).toHaveCount(0);
+  await expect(page.locator('wg-library')).toBeVisible();
+  await expect(page).toHaveURL(/#library$/);
+  await expect(page.locator('wg-nav .activity button[aria-label="设置"]'))
+    .toHaveAttribute('aria-current', 'false');
+  await expect(page.locator('wg-nav .activity button[aria-label="设置"]')).toBeFocused();
+});
+
+test('设置窗口可拖动，标题栏上沿可上下拉伸', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const frame = page.locator('wg-settings-window .window');
+  await expect(frame).toBeVisible();
+  const opened = await frame.boundingBox();
+  expect(opened).not.toBeNull();
+
+  // 标题栏拖动整扇窗口；往上拖，因为窗口默认已经贴近内容区下边。
+  await page.mouse.move(opened!.x + 120, opened!.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(opened!.x + 170, opened!.y + 8, { steps: 4 });
+  await page.mouse.up();
+  const moved = await frame.boundingBox();
+  expect(moved!.x).toBeGreaterThan(opened!.x + 30);
+  expect(moved!.y).toBeLessThan(opened!.y - 4);
+
+  // 标题栏的上沿拉的是窗口高度，不是拖动：上边跟着指针下移，下边不动。
+  await page.mouse.move(moved!.x + moved!.width / 2, moved!.y + 2);
+  await page.mouse.down();
+  await page.mouse.move(moved!.x + moved!.width / 2, moved!.y + 72, { steps: 6 });
+  await page.mouse.up();
+  const stretched = await frame.boundingBox();
+  expect(stretched!.height).toBeLessThan(moved!.height - 40);
+  expect(stretched!.y).toBeGreaterThan(moved!.y + 40);
+  expect(stretched!.y + stretched!.height).toBeCloseTo(moved!.y + moved!.height, 0);
+
+  // 关掉再开，窗口还在刚才的位置和大小。
+  await page.locator('wg-settings-window .buttons .close').click();
+  await expect(page.locator('wg-settings-window')).toHaveCount(0);
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const reopened = await frame.boundingBox();
+  expect(reopened!.x).toBeCloseTo(stretched!.x, 0);
+  expect(reopened!.y).toBeCloseTo(stretched!.y, 0);
+  expect(reopened!.width).toBeCloseTo(stretched!.width, 0);
+  expect(reopened!.height).toBeCloseTo(stretched!.height, 0);
+});
+
+test('设置窗口可最大化与还原', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const frame = page.locator('wg-settings-window .window');
+  await expect(frame).toBeVisible();
+  const before = await frame.boundingBox();
+  expect(before).not.toBeNull();
+
+  await page.locator('wg-settings-window .buttons .maximize').click();
+  await expect(frame).toHaveAttribute('data-maximized', 'true');
+  await expect(page.locator('wg-settings-window .grip')).toHaveCount(0);
+  const area = await page.evaluate(() => {
+    const shell = document.querySelector('wg-shell')!;
+    const layer = shell.shadowRoot!.querySelector('.window-layer')!.getBoundingClientRect();
+    return {
+      x: Math.round(layer.x), y: Math.round(layer.y),
+      width: Math.round(layer.width), height: Math.round(layer.height),
+    };
+  });
+  const full = await frame.boundingBox();
+  expect(full!.x).toBeCloseTo(area.x, 0);
+  expect(full!.y).toBeCloseTo(area.y, 0);
+  expect(full!.width).toBeCloseTo(area.width, 0);
+  expect(full!.height).toBeCloseTo(area.height, 0);
+
+  await page.locator('wg-settings-window .buttons .maximize').click();
+  await expect(frame).toHaveAttribute('data-maximized', 'false');
+  const restored = await frame.boundingBox();
+  expect(restored!.x).toBeCloseTo(before!.x, 0);
+  expect(restored!.y).toBeCloseTo(before!.y, 0);
+  expect(restored!.width).toBeCloseTo(before!.width, 0);
+  expect(restored!.height).toBeCloseTo(before!.height, 0);
+});
+
+test('窗口四边向宿主请求缩放', async ({ page }) => {
+  await page.mouse.move(12, 2);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect.poll(() => called(page, 'window.resize', { edge: 'top' })).toBe(true);
+
+  await page.mouse.move(2, 300);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect.poll(() => called(page, 'window.resize', { edge: 'left' })).toBe(true);
+});
+
+test('文件菜单先吃 Esc，再按一次才关设置窗口', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const window = page.locator('wg-settings-window');
+  await expect(window).toBeVisible();
+
+  await page.locator('wg-titlebar .menu', { hasText: '文件' }).getByRole('button', { name: '文件' }).click();
+  await expect(page.getByRole('menuitem', { name: '打开宏项目' })).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menuitem', { name: '打开宏项目' })).toHaveCount(0);
+  await expect(window).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(window).toHaveCount(0);
+});
+
+test('设置页自定义主题可改强调色', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const theme = page.locator('wg-settings .card').filter({ hasText: '主题' }).first();
+  await theme.locator('select').selectOption('custom');
+  const accent = theme.locator('input[type="color"]');
+  await expect(accent).toBeVisible();
+  await accent.fill('#ff0000');
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('theme.set')))
+    .toBe(true);
+});
+
+test('设置页内编辑轮盘动作', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const wheel = page.locator('wg-settings .card').filter({ hasText: '轮盘动作管理' }).first();
+  await wheel.locator('.wheel-slot').nth(1).click();
+  const editor = wheel.locator('.slot-editor');
+  await expect(editor).toBeVisible();
+  await editor.locator('select').selectOption({ label: '备份' });
+  await editor.locator('input').fill('备用动作');
+  await editor.locator('fluent-button', { hasText: '保存' }).click();
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('settings.wheel.slot.set')))
+    .toBe(true);
+});
+
+test('设置页内编辑菜单呼出键与窗口规则', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const menu = page.locator('wg-settings .card').filter({ hasText: '菜单呼出键' }).first();
+  await menu.locator('fluent-button', { hasText: '鼠标中键按下（默认）' }).click();
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('settings.menu.capture')))
+    .toBe(true);
+
+  const rules = page.locator('wg-settings .card').filter({ hasText: '下半区窗口规则' }).first();
+  await rules.locator('fluent-button', { hasText: '新增规则' }).click();
+  const dialog = page.locator('wg-window-rule');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.window').first()).toContainText('Notepad');
+  await dialog.locator('.window').first().click();
+  await dialog.locator('fluent-button', { hasText: '使用这个窗口' }).click();
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('settings.menu.rule.add')))
+    .toBe(true);
+});
+
+test('设置页可改驱动与画面来源', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const driver = page.locator('wg-settings .card').filter({ hasText: '驱动级输入' }).first();
+  await driver.locator('input[type="checkbox"]').first().check();
+  const reading = page.locator('wg-settings .card').filter({ hasText: '窗口画面' }).first();
+  await reading.locator('select').nth(0).selectOption('PrintWindow');
+  await reading.locator('select').nth(1).selectOption('Gdi');
+
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.filter((name) => name === 'settings.update').length))
+    .toBeGreaterThanOrEqual(3);
+});
+
+test('设置页可打开存储位置', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  await expect(page.locator('wg-settings .storage-row')).toHaveCount(1);
+  await page.locator('wg-settings .storage-row fluent-button', { hasText: '打开' }).click();
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('settings.openFolder')))
+    .toBe(true);
+});
+
+test('设置页可捕获系统热键', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const hotkey = page.locator('wg-settings .hotkey').first();
+  await hotkey.locator('fluent-button', { hasText: '设置快捷键' }).click();
+  await page.keyboard.press('Control+Alt+F9');
+  await expect(hotkey.locator('input')).toHaveValue('Ctrl+Alt+F9');
+  await expect(page.locator('wg-nav .system .hotkey')).toContainText('Alt');
+});
+
+test('设置页可改语言与主题', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const general = page.locator('wg-settings .card').first();
+  await general.locator('select').selectOption('en');
+  const theme = page.locator('wg-settings .card')
+    .filter({ has: page.getByRole('heading', { name: 'Theme', exact: true }) }).first();
+  await theme.locator('select').selectOption('light');
+  await expect(page.locator('wg-settings-window .name')).toHaveText('Settings');
+
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.filter((name) => name === 'settings.update').length))
+    .toBeGreaterThanOrEqual(1);
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('theme.set')))
+    .toBe(true);
+});
+
+test('设置页可开关自动保存项目', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const general = page.locator('wg-settings .card').first();
+  const autoSave = general.locator('input[type="checkbox"]').nth(1);
+  await expect(autoSave).toBeChecked();
+  await autoSave.uncheck();
+
+  await expect
+    .poll(() => page.evaluate(() => window.__mock!.calls.some((call) =>
+      call.method === 'settings.update'
+      && (call.params as { patch?: { autoSaveProject?: boolean } }).patch?.autoSaveProject === false)))
+    .toBe(true);
+});
+
+test('设置页可改常规与画面选项', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  await expect(page.locator('wg-settings-window .name')).toHaveText('设置');
+  const general = page.locator('wg-settings .card').first();
+  await general.locator('input[type="checkbox"]').first().uncheck();
+  const frames = page.locator('wg-settings .card')
+    .filter({ has: page.getByRole('heading', { name: '画面捕获', exact: true }) }).first();
+  await frames.locator('input[type="checkbox"]').first().uncheck();
+  await frames.locator('input[type="number"]').first().fill('30');
+  await frames.locator('input[type="number"]').first().press('Tab');
+
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('settings.update')))
+    .toBe(true);
+});

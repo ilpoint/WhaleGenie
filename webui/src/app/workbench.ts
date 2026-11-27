@@ -8,6 +8,7 @@ import { StoreController } from '../shared/lit/store-controller.js';
 import { WindowEventController } from '../shared/lit/window-event-controller.js';
 import { windowCommand } from '../shared/window/window-kind.js';
 import { windowMirror } from '../shared/window/window.js';
+import '../shared/window/window-grips.js';
 import '../features/editor/editor-page.js';
 import '../features/editor/editor-unsaved.js';
 import '../features/dialogs/confirm.js';
@@ -185,6 +186,7 @@ export class WgWorkbench extends LitElement {
         <section class="pane" ?hidden=${route !== 'editor'}><wg-editor></wg-editor></section>
         <section class="pane" ?hidden=${route !== 'run'}><wg-run></wg-run></section>
       </main>
+      <wg-window-grips></wg-window-grips>
       <wg-confirm></wg-confirm>
       <wg-editor-unsaved></wg-editor-unsaved>
     `;

@@ -16,5 +16,7 @@ public interface IWindowCommands
 
     void BeginDrag();
 
+    void BeginResize(WindowEdge edge);
+
     void SetTextInputFocused(bool focused);
 }
