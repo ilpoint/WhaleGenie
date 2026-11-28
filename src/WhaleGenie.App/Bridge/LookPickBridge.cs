@@ -72,7 +72,7 @@ internal sealed class LookPickBridge : IBridgeHandler, IEditorLookHost, IDisposa
                     request.Entries,
                     [.. request.Variables.Select(variable => variable.Name)]),
                 BridgePushMode.All,
-                BridgeSurface.LookPick);
+                BridgeSurface.Workbench);
 
             var completed = await Task.WhenAny(answer.Task, Task.Delay(AnswerTimeout));
             _waiting.Remove(id);
@@ -153,7 +153,7 @@ internal sealed class LookPickBridge : IBridgeHandler, IEditorLookHost, IDisposa
 
     private void OnSurfaceGone(BridgeSurface surface)
     {
-        if (surface != BridgeSurface.LookPick)
+        if (surface != BridgeSurface.Workbench)
         {
             return;
         }
@@ -179,7 +179,7 @@ internal sealed class LookPickBridge : IBridgeHandler, IEditorLookHost, IDisposa
             _server.SurfaceGone -= OnSurfaceGone;
         }
 
-        OnSurfaceGone(BridgeSurface.LookPick);
+        OnSurfaceGone(BridgeSurface.Workbench);
         _one.Dispose();
     }
 }

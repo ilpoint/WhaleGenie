@@ -23,9 +23,9 @@ public class LookPickBridgeTests
         var server = new BridgeServer();
         var presenter = new RecordingPresenter();
         using var looks = new LookPickBridge { Presenter = presenter };
-        server.Attach(BridgeSurface.LookPick, channel);
+        server.Attach(BridgeSurface.Workbench, channel);
         server.Register(looks);
-        await server.AcceptAsync(BridgeSurface.LookPick, """{"id":1,"method":"bridge.ready"}""");
+        await server.AcceptAsync(BridgeSurface.Workbench, """{"id":1,"method":"bridge.ready"}""");
         channel.Sent.Clear();
 
         var asking = looks.PickLookAsync(Request(EditorLookMode.Offset));
@@ -36,7 +36,7 @@ public class LookPickBridgeTests
         Assert.Equal("offset", payload.GetProperty("mode").GetString());
         Assert.StartsWith("data:image/png;base64,", payload.GetProperty("image").GetString());
 
-        await server.AcceptAsync(BridgeSurface.LookPick, JsonSerializer.Serialize(new
+        await server.AcceptAsync(BridgeSurface.Workbench, JsonSerializer.Serialize(new
         {
             id = 2,
             method = "lookpick.confirm",
@@ -57,9 +57,9 @@ public class LookPickBridgeTests
         var channel = new RecordingChannel();
         var server = new BridgeServer();
         using var looks = new LookPickBridge { Presenter = new RecordingPresenter() };
-        server.Attach(BridgeSurface.LookPick, channel);
+        server.Attach(BridgeSurface.Workbench, channel);
         server.Register(looks);
-        await server.AcceptAsync(BridgeSurface.LookPick, """{"id":1,"method":"bridge.ready"}""");
+        await server.AcceptAsync(BridgeSurface.Workbench, """{"id":1,"method":"bridge.ready"}""");
         channel.Sent.Clear();
 
         var asking = looks.PickLookAsync(Request(EditorLookMode.Colours));
@@ -67,7 +67,7 @@ public class LookPickBridgeTests
         var request = JsonDocument.Parse(channel.Sent.Single()).RootElement;
         var id = request.GetProperty("payload").GetProperty("requestId").GetInt32();
 
-        await server.AcceptAsync(BridgeSurface.LookPick, JsonSerializer.Serialize(new
+        await server.AcceptAsync(BridgeSurface.Workbench, JsonSerializer.Serialize(new
         {
             id = 2,
             method = "lookpick.confirm",
@@ -95,12 +95,12 @@ public class LookPickBridgeTests
             Presenter = new RecordingPresenter(),
             AnswerTimeout = TimeSpan.FromSeconds(5),
         };
-        server.Attach(BridgeSurface.LookPick, channel);
+        server.Attach(BridgeSurface.Workbench, channel);
         server.Register(looks);
-        await server.AcceptAsync(BridgeSurface.LookPick, """{"id":1,"method":"bridge.ready"}""");
+        await server.AcceptAsync(BridgeSurface.Workbench, """{"id":1,"method":"bridge.ready"}""");
 
         var asking = looks.PickLookAsync(Request(EditorLookMode.Offset));
-        server.Attach(BridgeSurface.LookPick, new RecordingChannel());
+        server.Attach(BridgeSurface.Workbench, new RecordingChannel());
 
         Assert.False((await asking).Chosen);
     }

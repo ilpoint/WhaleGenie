@@ -31,6 +31,10 @@ export class WgLookEntries extends LitElement {
   @property({ attribute: false })
   selected = -1;
 
+  /** In the workbench, cells open the shared value window instead of this panel's local sheet. */
+  @property({ attribute: false })
+  valueEditor = false;
+
   @state()
   private editor: EntryEditor | null = null;
 
@@ -104,9 +108,26 @@ export class WgLookEntries extends LitElement {
       <div class="scrim" @click=${this.closeMenu} @contextmenu=${(event: Event) => event.preventDefault()}></div>
       <div class="context-menu" style=${`left:${menu.x}px;top:${menu.y}px`}
         role="menu" @click=${(event: Event) => event.stopPropagation()}>
-        <button type="button" role="menuitem" @click=${() => this.editFromMenu()}>
-          ${t('LookPick.Edit')}
-        </button>
+        ${this.valueEditor
+          ? html`
+            <button type="button" role="menuitem" @click=${() => this.editColumn('dx')}>
+              ${t('LookPick.EntryX')}…
+            </button>
+            <button type="button" role="menuitem" @click=${() => this.editColumn('dy')}>
+              ${t('LookPick.EntryY')}…
+            </button>
+            <button type="button" role="menuitem" @click=${() => this.editColumn('colour')}>
+              ${t('LookPick.EntryColour')}…
+            </button>
+            <button type="button" role="menuitem" @click=${() => this.editColumn('tolerance')}>
+              ${t('Editor.ColorTolerance')}…
+            </button>
+          `
+          : html`
+            <button type="button" role="menuitem" @click=${() => this.editFromMenu()}>
+              ${t('LookPick.Edit')}
+            </button>
+          `}
         <button type="button" role="menuitem" @click=${() => this.removeFromMenu()}>
           ${t('LookPick.Remove')}
         </button>
@@ -163,8 +184,8 @@ export class WgLookEntries extends LitElement {
     event.preventDefault();
     event.stopPropagation();
     this.select(index);
-    const x = Math.min(event.clientX, window.innerWidth - 140);
-    const y = Math.min(event.clientY, window.innerHeight - 92);
+    const x = Math.min(event.clientX, window.innerWidth - 160);
+    const y = Math.min(event.clientY, window.innerHeight - (this.valueEditor ? 190 : 92));
     this.menu = { x: Math.max(0, x), y: Math.max(0, y), index };
   }
 
@@ -178,6 +199,20 @@ export class WgLookEntries extends LitElement {
     if (menu) {
       this.openEdit(menu.index);
     }
+  }
+
+  private editColumn(column: string): void {
+    const menu = this.menu;
+    this.menu = null;
+    if (!menu) {
+      return;
+    }
+
+    this.dispatchEvent(new CustomEvent('look-edit', {
+      detail: { index: menu.index, column },
+      bubbles: true,
+      composed: true,
+    }));
   }
 
   private removeFromMenu(): void {
@@ -195,6 +230,11 @@ export class WgLookEntries extends LitElement {
   }
 
   private openAdd(): void {
+    if (this.valueEditor) {
+      this.dispatchEvent(new CustomEvent('look-add', { bubbles: true, composed: true }));
+      return;
+    }
+
     this.openEditor({ index: -1, text: '', error: '' });
   }
 

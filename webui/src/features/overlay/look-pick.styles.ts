@@ -12,7 +12,7 @@ export const lookPickStyles = css`
       display: grid;
       place-items: center;
       padding: var(--spacingHorizontalL);
-      z-index: 100;
+      z-index: 90;
     }
 
     .dialog {

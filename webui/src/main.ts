@@ -125,7 +125,9 @@ if (overlayRoute) {
     }
   }
 
-  document.body.replaceChildren(document.createElement(workbench ? 'wg-workbench' : 'wg-shell'));
+  document.body.replaceChildren(
+    document.createElement(workbench ? 'wg-workbench' : 'wg-shell'),
+  );
 }
 
 await client.call('bridge.ready');

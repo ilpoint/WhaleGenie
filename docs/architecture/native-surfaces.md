@@ -30,7 +30,7 @@
 | 点位覆盖层 | `Views/Pickers/PointPickerWindow` | 十字线、UIA 描边与窗口坐标基准只能在桌面上取 |
 | UIA 元素覆盖层 | `Views/Pickers/ElementPickerWindow` | 跨进程 UI Automation 命中测试与描边 |
 | 窗口拾取 | `Web/WindowPickOverlayHost` + `overlay/window-pick` | 全屏网页框住指针下的窗口；窗口命中、行区和让位由 C# 提供，网页只画框与读数 |
-| 冻结取景与颜色行 | `Web/LookPickOverlayHost` + `overlay/look-pick` | 在步骤刚看到的取景图上点偏移或颜色点；截图由 C# 截好，放大镜、框与行编辑在网页，`wg-look-entries` 兼作行编辑；置顶卡片窗口，不盖满桌面 |
+| 冻结取景与颜色行 | 工作台页面内 `wg-look-pick`（`Web/WorkbenchLookPickPresenter`） | 在步骤刚看到的取景图上点偏移或颜色点；截图由 C# 截好，放大镜、框与行编辑在网页，`wg-look-entries` 与 `wg-value-editor` 共用动作草稿；不另开窗口 |
 | 元素测试框 | `Views/Common/ScreenFrameWindow`、`Views/Run/ElementFlash` | UIA 元素测试需要跨进程框出控件；动作仍不执行 |
 | 浏览器选择 | `Views/Pickers/BrowserPicker` → `IBrowserDevice.Pick/Highlight` | 不是原生窗口；拾取脚本在目标浏览器页面里执行，保留为设备操作 |
 | 网页缺失提示 | `Web/WebViewMissingWindow` | WebView2 运行时缺失时给出安装指引，不能依赖网页渲染 |
@@ -46,12 +46,13 @@
 | 批次 | 范围 | 状态 |
 | --- | --- | --- |
 | 2 | 窗口拾取（原 `WindowPickWindow`）：全屏网页覆盖层 + 窗口命中/矩形 | 已实现，真机已过（目标窗口、F1、读数卡） |
-| 3 | 偏差点选与颜色行（原 `LookPickWindow` + `PickEntryWindow`）：取景缩放、偏差点选、行编辑 | 已实现，真机已过（已有行、点选、取消） |
+| 3 | 偏差点选与颜色行（原 `LookPickWindow` + `PickEntryWindow`）：取景缩放、偏差点选、行编辑 | 已实现工作台内模态，真机已过（已有行、点选、取消） |
 | 4 | Point/Element、Region/Color、ScreenFrame/ElementFlash/BrowserPicker | 研究与计划完成，待实施（见 [picker-migration-research.md](picker-migration-research.md)） |
 
 第 4 批的缘故是它们各自依赖不同的桌面读数：UIA 跨进程命中、冻结截图与像素放大、浏览器页面元素。
-研究要回答截图怎样过桥、DPI 怎样对齐、覆盖层预热与输入焦点是否满足逐像素操作，再决定是否迁、迁到
-什么程度。`--overlay-probe` 继续用于悬浮菜单/轮盘/窗口悬浮按钮/问话浮层的真机测量。
+研究结论已收敛为“简单桌面动作保留原生，复杂编辑留在网页”，详见
+[picker-migration-research.md](picker-migration-research.md)。`--overlay-probe` 继续用于悬浮菜单/轮盘/
+窗口悬浮按钮/问话浮层的真机测量。
 
 ## 已退役
 
@@ -59,7 +60,7 @@
 与宏选择窗、原生轮盘动作编辑窗、运行调试窗、导入/导出选择与全局变量冲突窗、窗口列表选择窗、
 `TextPromptDialog` 与 `ConfirmDialog` 都已删除。问话由网页 `overlay/prompt` 承担；窗口拾取由
 `overlay/window-pick` 承担，原生 `WindowPickWindow`/`WindowPickHost` 已删除；偏差点选与颜色行编辑由
-`overlay/look-pick` 承担，原生 `LookPickWindow`/`PickEntryWindow` 已删除。导入/导出与冲突问答
+工作台内的 `wg-look-pick` 承担，原生 `LookPickWindow`/`PickEntryWindow` 已删除。导入/导出与冲突问答
 改由网页 `wg-transfer` 向导承担，窗口列表由 `window.list` 与 `wg-window-list` 提供，图标选择由页面内的
 `wg-icon-picker` 承担。动作字段的桌面拾取器随后以覆盖层形式恢复，入口仍由网页桥命令打开；偏差点选、
 颜色点行编辑与 UIA 元素测试框也保留在同一侧。

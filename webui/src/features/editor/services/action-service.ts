@@ -217,7 +217,7 @@ export class EditorActionService {
 
   async pickAction(name: string, mode: string, index = -1): Promise<boolean> {
     if (mode === 'lookOffset' || mode === 'lookColours') {
-      return this.core.actionCommand('editor.actionLook', {
+      return this.core.modalFormCommand('editor.actionLook', {
         name, mode: mode === 'lookColours' ? 'colours' : 'offset', index,
       });
     }

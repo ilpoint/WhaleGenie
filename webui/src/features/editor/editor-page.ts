@@ -192,6 +192,7 @@ export class WgEditor extends LitElement {
         `}
       <wg-action-editor></wg-action-editor>
       <wg-value-editor></wg-value-editor>
+      <wg-look-pick></wg-look-pick>
     `;
   }
 

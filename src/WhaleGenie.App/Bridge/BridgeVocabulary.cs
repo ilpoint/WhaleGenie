@@ -23,9 +23,6 @@ public enum BridgeSurface
 
     /// <summary>The full-screen window picker that frames a desktop window.</summary>
     Picker,
-
-    /// <summary>The frozen-picture look picker.</summary>
-    LookPick,
 }
 
 /// <summary>How a push treats an older push of the same event that has not gone out yet.</summary>

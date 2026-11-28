@@ -26,13 +26,12 @@ internal sealed class ShellHostFactory(
     ShellWindowRegistry registry,
     PromptBridge prompts,
     WindowPickHostHolder windowPick,
-    LookPickBridge looks)
+    LookPickBridge looks,
+    WorkbenchWindowHost workbench)
 {
     private PromptOverlayHost? _promptHost;
 
     private WindowPickOverlayHost? _windowPickHost;
-
-    private LookPickOverlayHost? _lookPickHost;
 
     public ShellHost Create(WebShellWindow owner)
     {
@@ -55,8 +54,7 @@ internal sealed class ShellHostFactory(
         _windowPickHost ??= new WindowPickOverlayHost(bridge, runtime.Devices, () => owner);
         windowPick.Host = _windowPickHost;
         _windowPickHost.Warm();
-        _lookPickHost ??= new LookPickOverlayHost(bridge, looks, runtime.Devices);
-        _lookPickHost.Warm();
+        looks.Presenter ??= new WorkbenchLookPickPresenter(() => workbench);
         if (menu.Overlay is null)
         {
             var host = new MenuOverlayHost(bridge, runtime.Devices, settings);

@@ -86,4 +86,27 @@ describe('the editor command queue', () => {
     expect(seen).toEqual(['step', 'apply-step', 'action']);
     expect(core.get().actionForm?.open).toBe(true);
   });
+
+  it('does not let a modal picker hold the edit queue', async () => {
+    const bridge = new FakeBridge();
+    const core = new EditorCore(bridge);
+    const form = {
+      open: true,
+      page: 'base',
+      canConfirm: true,
+    } as unknown as EditorActionForm;
+    let finishPicker: ((value: EditorActionForm) => void) | undefined;
+    bridge.reply('editor.actionLook', () => new Promise<EditorActionForm>((resolve) => {
+      finishPicker = resolve;
+    }));
+    bridge.reply('editor.action', () => form);
+
+    const picker = core.modalFormCommand('editor.actionLook', { name: 'points', mode: 'colours' });
+    const row = core.actionEdit({ kind: 'rowAdd', name: 'points' });
+
+    await expect(row).resolves.toBe(true);
+    expect(core.get().actionForm).toBe(form);
+    finishPicker?.(form);
+    await expect(picker).resolves.toBe(true);
+  });
 });

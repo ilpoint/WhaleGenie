@@ -138,6 +138,25 @@ export class EditorCore {
     return this.formCall(method, params);
   }
 
+  /**
+   * A command that stays open while a modal owns the screen must not hold the edit queue: the
+   * value editor behind the same modal has to edit the draft while the picker is still waiting.
+   */
+  async modalFormCommand(method: BridgeMethod, params: Record<string, unknown>): Promise<boolean> {
+    try {
+      const form = await this.client.call<EditorActionForm>(method, params);
+      this.state.actionForm = form.open ? form : null;
+      this.state.actionPage = form.page;
+      this.state.actionError = '';
+      this.notify();
+      return true;
+    } catch (error) {
+      this.state.actionError = describeError(error);
+      this.notify();
+      return false;
+    }
+  }
+
   /** One draft edit through the action command union, answered with the whole form. */
   async actionEdit(command: EditorActionCommand): Promise<boolean> {
     return this.formCall('editor.action', command);

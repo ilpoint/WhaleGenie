@@ -1,7 +1,7 @@
 import { css } from 'lit';
 
 export const valueEditorCss = css`
-    :host { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: var(--shell-scrim); box-sizing: border-box; }
+    :host { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 16px; background: var(--shell-scrim); box-sizing: border-box; }
     .dialog { display: flex; flex-direction: column; width: min(1140px, 100%); height: min(720px, 100%); min-height: 0; overflow: hidden; background: var(--colorNeutralBackground1); border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusLarge); box-shadow: var(--shadow64); }
     header { display: flex; align-items: flex-start; gap: var(--spacingHorizontalM); padding: var(--spacingVerticalM) var(--spacingHorizontalL) var(--spacingVerticalS); border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2); background: var(--colorNeutralBackground2); }
     header h2 { margin: 0; font-size: var(--fontSizeBase400); font-weight: var(--fontWeightSemibold); }

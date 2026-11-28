@@ -22,8 +22,16 @@ internal sealed partial class EditorSessionBridge
         var session = Required().ActionForm;
         try
         {
-            using var aside = _aside is null ? null : await _aside.StepAsideAsync(_devices.Screen);
-            var request = await Task.Run(() => session.PrepareLook(_devices, name, mode));
+            EditorLookRequest request;
+            var aside = _aside is null ? null : await _aside.StepAsideAsync(_devices.Screen);
+            try
+            {
+                request = await Task.Run(() => session.PrepareLook(_devices, name, mode));
+            }
+            finally
+            {
+                aside?.Dispose();
+            }
 
             var result = await lookHost.PickLookAsync(request);
             return session.ApplyLook(request, result);

@@ -1,6 +1,8 @@
 import { bridge } from '../../shared/bridge/bridge.js';
 import { editor } from './editor-store.js';
 
+export { editor } from './editor-store.js';
+
 /**
  * The macro list's two doors into the editor: open an existing macro, or start a blank document.
  * Both go through the session service so the snapshot and the tab strip land in the same state

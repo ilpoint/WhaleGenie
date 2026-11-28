@@ -14,6 +14,8 @@ namespace WhaleGenie.Editing;
 // outside what was matched.
 internal sealed partial class HeadlessActionSession
 {
+    private IReadOnlyList<string>? _lookRowsBefore;
+
     public EditorLookRequest PrepareLook(IDeviceLayer devices, string name, string mode)
     {
         var field = Field(name);
@@ -37,17 +39,26 @@ internal sealed partial class HeadlessActionSession
         }
 
         var chosen = look.Boxes[look.ChosenIndex - 1];
+        var colours = string.Equals(mode, "colours", StringComparison.Ordinal);
+        // The in-workbench picker edits the draft rows directly so the shared value editor can
+        // reach them. A cancel must put the form back exactly as it was before that began.
+        _lookRowsBefore = colours ? _form.ColourPoints() : null;
         return new EditorLookRequest(
-            string.Equals(mode, "colours", StringComparison.Ordinal)
-                ? EditorLookMode.Colours : EditorLookMode.Offset,
+            colours ? EditorLookMode.Colours : EditorLookMode.Offset,
             look, frame, new ScreenPoint(area.X, area.Y), chosen.Match.Center,
-            [.. _form.ColourPoints(completeOnly: true)], _form.CollectVariables());
+            [.. _form.ColourPoints()], _form.CollectVariables());
     }
 
     public EditorActionFormSnapshot ApplyLook(EditorLookRequest request, EditorLookResult result)
     {
         if (!result.Chosen)
         {
+            if (_lookRowsBefore is { } before)
+            {
+                _form.SetColourPoints(before);
+            }
+
+            _lookRowsBefore = null;
             return Snapshot();
         }
 
@@ -60,6 +71,7 @@ internal sealed partial class HeadlessActionSession
             _form.SetColourPoints(result.Entries);
         }
 
+        _lookRowsBefore = null;
         return Snapshot();
     }
 

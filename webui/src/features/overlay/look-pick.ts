@@ -1,8 +1,11 @@
-import { LitElement, html, nothing } from 'lit';
+import { LitElement, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { bridge } from '../../shared/bridge/bridge.js';
 import { strings, t } from '../../shared/strings/strings.js';
 import { StoreController } from '../../shared/lit/store-controller.js';
+import { editor } from '../editor/index.js';
+import { LookEditorSync } from './look-pick-editor-sync.js';
+import { lookPickTemplate } from './look-pick-template.js';
 import { SubscriptionController } from '../../shared/lit/subscription-controller.js';
 import type { LookPickRequest } from '../../shared/bridge/generated/types.js';
 import { lookPickStyles } from './look-pick.styles.js';
@@ -72,6 +75,19 @@ export class WgLookPick extends LitElement {
 
   protected readonly stringsController = new StoreController(this, strings);
 
+  protected readonly editorController = new StoreController<void>(this, editor);
+
+  private readonly entryEditor = new LookEditorSync({
+    request: () => this.request,
+    entries: () => this.entries,
+    selected: () => this.selected,
+    setEntries: (entries, selected) => {
+      this.entries = entries;
+      this.selected = selected;
+    },
+    draw: () => this.draw(),
+  });
+
   protected readonly requestController = new SubscriptionController(this, () =>
     bridge.value.on('lookpick.request', (request) => {
       this.begin(request);
@@ -83,66 +99,30 @@ export class WgLookPick extends LitElement {
       return nothing;
     }
 
-    const colours = request.mode === 'colours';
-    const canConfirm = colours ? this.entries.length > 0 : this.picked !== null;
-    const title = colours ? t('LookPick.ColoursTitle') : t('LookPick.OffsetTitle');
-    const hint = colours ? t('LookPick.ColoursHint') : t('LookPick.OffsetHint');
-
-    return html`
-      <div class="overlay" @click=${this.cancel}>
-        <div
-          class="dialog"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="look-title"
-          tabindex="-1"
-          @click=${(event: Event) => event.stopPropagation()}
-          @keydown=${this.onKeyDown}
-        >
-          <header>
-            <div class="head-copy">
-              <h2 id="look-title">${title}</h2>
-              <p class="hint">${hint}</p>
-            </div>
-          </header>
-          <div class="readout" aria-live="polite">${this.readout}</div>
-          <div class="body ${colours ? '' : 'offset'}">
-            <div class="board-wrap ${this.grabbing ? 'grabbing' : ''}" id="board-wrap"
-              data-zoom=${this.zoom} @click=${this.onWrapClick}>
-              <canvas
-                class="board"
-                @pointerdown=${this.onPointerDown}
-                @pointerup=${this.onPointerUp}
-                @pointercancel=${this.onPointerCancel}
-                @pointermove=${this.onPointerMove}
-                @pointerleave=${() => this.hideLoupe()}
-                @wheel=${this.onWheel}
-                @contextmenu=${(event: Event) => event.preventDefault()}
-              ></canvas>
-              <canvas class="markers" aria-hidden="true"></canvas>
-              <canvas class="loupe" width="96" height="96" hidden></canvas>
-            </div>
-            ${colours ? html`
-              <wg-look-entries
-                .entries=${this.entries}
-                .selected=${this.selected}
-                @look-select=${this.onSelectEntry}
-                @look-remove=${this.onRemoveEntry}
-                @look-save=${this.onSaveEntry}
-              ></wg-look-entries>
-            ` : nothing}
-          </div>
-          <footer>
-            <fluent-button appearance="subtle" @click=${this.cancel}>
-              ${t('Common.Cancel')}
-            </fluent-button>
-            <fluent-button appearance="accent" ?disabled=${!canConfirm} @click=${this.confirm}>
-              ${t('Common.Ok')}
-            </fluent-button>
-          </footer>
-        </div>
-      </div>
-    `;
+    return lookPickTemplate({
+      request,
+      entries: this.entries,
+      selected: this.selected,
+      picked: this.picked,
+      readout: this.readout,
+      grabbed: this.grabbing,
+      zoom: this.zoom,
+      cancel: () => this.cancel(),
+      confirm: () => this.confirm(),
+      onKeyDown: (event) => this.onKeyDown(event),
+      onWrapClick: (event) => this.onWrapClick(event),
+      onPointerDown: (event) => this.onPointerDown(event),
+      onPointerUp: (event) => this.onPointerUp(event),
+      onPointerCancel: (event) => this.onPointerCancel(event),
+      onPointerMove: (event) => this.onPointerMove(event),
+      hideLoupe: () => this.hideLoupe(),
+      onWheel: (event) => this.onWheel(event),
+      onSelectEntry: (event) => this.onSelectEntry(event),
+      onRemoveEntry: (event) => this.onRemoveEntry(event),
+      onSaveEntry: (event) => this.onSaveEntry(event),
+      onEditEntry: (event) => this.onEditEntry(event),
+      onAddEntry: () => this.onAddEntry(),
+    });
   }
 
   private begin(request: LookPickRequest): void {
@@ -369,6 +349,15 @@ export class WgLookPick extends LitElement {
 
   private onSelectEntry(event: CustomEvent<{ index: number }>): void {
     this.select(event.detail.index);
+  }
+
+  private onAddEntry = (): void => this.entryEditor.add();
+
+  private onEditEntry = (event: CustomEvent<{ index: number; column: string }>): void =>
+    this.entryEditor.edit(event);
+
+  protected updated(): void {
+    this.entryEditor.update();
   }
 
   private onRemoveEntry(event: CustomEvent<{ index: number }>): void {

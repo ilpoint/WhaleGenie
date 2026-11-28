@@ -123,7 +123,8 @@ internal static class WindowedServices
             sp.GetRequiredService<ShellWindowRegistry>(),
             sp.GetRequiredService<PromptBridge>(),
             sp.GetRequiredService<WindowPickHostHolder>(),
-            sp.GetRequiredService<LookPickBridge>()))
+            sp.GetRequiredService<LookPickBridge>(),
+            sp.GetRequiredService<WorkbenchWindowHost>()))
         .AddSingleton(sp => new PanelSurfaceBridge(new PanelSurface(
             sp.GetRequiredService<ProjectWorkspace>(),
             sp.GetRequiredService<TriggerRuntime>(),

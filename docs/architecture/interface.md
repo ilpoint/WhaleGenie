@@ -230,12 +230,13 @@ ReturnsRows/CallArguments/Meta` 投影成快照，页面按 `rows` 的块与格�
 
 动作表单的图片字段由 `ActionImagePreviews` 把文件读成 `data:` 预览，页面只显示缩略图和不可读
 原因；区域/颜色点/键位序列通过索引把结果写回对应行。窗口规则对话框复用 `wg-window-rule`，
-`editor.actionWindowPreview` 返回“现在会认到”的窗口列表。偏差点选由 `LookPickBridge` 打开
-`overlay/look-pick`，冻结画面、框与颜色行由页面绘制，行的新增/编辑/删除在 `wg-look-entries`；
+`editor.actionWindowPreview` 返回“现在会认到”的窗口列表。偏差点选由 `LookPickBridge` 把请求推到
+`BridgeSurface.Workbench`，由工作台页面内的 `wg-look-pick` 模态承接；冻结画面、框与颜色行仍由页面
+绘制，行的新增/编辑/删除在 `wg-look-entries`。它是工作台内的卡片，不另开窗口，卡片外的桌面保持活动。
 打开拾取器只查找基准色锚点，不执行保存用的完整 `points` 行——空行或半填行不能阻止补全。
-它是置顶的卡片窗口而不是全屏层，卡片外的桌面保持活动。
-`PrepareLook` 在窗口让开后用 `MacroRunner.LookOnce` 取景，`ApplyLook` 写偏移或颜色点。浮层在
-确定/取消后移出屏幕并设为不可点击，保留预热页面，不把透明层留在桌面上。
+`PrepareLook` 在窗口让开后用 `MacroRunner.LookOnce` 取景，`ApplyLook` 写偏移或颜色点；颜色行在拾取
+期间对应动作草稿的可回滚快照，取消会恢复。行单元格的右键编辑调用同一个 `wg-value-editor`，不另造
+行文本窗口。`WorkbenchLookPickPresenter` 只负责把工作台窗口带到前面，不再创建第二块 WebView。
 虚拟键盘由 C# 的 `EditorKeyPad` 生成完整键表（含 `KeyNames.Names` 未覆盖项的兜底），
 热字串字符键盘由 `EditorCharacterPad` 生成，结束键由 `HotstringEndKeys` 快照渲染；树的分节
 引导线仍由 `step-tree.ts` 绘制
