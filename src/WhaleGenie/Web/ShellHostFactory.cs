@@ -52,7 +52,6 @@ internal sealed class ShellHostFactory(
         var bridge = owner.Bridge
             ?? throw new InvalidOperationException("The shell has no bridge to attach the menu to.");
         _promptHost ??= new PromptOverlayHost(bridge, prompts);
-        _promptHost.Warm();
         _pickerBubble ??= new PickerBubbleHost(bridge);
         _windowPickHost ??= new WindowPickHost(() => owner, runtime.Devices, _pickerBubble);
         windowPick.Host = _windowPickHost;

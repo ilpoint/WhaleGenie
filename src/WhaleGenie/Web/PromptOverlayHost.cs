@@ -12,6 +12,11 @@ namespace WhaleGenie.Web;
 /// question and two or three buttons, and a fixed window keeps the renderer small. The page draws
 /// the card; the window is deliberately activatable so a text answer can take the keyboard.
 /// </summary>
+/// <remarks>
+/// The window is created on the first question, not at startup. An activatable warm window is not
+/// click-through, so showing one off screen at startup can still leave a real rectangle covering
+/// the desktop; a question is rare enough that a cold first paint is the better trade.
+/// </remarks>
 internal sealed class PromptOverlayHost : IPromptPresenter, IDisposable
 {
     private const double PromptWidth = 520;
@@ -30,17 +35,6 @@ internal sealed class PromptOverlayHost : IPromptPresenter, IDisposable
         _bridge = bridge;
         _prompts = prompts;
         _prompts.Presenter = this;
-    }
-
-    public void Warm()
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        _window ??= Create();
-        _window.Warm(loadPage: true);
     }
 
     public async Task ShowAsync() => await Dispatcher.UIThread.InvokeAsync(Show);
