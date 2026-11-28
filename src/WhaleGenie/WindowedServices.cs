@@ -11,7 +11,6 @@ using WhaleGenie.Runtime;
 using WhaleGenie.Storage;
 using WhaleGenie.ViewModels;
 using WhaleGenie.Views;
-using WhaleGenie.Views.Pickers;
 using WhaleGenie.Web;
 
 namespace WhaleGenie;
@@ -62,6 +61,10 @@ internal static class WindowedServices
         .AddSingleton(sp => new PackageTransferService(
             sp.GetRequiredService<IPackageStore>(),
             sp.GetRequiredService<IPublicLibraryStore>()))
+        .AddSingleton<PromptBridge>()
+        .AddSingleton<LookPickBridge>()
+        .AddSingleton<WindowPickHostHolder>()
+        .AddSingleton<IUserPrompt>(sp => sp.GetRequiredService<PromptBridge>())
         .AddSingleton<RunQuestionHost>()
         .AddSingleton(sp => new ProjectSaver(
             sp.GetRequiredService<ProjectWorkspace>(),
@@ -91,7 +94,9 @@ internal static class WindowedServices
             sp.GetRequiredService<TriggerRuntime>().Devices,
             new LocalEditorSettings(sp.GetRequiredService<AppSettings>()),
             new EditorPickerHost(() => sp.GetRequiredService<ShellWindowRegistry>().ActiveShell,
-                sp.GetRequiredService<TriggerRuntime>().Devices),
+                sp.GetRequiredService<TriggerRuntime>().Devices,
+                sp.GetRequiredService<WindowPickHostHolder>(),
+                sp.GetRequiredService<LookPickBridge>()),
             new EditorWindowAside(() => sp.GetRequiredService<ShellWindowRegistry>().ActiveShell),
             new EditorBrowserTestHost(),
             new EditorElementTestHost(() => sp.GetRequiredService<ShellWindowRegistry>().ActiveShell),
@@ -115,7 +120,10 @@ internal static class WindowedServices
             sp.GetRequiredService<ProjectFileService>(),
             sp.GetRequiredService<IEditorDocuments>(),
             sp.GetRequiredService<IEditorLeavePrompt>(),
-            sp.GetRequiredService<ShellWindowRegistry>()))
+            sp.GetRequiredService<ShellWindowRegistry>(),
+            sp.GetRequiredService<PromptBridge>(),
+            sp.GetRequiredService<WindowPickHostHolder>(),
+            sp.GetRequiredService<LookPickBridge>()))
         .AddSingleton(sp => new PanelSurfaceBridge(new PanelSurface(
             sp.GetRequiredService<ProjectWorkspace>(),
             sp.GetRequiredService<TriggerRuntime>(),
@@ -133,6 +141,8 @@ internal static class WindowedServices
             // bridge finds the shell through the container, which answers null while the shell
             // is not the window on duty.
             var server = new BridgeServer();
+            server.Register(sp.GetRequiredService<PromptBridge>());
+            server.Register(sp.GetRequiredService<LookPickBridge>());
             server.Register(new AppBridge(() => AppTray.Current));
             server.Register(new ShellBridge(sp.GetRequiredService<ProjectWorkspace>(),
             new ShellCommands(), () => sp.GetService<WorkbenchWindowHost>()));
@@ -178,7 +188,7 @@ internal static class WindowedServices
                 main.SystemSwitch, new MenuIconCatalogAdapter(),
                 sp.GetRequiredService<AppSettings>());
             server.Register(new WindowListBridge(devices.Windows,
-                new WindowPickHost(() => sp.GetRequiredService<ShellWindowRegistry>().ActiveShell, devices)));
+                sp.GetRequiredService<WindowPickHostHolder>()));
             server.Register(new SettingsBridge(settings, main.Workspace,
                 () =>
                 {
@@ -199,7 +209,8 @@ internal static class WindowedServices
             sp.GetRequiredService<BridgeServer>(),
             sp.GetRequiredService<IEditorDocuments>(),
             sp.GetRequiredService<EditorLeavePrompt>(),
-            sp.GetRequiredService<ShellWindowRegistry>()))
+            sp.GetRequiredService<ShellWindowRegistry>(),
+            sp.GetRequiredService<IUserPrompt>()))
         .AddSingleton<IWorkbenchHost>(sp => sp.GetRequiredService<WorkbenchWindowHost>())
         .AddSingleton(sp => new WebShellWindow(sp.GetRequiredService<BridgeServer>(),
             sp.GetRequiredService<ShellHostFactory>(),

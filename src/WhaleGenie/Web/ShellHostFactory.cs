@@ -23,8 +23,17 @@ internal sealed class ShellHostFactory(
     WhaleGenie.Projects.ProjectFileService files,
     WhaleGenie.Editor.IEditorDocuments editor,
     WhaleGenie.Editor.IEditorLeavePrompt editorPrompt,
-    ShellWindowRegistry registry)
+    ShellWindowRegistry registry,
+    PromptBridge prompts,
+    WindowPickHostHolder windowPick,
+    LookPickBridge looks)
 {
+    private PromptOverlayHost? _promptHost;
+
+    private WindowPickOverlayHost? _windowPickHost;
+
+    private LookPickOverlayHost? _lookPickHost;
+
     public ShellHost Create(WebShellWindow owner)
     {
         menu.Menu.Actions ??= new MenuSurfaceActions(() => owner);
@@ -36,11 +45,18 @@ internal sealed class ShellHostFactory(
                 return true;
             },
             macro => owner.OpenRun(macro.Name),
-            () => owner.OpenSettings(), settings, saver, files);
+            () => owner.OpenSettings(), settings, saver, files, prompts);
 
         // The menu is the Lit overlay in every build now; the native menu window is gone.
         var bridge = owner.Bridge
             ?? throw new InvalidOperationException("The shell has no bridge to attach the menu to.");
+        _promptHost ??= new PromptOverlayHost(bridge, prompts);
+        _promptHost.Warm();
+        _windowPickHost ??= new WindowPickOverlayHost(bridge, runtime.Devices, () => owner);
+        windowPick.Host = _windowPickHost;
+        _windowPickHost.Warm();
+        _lookPickHost ??= new LookPickOverlayHost(bridge, looks, runtime.Devices);
+        _lookPickHost.Warm();
         if (menu.Overlay is null)
         {
             var host = new MenuOverlayHost(bridge, runtime.Devices, settings);
@@ -55,7 +71,7 @@ internal sealed class ShellHostFactory(
             menu.Overlay, wheelOverlay,
             key => new PanelOverlayHost(bridge, panelFrames, key, runtime.Devices.Windows),
             panelFrames.Surface,
-            saver, editor, editorPrompt);
+            saver, editor, editorPrompt, prompts);
 #if DEBUG
         if (App.WheelOverlay)
         {

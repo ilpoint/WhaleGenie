@@ -60,6 +60,9 @@ public sealed class BridgeServer
         [BridgeSurface.Wheel] = new SurfaceState(),
         [BridgeSurface.Panel] = new SurfaceState(),
         [BridgeSurface.Workbench] = new SurfaceState(),
+        [BridgeSurface.Prompt] = new SurfaceState(),
+        [BridgeSurface.Picker] = new SurfaceState(),
+        [BridgeSurface.LookPick] = new SurfaceState(),
     };
 
     private sealed class PendingPush(string @event, string json)

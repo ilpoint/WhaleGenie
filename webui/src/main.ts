@@ -29,6 +29,9 @@ import './shared/icons/icon.js';
 import './features/overlay/menu-overlay.js';
 import './features/overlay/wheel.js';
 import './features/overlay/panel.js';
+import './features/overlay/window-pick.js';
+import './features/overlay/look-pick.js';
+import './features/dialogs/prompt.js';
 import { installFocusReporting } from './shared/focus/focus.js';
 import { editor } from './features/editor/editor-store.js';
 import './app/shell.js';
@@ -81,7 +84,10 @@ if (overlayRoute) {
   document.body.style.background = 'transparent';
   document.body.replaceChildren(document.createElement(
     overlayRoute.startsWith('wheel') ? 'wg-overlay-wheel'
-      : overlayRoute.startsWith('panel') ? 'wg-overlay-panel' : 'wg-overlay-menu'));
+      : overlayRoute.startsWith('panel') ? 'wg-overlay-panel'
+        : overlayRoute.startsWith('prompt') ? 'wg-prompt'
+          : overlayRoute.startsWith('window-pick') ? 'wg-window-pick'
+            : overlayRoute.startsWith('look-pick') ? 'wg-look-pick' : 'wg-overlay-menu'));
 } else {
   appInfo.load(await client.call<AppInfo>('app.info'));
   project.load(await client.call<ProjectState>('project.state'));

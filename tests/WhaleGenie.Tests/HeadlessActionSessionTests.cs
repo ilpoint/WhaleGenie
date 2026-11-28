@@ -284,4 +284,24 @@ public class HeadlessActionSessionTests
         Assert.IsType<VariableNode>(region.Rows[0].Cell("text"));
         Assert.IsType<VariableNode>(region.Rows[1].Cell("x"));
     }
+
+    /// <summary>
+    /// The look picker is there to fill a pattern, so it may not require that pattern to be
+    /// complete already. Its anchor is the base colour search, with the point rows left out.
+    /// </summary>
+    [Fact]
+    public void Opening_the_look_picker_does_not_require_complete_colour_rows()
+    {
+        var session = Open(out _);
+        session.OpenActionDraft("vision.findColors");
+        session.ActionForm.AddRow("points");
+
+        var saved = session.ActionForm.BuildStepForSave();
+        var anchor = HeadlessActionSession.LookAnchorStep(new[] { saved }.ToExecutable()[0]);
+
+        Assert.Equal("vision.findColor", anchor.Type);
+        Assert.DoesNotContain(anchor.Parameters, parameter => parameter.Name == "points");
+        Assert.Empty(session.ActionForm.Form.ColourPoints(completeOnly: true));
+        Assert.Single(session.ActionForm.Form.ColourPoints());
+    }
 }

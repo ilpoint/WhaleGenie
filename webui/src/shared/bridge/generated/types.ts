@@ -1334,6 +1334,29 @@ export interface LibraryState {
   error: string | null;
 }
 
+export interface LookPickBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface LookPickRequest {
+  requestId: number;
+  mode: string;
+  image: string;
+  width: number;
+  height: number;
+  originX: number;
+  originY: number;
+  centreX: number;
+  centreY: number;
+  boxes: LookPickBox[];
+  chosenIndex: number;
+  entries: string[];
+  variables: string[];
+}
+
 export interface MacroEntry {
   name: string;
   group: string;
@@ -1399,6 +1422,19 @@ export interface ProjectState {
   views: string[];
   groups: string[];
   macros: MacroEntry[];
+}
+
+export interface PromptRequest {
+  requestId: number;
+  kind: string;
+  title: string;
+  message: string;
+  value: string;
+  primaryLabel: string;
+  secondaryLabel: string | null;
+  cancelLabel: string | null;
+  defaultPrimary: boolean;
+  tone: string;
 }
 
 export interface RunArgument {
@@ -1835,6 +1871,21 @@ export interface WindowEntryState {
   className: string;
   detail: string;
   summary: string;
+}
+
+export interface WindowPickFrame {
+  hasTarget: boolean;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  hintLeft: number;
+  hintTop: number;
+  hintWidth: number;
+  hintHeight: number;
+  title: string;
+  program: string;
+  canConfirm: boolean;
 }
 
 export interface WindowRulePickerState {

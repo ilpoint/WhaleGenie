@@ -29,7 +29,7 @@ public class ProjectSessionTests
             var asked = 0;
             var answer = ConfirmChoice.Cancel;
             var window = new Window();
-            var session = new ProjectSession(workspace, () => window,
+            var session = new ProjectSession(workspace,
                 () => Task.FromResult(false), _ => { })
             {
                 AskToSaveProject = () =>
@@ -67,7 +67,7 @@ public class ProjectSessionTests
             var editor = new OpenMacros { Dirty = true };
             var askedProject = 0;
             var window = new Window();
-            var session = new ProjectSession(workspace, () => window,
+            var session = new ProjectSession(workspace,
                 () => Task.FromResult(true), _ => { }, editor)
             {
                 AskToSaveEditor = () => Task.FromResult(ConfirmChoice.Primary),
@@ -97,7 +97,7 @@ public class ProjectSessionTests
         {
             var editor = new OpenMacros { Dirty = true };
             var window = new Window();
-            var session = new ProjectSession(new ProjectWorkspace(), () => window,
+            var session = new ProjectSession(new ProjectWorkspace(),
                 () => Task.FromResult(true), _ => { }, editor)
             {
                 AskToSaveEditor = () => Task.FromResult(ConfirmChoice.Cancel),
@@ -119,7 +119,7 @@ public class ProjectSessionTests
     public void A_dirty_macro_counts_as_work_a_close_would_lose()
     {
         var editor = new OpenMacros { Dirty = true };
-        var session = new ProjectSession(new ProjectWorkspace(), () => null,
+        var session = new ProjectSession(new ProjectWorkspace(),
             () => Task.FromResult(false), _ => { }, editor);
 
         Assert.True(session.HasUnsavedWork);
@@ -131,7 +131,7 @@ public class ProjectSessionTests
     public async Task The_native_close_question_saves_the_open_macro()
     {
         var editor = new OpenMacros { Dirty = true };
-        var session = new ProjectSession(new ProjectWorkspace(), () => null,
+        var session = new ProjectSession(new ProjectWorkspace(),
             () => Task.FromResult(true), _ => { }, editor)
         {
             AskToSaveEditor = () => Task.FromResult(ConfirmChoice.Primary),
@@ -149,7 +149,7 @@ public class ProjectSessionTests
         var editor = new OpenMacros { Dirty = true };
         var prompt = new LeavePrompt { Answer = true, OnAnswer = () => editor.Dirty = false };
         var nativeAsked = 0;
-        var session = new ProjectSession(new ProjectWorkspace(), () => null,
+        var session = new ProjectSession(new ProjectWorkspace(),
             () => Task.FromResult(true), _ => { }, editor, editorPrompt: prompt)
         {
             AskToSaveEditor = () =>
@@ -171,7 +171,7 @@ public class ProjectSessionTests
         var editor = new OpenMacros { Dirty = true };
         var prompt = new LeavePrompt { Answer = false };
         var nativeAsked = 0;
-        var session = new ProjectSession(new ProjectWorkspace(), () => null,
+        var session = new ProjectSession(new ProjectWorkspace(),
             () => Task.FromResult(true), _ => { }, editor, editorPrompt: prompt)
         {
             AskToSaveEditor = () =>
@@ -192,7 +192,7 @@ public class ProjectSessionTests
         var editor = new OpenMacros { Dirty = true };
         var prompt = new LeavePrompt { Answer = null };
         var nativeAsked = 0;
-        var session = new ProjectSession(new ProjectWorkspace(), () => null,
+        var session = new ProjectSession(new ProjectWorkspace(),
             () => Task.FromResult(true), _ => { }, editor, editorPrompt: prompt)
         {
             AskToSaveEditor = () =>
@@ -212,7 +212,7 @@ public class ProjectSessionTests
     {
         var editor = new OpenMacros { Dirty = true };
         var prompt = new LeavePrompt { Answer = true };
-        var session = new ProjectSession(new ProjectWorkspace(), () => null,
+        var session = new ProjectSession(new ProjectWorkspace(),
             () => Task.FromResult(true), _ => { }, editor, editorPrompt: prompt);
 
         Assert.False(await session.AskToLeaveEditorAsync());
@@ -226,7 +226,7 @@ public class ProjectSessionTests
         {
             var asked = 0;
             var window = new Window();
-            var session = new ProjectSession(new ProjectWorkspace(), () => window,
+            var session = new ProjectSession(new ProjectWorkspace(),
                 () => Task.FromResult(false), _ => { })
             {
                 AskToSaveProject = () =>
@@ -251,7 +251,7 @@ public class ProjectSessionTests
     public async Task A_project_change_resolves_editor_documents_before_replacing()
     {
         var editor = new OpenMacros { Dirty = true };
-        var session = new ProjectSession(new ProjectWorkspace(), () => null,
+        var session = new ProjectSession(new ProjectWorkspace(),
             () => Task.FromResult(true), _ => { }, editor)
         {
             AskToSaveEditor = () => Task.FromResult(ConfirmChoice.Primary),
@@ -268,7 +268,7 @@ public class ProjectSessionTests
     {
         var workspace = new ProjectWorkspace();
         workspace.AddMacro(new MacroItem { Name = "unsaved" });
-        var session = new ProjectSession(workspace, () => null,
+        var session = new ProjectSession(workspace,
             () => Task.FromResult(true), _ => { })
         {
             AskToSaveProject = () => Task.FromResult(ConfirmChoice.Cancel),
@@ -283,7 +283,7 @@ public class ProjectSessionTests
     {
         var workspace = new ProjectWorkspace();
         workspace.AddMacro(new MacroItem { Name = "unsaved" });
-        var session = new ProjectSession(workspace, () => null,
+        var session = new ProjectSession(workspace,
             () => Task.FromResult(false), _ => { })
         {
             AskToSaveProject = () => Task.FromResult(ConfirmChoice.Secondary),

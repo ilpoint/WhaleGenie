@@ -148,13 +148,16 @@ Editing 只变异纯行变换与 parts 转换（67 个计分变异，100%）；�
   `DataContext` 找数字框会落空，要看 `ParameterRowViewModel.IsQuad` 与 `QuadCells`，或者按可见的
   数字框找。格与参数之间的同步在 `ParameterRowViewModel.Cell` 里，数字字段要连 `NumberValue`
   一起写，只写 `Text` 会让框里有字、步骤却是空的。OCR 的区域列表形状见下一条。
-- 窗口规则的网页部分用 Playwright mock 覆盖表单与写回；原生只剩 `WindowPickWindow` 覆盖层，
-  用 `ProbeAt`/`Confirm` 驱动，和元素拾取器一样，不真的让位与指窗口。
+- 窗口规则的网页部分用 Playwright mock 覆盖表单与写回；窗口拾取已由网页覆盖层承担，页面几何用
+  `e2e/window-pick.spec.ts` 的 `window.pick.state` 覆盖，真机的让位、指针与窗口命中在手动清单里。
+- 偏差点选的冻结画面用 `e2e/look-pick.spec.ts` 覆盖偏移、颜色行与取消；图片以完整分辨率 PNG 过桥，
+  `LookPickBridgeTests` 守住模式、坐标与行回传。网页行编辑的格式校验是 `wg-look-entries` 的一部分，
+  公式/变量写进同一行，不再开 `PickEntryWindow`。
 - 拾取器的确认键要从 `IInputHook` 读，不能只靠窗口自己的 `KeyDown`：拾取器开在最上面，但 Windows
-  不保证把前台交给它，交不出去时 F1/Esc 就落到别的窗口上了。`RegionPickerWindow` 与 `WindowPickWindow`
-  都同时挂了钩子与窗口按键，`Finish` 只做一次。
-- `WindowPickWindow` 的鼠标事件不设 `Suppress`：拾取时还要点别的窗口、点任务栏启动应用。取走只由 F1
-  决定，左键最多把框挪过去；Esc 在拾取器自己的窗口按键与钩子上处理，不再有外层的规则对话框要跳过它。
+  不保证把前台交给它，交不出去时 F1/Esc 就落到别的窗口上了。`RegionPickerWindow` 与网页
+  `WindowPickOverlayHost` 都同时挂了钩子与窗口按键，`Finish` 只做一次。
+- `WindowPickOverlayHost` 的窗口区域只留框边和读数卡，目标窗口中间不被覆盖；左键不设 `Suppress`，
+  指针仍能点到别的窗口或任务栏，取走只由 F1 决定，Esc 由钩子取消。
 - `ocr.recognize` 的矩形是一张 `region` 列表（与找色、找字同一个参数），不再有 `x`/`y`/`width`/`height`/`rect`。
   核心测试用 `Region((x, y, w, h))` 或 `RegionFrom("record")`，界面测试看 `StepParameterViewModel.Regions`
   与 `ApplyRegion`（它往列表里加一行）。`vision.capture` 仍是四个数，两边的界面结构不同是有意的。

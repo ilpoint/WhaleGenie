@@ -18,9 +18,10 @@
 
 ### 界面迁移到网页壳（已完成，余下只有真机验收）
 
-**实现状态（2026-11）**：网页壳、编辑器、设置、运行面板、三块运行期浮层、窗口列表与导入导出向导
-都已迁完；拾取器决定长期保留原生（理由见
-[native-surfaces.md](architecture/native-surfaces.md#拾取器为什么不再迁2026-11-决定)）；mock 的纯数据
+**实现状态（2026-11）**：网页壳、编辑器、设置、运行面板、三块运行期浮层、窗口列表、导入导出向导与
+后台问话、窗口拾取与偏差点选/颜色行浮层都已迁完；其余拾取器 UI 按批次迁入网页覆盖层，
+采集仍留原生（批次见
+[native-surfaces.md](architecture/native-surfaces.md#拾取器迁移进行中)）；mock 的纯数据
 已外置到 `webui/src/shared/bridge/data/`，行为桩留在 `mock-*.ts`（不再以行数作为目标，见
 [dev/webui.md](dev/webui.md) 的 mock 段落）。
 

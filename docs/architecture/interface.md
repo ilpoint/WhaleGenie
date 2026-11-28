@@ -33,11 +33,11 @@
 保存/放弃/取消，工程本身脏时再问工程保存；取消则原工程不动。MCP 在仍有打开的编辑文档时拒绝应用
 草稿并要求重试。
 
-窗口与视图按功能分目录：`Views/Pickers`（取色/区域/点位/UIA/窗口/偏差点选覆盖层与拾取宿主）、
+窗口与视图按功能分目录：`Views/Pickers`（取色/区域/点位/UIA 覆盖层与拾取宿主）、
 `Views/Common`（跨窗口的画法辅助与元素测试框）、`Views/Run`（元素测试的闪烁框）、`Views/Settings`
-（主题探针）与 `Views/Shell`（窗口外壳、包文件保存与通用对话框）；`ViewModels` 只剩 `Mcp` 与 `Shell`。
-宏编辑器、动作表单、步骤树、条件与取值构建器、悬浮菜单、轮盘与窗口悬浮按钮都已迁入网页壳（§7.6），
-原生侧只保留要抓桌面或透明置顶的拾取器、后台问话与网页宿主。命名空间仍是
+（主题探针）与 `Views/Shell`（窗口外壳与包文件保存）；`ViewModels` 只剩 `Mcp` 与 `Shell`。
+宏编辑器、动作表单、步骤树、条件与取值构建器、悬浮菜单、轮盘、窗口悬浮按钮与后台问话都已迁入网页壳
+（§7.6），原生侧只保留要抓桌面或透明置顶的拾取器与网页宿主。命名空间仍是
 `WhaleGenie.Views` 与 `WhaleGenie.ViewModels`，所以搬文件不改类型名，XAML 也只改资源字典那几条
 `avares` 路径。
 
@@ -81,11 +81,12 @@ XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口�
 
 普通应用窗口继承 `AppWindow`，后者继承 `FAAppWindow`。`WindowChrome.Attach(this)` 把标题栏
 约定收成一处：它把标题栏交给内容，画上鲸鱼图标和窗口标题，并留出系统按钮需要的宽度。需要把内容
-伸进标题栏的拾取器（`LookPickWindow`、`PickEntryWindow`）在构造函数里调用它；`ConfirmDialog` 与
-`TextPromptDialog` 只继承 `AppWindow`，使用库默认标题栏。标题文字跟随 `Window.Title`，所以运行中
-会改名的窗口不必自己同步。
+伸进标题栏的原生窗口在构造函数里调用它；普通应用窗口使用库默认标题栏。标题文字跟随
+`Window.Title`，所以运行中会改名的窗口不必自己同步。
 
-框选、取色、点与元素拾取、窗口拾取和元素测试框等无标题栏覆盖层继续使用 Avalonia `Window`；悬浮菜单、轮盘与窗口悬浮按钮三块运行期浮层由 `WebOverlayWindow` 承载网页路由。
+框选、取色、点与元素拾取、窗口拾取和元素测试框等无标题栏覆盖层继续使用 Avalonia `Window`；悬浮菜单、
+轮盘、窗口悬浮按钮与程序问话由 `WebOverlayWindow` 承载网页路由。程序问话的 `PromptOverlayHost` 使用
+`#overlay/prompt`，提问走 `prompt.request/respond`，不再创建原生问话窗口。
 拾取器打开时先通过 `AppWindows.StepAside` 隐藏鲸灵窗口，再取屏幕；取图一律经过 `ScreenReady`：
 它连拍到相邻两张一致为止，因为桌面复制器在收不到新帧时会继续交出隐藏前的画面，只等合成器
 （`DwmFlush`）不足以保证这一点。取色器铺满整个桌面并显示这张冻结的画面，放大镜是它上面的浮层，
@@ -113,7 +114,7 @@ XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口�
 
 悬浮菜单规则、轮盘场景和编辑器/宏触发里的窗口规则字段共用一个 `wg-window-rule` 对话框；编辑器里只写
 标题的字段用较短的 `wg-window-list` 列表。两者都从 `window.list` 取当前打开的窗口，`window.pick`
-只打开原生 `WindowPickWindow` 覆盖层取得一个窗口。规则本身由页面编辑后经
+经 `WindowPickHostHolder` 打开网页 `overlay/window-pick` 覆盖层取得一个窗口。规则本身由页面编辑后经
 `settings.menu.rule.*` / `settings.wheel.scene.*` 写回项目。轮盘的扇区动作在网页里选宏、备注和图标，
 位置坐标与扇区几何由 C# 的 `WheelGeometry` 算好后随快照返回，保证编辑器和实时轮盘不会各画一套。
 图标选择在页面内完成：`icon.names` 列出本构建认识的图标名、`icon.path` 按名取 Lucide 路径，
@@ -152,7 +153,7 @@ ProjectSession、NativeSurfaceHost 与 TriggerHost，工作台只共享 `BridgeS
 
 关闭窗口或退出时有未保存宏，原生侧不再直接弹 `ConfirmDialog`，而是通过
 `editor.leaveAsked` 请网页画同一个“保存 / 不保存 / 取消”对话框，页面以 `editor.leaveAnswered`
-交回结果；只有页面未 ready、重载或没有 WebView 时才回退到原生框。
+交回结果；页面未 ready 或重载时由 `PromptBridge`/`overlay/prompt` 的网页问话浮层接住，不再回退原生框。
 
 导航默认落在宏列表，`#home` 只作为旧地址的别名，不保留第二个页面。活动栏底部常驻系统开关与
 开关键：`system.state` 给初始快照，`system.changed` 在开关、设置快捷键或配置变化后推送；组合键由
@@ -168,9 +169,9 @@ ProjectSession、NativeSurfaceHost 与 TriggerHost，工作台只共享 `BridgeS
 
 | 层 | 位置 | 职责 |
 | --- | --- | --- |
-| 宿主适配 | `src/WhaleGenie/Web/` | `WebShellWindow`（主壳与工作台共用的外框与网页装载）、`WorkbenchWindowHost`（工作台窗口、关闭询问与焦点回主壳）、`ShellWindowRegistry`（活动窗口/拾取器）、`WebOverlayWindow`（透明浮层宿主）、`OverlayProbeWindow`（Debug 首帧探针）各自持有 `NativeWebView`；`WebBridge` 只做网页消息与桥之间的管道 |
-| 桥协议与处理器 | `src/WhaleGenie.App/Bridge/` | `BridgeServer` 路由请求/应答/事件；全部处理器（应用、字符串、主题、窗口、项目、系统、公共宏库、编辑器、设置、运行）与端口在此；UI 只实现端口 |
-| 触发会话与原生面 | `src/WhaleGenie/Runtime/` | `TriggerHost` 持系统热键、计划与声音（只在主壳）；`NativeSurfaceHost` 持菜单、轮盘、浮层与前台订阅；`RunQuestionHost` 持后台问话；`ProjectSession` 持恢复与未保存流程；`SystemState`（App）是页面/热键/窗口共写的开关 |
+| 宿主适配 | `src/WhaleGenie/Web/` | `WebShellWindow`（主壳与工作台共用的外框与网页装载）、`WorkbenchWindowHost`（工作台窗口、关闭询问与焦点回主壳）、`ShellWindowRegistry`（活动窗口/拾取器）、`WebOverlayWindow`（透明浮层与问话宿主）、`PromptOverlayHost`（全屏问话窗口）、`OverlayProbeWindow`（Debug 首帧探针）各自持有 `NativeWebView`；`WebBridge` 只做网页消息与桥之间的管道 |
+| 桥协议与处理器 | `src/WhaleGenie.App/Bridge/` | `BridgeServer` 路由请求/应答/事件；全部处理器（应用、字符串、主题、窗口、项目、系统、公共宏库、编辑器、设置、运行、问话）与端口在此；UI 只实现端口 |
+| 触发会话与原生面 | `src/WhaleGenie/Runtime/` | `TriggerHost` 持系统热键、计划与声音（只在主壳）；`NativeSurfaceHost` 持菜单、轮盘、浮层与前台订阅；`RunQuestionHost` 编排后台问话；`ProjectSession` 持恢复与未保存流程；`SystemState`（App）是页面/热键/窗口共写的开关 |
 | 网页前端 | `webui/` | Lit 组件、桥客户端、词表与主题 store、mock 宿主 |
 
 桥处理器不引用 WebView 控件类型（`WebUiBoundaryTests` 按源码检查），只与 `IBridgeChannel`
@@ -223,14 +224,18 @@ ReturnsRows/CallArguments/Meta` 投影成快照，页面按 `rows` 的块与格�
 确认时 `BuildStepForSave` 才把草稿变成 `MacroStep` 并插入树；取消只丢掉会话。
 
 桌面拾取由 `IEditorPickerHost` 承接：会话的 `PreparePick` 从字段、动作目录和当前窗口算出请求，
-`EditorPickerHost` 打开恢复的颜色/区域/点位/UIA 覆盖层或现存的 `WindowPickWindow`/`BrowserPicker`，
+`EditorPickerHost` 打开网页窗口拾取（`WindowPickOverlayHost`）或原生的颜色/区域/点位/UIA/BrowserPicker，
 `ApplyPick` 把结果写回同一个 `StepParameterViewModel`。窗口规则表单、元素候选、键位和浏览器选择器
-文本都在网页；拾取器打开前仍由 `AppWindows.StepAside` 让开鲸灵窗口。
+文本都在网页；原生拾取器打开前仍由 `AppWindows.StepAside` 让开鲸灵窗口。
 
 动作表单的图片字段由 `ActionImagePreviews` 把文件读成 `data:` 预览，页面只显示缩略图和不可读
 原因；区域/颜色点/键位序列通过索引把结果写回对应行。窗口规则对话框复用 `wg-window-rule`，
-`editor.actionWindowPreview` 返回“现在会认到”的窗口列表。偏差点选恢复原生 `LookPickWindow`，
-`PrepareLook` 在窗口让开后用 `MacroRunner.LookOnce` 取景，`ApplyLook` 写偏移或颜色点。
+`editor.actionWindowPreview` 返回“现在会认到”的窗口列表。偏差点选由 `LookPickBridge` 打开
+`overlay/look-pick`，冻结画面、框与颜色行由页面绘制，行的新增/编辑/删除在 `wg-look-entries`；
+打开拾取器只查找基准色锚点，不执行保存用的完整 `points` 行——空行或半填行不能阻止补全。
+它是置顶的卡片窗口而不是全屏层，卡片外的桌面保持活动。
+`PrepareLook` 在窗口让开后用 `MacroRunner.LookOnce` 取景，`ApplyLook` 写偏移或颜色点。浮层在
+确定/取消后移出屏幕并设为不可点击，保留预热页面，不把透明层留在桌面上。
 虚拟键盘由 C# 的 `EditorKeyPad` 生成完整键表（含 `KeyNames.Names` 未覆盖项的兜底），
 热字串字符键盘由 `EditorCharacterPad` 生成，结束键由 `HotstringEndKeys` 快照渲染；树的分节
 引导线仍由 `step-tree.ts` 绘制

@@ -21,7 +21,7 @@
 | 图片浏览、截屏、清除、单图/列表预览 | action-field.ts、action-rows.ts、ActionImagePreviews | 本轮补齐 |
 | 区域行框选、区域变量、空列表 | action-rows.ts、editor.actionPick(region,index) | 本轮补齐 |
 | 颜色点拾取、颜色/必须不是/容差 | action-rows.ts、editor.actionLook(colours) | 本轮补齐 |
-| 偏移点选 | action-page.ts、editor.actionLook(offset) + LookPickWindow | 本轮补齐 |
+| 偏移点选 | action-page.ts、editor.actionLook(offset) + `overlay/look-pick` | 本轮补齐 |
 | 点位/框选/窗口位置尺寸 | editor.actionPick + 原生覆盖层 | 已有 |
 | 窗口文本字段选择 | wg-window-list、window.list + 网页对话框 | 已搬网页 |
 | 窗口规则匹配方式/内容/句柄/预览 | wg-window-rule、editor.actionWindowPreview | 本轮补齐 |
@@ -39,7 +39,7 @@
 
 - **step-tree.ts**：步骤列表和引导线，本轮保留并增强。
 - 旧 Avalonia 的 ActionEditorView.*、MacroEditorViewModel 仍是有用的行为参考；不因为网页有同名实现就删除其 C# 模型。
-- 旧键盘窗口和字符串键盘窗口不恢复为原生窗口：网页的 key-pad.ts、character-pad.ts 是替代实现；原生 LookPickWindow、WindowPickWindow、区域/颜色/点位/UIA 覆盖层仍作为桌面覆盖层保留。
+- 旧键盘窗口和字符串键盘窗口不恢复为原生窗口：网页的 key-pad.ts、character-pad.ts 是替代实现；窗口拾取、偏差点选与颜色行编辑已由网页 `overlay/window-pick` / `overlay/look-pick` 承担，区域/颜色/点位/UIA 覆盖层仍作为桌面拾取器保留。
 
 ## 没有消费点时的处理
 

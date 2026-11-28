@@ -1,5 +1,13 @@
 /** events bridge shapes. The barrel protocol.ts re-exports this file. */
-import type { DialogRequest, StringsBundle, ThemeState, WindowState } from './app.js';
+import type {
+  DialogRequest,
+  LookPickRequest,
+  PromptRequest,
+  StringsBundle,
+  ThemeState,
+  WindowPickFrame,
+  WindowState,
+} from './app.js';
 import type { EditorPublicMacroSnapshot, EditorSnapshot } from './editor.js';
 import type { ProjectState } from './project.js';
 import type { SystemSwitchState } from './system.js';
@@ -16,6 +24,9 @@ export interface BridgeEvents {
   'project.changed': ProjectState;
   'system.changed': SystemSwitchState;
   'dialog.request': DialogRequest;
+  'prompt.request': PromptRequest;
+  'lookpick.request': LookPickRequest;
+  'window.pick.state': WindowPickFrame;
   'mcp.changed': McpState;
   'library.changed': LibraryState;
   'editor.openRequested': { name: string };

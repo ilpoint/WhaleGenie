@@ -377,6 +377,11 @@ export class MockTransport implements BridgeTransport {
           this.push('project.changed', this.projectState);
           break;
         }
+        case 'prompt.respond':
+          break;
+        case 'lookpick.confirm':
+        case 'lookpick.cancel':
+          break;
         case 'mcp.state':
           result = this.mcp;
           break;

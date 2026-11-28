@@ -15,7 +15,11 @@ namespace WhaleGenie.Views;
 /// Puts a desktop overlay up for one action field and reports what it took. This is the only place
 /// the picker commands know a window type; the session above it works with plain requests.
 /// </summary>
-internal sealed class EditorPickerHost(Func<Window?> owner, IDeviceLayer devices)
+internal sealed class EditorPickerHost(
+    Func<Window?> owner,
+    IDeviceLayer devices,
+    WhaleGenie.Bridge.WindowPickHostHolder windowPick,
+    WhaleGenie.Bridge.LookPickBridge looks)
     : IEditorPickerHost, IEditorLookHost
 {
     public async Task<EditorPickResult> PickAsync(EditorPickRequest request)
@@ -89,9 +93,7 @@ internal sealed class EditorPickerHost(Func<Window?> owner, IDeviceLayer devices
                 }
             case EditorPickKind.Window:
                 {
-                    using var aside = AppWindows.StepAside(window);
-                    await AppWindows.SettleAsync();
-                    var picked = await WindowPickWindow.PickAsync(devices.Windows, devices.Screen, devices.Hook);
+                    var picked = await windowPick.PickWindowAsync();
                     if (picked is null)
                     {
                         return EditorPickResult.Cancelled;
@@ -156,27 +158,7 @@ internal sealed class EditorPickerHost(Func<Window?> owner, IDeviceLayer devices
     }
 
     public async Task<EditorLookResult> PickLookAsync(EditorLookRequest request)
-    {
-        if (owner() is not { } window)
-        {
-            return EditorLookResult.Cancelled;
-        }
-
-        if (request.Mode == EditorLookMode.Offset)
-        {
-            var point = await LookPickWindow.PickOffsetAsync(window, request.Look,
-                request.Area, request.Origin, request.Centre, request.Variables);
-            return point is { } at
-                ? new EditorLookResult(true, at.X, at.Y, [])
-                : EditorLookResult.Cancelled;
-        }
-
-        var entries = await LookPickWindow.PickColoursAsync(window, request.Look,
-            request.Area, request.Origin, request.Centre, request.Variables, request.Entries);
-        return entries is { Count: > 0 }
-            ? new EditorLookResult(true, 0, 0, entries)
-            : EditorLookResult.Cancelled;
-    }
+        => await looks.PickLookAsync(request);
 
     private static async Task<EditorPickResult> PickPathAsync(Window owner, EditorPickRequest request)
     {

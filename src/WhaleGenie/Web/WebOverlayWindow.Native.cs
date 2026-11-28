@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Avalonia;
 
@@ -172,6 +173,70 @@ internal sealed partial class WebOverlayWindow
         }
     }
 
+    /// <summary>
+    /// Keeps only the given pieces of the window visible and clickable. The window picker uses
+    /// this to leave the target window's middle uncovered, so the pointer still reaches the window
+    /// it is about to take; the frame and readout are the only pieces that belong to the overlay.
+    /// </summary>
+    internal void SetWindowRegions(IReadOnlyList<PixelRect> pieces)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        if (handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var region = CreateRectRgn(0, 0, 0, 0);
+        if (region == IntPtr.Zero)
+        {
+            return;
+        }
+
+        foreach (var piece in pieces)
+        {
+            if (piece.Width <= 0 || piece.Height <= 0)
+            {
+                continue;
+            }
+
+            var part = CreateRectRgn(piece.X, piece.Y, piece.Right, piece.Bottom);
+            if (part == IntPtr.Zero)
+            {
+                continue;
+            }
+
+            if (CombineRgn(region, region, part, RgnOr) == 0)
+            {
+                DeleteObject(part);
+                continue;
+            }
+
+            DeleteObject(part);
+        }
+
+        if (SetWindowRgn(handle, region, true) == 0)
+        {
+            DeleteObject(region);
+        }
+    }
+
+    /// <summary>
+    /// Parks an overlay after a pick. The window and its WebView stay alive so the next open is as
+    /// warm as the menu; it is moved off every monitor and made click-through before hiding, so a
+    /// WebView2 that leaves a transparent window visible cannot cover the desktop.
+    /// </summary>
+    internal void Sleep()
+    {
+        SetClickThrough(true);
+        Position = new PixelPoint(-20000, -20000);
+        Hide();
+    }
+
     private void ApplyStyles()
     {
         if (!OperatingSystem.IsWindows())
@@ -207,6 +272,7 @@ internal sealed partial class WebOverlayWindow
     private const int SwpNoMove = 0x0002;
     private const int SwpNoActivate = 0x0010;
     private const int SwpNoOwnerZOrder = 0x0200;
+    private const int RgnOr = 2;
 
     [DllImport("user32.dll")]
     private static extern bool GetCursorPos(out NativePoint point);
@@ -239,6 +305,10 @@ internal sealed partial class WebOverlayWindow
     [DllImport("gdi32.dll")]
     private static extern IntPtr CreateRoundRectRgn(int left, int top, int right, int bottom,
         int widthEllipse, int heightEllipse);
+
+    [DllImport("gdi32.dll")]
+    private static extern int CombineRgn(IntPtr destination, IntPtr source1, IntPtr source2,
+        int mode);
 
     [DllImport("user32.dll")]
     private static extern int SetWindowRgn(IntPtr window, IntPtr region, bool redraw);

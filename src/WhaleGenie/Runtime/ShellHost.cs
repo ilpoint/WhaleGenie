@@ -24,13 +24,14 @@ internal sealed class ShellHost : IDisposable
         IMenuOverlay menuOverlay, IWheelOverlay wheelOverlay,
         Func<string, IPanelOverlay> panelFactory, PanelSurface panelFrames,
         WhaleGenie.Projects.IProjectSaver saver, WhaleGenie.Editor.IEditorDocuments editor,
-        WhaleGenie.Editor.IEditorLeavePrompt editorPrompt)
+        WhaleGenie.Editor.IEditorLeavePrompt editorPrompt, IUserPrompt prompts)
     {
         _actions = actions;
         _owner = owner;
 
-        _session = new ProjectSession(workspace, () => owner, actions.SaveAsync,
+        _session = new ProjectSession(workspace, actions.SaveAsync,
             contents => actions.Restore(contents), editor, saver, editorPrompt);
+        _session.UseWebPrompts(prompts);
         _session.Watch();
 
         _surface = new NativeSurfaceHost(workspace, runtime, system, runtime.Devices,

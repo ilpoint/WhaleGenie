@@ -136,8 +136,9 @@ public partial class AddActionViewModel
     /// The pattern as the step holds it now, one line each: what the picker starts from. The step
     /// keeps it as rows, so the lines are written from those rather than read back out of a field.
     /// </summary>
-    public IReadOnlyList<string> ColourPoints()
+    public IReadOnlyList<string> ColourPoints(bool completeOnly = false)
         => [.. (Parameter("points")?.ColourPointRows ?? [])
+            .Where(row => !completeOnly || row.IsComplete)
             .Select(row => row.MustNot || row.Tolerance.Trim().Length > 0
                 ? string.Join(',', row.Dx.Trim(), row.Dy.Trim(), row.Colour.Trim(),
                     row.MustNot ? "1" : string.Empty, row.Tolerance.Trim())

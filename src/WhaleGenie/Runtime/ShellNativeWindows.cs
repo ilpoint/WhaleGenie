@@ -24,7 +24,8 @@ internal sealed class ShellNativeWindows(
     Action<MacroItem> openRun,
     Action openSettings, WhaleGenie.Localization.AppSettings? settings = null,
     WhaleGenie.Projects.IProjectSaver? saver = null,
-    WhaleGenie.Projects.ProjectFileService? files = null)
+    WhaleGenie.Projects.ProjectFileService? files = null,
+    IUserPrompt? prompts = null)
     : INativeSurfaceActions, IDisposable
 {
     private readonly WhaleGenie.Localization.AppSettings _settings =
@@ -78,9 +79,9 @@ internal sealed class ShellNativeWindows(
             : await _files.SaveAsync(workspace, path);
         if (!saved.Ok)
         {
-            await ConfirmDialog.ShowAsync(window, Strings.Get("Package.SaveFailed"),
+            await (prompts?.ChooseAsync(Strings.Get("Package.SaveFailed"),
                 Path.GetFileName(path) + "\n" + saved.Error?.Message,
-                Strings.Get("Common.Ok"), null, false);
+                Strings.Get("Common.Ok"), null, null) ?? Task.FromResult(PromptChoice.Cancel));
             return false;
         }
 

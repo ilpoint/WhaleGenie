@@ -64,7 +64,7 @@ internal sealed partial class WebOverlayWindow : Window
     /// for creating them. The page itself is loaded only once the window is on screen for a person,
     /// which is <see cref="ShowOnScreen"/>'s job.
     /// </summary>
-    internal void Warm()
+    internal void Warm(bool loadPage = false)
     {
         if (_warmed || _channel is null)
         {
@@ -72,8 +72,14 @@ internal sealed partial class WebOverlayWindow : Window
         }
 
         _warming = true;
+        _navigateAllowed = loadPage;
         Position = new PixelPoint(-20000, -20000);
         Show();
+        if (loadPage)
+        {
+            TryNavigate();
+        }
+
         _warmed = true;
     }
 

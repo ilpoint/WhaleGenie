@@ -24,7 +24,8 @@ public sealed class WorkbenchWindowHost(
     BridgeServer bridge,
     IEditorDocuments editor,
     EditorLeavePrompt prompt,
-    ShellWindowRegistry registry) : IWorkbenchHost, IWindowCommands, IDisposable
+    ShellWindowRegistry registry,
+    IUserPrompt prompts) : IWorkbenchHost, IWindowCommands, IDisposable
 {
     private WebShellWindow? _window;
     private bool _allowClose;
@@ -171,7 +172,7 @@ public sealed class WorkbenchWindowHost(
                 var answer = await prompt.AskAsync(editor.UnsavedDocuments);
                 if (answer is null)
                 {
-                    if (!await ResolveNativeAsync(window))
+                    if (!await ResolveAsync())
                     {
                         CancelExit();
                         return;
@@ -203,17 +204,16 @@ public sealed class WorkbenchWindowHost(
         }
     }
 
-    /// <summary>The page was not ready to draw the question; ask with the native dialog instead.</summary>
-    private async Task<bool> ResolveNativeAsync(Window owner)
+    /// <summary>The page was not ready to draw the question; ask in the web prompt overlay.</summary>
+    private async Task<bool> ResolveAsync()
     {
         var names = string.Join(Environment.NewLine, editor.UnsavedDocuments);
-        var choice = await ConfirmDialog.ShowAsync(owner,
-            Strings.Get("Editor.UnsavedTitle"),
+        var choice = await prompts.ChooseAsync(Strings.Get("Editor.UnsavedTitle"),
             Strings.Format("Editor.UnsavedExitMessage", names),
-            Strings.Get("Editor.Save"), Strings.Get("Editor.Discard"), true, height: 300);
+            Strings.Get("Editor.Save"), Strings.Get("Editor.Discard"));
         switch (choice)
         {
-            case ConfirmChoice.Primary:
+            case PromptChoice.Primary:
                 {
                     var result = await editor.SaveAllAsync();
                     if (result.Saved)
@@ -223,12 +223,11 @@ public sealed class WorkbenchWindowHost(
 
                     var detail = string.Join(Environment.NewLine, result.Blocked.Select(document =>
                         Strings.Format("Editor.UnsavedBlockedLine", document.Name, document.Problem)));
-                    await ConfirmDialog.ShowAsync(owner,
-                        Strings.Get("Editor.UnsavedBlockedTitle"), detail,
-                        Strings.Get("Common.Ok"), null, showCancel: false, height: 300);
+                    await prompts.ChooseAsync(Strings.Get("Editor.UnsavedBlockedTitle"), detail,
+                        Strings.Get("Common.Ok"), null, null);
                     return false;
                 }
-            case ConfirmChoice.Secondary:
+            case PromptChoice.Secondary:
                 await editor.DiscardAllAsync();
                 return true;
             default:

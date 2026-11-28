@@ -18,7 +18,7 @@ internal sealed partial class HeadlessActionSession
     {
         var field = Field(name);
         var step = new[] { BuildTrialStep() }.ToExecutable()[0];
-        var looking = WhatThePickerLooksFor(step);
+        var looking = LookAnchorStep(step);
         var area = PickArea(devices);
         var outcome = MacroRunner.LookOnce(looking, devices);
         var look = outcome.Look
@@ -41,7 +41,7 @@ internal sealed partial class HeadlessActionSession
             string.Equals(mode, "colours", StringComparison.Ordinal)
                 ? EditorLookMode.Colours : EditorLookMode.Offset,
             look, frame, new ScreenPoint(area.X, area.Y), chosen.Match.Center,
-            [.. _form.ColourPoints()], _form.CollectVariables());
+            [.. _form.ColourPoints(completeOnly: true)], _form.CollectVariables());
     }
 
     public EditorActionFormSnapshot ApplyLook(EditorLookRequest request, EditorLookResult result)
@@ -74,8 +74,13 @@ internal sealed partial class HeadlessActionSession
         return (desk.Left, desk.Top, desk.Width, desk.Height);
     }
 
-    private static ExecutableStep WhatThePickerLooksFor(ExecutableStep step)
-        => step.Type == "vision.findColors" && step.Rows("points").Count == 0
+    /// <summary>
+    /// The picker needs only the base colour's anchor. Point rows are the thing being edited and
+    /// are deliberately kept out of this lookup: a half-written row must not stop the picker from
+    /// opening and letting the person finish it.
+    /// </summary>
+    internal static ExecutableStep LookAnchorStep(ExecutableStep step)
+        => step.Type == "vision.findColors"
             ? new ExecutableStep
             {
                 Type = "vision.findColor",

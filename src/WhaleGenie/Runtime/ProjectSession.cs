@@ -12,7 +12,6 @@ using WhaleGenie.Models;
 using WhaleGenie.Projects;
 using WhaleGenie.Storage;
 using WhaleGenie.ViewModels;
-using WhaleGenie.Views;
 
 namespace WhaleGenie.Runtime;
 
@@ -30,8 +29,6 @@ namespace WhaleGenie.Runtime;
 public sealed partial class ProjectSession
 {
     private readonly ProjectWorkspace _workspace;
-
-    private readonly Func<Window?> _owner;
 
     private readonly Func<Task<bool>> _save;
 
@@ -56,21 +53,20 @@ public sealed partial class ProjectSession
 
     private bool _offered;
 
-    public ProjectSession(ProjectWorkspace workspace, Func<Window?> owner, Func<Task<bool>> save,
+    public ProjectSession(ProjectWorkspace workspace, Func<Task<bool>> save,
         Action<RecoveryContents> restore, IEditorDocuments? editor = null,
         IProjectSaver? saver = null, IEditorLeavePrompt? editorPrompt = null)
     {
         _workspace = workspace;
-        _owner = owner;
         _save = save;
         _restore = restore;
         _editor = editor;
         _saver = saver;
         _editorPrompt = editorPrompt;
-        AskToSaveProject = DefaultAskToSave;
-        AskToSaveEditor = DefaultAskToSaveEditor;
-        ShowBlockedEditor = DefaultShowBlockedEditor;
-        AskToRecover = DefaultAskToRecover;
+        AskToSaveProject = () => Task.FromResult(ConfirmChoice.Cancel);
+        AskToSaveEditor = () => Task.FromResult(ConfirmChoice.Cancel);
+        ShowBlockedEditor = _ => Task.CompletedTask;
+        AskToRecover = _ => Task.FromResult(ConfirmChoice.Cancel);
     }
 
     /// <summary>The notification icon that turns a plain close into the program leaving.</summary>
@@ -78,6 +74,45 @@ public sealed partial class ProjectSession
 
     /// <summary>The question about unsaved work; a check replaces it without a dialog.</summary>
     public Func<Task<ConfirmChoice>> AskToSaveProject { get; set; }
+
+    /// <summary>
+    /// Routes the closing questions through the web prompt overlay. The native defaults remain for
+    /// checks that drive a window directly; the shell uses this method so a person never sees a
+    /// second dialog style.
+    /// </summary>
+    public void UseWebPrompts(IUserPrompt prompts)
+    {
+        AskToSaveProject = async () => Map(await prompts.ChooseAsync(
+            Strings.Get("Main.UnsavedTitle"), Strings.Get("Main.UnsavedMessage"),
+            Strings.Get("Main.UnsavedSave"), Strings.Get("Main.UnsavedDiscard")));
+
+        AskToSaveEditor = async () =>
+        {
+            var names = string.Join(Environment.NewLine, _editor?.UnsavedDocuments ?? []);
+            return Map(await prompts.ChooseAsync(Strings.Get("Editor.UnsavedTitle"),
+                Strings.Format("Editor.UnsavedExitMessage", names),
+                Strings.Get("Editor.Save"), Strings.Get("Editor.Discard")));
+        };
+
+        ShowBlockedEditor = async result =>
+        {
+            var detail = string.Join(Environment.NewLine, result.Blocked.Select(document =>
+                Strings.Format("Editor.UnsavedBlockedLine", document.Name, document.Problem)));
+            await prompts.ChooseAsync(Strings.Get("Editor.UnsavedBlockedTitle"), detail,
+                Strings.Get("Common.Ok"), null, null);
+        };
+
+        AskToRecover = async contents => Map(await prompts.ChooseAsync(
+            Strings.Get("Recover.Title"), RecoveryMessage(contents),
+            Strings.Get("Recover.Restore"), Strings.Get("Recover.Discard")));
+    }
+
+    private static ConfirmChoice Map(PromptChoice choice) => choice switch
+    {
+        PromptChoice.Primary => ConfirmChoice.Primary,
+        PromptChoice.Secondary => ConfirmChoice.Secondary,
+        _ => ConfirmChoice.Cancel,
+    };
 
     /// <summary>The question about open macro documents, replaceable for the same reason.</summary>
     public Func<Task<ConfirmChoice>> AskToSaveEditor { get; set; }
@@ -303,67 +338,6 @@ public sealed partial class ProjectSession
                 return false;
         }
     }
-
-    /// <summary>The default editor question, drawn by the window that is closing.</summary>
-    private async Task<ConfirmChoice> DefaultAskToSaveEditor()
-    {
-        if (Owner() is not { } owner)
-        {
-            return ConfirmChoice.Cancel;
-        }
-
-        var names = string.Join(Environment.NewLine, _editor?.UnsavedDocuments ?? []);
-        return await ConfirmDialog.ShowAsync(owner,
-            Strings.Get("Editor.UnsavedTitle"),
-            Strings.Format("Editor.UnsavedExitMessage", names),
-            Strings.Get("Editor.Save"), Strings.Get("Editor.Discard"), true, height: 300);
-    }
-
-    /// <summary>The default report for a document that refused to be saved.</summary>
-    private async Task DefaultShowBlockedEditor(EditorSaveAllResult result)
-    {
-        if (Owner() is not { } owner)
-        {
-            return;
-        }
-
-        var detail = string.Join(Environment.NewLine, result.Blocked.Select(document =>
-            Strings.Format("Editor.UnsavedBlockedLine", document.Name, document.Problem)));
-        await ConfirmDialog.ShowAsync(owner,
-            Strings.Get("Editor.UnsavedBlockedTitle"), detail,
-            Strings.Get("Common.Ok"), null, showCancel: false, height: 300);
-    }
-
-    private async Task<ConfirmChoice> DefaultAskToSave()
-    {
-        if (Owner() is not { } owner)
-        {
-            return ConfirmChoice.Cancel;
-        }
-
-        return await ConfirmDialog.ShowAsync(owner,
-            Strings.Get("Main.UnsavedTitle"),
-            Strings.Get("Main.UnsavedMessage"),
-            Strings.Get("Main.UnsavedSave"),
-            Strings.Get("Main.UnsavedDiscard"));
-    }
-
-    private async Task<ConfirmChoice> DefaultAskToRecover(RecoveryContents contents)
-    {
-        if (Owner() is not { } owner)
-        {
-            return ConfirmChoice.Cancel;
-        }
-
-        return await ConfirmDialog.ShowAsync(owner,
-            Strings.Get("Recover.Title"),
-            RecoveryMessage(contents),
-            Strings.Get("Recover.Restore"),
-            Strings.Get("Recover.Discard"),
-            height: 280);
-    }
-
-    private Window? Owner() => _owner();
 
     private void OnWorkspacePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
