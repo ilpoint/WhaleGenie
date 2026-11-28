@@ -12,10 +12,11 @@ export class WgActionReturns extends LitElement {
   public rows: EditorReturnsRow[] = [];
 
   static styles = [editorBase, css`
-    :host { display: grid; gap: 3px; }
-    .head, .line { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.9fr); gap: var(--spacingHorizontalS); align-items: center; }
-    .head { color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase100); }
-    .line { padding: var(--spacingVerticalXS) 0; border-top: var(--strokeWidthThin) solid var(--colorNeutralStroke2); }
+    :host { display: grid; gap: var(--spacingVerticalXS); }
+    .head, .line { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.9fr); gap: var(--spacingHorizontalS); align-items: center; padding-inline: var(--spacingHorizontalS); }
+    .head { min-height: 24px; padding-bottom: var(--spacingVerticalXS); color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase100); }
+    .line { padding-block: var(--spacingVerticalS); border-top: var(--strokeWidthThin) solid var(--colorNeutralStroke2); border-radius: var(--borderRadiusSmall); transition: background-color var(--editor-motion-fast) ease; }
+    .line:hover { background: var(--colorNeutralBackground1Hover); }
     .line .label { overflow-wrap: anywhere; }
     .line .structure { color: var(--colorNeutralForeground3); font-family: var(--fontFamilyMonospace); font-size: var(--fontSizeBase100); overflow-wrap: anywhere; }
     .line input[type='text'] { width: 100%; min-width: 0; }
@@ -33,7 +34,7 @@ export class WgActionReturns extends LitElement {
         <span>${t('Add.ReturnName')}</span>
       </div>
       ${this.rows.length === 0
-        ? html`<span class="empty">${t('Add.ReturnPickHint')}</span>`
+        ? html`<span class="empty">${t('Add.ReturnEmpty')}</span>`
         : this.rows.map((row) => html`
           <div class="line">
             <input type="checkbox" .checked=${row.ticked} aria-label=${row.label}

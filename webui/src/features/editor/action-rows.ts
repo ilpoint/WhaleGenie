@@ -35,18 +35,18 @@ export class WgActionRows extends LitElement {
   }
 
   static styles = [editorBase, css`
-    :host { display: grid; gap: 3px; min-width: 0; }
-    .row { display: grid; gap: 3px; align-items: center; min-width: 0; }
+    :host { display: grid; gap: var(--spacingVerticalS); min-width: 0; }
+    .row { display: grid; gap: var(--spacingHorizontalS); align-items: center; min-width: 0; padding: var(--spacingVerticalXS) var(--spacingHorizontalXS); border-top: var(--strokeWidthThin) solid var(--colorNeutralStroke2); border-radius: var(--borderRadiusSmall); transition: background-color var(--editor-motion-fast) ease; }
+    .row:hover { background: var(--colorNeutralBackground1Hover); }
     .row input, .row select { min-width: 0; width: 100%; }
     .row wg-value-field, .cell wg-value-field { flex: 1; min-width: 0; }
-    .head { color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase100); }
-    .add { justify-self: start; }
-    .cell { display: flex; gap: 2px; min-width: 0; }
+    .head { min-height: 24px; color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase100); line-height: 1.4; }
+    .add { justify-self: start; margin-top: var(--spacingVerticalXS); }
+    .cell { display: flex; align-items: center; gap: var(--spacingHorizontalXS); min-width: 0; }
     .cell input { flex: 1; }
-    .chip { flex: none; border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusSmall); background: var(--colorNeutralBackground1); color: var(--colorBrandForeground2); font-size: var(--fontSizeBase100); cursor: pointer; }
     .wide { grid-column: 1 / -1; }
     .count { color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase100); }
-    .image-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: var(--spacingHorizontalS); align-items: start; padding: var(--spacingVerticalXS) 0; border-top: var(--strokeWidthThin) solid var(--colorNeutralStroke2); }
+    .image-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: var(--spacingHorizontalS); align-items: start; padding: var(--spacingVerticalS) 0; border-top: var(--strokeWidthThin) solid var(--colorNeutralStroke2); }
     .image-row img { width: 72px; height: 52px; object-fit: contain; border: var(--strokeWidthThin) solid var(--colorNeutralStroke2); border-radius: var(--borderRadiusSmall); background: var(--colorNeutralBackground2); }
     .image-row .missing { display: grid; place-items: center; width: 72px; height: 52px; color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase100); border: 1px dashed var(--colorNeutralStroke2); border-radius: var(--borderRadiusSmall); }
     .image-row .problem { color: var(--colorStatusDangerForeground1); font-size: var(--fontSizeBase100); }

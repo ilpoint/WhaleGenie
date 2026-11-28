@@ -16,6 +16,7 @@ import { editorBase } from './editor-css.js';
 import './value-field.js';
 import './action-rows.js';
 import './key-pad.js';
+import '../../shared/hints/info-hint.js';
 import '../../shared/window-rule/window-rule-dialog.js';
 import '../../shared/window/window-list.js';
 
@@ -89,12 +90,14 @@ export class WgActionField extends LitElement {
         ${field.takesFormula ? html`<span class="formula" title=${t('Add.FieldTakesFormula')}>ƒ</span>` : nothing}
         <span>${field.label}</span>
         ${field.required ? html`<span class="required">*</span>` : nothing}
+        ${this.help(field)
+          ? html`<wg-info-hint .text=${this.help(field)} .label=${field.label}></wg-info-hint>`
+          : nothing}
       </span>
       ${renderEditor(this, field)}
-      ${field.isMissing ? html`<span class="hint missing">${t('Add.StillNeeded')}</span>` : nothing}
-      ${field.hint ? html`<span class="hint">${field.hint}</span>` : nothing}
-      ${field.jitterRange ? html`<span class="hint">${field.jitterRange}</span>` : nothing}
-      ${field.channelNote ? html`<span class="hint">${field.channelNote}</span>` : nothing}
+      ${field.isMissing
+        ? html`<span class="hint missing">${t('Add.StillNeeded').replace('{0}', field.label)}</span>`
+        : nothing}
       ${this.pad
         ? html`<wg-key-pad .pad=${this.pad}
             @wg-pad-key=${(event: CustomEvent<{ value: string }>) => void this.onPadKey(event)}
@@ -118,6 +121,13 @@ export class WgActionField extends LitElement {
 
   get stepId(): string {
     return editor.get().actionForm?.stepId ?? '';
+  }
+
+  private help(field: EditorActionField): string {
+    return [field.hint, field.jitterRange, field.channelNote]
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0)
+      .join('\n');
   }
 
   write(field: string, value: string): void {

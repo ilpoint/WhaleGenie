@@ -425,7 +425,7 @@ public sealed class Strings : INotifyPropertyChanged
             + "for first.",
         ["Add.ImageRemove"] = "Remove",
         ["Add.ImageRemoveHint"] = "Take this picture out of the list.",
-        ["Add.ImageEmpty"] = "No picture yet: a search with an empty list has nothing to look for.",
+        ["Add.ImageEmpty"] = "No picture yet.",
         ["Add.ImageMissing"] = "The picture file cannot be found.",
         ["Add.ImageUnreadable"] = "The picture file could not be read.",
         ["Add.ImageTooLarge"] = "The picture is too large to preview here.",
@@ -484,9 +484,7 @@ public sealed class Strings : INotifyPropertyChanged
             + "whose shading drifts.",
         ["Add.ColourPointAdd"] = "Add a colour",
         ["Add.ColourPointRemoveHint"] = "Take this colour out of the pattern.",
-        ["Add.ColourPointEmpty"] =
-            "A pattern needs at least one colour beside the base one. Until there is one, this step "
-            + "cannot run: it would be looking for the base colour on its own.",
+        ["Add.ColourPointEmpty"] = "Add at least one offset and colour to look for.",
         ["Add.PickColoursHint"] = "Opens the pattern this step holds: pick the colours around the "
             + "base colour on the picture, and what that window shows is what the step keeps.",
 
@@ -1529,11 +1527,9 @@ public sealed class Strings : INotifyPropertyChanged
         ["Add.Page.Advanced"] = "Advanced",
         ["Add.Page.Returns"] = "Returns",
         ["Add.Page.Other"] = "More",
-        ["Add.Page.ReturnsHint"] = "What this step works out while it runs. Tick the results the "
-            + "macro should keep: each becomes a variable of its own, named after the note, the "
-            + "action and the result, and a later step reads it by that name. The name can be "
-            + "changed on the line. Ticking nothing is allowed, and the step then leaves no result "
-            + "behind. What each result holds is in its tooltip.",
+        ["Add.Page.ReturnsHint"] = "Results this step can leave. Tick the ones later steps should read; "
+            + "each becomes a variable, and its name can be changed on the row.",
+        ["Add.ReturnEmpty"] = "This action leaves no result.",
         ["Add.ReturnPickHint"] = "Ticked results each become a variable; hover a result to see what it holds",
         ["Add.ReturnKeep"] = "Keep",
         ["Add.ReturnResult"] = "Result",
@@ -3235,7 +3231,7 @@ public sealed class Strings : INotifyPropertyChanged
         ["Add.ImageMoveDownHint"] = "把这张图往后挪一位，用在另一张更应该先认的时候。",
         ["Add.ImageRemove"] = "删除",
         ["Add.ImageRemoveHint"] = "把这张图从列表里去掉。",
-        ["Add.ImageEmpty"] = "还没有参考图；列表为空时没有可查找的目标。",
+        ["Add.ImageEmpty"] = "还没有参考图。",
         ["Add.ImageMissing"] = "找不到这张图片文件。",
         ["Add.ImageUnreadable"] = "无法读取这张图片文件。",
         ["Add.ImageTooLarge"] = "图片太大，无法在这里预览。",
@@ -3286,9 +3282,7 @@ public sealed class Strings : INotifyPropertyChanged
             + "一个数同时管住两边，往往不是太松就是太严。",
         ["Add.ColourPointAdd"] = "再加一处",
         ["Add.ColourPointRemoveHint"] = "把这一处从图案里删掉。",
-        ["Add.ColourPointEmpty"] =
-            "图案至少要有一处要和基准色一起出现。在加上一处之前，这一步跑不了："
-            + "那时它找的就只是基准色本身。",
+        ["Add.ColourPointEmpty"] = "至少加一处偏移和颜色才能查找。",
         ["Add.PickColoursHint"] = "打开这一步已有的那些点：在画面上点出基准色周围要对的颜色，"
             + "窗里看到的就是这一步保存的内容。",
 
@@ -4276,9 +4270,9 @@ public sealed class Strings : INotifyPropertyChanged
         ["Add.Page.Advanced"] = "高级设置",
         ["Add.Page.Returns"] = "返回值",
         ["Add.Page.Other"] = "其它设置",
-        ["Add.Page.ReturnsHint"] = "这一步运行时能算出来的结果。勾上要留下的那些：每一项各自成为一个变量，"
-            + "名字由备注、动作和结果名拼成，后面的步骤按名字取用，也可以在那一行自己改。"
-            + "一个都不勾也可以，这一步就不留下任何结果。每一项装的是什么，看它的悬停提示。",
+        ["Add.Page.ReturnsHint"] = "这一步能留下的结果。勾上后面要读的那些，每一项会成为一个变量，"
+            + "名字可以在行内修改。",
+        ["Add.ReturnEmpty"] = "这个动作没有可留下的结果。",
         ["Add.ReturnPickHint"] = "勾上的各自成为一个变量，悬停结果名看它是什么",
         ["Add.ReturnKeep"] = "留下",
         ["Add.ReturnResult"] = "结果",

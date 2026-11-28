@@ -7,6 +7,15 @@ import { css } from 'lit';
  */
 export const editorBase = css`
   :host {
+    --editor-card-surface: var(--colorNeutralBackground2);
+    --editor-card-border: var(--colorNeutralStroke2);
+    --editor-field-surface: var(--colorNeutralBackground1);
+    --editor-field-border: var(--colorNeutralStroke1);
+    --editor-brand-soft: var(--colorBrandBackground2);
+    --editor-brand-ink: var(--colorBrandForeground2);
+    --editor-brand-line: var(--colorBrandStroke2);
+    --editor-motion-fast: 120ms;
+    --editor-motion-normal: 180ms;
     box-sizing: border-box;
     color: var(--colorNeutralForeground1);
     font-family: var(--fontFamilyBase);
@@ -22,6 +31,56 @@ export const editorBase = css`
   button {
     font: inherit;
     color: inherit;
+  }
+
+  .surface-card {
+    padding: var(--spacingVerticalM) var(--spacingHorizontalM);
+    border: var(--strokeWidthThin) solid var(--editor-card-border);
+    border-radius: var(--borderRadiusMedium);
+    background: var(--editor-card-surface);
+    box-shadow: var(--shadow2);
+  }
+
+  :where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+  select,
+  textarea,
+  button,
+  .shell) {
+    transition: color var(--editor-motion-fast) ease,
+      background-color var(--editor-motion-fast) ease,
+      border-color var(--editor-motion-fast) ease,
+      box-shadow var(--editor-motion-fast) ease;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+  select,
+  textarea {
+    color: var(--colorNeutralForeground1);
+    background: var(--editor-field-surface);
+    border: var(--strokeWidthThin) solid var(--editor-field-border);
+    border-bottom: var(--strokeWidthThicker) solid var(--colorNeutralStrokeAccessible);
+    border-radius: var(--borderRadiusMedium);
+    font: inherit;
+    padding: var(--spacingVerticalXS) var(--spacingHorizontalS);
+  }
+
+  :where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+  select,
+  textarea):hover {
+    border-color: var(--colorNeutralStrokeAccessible);
+  }
+
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: var(--strokeWidthThicker) solid var(--colorStrokeFocus2);
+    outline-offset: -1px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(button, .shell, input, select, textarea) {
+      transition: none;
+    }
   }
 
   .dock {

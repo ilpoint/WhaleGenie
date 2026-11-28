@@ -57,20 +57,21 @@ export class WgValueField extends LitElement {
     .shell {
       position: relative;
       display: flex;
-      align-items: center;
+      align-items: stretch;
       width: 100%;
       min-height: 32px;
-      border: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
+      overflow: hidden;
+      border: var(--strokeWidthThin) solid var(--editor-field-border);
       border-bottom-color: var(--colorNeutralStrokeAccessible);
       border-radius: var(--borderRadiusMedium);
-      background: var(--colorNeutralBackground1);
+      background: var(--editor-field-surface);
       color: var(--colorNeutralForeground1);
       font-size: var(--fontSizeBase200);
     }
 
     .shell.readonly {
-      padding: 5px 58px 5px var(--spacingHorizontalS);
-      align-items: flex-start;
+      padding: 0;
+      align-items: stretch;
     }
 
     .shell.multiline {
@@ -82,10 +83,11 @@ export class WgValueField extends LitElement {
     }
 
     input.row-value {
-      width: 100%;
+      flex: 1;
+      width: 0;
       min-width: 0;
       height: 30px;
-      padding: 0 58px 0 var(--spacingHorizontalS);
+      padding: 0 var(--spacingHorizontalS);
       border: 0;
       background: transparent;
       color: inherit;
@@ -113,15 +115,20 @@ export class WgValueField extends LitElement {
       border-bottom-color: var(--colorBrandBackground);
     }
 
+    .shell:hover {
+      border-color: var(--colorNeutralStrokeAccessible);
+    }
+
     .read {
       display: flex;
+      flex: 1;
       flex-wrap: wrap;
       align-items: center;
       gap: 3px;
       min-width: 0;
       max-height: 180px;
       overflow: auto;
-      padding: 2px 0;
+      padding: 5px var(--spacingHorizontalS);
       line-height: 1.5;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
@@ -174,10 +181,11 @@ export class WgValueField extends LitElement {
     }
 
     input.number {
-      width: 100%;
+      flex: 1;
+      width: 0;
       min-width: 0;
       height: 30px;
-      padding: 0 58px 0 var(--spacingHorizontalS);
+      padding: 0 var(--spacingHorizontalS);
       border: 0;
       background: transparent;
       color: inherit;
@@ -218,17 +226,16 @@ export class WgValueField extends LitElement {
     }
 
     .chip {
-      position: absolute;
-      top: 4px;
-      right: 4px;
       display: inline-flex;
+      flex: none;
       align-items: center;
       justify-content: center;
-      height: 24px;
+      min-width: 58px;
       padding: 0 8px;
-      border: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
-      border-radius: var(--borderRadiusMedium);
-      background: var(--colorNeutralBackground2);
+      border: 0;
+      border-left: var(--strokeWidthThin) solid var(--editor-field-border);
+      border-radius: 0 var(--borderRadiusMedium) var(--borderRadiusMedium) 0;
+      background: var(--editor-card-surface);
       color: var(--colorNeutralForeground2);
       font: inherit;
       font-size: var(--fontSizeBase100);
@@ -240,9 +247,14 @@ export class WgValueField extends LitElement {
       color: var(--colorNeutralForeground1);
     }
 
+    .chip:disabled {
+      color: var(--colorNeutralForegroundDisabled);
+      cursor: default;
+    }
+
     .chip:focus-visible {
       outline: var(--strokeWidthThicker) solid var(--colorStrokeFocus2);
-      outline-offset: -1px;
+      outline-offset: -2px;
     }
 
     .chip .glyph {

@@ -82,6 +82,40 @@ test('visual baseline: light editor', async ({ page }) => {
   await expect(page.locator('wg-workbench')).toHaveScreenshot('editor-light.png');
 });
 
+test('visual baseline: light action form', async ({ page }) => {
+  await openEditor(page);
+  await setTheme(page, true);
+  await openDelayForm(page);
+  await expect(page.locator('wg-action-editor .dialog')).toHaveScreenshot('action-form-light.png');
+});
+
+test('value chip sits inside the field shell', async ({ page }) => {
+  await openEditor(page);
+  await openDelayForm(page);
+  const shell = await page.locator(
+    'wg-action-editor .param[data-parameter="ms"] wg-value-field .shell',
+  ).boundingBox();
+  const chip = await page.locator(
+    'wg-action-editor .param[data-parameter="ms"] wg-value-field .chip',
+  ).boundingBox();
+  expect(shell).not.toBeNull();
+  expect(chip).not.toBeNull();
+  expect(chip!.x).toBeGreaterThan(shell!.x);
+  expect(chip!.x + chip!.width).toBeLessThanOrEqual(shell!.x + shell!.width + 1);
+  expect(chip!.y).toBeGreaterThanOrEqual(shell!.y);
+  expect(chip!.y + chip!.height).toBeLessThanOrEqual(shell!.y + shell!.height + 1);
+});
+
+test('info icon reveals the hidden explanation', async ({ page }) => {
+  await openEditor(page);
+  await openDelayForm(page);
+  const hint = page.locator('wg-action-editor .sections h3 wg-info-hint .hint-button').first();
+  await hint.hover();
+  const bubble = page.locator('wg-action-editor .sections h3 wg-info-hint .hint-bubble').first();
+  await expect(bubble).toBeVisible();
+  await expect(bubble).toContainText('结果');
+});
+
 test('keyboard baseline: tab path through the action form', async ({ page }) => {
   await openEditor(page);
   await openDelayForm(page);
