@@ -38,6 +38,34 @@ public static class WheelGeometry
     public const double OuterShare = 0.94;
 
     /// <summary>
+    /// How far past the visible wheel edge the guide may run. One wheel diameter keeps the
+    /// window bounded without making the line disappear just outside the outer ring.
+    /// </summary>
+    public const double GuideReachShare = 1.0;
+
+    public static double GuideReach(double diameter) => diameter * GuideReachShare;
+
+    /// <summary>
+    /// The square the wheel window needs: the wheel plus the guide reach on every side, with a
+    /// margin for the round line cap and the pointer dot. The page clips the line to the circle
+    /// inscribed in this square.
+    /// </summary>
+    public static double WindowSide(double diameter, double margin)
+        => 2 * ((diameter / 2) + GuideReach(diameter) + margin);
+
+    /// <summary>
+    /// Fits that square to the available working area. Windows clamps a top-level window to
+    /// <c>WM_GETMINMAXINFO.ptMaxTrackSize</c> (the <c>SM_CYMAXTRACK</c>/<c>SM_CXMAXTRACK</c>
+    /// limits). A requested 1816 square can become 1816×1460 on a 2560×1440 screen: the width
+    /// still fits, but the height does not. The page would still centre its wheel at the
+    /// requested half (908), while the actual client is only 1460 high, so the guide circle is
+    /// cut only at the bottom. Cap the request before setting Width/Height so the rendered and
+    /// reported centres stay the same; do not rely on Windows' silent clamp.
+    /// </summary>
+    public static double WindowSide(double diameter, double margin, double available)
+        => Math.Min(WindowSide(diameter, margin), Math.Max(0, available));
+
+    /// <summary>
     /// Rings is how many resident circles are actually drawn (1, 2 or 3). Empty outer circles can
     /// be hidden so the wheel shrinks to the circles that carry actions; leaving it at zero picks
     /// two circles, or three when the third circle has a capacity.

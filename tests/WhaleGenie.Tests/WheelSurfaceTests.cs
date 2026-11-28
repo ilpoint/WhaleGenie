@@ -172,4 +172,13 @@ public class WheelPlacementTests
         Assert.Equal(1350, centre.X);
         Assert.Equal(700, centre.Y);
     }
+
+    [Fact]
+    public void The_window_covers_the_wheel_and_the_guide_reach_plus_its_margin()
+    {
+        Assert.Equal(1276, WheelGeometry.WindowSide(420, 8), 3);
+        Assert.Equal(1816, WheelGeometry.WindowSide(600, 8), 3);
+        Assert.Equal(1400, WheelGeometry.WindowSide(600, 8, 1400), 3);
+        Assert.Equal(1276, WheelGeometry.WindowSide(420, 8, 1400), 3);
+    }
 }

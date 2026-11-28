@@ -12,6 +12,8 @@ import { iconPath, svgPath } from '../../shared/icons/icons.js';
 import { strings } from '../../shared/strings/strings.js';
 import { StoreController } from '../../shared/lit/store-controller.js';
 import { fileUrl } from '../../shared/files/file-url.js';
+import { aimMarkup } from './wheel-aim.js';
+import { escapeXml, sectorPath } from './wheel-svg.js';
 
 /**
  * 轮盘浮层：C# 给出圈、每一圈的位置数和已填的格子，页面只负责画。
@@ -36,6 +38,17 @@ export class WgOverlayWheel extends LitElement {
 
   @state()
   private animating = false;
+
+  @state()
+  private viewportWidth = window.innerWidth;
+
+  @state()
+  private viewportHeight = window.innerHeight;
+
+  private readonly onWindowResize = (): void => {
+    this.viewportWidth = window.innerWidth;
+    this.viewportHeight = window.innerHeight;
+  };
 
   private animationTimer = 0;
 
@@ -72,10 +85,9 @@ export class WgOverlayWheel extends LitElement {
     }
 
     .aim-layer {
-      position: absolute;
-      left: 0;
-      top: 0;
-      overflow: visible;
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
       pointer-events: none;
     }
 
@@ -139,6 +151,7 @@ export class WgOverlayWheel extends LitElement {
     .guide {
       stroke: var(--colorBrandStroke1);
       stroke-width: 2;
+      stroke-linecap: round;
       fill: none;
     }
 
@@ -187,6 +200,7 @@ export class WgOverlayWheel extends LitElement {
   `;
 
   protected override async firstUpdated(): Promise<void> {
+    window.addEventListener('resize', this.onWindowResize, { passive: true });
     window.addEventListener('focus', () => void this.reload());
     bridgeApi.on('surface.wheel.changed', (next) => {
       this.changedFrame = true;
@@ -235,11 +249,16 @@ export class WgOverlayWheel extends LitElement {
     await this.reload();
   }
 
+  public disconnectedCallback(): void {
+    window.removeEventListener('resize', this.onWindowResize);
+    super.disconnectedCallback();
+  }
+
   private async reload(): Promise<void> {
     try {
       const state = await bridgeApi.call<SurfaceWheelSnapshot>('surface.wheel.state');
       // A changed frame may have arrived while the initial state request was in flight; it is
-      // newer and carries the full-screen centre, so do not overwrite it with the warm state.
+      // newer and carries the window centre, so do not overwrite it with the warm state.
       if (!this.changedFrame || !this.snapshot) {
         this.snapshot = state;
         this.aim = state.aim;
@@ -281,18 +300,21 @@ export class WgOverlayWheel extends LitElement {
     }
 
     const centerX = this.snapshot.centerX >= 0
-      ? this.snapshot.centerX : this.snapshot.canvasSize / 2;
+      ? this.snapshot.centerX : this.viewportWidth / 2;
     const centerY = this.snapshot.centerY >= 0
-      ? this.snapshot.centerY : this.snapshot.canvasSize / 2;
+      ? this.snapshot.centerY : this.viewportHeight / 2;
     const left = centerX - this.snapshot.canvasSize / 2;
     const top = centerY - this.snapshot.canvasSize / 2;
+    const width = this.viewportWidth > 0 ? this.viewportWidth : this.snapshot.canvasSize;
+    const height = this.viewportHeight > 0 ? this.viewportHeight : this.snapshot.canvasSize;
     return html`<div class="wheel ${this.animating ? 'pop' : ''} ${this.snapshot.followTheme ? '' : 'fixed'}"
       style=${'left:' + left + 'px;top:' + top + 'px;font-size:' + this.snapshot.fontSize + 'px;--wheel-pop-ms:' + this.animationMs + 'ms'}>
       <div class="base">${unsafeSVG(this.baseMarkup)}</div>
-      <svg class="aim-layer" width=${this.snapshot.canvasSize} height=${this.snapshot.canvasSize}
-        viewBox=${'0 0 ' + this.snapshot.canvasSize + ' ' + this.snapshot.canvasSize}>
-        ${unsafeSVG(aimMarkup(this.snapshot, this.aim, this.pointer))}
-      </svg></div>`;
+    </div>
+    <svg class="aim-layer" width=${width} height=${height}
+      style=${'font-size:' + this.snapshot.fontSize + 'px'}>
+      ${unsafeSVG(aimMarkup(this.snapshot, this.aim, this.pointer, centerX, centerY, width, height))}
+    </svg>`;
   }
 
   private refreshBase(snapshot: SurfaceWheelSnapshot): void {
@@ -340,7 +362,8 @@ function sectorMarkup(snapshot: SurfaceWheelSnapshot, centre: number,
     for (let index = 0; index < ring.count; index += 1) {
       const slot = bySlot.get(ring.ring + ':' + index);
       parts.push('<path class="sector ' + (slot?.tone ?? 'empty')
-        + '" d="' + sectorPath(centre, ring.from, ring.to, index, ring.count) + '"></path>');
+        + '" d="' + sectorPath(centre, centre, ring.from, ring.to, index, ring.count)
+        + '"></path>');
     }
   }
 
@@ -393,77 +416,8 @@ function centreMarkup(snapshot: SurfaceWheelSnapshot, centre: number): string {
     + '"></circle>' + label;
 }
 
-export function aimMarkup(snapshot: SurfaceWheelSnapshot, aim: SurfaceWheelAim | null,
-  pointer: { x: number; y: number } | null): string {
-  const centre = snapshot.canvasSize / 2;
-  const parts: string[] = [];
-  if (snapshot.centerName) {
-    const slot = aim
-      ? snapshot.slots.find((candidate) => candidate.ring === aim.ring
-        && candidate.index === aim.index)
-      : undefined;
-    const label = slot && slot.label.length > 0 ? slot.label : snapshot.centerText;
-    parts.push('<text class="scene" x="' + centre + '" y="' + centre + '">'
-      + escapeXml(label) + '</text>');
-  }
-
-  if (aim) {
-    const ring = snapshot.rings.find((candidate) => candidate.ring === aim.ring);
-    if (ring) {
-      parts.push('<path class="sector aimed'
-        + (snapshot.hoverBorder ? ' border' : '')
-        + '" d="' + sectorPath(centre, ring.from, ring.to, aim.index, ring.count)
-        + '"></path>');
-    }
-  }
-
-  if (pointer && snapshot.showGuide) {
-    const endX = centre + pointer.x;
-    const endY = centre + pointer.y;
-    const extended = aim?.ring === 'extended';
-    parts.push('<line class="guide' + (extended ? ' extended' : '') + '" x1="' + centre
-      + '" y1="' + centre + '" x2="' + endX.toFixed(2) + '" y2="' + endY.toFixed(2)
-      + '"></line>',
-    '<circle class="guide-dot" cx="' + endX.toFixed(2) + '" cy="' + endY.toFixed(2)
-      + '" r="' + (extended ? 5 : 3.5) + '"></circle>');
-  }
-
-  return parts.join('');
-}
-
-/** 一格扇区：一段外弧加一段内弧，所有平台都按同一组点画。 */
-function sectorPath(centre: number, from: number, to: number, index: number, count: number): string {
-  const step = (Math.PI * 2) / count;
-  const start = index * step - step / 2;
-  const points: string[] = [];
-  const segments = 12;
-  for (let part = 0; part <= segments; part += 1) {
-    const at = start + step * (part / segments);
-    points.push(point(centre, to, at));
-  }
-
-  for (let part = segments; part >= 0; part -= 1) {
-    const at = start + step * (part / segments);
-    points.push(point(centre, from, at));
-  }
-
-  return 'M ' + points.join(' L ') + ' Z';
-}
-
 function labelPoint(centre: number, ring: SurfaceWheelRing, index: number): [number, number] {
   const radius = (ring.from + ring.to) / 2;
   const angle = index * Math.PI * 2 / ring.count;
   return [centre + radius * Math.sin(angle), centre - radius * Math.cos(angle)];
-}
-
-function point(centre: number, radius: number, angle: number): string {
-  return (centre + radius * Math.sin(angle)).toFixed(2) + ' '
-    + (centre - radius * Math.cos(angle)).toFixed(2);
-}
-function escapeXml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
 }

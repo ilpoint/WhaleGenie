@@ -206,7 +206,7 @@ DPI 125/150/200% 下的落点。
 `surface.wheel.state`（`SurfaceWheelSnapshot/Slot`）与 App 的 `WheelSurface` 投影，页面
 `features/overlay/wheel` 用生成的 SVG 画扇区（Lit 模板里的嵌套 SVG 会落进 HTML 命名空间，
 必须整段 `unsafeSVG`）。`WheelSurfaceTests` 覆盖“有宏的格子出现在正确环/位置”与空轮盘。
-浮层宿主 `WheelOverlayHost` 已建（`BridgeSurface.Wheel`，全屏透明框），`--wheel-overlay`（Debug）
+浮层宿主 `WheelOverlayHost` 已建（`BridgeSurface.Wheel`，预分配透明框），`--wheel-overlay`（Debug）
 实测能用真实项目数据画出扇区。布局帧 `surface.wheel.changed` 走完整快照；瞄准帧改走轻量
 `surface.wheel.aim`（按 Latest 合并），页面只更新动态层，`IWheelOverlay.SetAim` 负责推送。
 **手势已切换**：`NativeSurfaceHost.Wheel` 改为驱动 `WheelOverlayHost`（定位到指针、瞄准帧、滚动换
@@ -357,6 +357,14 @@ Reveal 之前升起，未修时 Z 序为 记事本→轮盘，修复后为 轮�
 HideLabelWithIcon、FollowTheme 进入快照由页面实际绘制；每次打开推 `surface.wheel.opened`，
 页面按 PopAnimation 做一次缩放淡入，时长由 `settings.wheel.update/popAnimationMs` 的滑块传入。
 设置页增加“轮盘”导航，外观开关、预览和动作管理沿用同一几何；格子右键不再出现针对当前程序的规则/屏蔽项，这两项只留在底栏。
+
+**轮盘窗口收紧（2026-11-29）**：全屏透明框改为“可见圆 + 一圈直径引导线 + 8 DIP 边距”的预分配方框
+（默认 1276 DIP，窗口按圆心定位），且边长不超过工作区短边；窗口比屏幕高时系统会把它裁成
+非方形，而页面仍按请求边长的一半定圆心，结果只有下方引导线被页面底边截掉，大轮盘更容易触发。
+收小请求后请求尺寸与实际客户区一致。页面把引导线终点与窗口内缩矩形的内切圆求交，再用
+`stroke-linecap: round` 收尾，窗口边界不再把线切成方头。指针超出内切圆时停在安全圆边界，不再画到窗口
+外被裁。瞄准帧本来就是
+`WheelAim` 合并后按渲染优先级取一次，不新增逐个 PointerMoved 回调。
 
 已自动验证：`WheelSurfaceTests` 9 条（圆环与格子、外观开关、空外圈、宽外圈、第三圈、tone、
 Opening、中心文案、aim 偏移）、`WheelPlacementTests` 3 条（边缘夹取、指针不动、关闭夹取；与

@@ -13,12 +13,16 @@ namespace WhaleGenie.Web;
 /// is a window concern; what a timeout means is the gesture's.
 /// </summary>
 /// <remarks>
-/// The window is a full-screen transparent frame, so the guide line can follow the pointer past the
-/// wheel square without being clipped. It stays hidden until the page has painted the opening frame.
-/// It never takes focus and it is click-through; the global hook reads the pointer.
+/// The window is only as large as the wheel plus one more wheel diameter of guide reach, not the
+/// whole screen, and never taller than the working area. The page keeps the line inside the circle
+/// inscribed in this square and gives it a round cap, so a smaller transparent surface still cannot
+/// show a square cut at the edge. It stays hidden until the page has painted the opening frame. It
+/// never takes focus and it is click-through; the global hook reads the pointer.
 /// </remarks>
 internal sealed class WheelOverlayHost(BridgeServer bridge, WheelSurfaceBridge wheel) : IWheelOverlay
 {
+    private const double GuideMargin = 8;
+
     private WebOverlayWindow? _window;
     private DispatcherTimer? _timeout;
     private WheelRuntimeLayout? _layout;
@@ -110,25 +114,23 @@ internal sealed class WheelOverlayHost(BridgeServer bridge, WheelSurfaceBridge w
     }
 
     /// <summary>
-    /// Keeps only the visible wheel inside the working area. The transparent square is twice the
-    /// diameter and may hang over an edge; clamping the square would drag the wheel away from the
-    /// press that opened it, which is why the native window clamped the centre instead.
+    /// Keeps only the visible wheel inside the working area. The transparent square is three
+    /// diameters wide, so it can hang over an edge; clamping the square would drag the wheel away
+    /// from the press that opened it, which is why the centre is clamped instead.
     /// </summary>
     private PixelPoint PlaceOnScreen(WebOverlayWindow window, OverlayPoint origin,
         WheelOptions options)
     {
-        var side = options.Diameter * 2;
         var scale = window.RenderScaling;
-        var full = new PixelRect(0, 0, (int)Math.Ceiling(side * scale),
+        var side = WheelGeometry.WindowSide(options.Diameter, GuideMargin);
+        var work = new PixelRect(0, 0, (int)Math.Ceiling(side * scale),
             (int)Math.Ceiling(side * scale));
-        var work = full;
         try
         {
             var screen = window.Screens.ScreenFromPoint(new PixelPoint(origin.X, origin.Y))
                 ?? window.Screens.Primary;
             if (screen is not null)
             {
-                full = screen.Bounds;
                 work = screen.WorkingArea;
                 scale = screen.Scaling > 0 ? screen.Scaling : scale;
             }
@@ -138,19 +140,27 @@ internal sealed class WheelOverlayHost(BridgeServer bridge, WheelSurfaceBridge w
             // A headless session has no screen list; the wheel still gets a centre to aim at.
         }
 
+        var available = Math.Min(work.Width, work.Height) / scale;
+        // Windows can clamp the requested height to WM_GETMINMAXINFO.ptMaxTrackSize while the
+        // width still fits; e.g. 1816×1816 becomes 1816×1460 on a 2560×1440 screen. If the page
+        // then keeps centring at the requested half (908), the actual client is shorter and only
+        // the bottom guide circle is clipped. Cap before setting Width/Height so the window stays
+        // square and the snapshot centre remains truthful.
+        side = WheelGeometry.WindowSide(options.Diameter, GuideMargin, available);
+        var sidePixels = (int)Math.Ceiling(side * scale);
         var wheel = (int)Math.Ceiling(options.Diameter * scale);
         var centre = WheelPlacement.Center(origin.X, origin.Y, wheel,
             work.X, work.Y, work.Right, work.Bottom, options.ClampToScreen);
         var x = (int)Math.Round(centre.X);
         var y = (int)Math.Round(centre.Y);
+        var left = (int)Math.Round(x - (sidePixels / 2.0));
+        var top = (int)Math.Round(y - (sidePixels / 2.0));
 
-        // A full-screen transparent frame: the guide line can leave the wheel's square and still
-        // reach the pointer, instead of being clipped by a 2×diameter window.
-        window.Position = new PixelPoint(full.X, full.Y);
-        window.Width = Math.Max(1, full.Width / scale);
-        window.Height = Math.Max(1, full.Height / scale);
-        _centerX = (x - full.X) / scale;
-        _centerY = (y - full.Y) / scale;
+        window.Position = new PixelPoint(left, top);
+        window.Width = side;
+        window.Height = side;
+        _centerX = side / 2;
+        _centerY = side / 2;
         return new PixelPoint(x, y);
     }
 
