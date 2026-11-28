@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EditorActionField } from '../../../src/shared/bridge/protocol.js';
+import { editor } from '../../../src/features/editor/editor-store.js';
 import '../../../src/features/editor/value-field.js';
 
 function field(overrides: Partial<EditorActionField> = {}): EditorActionField {
@@ -61,5 +62,41 @@ describe('value field', () => {
 
     expect(element.shadowRoot?.querySelector('.chip')).toBeNull();
     expect(element.shadowRoot?.querySelector('input.slider')).not.toBeNull();
+  });
+
+  it('edits one row cell through the same shell and formula chip', async () => {
+    const open = vi.spyOn(editor.value, 'openRowValue').mockResolvedValue(undefined);
+    const patch = vi.spyOn(editor.action, 'patchActionRow').mockResolvedValue(true);
+    document.body.innerHTML = '<wg-value-field></wg-value-field>';
+    const element = document.querySelector('wg-value-field') as HTMLElement & {
+      parameter: EditorActionField;
+      target: 'field' | 'row';
+      rowIndex: number;
+      column: string;
+      rowValue: string;
+      rowInputType: 'text' | 'number';
+      updateComplete: Promise<boolean>;
+    };
+    element.parameter = field({ name: 'region', offersValue: false });
+    element.target = 'row';
+    element.rowIndex = 2;
+    element.column = 'x';
+    element.rowValue = '12';
+    element.rowInputType = 'number';
+    await element.updateComplete;
+
+    const input = element.shadowRoot?.querySelector('input.row-value') as HTMLInputElement;
+    expect(input.value).toBe('12');
+    expect(input.type).toBe('number');
+    expect(element.shadowRoot?.querySelector('.chip')?.textContent).toContain('Add.Value');
+
+    input.value = '24';
+    input.dispatchEvent(new Event('change'));
+    expect(patch).toHaveBeenCalledWith('region', 2, 'x', '24');
+
+    (element.shadowRoot?.querySelector('.chip') as HTMLButtonElement).click();
+    expect(open).toHaveBeenCalledWith('', 'region', 2, 'x');
+    open.mockRestore();
+    patch.mockRestore();
   });
 });

@@ -86,7 +86,7 @@
 | 组件 | 职责 | 当前复用面 | 后续要求 |
 | --- | --- | --- | --- |
 | `wg-value-editor` + `ValuePickerViewModel` | 公式、变量、函数和单元格编辑 | 动作字段、行单元格、条件、全局变量 | 所有需要表达式的输入唯一入口 |
-| `wg-value-field` | 字段显示、数字/单位/滑块、取值入口 | 动作表单普通字段 | 行检查器不再自绘文本输入 |
+| `wg-value-field` | 字段显示、数字/单位/滑块、取值入口；动作行单元格（`rowIndex/column`） | 动作表单普通字段、区域/颜色点/键序/窄化/通用行 | 行检查器不再自绘文本输入 |
 | `wg-action-field` / `wg-action-rows` | 字段布局与区域、图片、颜色、颜色点、按键、窄化等行族 | 动作表单 | 以行族为组件边界，拾取器只调用行命令 |
 | `wg-look-pick` / `wg-look-entries` | 冻结画面、缩放、标记、颜色行 | 偏移点选；颜色点多选；`vision.clickImage`、`vision.clickColor`、`vision.clickDetect`、`ocr.clickText` 的偏移入口 | 保持工作台内部模态；行编辑只复用取值窗口 |
 | `wg-window-rule` / `wg-window-list` | 窗口规则与窗口选择 | 动作表单、宏设置 | 规则弹窗不再复制字段布局 |
@@ -111,6 +111,10 @@
 
 验收：同一类字段在动作表单、行表、取值窗口和 LookPick 中使用同一入口；新增组件有单元/e2e 覆盖；
 没有第二套主题、字体或输入校验；真实桌面拾取仍按原生边界验收。
+
+**代码结构决定（组件先行）**：本轮保留现有 ESLint suppression，不按文件行数机械拆分；只在触及某个
+组件的行为时按其职责拆，并同步删掉不再需要的 suppression。`wg-value-field` 的普通字段、行单元格和
+`wg-action-rows` 的拾取/删除按钮仍各自内聚；新增代码不允许再增加 suppression。
 
 ### 补动作与参数
 

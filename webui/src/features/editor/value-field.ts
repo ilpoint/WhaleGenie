@@ -7,9 +7,9 @@ import { editorBase } from './editor-css.js';
 
 /**
  * One value field in its native shape: the display lives inside a bordered box and the picker is
- * a chip on that box's right edge, never a second row underneath it. Every value form — text,
- * run, whole value and bare name — is read-only here because its shape is built in the token
- * window; a number can still be typed and carries the same chip at its edge.
+ * a chip on that box's right edge, never a second row underneath it. Normal action fields are
+ * read-only because their shape is built in the token window; a number can still be typed, and a
+ * row cell (target "row") remains editable because it is part of an editable list.
  */
 @customElement('wg-value-field')
 export class WgValueField extends LitElement {
@@ -19,9 +19,28 @@ export class WgValueField extends LitElement {
   @property({ attribute: false })
   parameter!: EditorActionField;
 
-  /** What the chip opens: a field of the action form or one argument of a macro call. */
+  /** What the chip opens: a field of the action form, a macro argument, a declaration/variable, or one row cell. */
   @property({ attribute: false })
-  target: 'field' | 'argument' | 'declaration' | 'global' | 'variable' = 'field';
+  target: 'field' | 'argument' | 'declaration' | 'global' | 'variable' | 'row' = 'field';
+
+  /** The row and column this value field edits when target is "row". */
+  @property({ attribute: false })
+  rowIndex = -1;
+
+  @property({ attribute: false })
+  column = '';
+
+  @property({ attribute: false })
+  rowValue = '';
+
+  @property({ attribute: false })
+  rowInputType: 'text' | 'number' = 'text';
+
+  @property({ attribute: false })
+  rowOffersValue = true;
+
+  @property({ attribute: false })
+  rowDisabled = false;
 
   @property({ attribute: false })
   declarationIndex = -1;
@@ -56,6 +75,38 @@ export class WgValueField extends LitElement {
 
     .shell.multiline {
       min-height: 58px;
+    }
+
+    .shell.row-shell {
+      padding: 0;
+    }
+
+    input.row-value {
+      width: 100%;
+      min-width: 0;
+      height: 30px;
+      padding: 0 58px 0 var(--spacingHorizontalS);
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      outline: none;
+    }
+
+    input.row-value:disabled {
+      color: var(--colorNeutralForeground3);
+      cursor: not-allowed;
+    }
+
+    input.row-value[type='number'] {
+      appearance: textfield;
+      -moz-appearance: textfield;
+    }
+
+    input.row-value[type='number']::-webkit-outer-spin-button,
+    input.row-value[type='number']::-webkit-inner-spin-button {
+      margin: 0;
+      -webkit-appearance: none;
     }
 
     .shell:focus-within {
@@ -203,6 +254,11 @@ export class WgValueField extends LitElement {
   `];
 
   private openPicker(): void {
+    if (this.target === 'row') {
+      void editor.value.openRowValue(this.stepId, this.parameter.name, this.rowIndex, this.column);
+      return;
+    }
+
     if (this.target === 'argument') {
       void editor.value.openCallArgument(this.parameter.name);
       return;
@@ -241,14 +297,25 @@ export class WgValueField extends LitElement {
     void editor.action.patchActionField(this.parameter.name, 'jitter', value);
   }
 
+  private patchRow(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    void editor.action.patchActionRow(this.parameter.name, this.rowIndex, this.column, value);
+  }
+
   private patchPercent(value: string): void {
     void editor.action.patchActionField(this.parameter.name, 'number', value);
   }
 
+  private offersValue(): boolean {
+    return this.target === 'row' ? this.rowOffersValue : this.parameter.offersValue;
+  }
+
   private chip() {
-    return this.parameter.offersValue
+    const offers = this.offersValue();
+    return offers
       ? html`
           <button class="chip" type="button" title=${t('Add.ValueHint')}
+            ?disabled=${this.rowDisabled}
             @click=${() => this.openPicker()}>
             <span class="glyph">ƒ</span>${t('Add.Value')}
           </button>
@@ -317,7 +384,24 @@ export class WgValueField extends LitElement {
     `;
   }
 
+  private renderRow(chip: ReturnType<WgValueField['chip']>) {
+    return html`
+      <div class="shell row-shell">
+        <input class="row-value" type=${this.rowInputType} .value=${this.rowValue}
+          placeholder=${this.parameter.placeholder}
+          aria-label=${this.column.length > 0 ? this.column : this.parameter.label}
+          ?disabled=${this.rowDisabled}
+          @change=${(event: Event) => this.patchRow(event)} />
+        ${chip}
+      </div>
+    `;
+  }
+
   render() {
+    if (this.target === 'row') {
+      return this.renderRow(this.chip());
+    }
+
     const parameter = this.parameter;
     const chip = this.chip();
     return parameter.isNumber && !parameter.isNumberFormula

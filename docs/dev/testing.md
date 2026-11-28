@@ -208,6 +208,9 @@ Editing 只变异纯行变换与 parts 转换（67 个计分变异，100%）；�
   免下载浏览器），起 `vite preview` 供真实产物；`npm run e2e` 是唯一入口，CI 在构建之后执行。
   断言按「方法名 + `params` 里的 `kind`」写：同一聚合方法下的命令只有参数能分开，`seen` 只
   记录方法名，`calls` 记录 `{method, params}`（`mock.ts`）。
+- `e2e/baseline.spec.ts` 是编辑器工作台、动作表单、取值窗口在深/浅主题下的截图基线，以及动作表单
+  的 Tab 焦点路径基线；截图和键盘快照都提交。只有确认是预期视觉/焦点变化时才运行
+  `npx playwright test e2e/baseline.spec.ts --update-snapshots`，不得为了让红灯变绿而更新。
 - 页面新增用户可见文案的正确顺序：先在 `Strings.cs` 双语表加键，页面再 `t('键')`；
   `WebUiBoundaryTests` 会拦住只出现在页面里的键与写进页面的中文句子，`SourceEncodingTests`
   拦住把文件存成系统代码页的情况。

@@ -14,6 +14,7 @@ import { t } from '../../shared/strings/strings.js';
 import { editor } from './editor-store.js';
 import { editorBase } from './editor-css.js';
 import './key-pad.js';
+import './value-field.js';
 
 /** The row families of an action field: regions, pictures, colours, colour points, keys, narrowing. */
 @customElement('wg-action-rows')
@@ -37,6 +38,7 @@ export class WgActionRows extends LitElement {
     :host { display: grid; gap: 3px; min-width: 0; }
     .row { display: grid; gap: 3px; align-items: center; min-width: 0; }
     .row input, .row select { min-width: 0; width: 100%; }
+    .row wg-value-field, .cell wg-value-field { flex: 1; min-width: 0; }
     .head { color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase100); }
     .add { justify-self: start; }
     .cell { display: flex; gap: 2px; min-width: 0; }
@@ -80,6 +82,15 @@ export class WgActionRows extends LitElement {
     return this.renderGeneric(field);
   }
 
+  private cell(field: EditorActionField, index: number, column: string, value: string,
+    inputType: 'text' | 'number' = 'text', disabled = false): TemplateResult {
+    return html`
+      <wg-value-field .stepId=${this.stepId} .parameter=${field} .target=${'row'}
+        .rowIndex=${index} .column=${column} .rowValue=${value}
+        .rowInputType=${inputType} .rowDisabled=${disabled}></wg-value-field>
+    `;
+  }
+
   private renderRegions(field: EditorActionField): TemplateResult {
     return html`
       <div class="row" style="grid-template-columns: repeat(4, minmax(0, 1fr)) 96px 74px 24px">
@@ -101,20 +112,9 @@ export class WgActionRows extends LitElement {
   private renderRegion(field: EditorActionField, row: EditorRegionRow, index: number): TemplateResult {
     return html`
       <div class="row" style="grid-template-columns: repeat(4, minmax(0, 1fr)) 96px 74px 24px">
-        ${(['x', 'y', 'width', 'height'] as const).map((column) => html`
-          <div class="cell">
-            <input .value=${row[column].text} @change=${(event: Event) => void editor.action.patchActionRow(
-              field.name, index, column, (event.target as HTMLInputElement).value)} />
-            <button class="chip" type="button"
-              @click=${() => void editor.value.openRowValue(this.stepId, field.name, index, column)}>ƒ</button>
-          </div>
-        `)}
-        <div class="cell">
-          <input .value=${row.variable.text} @change=${(event: Event) => void editor.action.patchActionRow(
-            field.name, index, 'variable', (event.target as HTMLInputElement).value)} />
-          <button class="chip" type="button"
-            @click=${() => void editor.value.openRowValue(this.stepId, field.name, index, 'variable')}>ƒ</button>
-        </div>
+        ${(['x', 'y', 'width', 'height'] as const).map((column) => this.cell(
+          field, index, column, row[column].text))}
+        ${this.cell(field, index, 'variable', row.variable.text)}
         <button class="chip" type="button" title=${t('Add.PickRegionHint')}
           @click=${() => void editor.action.pickAction(field.name, 'region', index)}>⌖</button>
         <button class="chip" type="button" title=${t('Editor.RemoveRow')}
@@ -140,8 +140,7 @@ export class WgActionRows extends LitElement {
           ? html`<img src=${row.preview.dataUrl} alt=${row.preview.fileName || row.text} />`
           : html`<span class="missing">${t('Add.ImageEmpty')}</span>`}
         <div class="row" style="gap: 3px">
-          <input .value=${row.text} @change=${(event: Event) => void editor.action.patchActionRow(
-            field.name, index, 'image', (event.target as HTMLInputElement).value)} />
+          ${this.cell(field, index, 'image', row.text)}
           ${row.preview?.problem
             ? html`<span class="problem">${row.preview.problem}</span>`
             : html`<span class="file">${row.preview?.fileName ?? ''}</span>`}
@@ -198,14 +197,7 @@ export class WgActionRows extends LitElement {
 
   private colourPointCell(field: EditorActionField, index: number,
     column: string, value: string): TemplateResult {
-    return html`
-      <div class="cell">
-        <input .value=${value} @change=${(event: Event) => void editor.action.patchActionRow(
-          field.name, index, column, (event.target as HTMLInputElement).value)} />
-        <button class="chip" type="button"
-          @click=${() => void editor.value.openRowValue(this.stepId, field.name, index, column)}>ƒ</button>
-      </div>
-    `;
+    return this.cell(field, index, column, value);
   }
 
   private renderColours(field: EditorActionField): TemplateResult {
@@ -222,19 +214,8 @@ export class WgActionRows extends LitElement {
         <input type="color" .value=${/^#[0-9a-f]{6}$/i.test(row.colour) ? row.colour : '#000000'}
           @input=${(event: Event) => void editor.action.patchActionRow(
             field.name, index, 'colour', (event.target as HTMLInputElement).value)} />
-        <div class="cell">
-          <input .value=${row.colour} @change=${(event: Event) => void editor.action.patchActionRow(
-            field.name, index, 'colour', (event.target as HTMLInputElement).value)} />
-          <button class="chip" type="button"
-            @click=${() => void editor.value.openRowValue(this.stepId, field.name, index, 'colour')}>ƒ</button>
-        </div>
-        <div class="cell">
-          <input type="number" min="0" .value=${row.tolerance}
-            @change=${(event: Event) => void editor.action.patchActionRow(
-              field.name, index, 'tolerance', (event.target as HTMLInputElement).value)} />
-          <button class="chip" type="button"
-            @click=${() => void editor.value.openRowValue(this.stepId, field.name, index, 'tolerance')}>ƒ</button>
-        </div>
+        ${this.cell(field, index, 'colour', row.colour)}
+        ${this.cell(field, index, 'tolerance', row.tolerance, 'number')}
         <button class="chip" type="button"
           @click=${() => void editor.action.removeActionRow(field.name, index)}>×</button>
       </div>
@@ -262,29 +243,14 @@ export class WgActionRows extends LitElement {
     return html`
       <div class="row" style="grid-template-columns: minmax(0, 1fr) 88px 88px 24px">
         <div class="cell">
-          <input .value=${row.keys} @change=${(event: Event) => void editor.action.patchActionRow(
-            field.name, index, 'keys', (event.target as HTMLInputElement).value)} />
-          <button class="chip" type="button"
-            @click=${() => void editor.value.openRowValue(this.stepId, field.name, index, 'keys')}>ƒ</button>
+          ${this.cell(field, index, 'keys', row.keys)}
           <button class="chip" type="button" title=${t('Add.OpenKeyPadHint')}
             @click=${() => void this.openPad(index)}>⌨</button>
           <button class="chip" type="button" title=${t('Add.CaptureKeyHint')}
             @click=${() => this.beginCapture(index)}>⌨+</button>
         </div>
-        <div class="cell">
-          <input type="number" min="0" .value=${row.hold}
-            @change=${(event: Event) => void editor.action.patchActionRow(
-              field.name, index, 'hold', (event.target as HTMLInputElement).value)} />
-          <button class="chip" type="button"
-            @click=${() => void editor.value.openRowValue(this.stepId, field.name, index, 'hold')}>ƒ</button>
-        </div>
-        <div class="cell">
-          <input type="number" min="0" .value=${row.gap}
-            @change=${(event: Event) => void editor.action.patchActionRow(
-              field.name, index, 'gap', (event.target as HTMLInputElement).value)} />
-          <button class="chip" type="button"
-            @click=${() => void editor.value.openRowValue(this.stepId, field.name, index, 'gap')}>ƒ</button>
-        </div>
+        ${this.cell(field, index, 'hold', row.hold, 'number')}
+        ${this.cell(field, index, 'gap', row.gap, 'number')}
         <button class="chip" type="button"
           @click=${() => void editor.action.removeActionRow(field.name, index)}>×</button>
       </div>
@@ -336,13 +302,7 @@ export class WgActionRows extends LitElement {
           field.name, index, 'how', (event.target as HTMLSelectElement).value)}>
           ${row.ways.map((way) => html`<option value=${way.value}>${way.label}</option>`)}
         </select>
-        <div class="cell">
-          <input .value=${row.value} ?disabled=${!row.needsValue}
-            @change=${(event: Event) => void editor.action.patchActionRow(
-              field.name, index, 'value', (event.target as HTMLInputElement).value)} />
-          <button class="chip" type="button" ?disabled=${!row.needsValue}
-            @click=${() => void editor.value.openRowValue(this.stepId, field.name, index, 'value')}>ƒ</button>
-        </div>
+        ${this.cell(field, index, 'value', row.value, 'text', !row.needsValue)}
         <span class="count">${row.count}</span>
         <button class="chip" type="button" title=${t('Add.NarrowLookHint')}
           @click=${() => void editor.action.testNarrow(field.name, index)}>⌕</button>
@@ -366,15 +326,8 @@ export class WgActionRows extends LitElement {
       </div>
       ${field.rows.map((row, index) => html`
         <div class="row" style=${'grid-template-columns: repeat(' + String(field.columns.length) + ', minmax(0, 1fr)) 24px'}>
-          ${field.columns.map((column, cell) => html`
-            <div class="cell">
-              <input .value=${row.cells[cell] ?? ''} aria-label=${column.name}
-                @change=${(event: Event) => void editor.action.patchActionRow(field.name, index,
-                  column.name, (event.target as HTMLInputElement).value)} />
-              <button class="chip" type="button"
-                @click=${() => void editor.value.openRowValue(this.stepId, field.name, index, column.name)}>ƒ</button>
-            </div>
-          `)}
+          ${field.columns.map((column, cell) => this.cell(
+            field, index, column.name, row.cells[cell] ?? ''))}
           <button class="chip" type="button"
             @click=${() => void editor.action.removeActionRow(field.name, index)}>×</button>
         </div>
