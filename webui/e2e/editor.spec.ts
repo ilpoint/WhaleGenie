@@ -613,7 +613,7 @@ test('窗口标题字段用窗口规则组件选择并写回', async ({ page }) 
     .toBe(true);
 });
 
-test('界面入口的窗口规则用同一个窗口规则组件设置', async ({ page }) => {
+test('窗口悬浮按钮入口的窗口规则用同一个窗口规则组件设置', async ({ page }) => {
   await openEditor(page);
   await page.locator('wg-macro-settings select[aria-label="添加入口"]')
     .selectOption({ label: '窗口内接口' });

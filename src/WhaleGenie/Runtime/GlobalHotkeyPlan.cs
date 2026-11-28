@@ -36,7 +36,8 @@ public sealed record GlobalHotkeyPlan(
     bool AutomationEnabled,
     IReadOnlyList<string> ClaimedBindings,
     IReadOnlyList<InterfaceHotkeyGroup> InterfaceGroups,
-    string MenuLauncher = "")
+    string MenuLauncher = "",
+    bool MenuOnlyInPrograms = false)
 {
     public static GlobalHotkeyPlan Empty { get; } =
         new(string.Empty, false, [], [], string.Empty);
@@ -49,8 +50,9 @@ public sealed record GlobalHotkeyPlan(
 
     /// <param name="systemHotkey">The program's own on/off key, read by the caller.</param>
     /// <param name="menuLauncher">The key that opens the project menu, read by the caller.</param>
+    /// <param name="menuOnlyInPrograms">Whether that key opens the menu only in programs with a rule.</param>
     public static GlobalHotkeyPlan From(ProjectWorkspace workspace, SystemState system,
-        string systemHotkey, string menuLauncher)
+        string systemHotkey, string menuLauncher, bool menuOnlyInPrograms = false)
     {
         var claimed = new List<string>();
         var groups = new List<InterfaceHotkeyGroup>();
@@ -99,7 +101,8 @@ public sealed record GlobalHotkeyPlan(
             system.IsEnabled,
             [.. claimed],
             [.. groups],
-            menuLauncher)
+            menuLauncher,
+            menuOnlyInPrograms)
         {
             MacroToggles = [.. toggles],
         };

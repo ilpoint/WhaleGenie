@@ -3,6 +3,8 @@ using System.IO;
 using WhaleGenie.Core.Devices;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
+using WhaleGenie.Runtime;
+using WhaleGenie.Tests.Support;
 using WhaleGenie.ViewModels;
 
 namespace WhaleGenie.Tests;
@@ -63,6 +65,42 @@ public class SettingsMenuTests
         viewModel.RemoveMenuRule(blocked);
         Assert.Empty(project.Triggers.BlockedMenuRules);
         Assert.DoesNotContain(viewModel.MenuRules, row => row.IsBlocked);
+    }
+
+    [Fact]
+    public void The_menu_can_be_limited_to_programs_with_their_own_rule()
+    {
+        InOwnSettings(() =>
+        {
+            var desktop = new WindowsForChecks()
+                .Add(1, "Untitled - Notepad", "notepad", "Notepad")
+                .Add(2, "Calculator", "calc", "CalcFrame");
+            var project = new MainViewModel();
+            var viewModel = new SettingsViewModel(() => DriverInputState.Ready,
+                project: project.Workspace, markMenuChanged: project.MarkMenuChanged,
+                system: project.SystemSwitch);
+            project.IsRunning = true;
+            viewModel.CaptureMenuLauncher("F11");
+
+            Assert.False(project.Triggers.HasContextMenuRule(desktop.Open[0], desktop));
+            viewModel.SetMenuOnlyInPrograms(true);
+            Assert.True(LocalSettings.LoadMenuOnlyInPrograms());
+            Assert.True(GlobalHotkeyPlan.From(project.Workspace, project.SystemSwitch,
+                "Home", "F11", true).MenuOnlyInPrograms);
+            Assert.Equal(Strings.Get("Settings.MenuOnlyInProgramsNoRule"),
+                viewModel.MenuLauncherStatus);
+
+            project.Triggers.EnsureProcessMenuRule(desktop.Open[0], "notepad", "Notepad");
+            Assert.True(project.Triggers.HasContextMenuRule(desktop.Open[0], desktop));
+            Assert.False(project.Triggers.HasContextMenuRule(desktop.Open[1], desktop));
+            var empty = project.Triggers.AddContextMenuPage(WindowRule.Empty);
+            Assert.False(project.Triggers.HasContextMenuRule(desktop.Open[1], desktop));
+            project.Triggers.RemoveMenuPage(empty.Id);
+            Assert.Equal(Strings.Get("Settings.MenuEmpty"), viewModel.MenuLauncherStatus);
+
+            viewModel.SetMenuOnlyInPrograms(false);
+            Assert.False(LocalSettings.LoadMenuOnlyInPrograms());
+        });
     }
 
     [Fact]

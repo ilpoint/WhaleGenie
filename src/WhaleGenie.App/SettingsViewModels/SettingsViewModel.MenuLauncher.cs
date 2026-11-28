@@ -29,6 +29,21 @@ public partial class SettingsViewModel
     [ObservableProperty]
     public partial bool RememberMenuPin { get; set; }
 
+    /// <summary>
+    /// Whether the launcher does nothing outside programs that have their own menu rule. Off by
+    /// default: the menu's default pages are its normal content, and a key that silently stops
+    /// working is a bigger surprise than one that opens everywhere.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool MenuOnlyInPrograms { get; set; }
+
+    public void SetMenuOnlyInPrograms(bool only)
+    {
+        MenuOnlyInPrograms = only;
+        _settings.StoreMenuOnlyInPrograms(only);
+        OnPropertyChanged(nameof(MenuLauncherStatus));
+    }
+
     public void SetRememberMenuPin(bool remember)
     {
         RememberMenuPin = remember;
@@ -99,6 +114,12 @@ public partial class SettingsViewModel
             if (menuProblems.Count > 0)
             {
                 return menuProblems[0];
+            }
+
+            if (MenuOnlyInPrograms && Project is { } open
+                && open.Triggers.ContextMenuPages().Count == 0)
+            {
+                return Strings.Get("Settings.MenuOnlyInProgramsNoRule");
             }
 
             return Project is not null && Project.Triggers.Entries.Any(entry =>

@@ -1543,6 +1543,7 @@ export interface SettingsMenuState {
   problem: string;
   rules: SettingsMenuRule[];
   rememberPinned: boolean;
+  onlyInPrograms: boolean;
 }
 
 export interface SettingsPatch {

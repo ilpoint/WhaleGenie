@@ -404,6 +404,12 @@ public sealed class AppSettings
     public void StoreMenuLauncher(string value)
         => Write(model => model.MenuLauncher = value.Trim());
 
+    /// <summary>Whether the menu opens only where a program has a menu rule of its own.</summary>
+    public bool LoadMenuOnlyInPrograms() => Read().MenuOnlyInPrograms;
+
+    public void StoreMenuOnlyInPrograms(bool only)
+        => Write(model => model.MenuOnlyInPrograms = only);
+
     /// <summary>Whether the menu's pin is remembered between openings.</summary>
     public bool LoadRememberMenuPin() => Read().RememberMenuPin;
 

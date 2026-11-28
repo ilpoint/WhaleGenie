@@ -181,7 +181,8 @@ public sealed class TriggerHost : IDisposable
         _runtime.Publish(_workspace.Triggers, [.. _workspace.Macros], menuLauncher);
         Volatile.Write(ref _plan,
             GlobalHotkeyPlan.From(_workspace, _system,
-                _settings.LoadSystemHotkey(), menuLauncher));
+                _settings.LoadSystemHotkey(), menuLauncher,
+                _settings.LoadMenuOnlyInPrograms()));
     }
 
     /// <summary>

@@ -1,5 +1,6 @@
 using System.Linq;
 using WhaleGenie.Core.Devices;
+using WhaleGenie.Localization;
 using WhaleGenie.Models;
 using WhaleGenie.Runtime;
 using Xunit;
@@ -83,7 +84,7 @@ public class PanelSurfaceTests
             .Snapshot("missing", horizontal: false, collapsed: false);
 
         Assert.Empty(snapshot.Items);
-        Assert.Equal("界面宏", snapshot.Title);
+        Assert.Equal(Strings.Get("Interface.Panel"), snapshot.Title);
     }
 
     /// <summary>The host owns the window's size, so folding a group has to tell it the shape moved.</summary>

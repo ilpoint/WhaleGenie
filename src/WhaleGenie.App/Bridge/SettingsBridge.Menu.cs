@@ -23,6 +23,7 @@ internal sealed partial class SettingsBridge
         server.Register("settings.menu.rule.move", MoveMenuRule);
         server.Register("settings.menu.rule.moveTo", MoveMenuRuleTo);
         server.Register("settings.menu.rememberPin", RememberMenuPin);
+        server.Register("settings.menu.onlyInPrograms", OnlyInPrograms);
     }
 
     private SettingsMenuState MenuState() => new(
@@ -40,13 +41,23 @@ internal sealed partial class SettingsBridge
             row.IsBlocked,
             !row.IsBlocked && row.PageCount < ProjectTriggers.MaxCommonMenuPages,
             RuleDto(row.Rule)))],
-        _settings.RememberMenuPin);
+        _settings.RememberMenuPin,
+        _settings.MenuOnlyInPrograms);
 
     private Task<object?> RememberMenuPin(JsonElement parameters)
     {
         var remember = parameters.TryGetProperty("remember", out var given)
             && given.ValueKind == JsonValueKind.True;
         _settings.SetRememberMenuPin(remember);
+        Changed();
+        return Task.FromResult<object?>(State());
+    }
+
+    private Task<object?> OnlyInPrograms(JsonElement parameters)
+    {
+        var only = parameters.TryGetProperty("only", out var given)
+            && given.ValueKind == JsonValueKind.True;
+        _settings.SetMenuOnlyInPrograms(only);
         Changed();
         return Task.FromResult<object?>(State());
     }

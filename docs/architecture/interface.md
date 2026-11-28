@@ -36,7 +36,7 @@
 窗口与视图按功能分目录：`Views/Pickers`（取色/区域/点位/UIA/窗口/偏差点选覆盖层与拾取宿主）、
 `Views/Common`（跨窗口的画法辅助与元素测试框）、`Views/Run`（元素测试的闪烁框）、`Views/Settings`
 （主题探针）与 `Views/Shell`（窗口外壳、包文件保存与通用对话框）；`ViewModels` 只剩 `Mcp` 与 `Shell`。
-宏编辑器、动作表单、步骤树、条件与取值构建器、宏菜单、轮盘与界面面板都已迁入网页壳（§7.6），
+宏编辑器、动作表单、步骤树、条件与取值构建器、悬浮菜单、轮盘与窗口悬浮按钮都已迁入网页壳（§7.6），
 原生侧只保留要抓桌面或透明置顶的拾取器、后台问话与网页宿主。命名空间仍是
 `WhaleGenie.Views` 与 `WhaleGenie.ViewModels`，所以搬文件不改类型名，XAML 也只改资源字典那几条
 `avares` 路径。
@@ -85,7 +85,7 @@ XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口�
 `TextPromptDialog` 只继承 `AppWindow`，使用库默认标题栏。标题文字跟随 `Window.Title`，所以运行中
 会改名的窗口不必自己同步。
 
-框选、取色、点与元素拾取、窗口拾取和元素测试框等无标题栏覆盖层继续使用 Avalonia `Window`；菜单、轮盘与面板三块运行期浮层由 `WebOverlayWindow` 承载网页路由。
+框选、取色、点与元素拾取、窗口拾取和元素测试框等无标题栏覆盖层继续使用 Avalonia `Window`；悬浮菜单、轮盘与窗口悬浮按钮三块运行期浮层由 `WebOverlayWindow` 承载网页路由。
 拾取器打开时先通过 `AppWindows.StepAside` 隐藏鲸灵窗口，再取屏幕；取图一律经过 `ScreenReady`：
 它连拍到相邻两张一致为止，因为桌面复制器在收不到新帧时会继续交出隐藏前的画面，只等合成器
 （`DwmFlush`）不足以保证这一点。取色器铺满整个桌面并显示这张冻结的画面，放大镜是它上面的浮层，
@@ -101,20 +101,23 @@ XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口�
 “自动保存项目”默认开，开启后 `ProjectSaver` 在宏提交进项目、启停宏或改触发器之后把工程包写回，
 关闭后仍由显式保存与退出询问负责。没有上次项目的首次启动落到
 `%APPDATA%\WhaleGenie\projects\default.wgmacro`（默认项目），在第一次真正保存前不创建空文件。常规、语言、主题、热键、声音、屏幕读取、画面、
-输入、驱动、存储、菜单呼出、窗口规则、轮盘菜单与轮盘动作都在页面里编辑。设置项统一成标题、短说明
+输入、驱动、存储、悬浮菜单、窗口规则、轮盘菜单与轮盘扇区动作都在页面里编辑。设置项统一成标题、短说明
 与右侧控件；布尔项用 `fluent-switch`，快捷键用共享的 `wg-hotkey-keys`，长说明用 `wg-info-hint`
 气泡；搜索与分类高亮由 `settings-navigation-controller.ts` 管。改动逐项经桥写回同一个
 `SettingsViewModel/LocalSettings`；主题走
 `theme.get/theme.set`，语言变化由 `strings.changed` 推回页面。C# 仍是唯一设置模型，页面不保存第二份
-设置文件；设置项一律即时生效并立即落盘。
+设置文件；设置项一律即时生效并立即落盘。悬浮菜单的“默认禁用，只在指定软件下唤出”经
+`settings.menu.onlyInPrograms` 写回本机设置，并随 `GlobalHotkeyPlan` 交给运行时；`NativeSurfaceHost`
+打开前用 `ProjectTriggers.HasContextMenuRule` 判定，默认页和通用页不算程序规则，未命中时调用键保留
+普通按键行为。置顶记忆同样走 `settings.menu.rememberPin`。
 
-菜单规则、轮盘场景和编辑器/宏触发里的窗口规则字段共用一个 `wg-window-rule` 对话框；编辑器里只写
+悬浮菜单规则、轮盘场景和编辑器/宏触发里的窗口规则字段共用一个 `wg-window-rule` 对话框；编辑器里只写
 标题的字段用较短的 `wg-window-list` 列表。两者都从 `window.list` 取当前打开的窗口，`window.pick`
 只打开原生 `WindowPickWindow` 覆盖层取得一个窗口。规则本身由页面编辑后经
 `settings.menu.rule.*` / `settings.wheel.scene.*` 写回项目。轮盘的扇区动作在网页里选宏、备注和图标，
 位置坐标与扇区几何由 C# 的 `WheelGeometry` 算好后随快照返回，保证编辑器和实时轮盘不会各画一套。
 图标选择在页面内完成：`icon.names` 列出本构建认识的图标名、`icon.path` 按名取 Lucide 路径，
-图片文件经 `dialog.pickImage` 选取；菜单格与设置轮盘的图标写回都走 `surface.menu.cell.icon`。
+图片文件经 `dialog.pickImage` 选取；悬浮菜单格与设置轮盘的图标写回都走 `surface.menu.cell.icon`。
 
 关于页同样是网页：Help 菜单进入 `about` 路由，`app.about` 交出版本可以格式化的项目地址和随包
 嵌入的第三方组件清单；项目链接经 `app.openExternal` 交给系统浏览器。原生关于窗口与主题调色板已删除。
@@ -132,13 +135,13 @@ XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口�
 
 ### 7.6 网页壳与桥接
 
-> 三块运行期浮层（宏菜单、轮盘、界面面板）已全部迁到 Lit 透明浮层，原生窗口已删除；宿主、桥通道、
+> 三块运行期浮层（悬浮菜单、轮盘、窗口悬浮按钮）已全部迁到 Lit 透明浮层，原生窗口已删除；宿主、桥通道、
 > 契约与验收清单见 [surfaces-migration.md](surfaces-migration.md)。
 > 已落地：桥按 `Main/Menu/Wheel/Panel/Workbench` 路由；`surface.menu.*`、`surface.wheel.*`、
 > `surface.panel.*` 的命令、快照与页面类型已生成；工作台是第二个网页壳窗口，不是浮层。
 
 网页壳是程序的主界面：主壳放标题栏、导航、宏列表、公共宏库与设置；编辑器与运行调试在独立的
-**宏工作台**窗口，两个窗口都绘制网页，由各自的 WebView 控件承载。系统开关、触发器、菜单、轮盘、
+**宏工作台**窗口，两个窗口都绘制网页，由各自的 WebView 控件承载。系统开关、触发器、悬浮菜单、轮盘、
 浮层、后台问话、恢复/未保存流程以及文件与导入/导出编排都不再挂在一个原生主窗上；主壳接管
 ProjectSession、NativeSurfaceHost 与 TriggerHost，工作台只共享 `BridgeServer`、工程、编辑器文档集
 与运行会话。设置页、运行面板、编辑器、关于与帮助都已走网页入口；`MainViewModel` 只为原生拾取器

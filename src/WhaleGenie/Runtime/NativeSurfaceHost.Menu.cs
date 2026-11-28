@@ -90,7 +90,15 @@ internal sealed partial class NativeSurfaceHost : ITriggerSurfaceHost, IDisposab
     private Task OpenMenuAsync()
     {
         var foreground = Foreground();
+        var plan = _plan();
         if (foreground is not null && _workspace.Triggers.IsMenuBlocked(foreground, _devices.Windows))
+        {
+            return Task.CompletedTask;
+        }
+
+        if (plan.MenuOnlyInPrograms
+            && (foreground is null
+                || !_workspace.Triggers.HasContextMenuRule(foreground, _devices.Windows)))
         {
             return Task.CompletedTask;
         }

@@ -137,6 +137,10 @@ public static class LocalSettings
 
     public static void StoreMenuLauncher(string value) => Settings.StoreMenuLauncher(value);
 
+    public static bool LoadMenuOnlyInPrograms() => Settings.LoadMenuOnlyInPrograms();
+
+    public static void StoreMenuOnlyInPrograms(bool only) => Settings.StoreMenuOnlyInPrograms(only);
+
     public static (double Width, double Height)? LoadMainWindowSize() => Settings.LoadMainWindowSize();
 
     public static void StoreMainWindowSize(double width, double height)

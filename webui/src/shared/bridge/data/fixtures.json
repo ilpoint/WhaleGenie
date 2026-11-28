@@ -46,10 +46,11 @@
     "isCustom": false,
     "problem": "",
     "rememberPinned": false,
+    "onlyInPrograms": false,
     "rules": [
       {
         "key": "default",
-        "summary": "Default",
+        "summary": "默认",
         "pageCountLabel": "1 页",
         "isDefault": true,
         "isBlocked": false,

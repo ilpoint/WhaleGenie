@@ -1,4 +1,4 @@
-import { html, nothing } from 'lit';
+import { html, nothing, svg, type SVGTemplateResult } from 'lit';
 import type {
   SettingsWheelIcon,
   SettingsWheelSlot,
@@ -171,19 +171,17 @@ export function renderWheelSettings(
         ${switchCell('Settings.WheelPopAnimation', state.popAnimation,
           (value) => actions.update('popAnimation', String(value)))}
       </div>
-      ${controlRow('Settings.WheelPopDuration', html`
-        <span class="inline-unit">
-          <input type="range" min="60" max="600" step="10" .value=${String(state.popAnimationMs)}
-            @input=${(event: Event) => actions.update('popAnimationMs',
-              (event.target as HTMLInputElement).value)} />
-          <em>${state.popAnimationMs} ${t('Settings.WheelTimeoutUnit')}</em>
-        </span>
-      `)}
+      <div class="slider-row">
+        <div class="slider-head">
+          <span class="label-text">${t('Settings.WheelPopDuration')}</span>
+          <span class="slider-value">${state.popAnimationMs} ${t('Settings.WheelTimeoutUnit')}</span>
+        </div>
+        <input type="range" min="60" max="600" step="10" .value=${String(state.popAnimationMs)}
+          aria-label=${t('Settings.WheelPopDuration')}
+          @input=${(event: Event) => actions.update('popAnimationMs',
+            (event.target as HTMLInputElement).value)} />
+      </div>
       ${state.problem ? html`<p class="error">${state.problem}</p>` : nothing}
-
-      <h3>${t('Settings.WheelPreview')}</h3>
-      <p class="hint">${t('Settings.WheelPreviewHint')}</p>
-      ${renderWheel(state, state.preview, null, false)}
     </section>
   `;
 }
@@ -241,6 +239,7 @@ export function renderWheelActions(
           <p class="hint">${t('Wheel.SlotHint')}</p>
         </div>
         <div class="wheel-stage">
+          <p class="hint">${t('Settings.WheelSectorHint')}</p>
           ${renderWheel(state, state.slots, selected, true, actions)}
           <div class="legend">
             <span data-tone="global">${t('Wheel.LegendGlobal')}</span>
@@ -256,6 +255,52 @@ export function renderWheelActions(
   `;
 }
 
+function sectorWedges(state: SettingsWheelState, slots: SettingsWheelSlot[]): SVGTemplateResult[] {
+  const geometry = state.geometry;
+  const center = geometry.diameter / 2;
+  const byKey = new Map(slots.map((slot) => [`${slot.ring}:${slot.index}`, slot]));
+  const rings: { key: string; from: number; to: number; count: number }[] = [
+    { key: 'inner', from: geometry.center, to: geometry.inner,
+      count: slots.filter((slot) => slot.ring === 'inner').length },
+  ];
+  if (geometry.hasOuter) {
+    rings.push({ key: 'outer', from: geometry.inner, to: geometry.outer,
+      count: geometry.outerCount });
+  }
+  if (geometry.hasThird) {
+    rings.push({ key: 'third', from: geometry.outer, to: geometry.third,
+      count: geometry.thirdCount });
+  }
+
+  return rings.flatMap((ring) => Array.from({ length: ring.count }, (_, index) => {
+    const slot = byKey.get(`${ring.key}:${index}`);
+    return svg`<path class="sector ${slot?.tone ?? 'empty'}"
+      d=${sectorPath(center, ring.from, ring.to, index, ring.count)}></path>`;
+  }));
+}
+
+/** 一段外弧加一段内弧，和桌面轮盘用同一组点。 */
+function sectorPath(centre: number, from: number, to: number, index: number,
+  count: number): string {
+  const step = (Math.PI * 2) / count;
+  const start = index * step - step / 2;
+  const points: string[] = [];
+  const segments = 12;
+  for (let part = 0; part <= segments; part += 1) {
+    points.push(point(centre, to, start + step * (part / segments)));
+  }
+  for (let part = segments; part >= 0; part -= 1) {
+    points.push(point(centre, from, start + step * (part / segments)));
+  }
+
+  return `M ${points.join(' L ')} Z`;
+}
+
+function point(centre: number, radius: number, angle: number): string {
+  return `${(centre + radius * Math.sin(angle)).toFixed(2)} `
+    + `${(centre - radius * Math.cos(angle)).toFixed(2)}`;
+}
+
 function renderWheel(
   state: SettingsWheelState,
   slots: SettingsWheelSlot[],
@@ -269,6 +314,7 @@ function renderWheel(
     <div class="wheel" style="width: ${geometry.diameter}px; height: ${geometry.diameter}px">
       <svg class="wheel-rings" viewBox="0 0 ${geometry.diameter} ${geometry.diameter}"
         aria-hidden="true">
+        ${sectorWedges(state, slots)}
         <circle cx=${center} cy=${center} r=${geometry.center} />
         <circle cx=${center} cy=${center} r=${geometry.inner} />
         ${geometry.hasOuter

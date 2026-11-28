@@ -164,6 +164,31 @@ export const settingsPageCss = css`
       font: inherit;
     }
 
+    .slider-row {
+      display: grid;
+      gap: var(--spacingVerticalXS);
+      padding: var(--spacingVerticalXS) 0;
+    }
+
+    .slider-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: flex-start;
+      gap: var(--spacingHorizontalS);
+    }
+
+    .slider-value {
+      color: var(--colorNeutralForeground3);
+      font-size: var(--fontSizeBase200);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .slider-row input[type='range'] {
+      width: 100%;
+      accent-color: var(--colorBrandBackground);
+    }
+
     .status-row {
       display: flex;
       align-items: center;
@@ -416,6 +441,25 @@ export const settingsPageCss = css`
       stroke-width: 1;
     }
 
+    .wheel-rings .sector {
+      fill: var(--colorNeutralBackground2);
+      stroke: var(--colorNeutralStroke2);
+      stroke-width: 1;
+    }
+
+    .wheel-rings .sector.global {
+      fill: var(--colorNeutralBackground3);
+    }
+
+    .wheel-rings .sector.override {
+      fill: var(--colorBrandBackground2);
+      stroke: var(--colorBrandStroke1);
+    }
+
+    .wheel-rings .sector.extended {
+      fill: var(--colorNeutralBackground2);
+    }
+
     .wheel-slot {
       position: absolute;
       transform: translate(-50%, -50%);
@@ -515,6 +559,10 @@ export const settingsPageCss = css`
     .legend span[data-tone='override']::before {
       border-color: var(--colorBrandStroke1);
       background: var(--colorBrandBackground2);
+    }
+
+    .legend span[data-tone='global']::before {
+      background: var(--colorNeutralBackground3);
     }
 
     .legend span[data-tone='extended']::before {

@@ -82,6 +82,7 @@ export type BridgeMethod =
   | 'run.unload'
   | 'settings.menu.capture'
   | 'settings.menu.clear'
+  | 'settings.menu.onlyInPrograms'
   | 'settings.menu.rememberPin'
   | 'settings.menu.rule.add'
   | 'settings.menu.rule.addPage'

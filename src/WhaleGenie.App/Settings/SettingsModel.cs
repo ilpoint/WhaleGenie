@@ -26,6 +26,13 @@ internal sealed class SettingsModel
 
     public string MenuLauncher { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Whether the floating menu opens only where the foreground window has its own menu rule.
+    /// Off by default: the launcher has always worked everywhere, and the default pages are the
+    /// menu's own content rather than a program rule.
+    /// </summary>
+    public bool MenuOnlyInPrograms { get; set; }
+
     /// <summary>Whether the menu's pin survives closing the menu and restarting the program.</summary>
     public bool RememberMenuPin { get; set; }
 

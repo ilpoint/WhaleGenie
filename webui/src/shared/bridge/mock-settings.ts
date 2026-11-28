@@ -212,6 +212,9 @@ export function handleSettings(host: MockContext, method: string, params: Record
         case 'settings.menu.rememberPin':
           result = setMenu(host, { rememberPinned: params['remember'] === true });
           break;
+        case 'settings.menu.onlyInPrograms':
+          result = setMenu(host, { onlyInPrograms: params['only'] === true });
+          break;
         case 'settings.openFolder':
           result = null;
           break;

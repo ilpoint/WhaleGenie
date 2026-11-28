@@ -151,6 +151,8 @@ export class WgSettings extends LitElement {
         void this.menuState('settings.menu.rule.moveTo', { key, target }),
       setRememberPinned: (value) =>
         void this.menuState('settings.menu.rememberPin', { remember: value }),
+      setOnlyInPrograms: (value) =>
+        void this.menuState('settings.menu.onlyInPrograms', { only: value }),
     };
   }
 

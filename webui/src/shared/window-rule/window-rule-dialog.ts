@@ -82,11 +82,14 @@ export class WgWindowRule extends LitElement {
   }
 
   render() {
+    const shown = this.filteredWindows();
+    const current = this.currentWindow();
     return html`
       <div class="backdrop" @pointerdown=${this.onBackdrop}>
         <div class="dialog" role="dialog" aria-modal="true" aria-label=${this.title}
           tabindex="-1" @input=${this.emitChange} @change=${this.emitChange}>
           <header class="dialog-head">
+            <span class="head-icon" aria-hidden="true">${icon('app-window')}</span>
             <div>
               <h2>${this.title}</h2>
               <p class="hint">${t('WindowRule.CaptureHint')}</p>
@@ -96,18 +99,26 @@ export class WgWindowRule extends LitElement {
               @click=${this.cancel}>${icon('close')}</button>
           </header>
           <div class="body">
-            <section class="panel">
-              <label>
-                <span class="hint">${t('WindowRule.Pick')}</span>
+            <section class="panel list-panel">
+              <div class="panel-head">
+                <h3>${t('WindowRule.Pick')}</h3>
+                <span class="count" aria-hidden="true">${shown.length}</span>
+              </div>
+              <label class="search">
+                <span class="search-icon" aria-hidden="true">${icon('search')}</span>
                 <input type="search" .value=${this.filter} placeholder=${t('WindowRule.Search')}
-                  @input=${(event: Event) => { this.filter = (event.target as HTMLInputElement).value; }} />
+                  aria-label=${t('WindowRule.Search')}
+                  @input=${(event: Event) => {
+                    this.filter = (event.target as HTMLInputElement).value;
+                  }} />
               </label>
-              <div class="windows">
-                ${this.filteredWindows().map((window) => html`
-                  <button type="button" class="window"
+              <div class="windows" role="listbox" aria-label=${t('WindowRule.Pick')}>
+                ${shown.map((window) => html`
+                  <button type="button" class="window" role="option"
                     data-selected=${String(window.handle === this.selectedHandle)}
-                    aria-pressed=${String(window.handle === this.selectedHandle)}
+                    aria-selected=${String(window.handle === this.selectedHandle)}
                     @click=${() => this.chooseWindow(window)}>
+                    <span class="window-mark" aria-hidden="true">${icon('app-window')}</span>
                     <span class="window-text">
                       <strong>${window.title || t('WindowPick.Untitled')}</strong>
                       <span>${window.summary}</span>
@@ -117,24 +128,34 @@ export class WgWindowRule extends LitElement {
                       : nothing}
                   </button>
                 `)}
-                ${this.filteredWindows().length === 0
-                  ? html`<p class="hint">${t('WindowRule.NoWindows')}</p>`
+                ${shown.length === 0
+                  ? html`<div class="empty">
+                      <span class="empty-icon" aria-hidden="true">${icon('app-window')}</span>
+                      <p class="hint">${t('WindowRule.NoWindows')}</p>
+                    </div>`
                   : nothing}
               </div>
-              <div class="actions">
-                <fluent-button class="left" appearance="subtle" ?disabled=${this.busy}
+              <div class="panel-actions">
+                <fluent-button class="pick" appearance="subtle" ?disabled=${this.busy}
                   @click=${() => void this.pickWindow()}>
                   ${t('WindowRule.PickWindow')}
                 </fluent-button>
-                <fluent-button appearance="subtle" ?disabled=${this.busy}
-                  @click=${() => void this.loadWindows()}>
-                  ${t('WindowRule.Refresh')}
-                </fluent-button>
               </div>
             </section>
-            <section class="panel">
-              <div class="row">
-                <label>${t('WindowRule.How')}</label>
+            <section class="panel detail-panel">
+              <div class="panel-head">
+                <h3>${t('WindowRule.Rule')}</h3>
+              </div>
+              <div class="selection">
+                <span class="selection-icon" aria-hidden="true">${icon('app-window')}</span>
+                <div class="selection-text">
+                  <strong>${current ? current.title || t('WindowPick.Untitled')
+                    : t('WindowRule.NotChosen')}</strong>
+                  <span>${current ? current.summary : t('WindowRule.Waiting')}</span>
+                </div>
+              </div>
+              <label class="field">
+                <span>${t('WindowRule.How')}</span>
                 <select
                   @change=${(event: Event) => { this.rule = {
                     ...this.rule, how: (event.target as HTMLSelectElement).value }; }}>
@@ -144,9 +165,9 @@ export class WgWindowRule extends LitElement {
                     </option>
                   `)}
                 </select>
-              </div>
-              <div class="row">
-                <label>${t('WindowRule.MatchText')}</label>
+              </label>
+              <label class="field">
+                <span>${t('WindowRule.MatchText')}</span>
                 ${this.rule.how === 'handle'
                   ? html`<input type="number" min="1" .value=${String(this.rule.handle || '')}
                       @input=${(event: Event) => { this.rule = {
@@ -155,7 +176,7 @@ export class WgWindowRule extends LitElement {
                   : html`<input .value=${this.matchValue()}
                       @input=${(event: Event) => this.setMatchValue(
                         (event.target as HTMLInputElement).value)} />`}
-              </div>
+              </label>
               <div class="checks">
                 <label><input type="checkbox" .checked=${this.rule.caseSensitive}
                   @change=${(event: Event) => { this.rule = {
@@ -184,14 +205,18 @@ export class WgWindowRule extends LitElement {
               ${this.error ? html`<p class="error">${this.error}</p>` : nothing}
             </section>
           </div>
-          <div class="actions">
-            <fluent-button class="left" appearance="subtle" @click=${this.cancel}>
+          <footer class="actions dialog-actions">
+            <fluent-button class="left" appearance="subtle" ?disabled=${this.busy}
+              @click=${() => void this.loadWindows()}>
+              ${t('WindowRule.Refresh')}
+            </fluent-button>
+            <fluent-button appearance="subtle" @click=${this.cancel}>
               ${t('WindowRule.Cancel')}
             </fluent-button>
             <fluent-button appearance="accent" ?disabled=${this.busy} @click=${this.use}>
               ${t('WindowRule.Use')}
             </fluent-button>
-          </div>
+          </footer>
         </div>
       </div>
     `;
@@ -206,6 +231,10 @@ export class WgWindowRule extends LitElement {
       window.title.toLowerCase().includes(wanted)
       || window.process.toLowerCase().includes(wanted)
       || window.className.toLowerCase().includes(wanted));
+  }
+
+  private currentWindow(): WindowEntryState | null {
+    return this.windows.find((window) => window.handle === this.selectedHandle) ?? null;
   }
 
   private matchValue(): string {

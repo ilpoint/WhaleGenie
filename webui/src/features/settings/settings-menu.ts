@@ -17,6 +17,7 @@ export interface MenuActions {
   moveRule(key: string, step: number): void;
   moveRuleTo(key: string, target: string): void;
   setRememberPinned(value: boolean): void;
+  setOnlyInPrograms(value: boolean): void;
 }
 
 export function renderMenu(state: SettingsMenuState, capturing: boolean, actions: MenuActions) {
@@ -52,6 +53,9 @@ export function renderMenu(state: SettingsMenuState, capturing: boolean, actions
         </fluent-button>
       </div>
       <p class="status">${state.status}</p>
+      ${switchRow('Settings.MenuOnlyInPrograms', state.onlyInPrograms,
+        actions.setOnlyInPrograms,
+        { hint: 'Settings.MenuOnlyInProgramsHint', info: 'Settings.MenuOnlyInProgramsInfo' })}
       ${switchRow('Settings.RememberMenuPin', state.rememberPinned, actions.setRememberPinned,
         { hint: 'Settings.RememberMenuPinNote' })}
     </section>

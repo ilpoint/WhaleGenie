@@ -163,9 +163,14 @@ test('设置页自定义主题可改强调色', async ({ page }) => {
     .toBe(true);
 });
 
-test('设置页内编辑轮盘动作', async ({ page }) => {
+test('设置页内编辑轮盘扇区与动作', async ({ page }) => {
   await page.locator('wg-nav .activity button[aria-label="设置"]').click();
-  const wheel = page.locator('wg-settings .card').filter({ hasText: '轮盘动作管理' }).first();
+  const wheel = page.locator('wg-settings .card').filter({ hasText: '轮盘扇区与动作' }).first();
+  await expect(wheel.locator('.wheel-rings .sector').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: '预览轮盘', exact: true })).toHaveCount(0);
+  const slider = page.locator('wg-settings .slider-row');
+  await expect(slider).toBeVisible();
+  expect((await slider.boundingBox())?.width ?? 0).toBeGreaterThan(400);
   await wheel.locator('.wheel-slot').nth(1).click();
   const editor = wheel.locator('.slot-editor');
   await expect(editor).toBeVisible();
@@ -179,14 +184,14 @@ test('设置页内编辑轮盘动作', async ({ page }) => {
 
 test('窗口规则对话框可 Esc 或右上角关闭，选中窗口有勾选标记', async ({ page }) => {
   await page.locator('wg-nav .activity button[aria-label="设置"]').click();
-  const rules = page.locator('wg-settings .card').filter({ hasText: '下半区窗口规则' }).first();
+  const rules = page.locator('wg-settings .card').filter({ hasText: '悬浮菜单窗口规则' }).first();
   await rules.locator('fluent-button', { hasText: '新增规则' }).click();
 
   const dialog = page.locator('wg-window-rule .dialog');
   await expect(dialog).toBeVisible();
   const first = dialog.locator('.window').first();
   await first.click();
-  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await expect(first).toHaveAttribute('aria-selected', 'true');
   await expect(first.locator('.tick')).toBeVisible();
 
   await page.keyboard.press('Escape');
@@ -239,15 +244,20 @@ test('设置搜索隐藏不匹配的卡片并给出空结果，分类标出当�
   await expect(page.locator('wg-settings .card', { hasText: '主题' }).first()).toBeHidden();
 });
 
-test('设置页内编辑菜单呼出键与窗口规则', async ({ page }) => {
+test('设置页内编辑悬浮菜单与窗口规则', async ({ page }) => {
   await page.locator('wg-nav .activity button[aria-label="设置"]').click();
-  const menu = page.locator('wg-settings .card').filter({ hasText: '菜单呼出键' }).first();
+  const menu = page.locator('wg-settings .card').filter({ hasText: '悬浮菜单' }).first();
   await menu.locator('fluent-button', { hasText: '鼠标中键按下（默认）' }).click();
   await expect
     .poll(async () => page.evaluate(() => window.__mock!.seen.includes('settings.menu.capture')))
     .toBe(true);
+  await menu.locator('fluent-switch').first().click();
+  await expect
+    .poll(async () => page.evaluate(() =>
+      window.__mock!.seen.includes('settings.menu.onlyInPrograms')))
+    .toBe(true);
 
-  const rules = page.locator('wg-settings .card').filter({ hasText: '下半区窗口规则' }).first();
+  const rules = page.locator('wg-settings .card').filter({ hasText: '悬浮菜单窗口规则' }).first();
   await rules.locator('fluent-button', { hasText: '新增规则' }).click();
   const dialog = page.locator('wg-window-rule');
   await expect(dialog).toBeVisible();

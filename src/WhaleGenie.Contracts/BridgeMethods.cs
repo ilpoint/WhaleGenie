@@ -101,6 +101,7 @@ public static class BridgeMethods
         "run.unload",
         "settings.menu.capture",
         "settings.menu.clear",
+        "settings.menu.onlyInPrograms",
         "settings.menu.rule.add",
         "settings.menu.rule.addPage",
         "settings.menu.rule.edit",

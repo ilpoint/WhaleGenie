@@ -53,7 +53,8 @@ public sealed record SettingsMenuState(
     bool IsCustom,
     string Problem,
     IReadOnlyList<SettingsMenuRule> Rules,
-    bool RememberPinned = false);
+    bool RememberPinned = false,
+    bool OnlyInPrograms = false);
 
 /// <summary>One wheel dropdown value, already written as the string the page sends back.</summary>
 [BridgeContract]

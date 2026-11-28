@@ -22,6 +22,14 @@ public sealed partial class ProjectTriggers
     public bool IsMenuBlocked(WindowInfo foreground, IWindowDevice windows)
         => BlockedMenuRules.Any(rule => WindowRuleMatches(rule, foreground, windows));
 
+    /// <summary>
+    /// Whether the foreground window has a menu rule of its own. The default pages belong to the
+    /// menu rather than to a program, so they do not count; only a context rule does.
+    /// </summary>
+    public bool HasContextMenuRule(WindowInfo foreground, IWindowDevice windows)
+        => ContextMenuPages().Any(page => page.Window.HasTarget
+            && WindowRuleMatches(page.Window, foreground, windows));
+
     public static bool WindowRuleMatches(WindowRule rule, WindowInfo foreground,
         IWindowDevice windows)
     {
