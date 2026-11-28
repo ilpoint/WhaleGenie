@@ -2,10 +2,10 @@
 import type {
   DialogRequest,
   LookPickRequest,
+  PickerBubbleState,
   PromptRequest,
   StringsBundle,
   ThemeState,
-  WindowPickFrame,
   WindowState,
 } from './app.js';
 import type { EditorPublicMacroSnapshot, EditorSnapshot } from './editor.js';
@@ -26,7 +26,7 @@ export interface BridgeEvents {
   'dialog.request': DialogRequest;
   'prompt.request': PromptRequest;
   'lookpick.request': LookPickRequest;
-  'window.pick.state': WindowPickFrame;
+  'picker.bubble': PickerBubbleState;
   'mcp.changed': McpState;
   'library.changed': LibraryState;
   'editor.openRequested': { name: string };

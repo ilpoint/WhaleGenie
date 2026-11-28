@@ -7,9 +7,9 @@ import { SubscriptionController } from '../../shared/lit/subscription-controller
 import type { PromptRequest } from '../../shared/bridge/generated/types.js';
 
 /**
- * 程序在无编辑页面时问话的浮层。窗口由 C# 的全屏 WebView 宿主打开，页面只画遮罩和卡片；
- * 答案经 prompt.respond 回到等待的人。这里与 shell 内的 wg-confirm 共享同一组 Fluent 令牌，
- * 但多了文本输入和最多三个按钮，因为后台运行的问话不只有“是/否”。
+ * 程序在无编辑页面时问话的固定卡片窗口。它不再占满桌面：窗口就是一个 520×400 的问答卡，
+ * 卡片超高时内部滚动，答案经 prompt.respond 回到等待的人。这里与 shell 内的 wg-confirm
+ * 共享同一组 Fluent 令牌，但多了文本输入和最多三个按钮，因为后台运行的问话不只有“是/否”。
  */
 @customElement('wg-prompt')
 export class WgPrompt extends LitElement {
@@ -21,21 +21,32 @@ export class WgPrompt extends LitElement {
 
   static styles = css`
     :host {
-      display: contents;
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background: transparent;
+      overflow: hidden;
     }
 
     .overlay {
-      position: fixed;
-      inset: 0;
-      background: var(--shell-scrim);
+      box-sizing: border-box;
+      width: 100%;
+      height: 100%;
       display: grid;
       place-items: center;
-      padding: var(--spacingHorizontalXL);
+      padding: 10px;
+      overflow: hidden;
       z-index: 100;
     }
 
     .card {
-      width: min(460px, 100%);
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+      overflow: auto;
       background: var(--colorNeutralBackground1);
       border: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
       border-radius: var(--borderRadiusLarge);
@@ -81,6 +92,8 @@ export class WgPrompt extends LitElement {
       justify-content: flex-end;
       flex-wrap: wrap;
       gap: var(--spacingHorizontalS);
+      margin-top: auto;
+      padding-top: var(--spacingVerticalM);
     }
 
     .danger {

@@ -4,9 +4,9 @@ export type {
   AppInfo,
   DialogRequest,
   LookPickRequest,
+  PickerBubbleState,
   PromptRequest,
   StringsBundle,
   ThemeState,
-  WindowPickFrame,
   WindowState,
 } from '../generated/types.js';

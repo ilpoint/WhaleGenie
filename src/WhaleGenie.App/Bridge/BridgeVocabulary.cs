@@ -21,7 +21,7 @@ public enum BridgeSurface
     /// <summary>The prompt overlay shown when no editor page can carry a question.</summary>
     Prompt,
 
-    /// <summary>The full-screen window picker that frames a desktop window.</summary>
+    /// <summary>The native window picker and the shared bubble beside it.</summary>
     Picker,
 }
 

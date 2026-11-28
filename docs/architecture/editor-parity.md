@@ -39,7 +39,7 @@
 
 - **step-tree.ts**：步骤列表和引导线，本轮保留并增强。
 - 旧 Avalonia 的 ActionEditorView.*、MacroEditorViewModel 仍是有用的行为参考；不因为网页有同名实现就删除其 C# 模型。
-- 旧键盘窗口和字符串键盘窗口不恢复为原生窗口：网页的 key-pad.ts、character-pad.ts 是替代实现；窗口拾取、偏差点选与颜色行编辑已由网页 `overlay/window-pick` 和工作台内 `wg-look-pick` 承担，区域/颜色/点位/UIA 覆盖层仍作为桌面拾取器保留。
+- 旧键盘窗口和字符串键盘窗口不恢复为原生窗口：网页的 key-pad.ts、character-pad.ts 是替代实现；窗口拾取已改为原生 `WindowPickWindow` 框 + 共享 `picker-bubble`，偏差点选与颜色行编辑由工作台内 `wg-look-pick` 承担，区域/颜色/点位/UIA 覆盖层仍作为桌面拾取器保留。
 
 ## 没有消费点时的处理
 

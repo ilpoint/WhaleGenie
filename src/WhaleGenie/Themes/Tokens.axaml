@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="https://github.com/avaloniaui"
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="using:System">
 
@@ -221,19 +221,21 @@
     <!--
       拾取器令牌不跟随主题：框选、取色、点拾取、元素拾取、窗口规则这五个窗口站着的时候，屏幕上的
       像素与它们画出来的遮罩是同一件事，遮罩的浓淡一跟着明暗变，取到的颜色与截出来的图就跟着变。
-      所以这五个键只在下面写一份，明暗同值；不要为了"整齐"把它们搬进上面的两套变体里。
+      所以这六个键只在下面写一份，明暗同值；不要为了"整齐"把它们搬进上面的两套变体里。
     -->
     <Color x:Key="PickerScrimColor">#7F000000</Color>
     <Color x:Key="PickerTargetScrimColor">#55000000</Color>
     <Color x:Key="PickerReadoutColor">#E61E1E1E</Color>
     <Color x:Key="PickerEdgeDarkColor">#B3000000</Color>
     <Color x:Key="PickerEdgeLightColor">#FFFFFF</Color>
+    <!-- 框住真实窗口的拾取器用固定红：它要压在任意桌面上，不能跟着明暗主题变淡。 -->
 
     <SolidColorBrush x:Key="PickerScrim" Color="{StaticResource PickerScrimColor}" />
     <SolidColorBrush x:Key="PickerTargetScrim" Color="{StaticResource PickerTargetScrimColor}" />
     <SolidColorBrush x:Key="PickerReadout" Color="{StaticResource PickerReadoutColor}" />
     <SolidColorBrush x:Key="PickerEdgeDark" Color="{StaticResource PickerEdgeDarkColor}" />
     <SolidColorBrush x:Key="PickerEdgeLight" Color="{StaticResource PickerEdgeLightColor}" />
+    <SolidColorBrush x:Key="PickerEdgePicked" Color="#D13438" />
 
     <!-- 字体、字号、间距、圆角：与明暗无关，只写一份 -->
     <FontFamily x:Key="UiFont">Inter, Microsoft YaHei UI, Microsoft YaHei, Segoe UI</FontFamily>

@@ -1387,6 +1387,12 @@ export interface PackagePreview {
   library: PreviewLibraryEntry[];
 }
 
+export interface PickerBubbleState {
+  title: string;
+  detail: string;
+  hint: string;
+}
+
 export interface PreviewLibraryEntry {
   id: string;
   name: string;
@@ -1871,21 +1877,6 @@ export interface WindowEntryState {
   className: string;
   detail: string;
   summary: string;
-}
-
-export interface WindowPickFrame {
-  hasTarget: boolean;
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-  hintLeft: number;
-  hintTop: number;
-  hintWidth: number;
-  hintHeight: number;
-  title: string;
-  program: string;
-  canConfirm: boolean;
 }
 
 export interface WindowRulePickerState {

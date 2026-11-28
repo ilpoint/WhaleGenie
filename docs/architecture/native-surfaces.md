@@ -22,14 +22,14 @@
 | 面 | 位置 | 为什么保留 |
 | --- | --- | --- |
 | 网页外壳 | `Web/WebShellWindow` | 主壳与工作台共用的 WebView2 宿主、窗口外框、尺寸/拖动/缩放与焦点探测；网页本身负责页面，`WorkbenchWindowHost` 管工作台关闭询问 |
-| 网页浮层宿主 | `Web/WebOverlayWindow` | 透明置顶的网页路由（悬浮菜单/轮盘/窗口悬浮按钮/程序问话/窗口拾取）；点击穿透、窗口区域与焦点策略由路由决定，窗口本身只能原生做 |
-| 程序问话 | `Web/PromptOverlayHost` + `overlay/prompt` | 无编辑页面时的文本/选择问话；全屏网页遮罩、`prompt.request/respond` 桥，卡片由网页画 |
+| 网页浮层宿主 | `Web/WebOverlayWindow` | 透明置顶的网页路由（悬浮菜单/轮盘/窗口悬浮按钮/程序问话/picker-bubble）；点击穿透、窗口区域与焦点策略由路由决定，窗口本身只能原生做 |
+| 程序问话 | `Web/PromptOverlayHost` + `overlay/prompt` | 无编辑页面时的文本/选择问话；固定 520×400 小窗、`prompt.request/respond` 桥，卡片由网页画，超高时卡内滚动 |
 | 系统级钩子与呼出 | `Runtime/TriggerHost`、`Runtime/NativeSurfaceHost` | 全局钩子与指针轨迹必须在本进程最前面；浮层本身已由网页承载 |
 | 取色覆盖层 | `Views/Pickers/ColorPickerWindow` | 冻结桌面、放大镜与像素读数只能在原生窗口里完成 |
 | 区域/拖拽/截图/窗口尺寸 | `Views/Pickers/RegionPickerWindow` | 全屏框选、箭头拖拽、截图落盘和实时移动目标窗口需要桌面覆盖层 |
 | 点位覆盖层 | `Views/Pickers/PointPickerWindow` | 十字线、UIA 描边与窗口坐标基准只能在桌面上取 |
 | UIA 元素覆盖层 | `Views/Pickers/ElementPickerWindow` | 跨进程 UI Automation 命中测试与描边 |
-| 窗口拾取 | `Web/WindowPickOverlayHost` + `overlay/window-pick` | 全屏网页框住指针下的窗口；窗口命中、行区和让位由 C# 提供，网页只画框与读数 |
+| 窗口拾取 | `Views/Pickers/WindowPickWindow` + `Web/PickerBubbleHost` + `overlay/picker-bubble` | 原生透明框只留 3px 红边，中间挖空；共享网页气泡只画标题、程序名与 F1 提示；不再创建全屏 WebView |
 | 冻结取景与颜色行 | 工作台页面内 `wg-look-pick`（`Web/WorkbenchLookPickPresenter`） | 在步骤刚看到的取景图上点偏移或颜色点；截图由 C# 截好，放大镜、框与行编辑在网页，`wg-look-entries` 与 `wg-value-editor` 共用动作草稿；不另开窗口 |
 | 元素测试框 | `Views/Common/ScreenFrameWindow`、`Views/Run/ElementFlash` | UIA 元素测试需要跨进程框出控件；动作仍不执行 |
 | 浏览器选择 | `Views/Pickers/BrowserPicker` → `IBrowserDevice.Pick/Highlight` | 不是原生窗口；拾取脚本在目标浏览器页面里执行，保留为设备操作 |
@@ -45,13 +45,14 @@
 
 | 批次 | 范围 | 状态 |
 | --- | --- | --- |
-| 2 | 窗口拾取（原 `WindowPickWindow`）：全屏网页覆盖层 + 窗口命中/矩形 | 已实现，真机已过（目标窗口、F1、读数卡） |
+| 2 | 窗口拾取：原生透明框 + 共享网页气泡 | 已实现；框、气泡与真机让位已过，F1/Esc 待手动验收 |
 | 3 | 偏差点选与颜色行（原 `LookPickWindow` + `PickEntryWindow`）：取景缩放、偏差点选、行编辑 | 已实现工作台内模态，真机已过（已有行、点选、取消） |
-| 4 | Point/Element、Region/Color、ScreenFrame/ElementFlash/BrowserPicker | 研究与计划完成，待实施（见 [picker-migration-research.md](picker-migration-research.md)） |
+| 4 | Point/Element、Region/Color、ScreenFrame/ElementFlash/BrowserPicker | 不整体实施：简单桌面动作保留原生；WindowPick 已用原生框加共享网页气泡；偏差点选留在工作台内（见 [roadmap.md](../roadmap.md) 的产品非目标） |
 
 第 4 批的缘故是它们各自依赖不同的桌面读数：UIA 跨进程命中、冻结截图与像素放大、浏览器页面元素。
-研究结论已收敛为“简单桌面动作保留原生，复杂编辑留在网页”，详见
-[picker-migration-research.md](picker-migration-research.md)。`--overlay-probe` 继续用于悬浮菜单/轮盘/
+研究结论已收敛为“简单桌面动作保留原生，复杂编辑留在网页”，取舍见 [roadmap.md](../roadmap.md)
+的“产品非目标与暂不计划”；不再维护单独的拾取器第 4 批研究文档。WindowPick 已改为原生框 +
+共享网页气泡，全屏网页覆盖层只保留在历史记录里。`--overlay-probe` 继续用于悬浮菜单/轮盘/
 窗口悬浮按钮/问话浮层的真机测量。
 
 ## 已退役
@@ -59,7 +60,8 @@
 编辑器、动作编辑、取值、全局/局部变量、设置主窗、高级设置窗、主题调色板、原生关于窗、悬浮菜单图标
 与宏选择窗、原生轮盘动作编辑窗、运行调试窗、导入/导出选择与全局变量冲突窗、窗口列表选择窗、
 `TextPromptDialog` 与 `ConfirmDialog` 都已删除。问话由网页 `overlay/prompt` 承担；窗口拾取由
-`overlay/window-pick` 承担，原生 `WindowPickWindow`/`WindowPickHost` 已删除；偏差点选与颜色行编辑由
+原生 `Views/Pickers/WindowPickWindow` 框和 `PickerBubbleHost` 的 `overlay/picker-bubble` 气泡承担，
+原生 `WindowPickWindow`/`WindowPickHost` 重新成为当前实现；偏差点选与颜色行编辑由
 工作台内的 `wg-look-pick` 承担，原生 `LookPickWindow`/`PickEntryWindow` 已删除。导入/导出与冲突问答
 改由网页 `wg-transfer` 向导承担，窗口列表由 `window.list` 与 `wg-window-list` 提供，图标选择由页面内的
 `wg-icon-picker` 承担。动作字段的桌面拾取器随后以覆盖层形式恢复，入口仍由网页桥命令打开；偏差点选、

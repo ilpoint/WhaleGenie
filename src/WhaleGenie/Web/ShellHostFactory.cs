@@ -31,7 +31,9 @@ internal sealed class ShellHostFactory(
 {
     private PromptOverlayHost? _promptHost;
 
-    private WindowPickOverlayHost? _windowPickHost;
+    private PickerBubbleHost? _pickerBubble;
+
+    private WindowPickHost? _windowPickHost;
 
     public ShellHost Create(WebShellWindow owner)
     {
@@ -51,7 +53,8 @@ internal sealed class ShellHostFactory(
             ?? throw new InvalidOperationException("The shell has no bridge to attach the menu to.");
         _promptHost ??= new PromptOverlayHost(bridge, prompts);
         _promptHost.Warm();
-        _windowPickHost ??= new WindowPickOverlayHost(bridge, runtime.Devices, () => owner);
+        _pickerBubble ??= new PickerBubbleHost(bridge);
+        _windowPickHost ??= new WindowPickHost(() => owner, runtime.Devices, _pickerBubble);
         windowPick.Host = _windowPickHost;
         _windowPickHost.Warm();
         looks.Presenter ??= new WorkbenchLookPickPresenter(() => workbench);

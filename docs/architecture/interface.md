@@ -114,7 +114,7 @@ XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口�
 
 悬浮菜单规则、轮盘场景和编辑器/宏触发里的窗口规则字段共用一个 `wg-window-rule` 对话框；编辑器里只写
 标题的字段用较短的 `wg-window-list` 列表。两者都从 `window.list` 取当前打开的窗口，`window.pick`
-经 `WindowPickHostHolder` 打开网页 `overlay/window-pick` 覆盖层取得一个窗口。规则本身由页面编辑后经
+经 `WindowPickHostHolder` 打开原生 `WindowPickWindow` 框和共享 `picker-bubble` 取得一个窗口。规则本身由页面编辑后经
 `settings.menu.rule.*` / `settings.wheel.scene.*` 写回项目。轮盘的扇区动作在网页里选宏、备注和图标，
 位置坐标与扇区几何由 C# 的 `WheelGeometry` 算好后随快照返回，保证编辑器和实时轮盘不会各画一套。
 图标选择在页面内完成：`icon.names` 列出本构建认识的图标名、`icon.path` 按名取 Lucide 路径，
@@ -169,7 +169,7 @@ ProjectSession、NativeSurfaceHost 与 TriggerHost，工作台只共享 `BridgeS
 
 | 层 | 位置 | 职责 |
 | --- | --- | --- |
-| 宿主适配 | `src/WhaleGenie/Web/` | `WebShellWindow`（主壳与工作台共用的外框与网页装载）、`WorkbenchWindowHost`（工作台窗口、关闭询问与焦点回主壳）、`ShellWindowRegistry`（活动窗口/拾取器）、`WebOverlayWindow`（透明浮层与问话宿主）、`PromptOverlayHost`（全屏问话窗口）、`OverlayProbeWindow`（Debug 首帧探针）各自持有 `NativeWebView`；`WebBridge` 只做网页消息与桥之间的管道 |
+| 宿主适配 | `src/WhaleGenie/Web/` | `WebShellWindow`（主壳与工作台共用的外框与网页装载）、`WorkbenchWindowHost`（工作台窗口、关闭询问与焦点回主壳）、`ShellWindowRegistry`（活动窗口/拾取器）、`WebOverlayWindow`（透明浮层与问话宿主）、`PromptOverlayHost`（固定 520×400 问话窗口）、`OverlayProbeWindow`（Debug 首帧探针）各自持有 `NativeWebView`；`WebBridge` 只做网页消息与桥之间的管道 |
 | 桥协议与处理器 | `src/WhaleGenie.App/Bridge/` | `BridgeServer` 路由请求/应答/事件；全部处理器（应用、字符串、主题、窗口、项目、系统、公共宏库、编辑器、设置、运行、问话）与端口在此；UI 只实现端口 |
 | 触发会话与原生面 | `src/WhaleGenie/Runtime/` | `TriggerHost` 持系统热键、计划与声音（只在主壳）；`NativeSurfaceHost` 持菜单、轮盘、浮层与前台订阅；`RunQuestionHost` 编排后台问话；`ProjectSession` 持恢复与未保存流程；`SystemState`（App）是页面/热键/窗口共写的开关 |
 | 网页前端 | `webui/` | Lit 组件、桥客户端、词表与主题 store、mock 宿主 |
@@ -224,7 +224,7 @@ ReturnsRows/CallArguments/Meta` 投影成快照，页面按 `rows` 的块与格�
 确认时 `BuildStepForSave` 才把草稿变成 `MacroStep` 并插入树；取消只丢掉会话。
 
 桌面拾取由 `IEditorPickerHost` 承接：会话的 `PreparePick` 从字段、动作目录和当前窗口算出请求，
-`EditorPickerHost` 打开网页窗口拾取（`WindowPickOverlayHost`）或原生的颜色/区域/点位/UIA/BrowserPicker，
+`EditorPickerHost` 打开原生窗口拾取（`WindowPickWindow` + `PickerBubbleHost`）或原生的颜色/区域/点位/UIA/BrowserPicker，
 `ApplyPick` 把结果写回同一个 `StepParameterViewModel`。窗口规则表单、元素候选、键位和浏览器选择器
 文本都在网页；原生拾取器打开前仍由 `AppWindows.StepAside` 让开鲸灵窗口。
 

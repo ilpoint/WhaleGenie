@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 /**
  * 问话浮层：程序在没有编辑页面时推 prompt.request，页面画卡片并把答案经 prompt.respond 送回去。
- * 真窗口由 C# 的全屏 WebView 宿主打开；这里守住页面这一半的形状与回传。
+ * 真窗口由 C# 的固定 520×400 WebView 宿主打开；这里守住页面这一半的形状与回传。
  */
 
 test.beforeEach(async ({ page }) => {

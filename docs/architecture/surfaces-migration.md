@@ -417,7 +417,7 @@ Opening、中心文案、aim 偏移）、`WheelPlacementTests` 3 条（边缘夹
 ## 7. 拾取器（分批迁移中）
 
 桌面拾取器的界面按批次迁入网页覆盖层，抓屏、取色、UIA、窗口命中与鼠标钩子仍留在原生侧。第 2 批
-窗口拾取已由 `WindowPickOverlayHost` + `overlay/window-pick` 实现；偏差点选与颜色行由
+窗口拾取已改回原生 `WindowPickWindow` 透明框 + 共享 `picker-bubble` 网页气泡；偏差点选与颜色行由
 `LookPickBridge` + 工作台内 `wg-look-pick` 实现（真机待验收）；第 4 批按“简单桌面动作保留原生、
 窗口拾取原生框 + 网页气泡”的方案处理 Point/Element、Region/Color、ScreenFrame/ElementFlash/BrowserPicker。批次、
 约束与验收边界见 [native-surfaces.md](native-surfaces.md#拾取器迁移进行中)。

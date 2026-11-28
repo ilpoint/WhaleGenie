@@ -37,10 +37,11 @@ public class ThemeTokenTests
 
     ];
 
-    /// <summary>The five picker colours, which are deliberately the same in both variants.</summary>
+    /// <summary>The six picker colours, which are deliberately the same in both variants.</summary>
     private static readonly string[] PickerTokens =
     [
         "PickerScrim", "PickerTargetScrim", "PickerReadout", "PickerEdgeDark", "PickerEdgeLight",
+        "PickerEdgePicked",
     ];
 
     [Fact]

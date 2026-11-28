@@ -7,13 +7,16 @@ using WhaleGenie.Bridge;
 namespace WhaleGenie.Web;
 
 /// <summary>
-/// The window a question is asked in when no editor page is in front. It is the same full-screen
-/// overlay host the menu and wheel use, with a prompt route: the page draws the scrim and card, and
-/// the window is deliberately activatable so a text answer can take the keyboard. There is no
-/// native dialog behind it; a machine without WebView2 is told to install the runtime instead.
+/// The window a question is asked in when no editor page is in front. It is a fixed card rather
+/// than a full-screen overlay: a dialog does not need a desktop-sized WebView just to carry a
+/// question and two or three buttons, and a fixed window keeps the renderer small. The page draws
+/// the card; the window is deliberately activatable so a text answer can take the keyboard.
 /// </summary>
 internal sealed class PromptOverlayHost : IPromptPresenter, IDisposable
 {
+    private const double PromptWidth = 520;
+    private const double PromptHeight = 400;
+
     private readonly BridgeServer _bridge;
 
     private readonly PromptBridge _prompts;
@@ -58,7 +61,7 @@ internal sealed class PromptOverlayHost : IPromptPresenter, IDisposable
         window.SetClickThrough(false);
         window.Topmost = true;
         window.ShowActivated = true;
-        PlaceOnPrimaryScreen(window);
+        PlaceOnScreen(window);
         window.ShowOnScreen();
         window.Activate();
     }
@@ -66,23 +69,28 @@ internal sealed class PromptOverlayHost : IPromptPresenter, IDisposable
     private void Hide() => _window?.Sleep();
 
     private WebOverlayWindow Create()
-        => new(_bridge, BridgeSurface.Prompt, "overlay/prompt", 1, 1, topmost: true);
+        => new(_bridge, BridgeSurface.Prompt, "overlay/prompt", PromptWidth, PromptHeight,
+            topmost: true);
 
-    private static void PlaceOnPrimaryScreen(WebOverlayWindow window)
+    private static void PlaceOnScreen(WebOverlayWindow window)
     {
         try
         {
             var screen = window.Screens.Primary;
+            window.Width = PromptWidth;
+            window.Height = PromptHeight;
             if (screen is null)
             {
                 return;
             }
 
             var scale = screen.Scaling > 0 ? screen.Scaling : 1;
-            var bounds = screen.Bounds;
-            window.Position = new PixelPoint(bounds.X, bounds.Y);
-            window.Width = Math.Max(1, bounds.Width / scale);
-            window.Height = Math.Max(1, bounds.Height / scale);
+            var work = screen.WorkingArea;
+            var width = (int)Math.Ceiling(PromptWidth * scale);
+            var height = (int)Math.Ceiling(PromptHeight * scale);
+            var x = work.X + Math.Max(0, (work.Width - width) / 2);
+            var y = work.Y + Math.Max(0, (work.Height - height) / 2);
+            window.Position = new PixelPoint(x, y);
         }
         catch
         {
