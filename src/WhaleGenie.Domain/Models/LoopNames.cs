@@ -54,6 +54,50 @@ public static class LoopNames
     public static bool WritesCounter(string? type, string parameterName)
         => parameterName == "name" && string.Equals(type, "control.for", StringComparison.Ordinal);
 
+    /// <summary>The starting name a loop field carries, or null when the field holds no loop variable.</summary>
+    public static string? DefaultVariable(string? type, string parameterName)
+    {
+        if (WritesCounter(type, parameterName))
+        {
+            return "i";
+        }
+
+        return parameterName == "itemVariable"
+            && string.Equals(type, "control.forEach", StringComparison.Ordinal)
+            ? "item"
+            : null;
+    }
+
+    /// <summary>
+    /// Every loop name used anywhere in the macro. A new loop is given a name free of this set
+    /// when it is written, so later moving it among existing loops cannot borrow a name.
+    /// </summary>
+    public static IReadOnlyCollection<string> In(IEnumerable<MacroStep> steps)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var walked = new HashSet<MacroStep>();
+
+        void Walk(IEnumerable<MacroStep> list)
+        {
+            foreach (var step in list)
+            {
+                if (!walked.Add(step))
+                {
+                    continue;
+                }
+
+                names.UnionWith(Of(step));
+                foreach (var child in step.StepLists)
+                {
+                    Walk(child.Steps);
+                }
+            }
+        }
+
+        Walk(steps);
+        return names;
+    }
+
     /// <summary>
     /// The first of <paramref name="preferred"/>, preferred2, preferred3 … that none of
     /// <paramref name="taken"/> is using.

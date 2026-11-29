@@ -39,9 +39,9 @@ public partial class AddActionViewModel
             var variables = CollectVariables();
             var steps = StepsOfferedTo(definition);
 
-            // The counter a counting loop opens on, worked out once for this form: the loops the
-            // place already sits inside are the ones a new loop may not take its name from.
-            var counter = CounterFor(definition);
+            // The names a loop opens on, worked out once for this form: every loop name the macro already
+            // uses is reserved, so a step added at the root and moved among loops later keeps a free name.
+            var loopVariables = LoopVariablesFor(definition);
 
             // A call's form is built for whichever macro it names, so the name is put back into the
             // box it was read from before the fields that only exist because of it.
@@ -67,9 +67,9 @@ public partial class AddActionViewModel
                     // the shape, so a line that says one name and a step that carries another is
                     // the one mistake this fill could make. It is put in once, when the field is
                     // built, so a name typed afterwards is the author's and is left alone.
-                    if (counter is not null && LoopNames.WritesCounter(definition.Key, parameter.Name))
+                    if (loopVariables.TryGetValue(parameter.Name, out var loopVariable))
                     {
-                        editor.WriteValue(Formula.Name(counter));
+                        editor.WriteValue(Formula.Name(loopVariable));
                     }
 
                     if (calling && parameter.Name == "macro" && _callMacro.Length > 0)
@@ -142,23 +142,32 @@ public partial class AddActionViewModel
     }
 
     /// <summary>
-    /// The name a counting loop opens on when the place it is going already sits inside a loop: the
-    /// first name the loops around it are not using. Nothing for an action that writes no counter,
-    /// for a step that already exists, and for a place that is not inside any loop — in all three
-    /// cases the field keeps the name the catalogue starts it with.
+    /// The names the loop fields of a new step open on. Every loop name in the macro is reserved,
+    /// so a step written at the root can later be dragged among loops without borrowing a name.
+    /// Existing steps and actions that write no loop variable keep the catalogue's own defaults.
     /// </summary>
-    private string? CounterFor(ActionDefinition definition)
+    private IReadOnlyDictionary<string, string> LoopVariablesFor(ActionDefinition definition)
     {
-        if (!_isNewStep
-            || _loopNames.Count == 0
-            || definition.Parameters.FirstOrDefault(parameter =>
-                LoopNames.WritesCounter(definition.Key, parameter.Name)) is not { } field
-            || field.LocalDefault.Trim() is not { Length: > 0 } preferred)
+        if (!_isNewStep || _loopNames.Count == 0)
         {
-            return null;
+            return new Dictionary<string, string>();
         }
 
-        return LoopNames.Free(_loopNames, preferred);
+        var taken = new HashSet<string>(_loopNames, StringComparer.OrdinalIgnoreCase);
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var parameter in definition.Parameters)
+        {
+            if (LoopNames.DefaultVariable(definition.Key, parameter.Name) is not { } preferred)
+            {
+                continue;
+            }
+
+            var name = LoopNames.Free(taken, preferred);
+            taken.Add(name);
+            names[parameter.Name] = name;
+        }
+
+        return names;
     }
 
     /// <summary>The macro the call names right now, or null while it names one that is not there.</summary>

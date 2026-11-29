@@ -102,7 +102,7 @@ internal sealed partial class HeadlessEditorSession
         var form = new AddActionViewModel(actions, _model.CollectVariables(), macros,
             _model.StepChoices(), original is null ? StepIds.Next(CollectStepIds()) : null,
             WindowRuleChoices.Of(_model.Steps), above.Length > 0, above,
-            _model.LoopNamesInScope())
+            _model.LoopNamesInMacro())
         {
             Variables = _workspace.Variables,
             Persisted = _workspace.Persisted,

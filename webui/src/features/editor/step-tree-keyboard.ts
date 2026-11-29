@@ -4,6 +4,7 @@ import { findStep } from './editor-model.js';
 
 export interface StepTreeKeyboardHost {
   visibleIds(): string[];
+  focusStep(stepId: string): void;
   clearMenu(): void;
 }
 
@@ -29,6 +30,12 @@ export function handleStepTreeKeydown(host: StepTreeKeyboardHost, event: Keyboar
       if (ids.length > 0) {
         editor.ui.selectStep(ids.at(-1) ?? '', false, ids);
       }
+      return;
+    }
+
+    if (!ctrl && ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault();
+      moveSelection(host, event.key);
       return;
     }
 
@@ -84,3 +91,20 @@ export function handleStepTreeKeydown(host: StepTreeKeyboardHost, event: Keyboar
       editor.action.openStepEditor();
     }
   }
+
+function moveSelection(host: StepTreeKeyboardHost, key: string): void {
+  const ids = host.visibleIds();
+  if (ids.length === 0) {
+    return;
+  }
+
+  const current = ids.indexOf(editor.get().selectedStepId);
+  const at = current < 0
+    ? (key === 'Home' || key === 'ArrowDown' ? 0 : ids.length - 1)
+    : key === 'Home' ? 0
+      : key === 'End' ? ids.length - 1
+        : Math.max(0, Math.min(ids.length - 1, current + (key === 'ArrowDown' ? 1 : -1)));
+  const next = ids[at] ?? '';
+  editor.ui.selectStep(next);
+  host.focusStep(next);
+}

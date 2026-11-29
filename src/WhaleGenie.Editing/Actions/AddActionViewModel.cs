@@ -33,9 +33,9 @@ public partial class AddActionViewModel : ViewModelBase
     private string _assetFolder = string.Empty;
 
     /// <summary>
-    /// The loop variables the place this step is going already uses. A counting loop starts its
-    /// counter at a name none of them is using, so a loop nested in another does not take the outer
-    /// one's counter — which would lose the outer value when the inner loop ends.
+    /// Every loop variable the macro already uses. A loop starts its own variables at names free
+    /// of this set when the form is built, so moving the step later cannot borrow a name from a
+    /// loop it is dragged into.
     /// </summary>
     private readonly IReadOnlyCollection<string> _loopNames;
 

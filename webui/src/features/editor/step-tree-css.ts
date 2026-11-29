@@ -8,6 +8,8 @@ export const stepTreeCss = css`
       min-width: 0;
       height: 100%;
       background: var(--colorNeutralBackground1);
+      --tree-guide-dashes:
+        var(--colorNeutralStroke2) 0 4px, transparent 4px 8px;
     }
 
     .notices {
@@ -62,8 +64,19 @@ export const stepTreeCss = css`
     }
 
     .scroll > .list {
-      border-left: 1px dashed var(--colorNeutralStroke2);
-      padding-left: 12px;
+      position: relative;
+      padding-left: 32px;
+    }
+
+    .scroll > .list::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: var(--tree-rail-start, 0px);
+      width: 1px;
+      height: var(--tree-rail-height, 0px);
+      background-image: repeating-linear-gradient(to bottom, var(--tree-guide-dashes));
+      pointer-events: none;
     }
 
     .step {
@@ -77,17 +90,45 @@ export const stepTreeCss = css`
     .sections > .list > .step::before {
       content: '';
       position: absolute;
-      left: -12px;
-      top: 16px;
-      width: 12px;
-      height: 0;
-      border-bottom: 1px dashed var(--colorNeutralStroke2);
-      border-bottom-left-radius: var(--borderRadiusSmall);
+      top: 17px;
+      height: 1px;
+      background-image: repeating-linear-gradient(to right, var(--tree-guide-dashes));
       pointer-events: none;
     }
 
     .scroll > .list > .step::before {
-      left: -12px;
+      left: -32px;
+      width: 32px;
+    }
+
+    .sections > .list > .step::before {
+      left: -52px;
+      width: 52px;
+    }
+
+    /* A four-pixel dash on the rail at each branch keeps a gap in the rail's repeating pattern
+       from making the horizontal branch look detached. */
+    .scroll > .list > .step::after,
+    .sections > .list > .step::after {
+      content: '';
+      position: absolute;
+      top: 15px;
+      width: 1px;
+      height: 4px;
+      background: var(--colorNeutralStroke2);
+      pointer-events: none;
+    }
+
+    .scroll > .list > .step::after {
+      left: -32px;
+    }
+
+    .scroll > .list > .step:first-child::after {
+      display: none;
+    }
+
+    .sections > .list > .step::after {
+      left: -52px;
     }
 
     .row {
@@ -266,20 +307,30 @@ export const stepTreeCss = css`
     .sections {
       display: grid;
       gap: 2px;
-      margin: 2px 0 6px 15px;
-      padding-left: 12px;
-      border-left: 1px dashed var(--colorNeutralStroke2);
+      margin: 2px 0 6px 4px;
+      padding-left: 0;
       position: relative;
     }
 
     .sections::before {
       content: '';
       position: absolute;
-      left: -1px;
-      top: -6px;
-      width: 0;
-      height: 6px;
-      border-left: 1px dashed var(--colorNeutralStroke2);
+      left: 0;
+      top: calc(-1 * (var(--editor-row-height, 34px) / 2 + 2px));
+      width: 1px;
+      height: calc(var(--editor-row-height, 34px) / 2 + 2px);
+      background-image: repeating-linear-gradient(to bottom, var(--tree-guide-dashes));
+      pointer-events: none;
+    }
+
+    .sections::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1px;
+      height: var(--tree-rail-height, 0px);
+      background-image: repeating-linear-gradient(to bottom, var(--tree-guide-dashes));
       pointer-events: none;
     }
 
@@ -289,23 +340,40 @@ export const stepTreeCss = css`
       position: relative;
     }
 
-    .sections > .section-head::before,
+    .sections > .section-head {
+      margin-left: 25px;
+    }
+
+    .sections > .list {
+      margin-left: 52px;
+    }
+
+    .sections > .section-head::before {
+      content: '';
+      position: absolute;
+      left: -25px;
+      top: 15px;
+      width: 25px;
+      height: 1px;
+      background-image: repeating-linear-gradient(to right, var(--tree-guide-dashes));
+      pointer-events: none;
+    }
+
     .sections > .section-empty::before {
       content: '';
       position: absolute;
-      left: -12px;
+      left: -52px;
       top: 15px;
-      width: 12px;
-      height: 0;
-      border-bottom: 1px dashed var(--colorNeutralStroke2);
-      border-bottom-left-radius: var(--borderRadiusSmall);
+      width: 52px;
+      height: 1px;
+      background-image: repeating-linear-gradient(to right, var(--tree-guide-dashes));
       pointer-events: none;
     }
 
     .sections > .section-head::after {
       content: '';
       position: absolute;
-      left: -15px;
+      left: -28px;
       top: 12px;
       width: 6px;
       height: 6px;
@@ -315,8 +383,19 @@ export const stepTreeCss = css`
       pointer-events: none;
     }
 
-    .sections > .section-empty::before {
+    .sections > .section-empty::after {
+      content: '';
+      position: absolute;
+      left: -52px;
       top: 13px;
+      width: 1px;
+      height: 4px;
+      background: var(--colorNeutralStroke2);
+      pointer-events: none;
+    }
+
+    .sections > .section-empty {
+      margin-left: 52px;
     }
 
     .section-head {

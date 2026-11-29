@@ -1,5 +1,6 @@
 import type { EditorCore } from './editor-core.js';
 import type { PaletteSource } from '../editor-model.js';
+import { visibleStepIds } from '../editor-model.js';
 import type { InspectorTab } from '../state/types.js';
 
 /** The ui command family. All state lives in EditorCore; C# remains the source of truth. */
@@ -54,6 +55,16 @@ export class EditorUiService {
       this.core.state.collapsedSteps.delete(id);
     } else {
       this.core.state.collapsedSteps.add(id);
+    }
+
+    const snapshot = this.core.state.snapshot;
+    if (snapshot && this.core.state.selectedStepIds.length > 0) {
+      const visible = new Set(visibleStepIds(snapshot, this.core.state.collapsedSteps));
+      const kept = this.core.state.selectedStepIds.filter((selected) => visible.has(selected));
+      if (kept.length !== this.core.state.selectedStepIds.length) {
+        this.core.state.selectedStepIds = kept;
+        this.core.state.selectedStepId = kept.at(-1) ?? '';
+      }
     }
 
     this.core.notify();

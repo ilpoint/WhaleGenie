@@ -109,7 +109,7 @@ export class WgEditor extends LitElement {
           </div>
         `
         : html`
-          <div class="workspace">
+          <div class="workspace" @click=${this.onWorkspaceClick}>
             <div class="palette-column"><wg-editor-palette></wg-editor-palette></div>
             <div class="palette-splitter" aria-hidden="true"></div>
             <div class="center">
@@ -203,6 +203,19 @@ export class WgEditor extends LitElement {
       <button class="ghost" type="button" title=${label} aria-label=${label}
         ?disabled=${disabled} @click=${run}>${icon(name)}</button>
     `;
+  }
+
+  /** Clicking a non-interactive part of the workbench is a request to leave the step selection. */
+  private onWorkspaceClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (target.closest('button, fluent-button, input, select, textarea, a, .row, .section-head, '
+      + '.section-empty, .menu, .toolbar, .tabs, .splitter, .tab, wg-step-tree')) {
+      return;
+    }
+
+    if (editor.get().selectedStepIds.length > 0) {
+      editor.ui.selectStep('');
+    }
   }
 
   private onSplitDown = (event: PointerEvent): void => {

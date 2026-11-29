@@ -37,6 +37,39 @@ export class WgStepTree extends LitElement {
     super.disconnectedCallback();
   }
 
+  /**
+   * The rails end at the last visible row, not at the bottom of the list or section box. Measuring
+   * after every render keeps that true for collapses, nested blocks and a changed row height.
+   */
+  protected updated(): void {
+    const list = this.renderRoot.querySelector<HTMLElement>('.scroll > .list');
+    if (list) {
+      this.placeRail(list, list.querySelectorAll<HTMLElement>(':scope > .step > .row'), true);
+    }
+
+    for (const sections of this.renderRoot.querySelectorAll<HTMLElement>('.sections')) {
+      this.placeRail(sections,
+        sections.querySelectorAll<HTMLElement>(':scope > .list > .step > .row, :scope > .section-empty'),
+        false);
+    }
+  }
+
+  private placeRail(container: HTMLElement, endpoints: NodeListOf<HTMLElement>, root: boolean): void {
+    const first = endpoints[0]?.getBoundingClientRect();
+    const last = endpoints[endpoints.length - 1]?.getBoundingClientRect();
+    if (!first || !last) {
+      container.style.setProperty('--tree-rail-start', '0px');
+      container.style.setProperty('--tree-rail-height', '0px');
+      return;
+    }
+
+    const top = container.getBoundingClientRect().top;
+    const start = root ? first.top + first.height / 2 - top : 0;
+    const end = last.top + last.height / 2 - top;
+    container.style.setProperty('--tree-rail-start', String(start) + 'px');
+    container.style.setProperty('--tree-rail-height', String(Math.max(0, end - start)) + 'px');
+  }
+
   render() {
     const state = editor.get();
     const snapshot = state.snapshot;
@@ -64,6 +97,7 @@ export class WgStepTree extends LitElement {
       <div
         class="scroll"
         @keydown=${this.onKeydown}
+        @click=${this.onScrollClick}
         @dragover=${(event: DragEvent) => this.onScrollDragOver(event)}
         @drop=${(event: DragEvent) => this.onScrollDrop(event)}
       >
@@ -196,8 +230,26 @@ export class WgStepTree extends LitElement {
     return visibleStepIds(state.snapshot, state.collapsedSteps);
   }
 
+  /** Moves keyboard focus with the keyboard selection. */
+  focusStep(stepId: string): void {
+    this.renderRoot.querySelector<HTMLElement>(
+      '.row[data-step-id="' + CSS.escape(stepId) + '"]')?.focus();
+  }
+
   private onKeydown(event: KeyboardEvent): void {
     handleStepTreeKeydown(this, event);
+  }
+
+  /** A click that is not on a step, its section or a control is a click on empty space. */
+  private onScrollClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (target.closest('.row, button, input, select, textarea')) {
+      return;
+    }
+
+    if (editor.get().selectedStepIds.length > 0) {
+      editor.ui.selectStep('');
+    }
   }
 
   private onContextMenu(event: MouseEvent, id: string): void {

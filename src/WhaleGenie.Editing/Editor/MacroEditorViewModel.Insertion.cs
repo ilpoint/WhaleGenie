@@ -110,35 +110,16 @@ public partial class MacroEditorViewModel
     }
 
     /// <summary>
-    /// The loop variables the place a step is going already uses. A counting loop added inside one
-    /// of them takes a name of its own: borrowing an outer loop's counter would lose that loop's
-    /// value when the inner one ends, which is the one thing the design-time check has to warn
-    /// about for a loop written the ordinary way.
+    /// The loop variables the whole macro already uses. A new loop is given a name outside this
+    /// set when its form is built, so the name stays free wherever that step is moved afterwards.
     /// </summary>
     /// <remarks>
-    /// The place is the one <see cref="AddStepHere"/> will use, down to the same fallback, because
-    /// the dialog is handed this answer before that step exists. Only the loops the place really
-    /// sits inside count: two loops side by side may share a name without either losing anything,
-    /// and the check does not report them either.
+    /// Reserving across the whole macro rather than only the insertion point is what keeps a
+    /// root-level step safe when it is later dragged among loops. Sibling loops could share a name,
+    /// but a name used once is cheap and a move that has to rename a step would rewrite the body
+    /// that reads it.
     /// </remarks>
-    public IReadOnlyCollection<string> LoopNamesInScope()
-    {
-        var target = _insertAt ?? InsertionPoint() ?? TargetForList(Steps, Steps.Count);
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var walked = new HashSet<MacroStep>();
-
-        // Up the tree one list at a time: the owner of the list a step is going into, then the
-        // owner of the list that step sits in, until the top of the macro. The set is walked too,
-        // so a document that somehow holds itself stops here rather than forever.
-        var owner = target.Owner;
-        while (owner is not null && walked.Add(owner))
-        {
-            names.UnionWith(LoopNames.Of(owner));
-            owner = ListOf(owner) is { } list ? OwnerOfList(list)?.Owner : null;
-        }
-
-        return names;
-    }
+    public IReadOnlyCollection<string> LoopNamesInMacro() => LoopNames.In(Steps);
 
     /// <summary>
     /// Appends the steps a recording produced. They arrive together, so one undo puts the
