@@ -1,6 +1,8 @@
 using System;
+using System.Globalization;
 using System.Text.Json;
 using System.Threading.Tasks;
+using WhaleGenie.Core.Devices;
 using WhaleGenie.Editing;
 using WhaleGenie.Localization;
 
@@ -29,6 +31,41 @@ internal sealed partial class EditorSessionBridge
                     Strings.Format("Editor.PickNeedsWindow", name));
             var result = await _pickers.PickAsync(request);
             return session.ApplyPick(request, result);
+        }
+        catch (InvalidOperationException error)
+        {
+            throw new BridgeFailureException(BridgeErrors.BadArgument, error.Message);
+        }
+        catch (Exception error) when (error is not BridgeFailureException)
+        {
+            throw new BridgeFailureException(BridgeErrors.Internal, error.Message);
+        }
+    }
+
+    private async Task<object?> TriggerColorPick(string triggerId)
+    {
+        if (_pickers is null)
+        {
+            throw new BridgeFailureException(BridgeErrors.BadArgument,
+                Strings.Get("Editor.PickUnavailable"));
+        }
+
+        var id = Trigger(triggerId);
+        var request = new EditorPickRequest(EditorPickKind.Color, string.Empty, -1, "color",
+            0, 0, 0, 0, 0, string.Empty, string.Empty, string.Empty, string.Empty,
+            string.Empty, string.Empty, string.Empty, false, false, []);
+        try
+        {
+            var result = await _pickers.PickAsync(request);
+            if (result.Chosen && PixelColor.TryParse(result.Colour, out var colour))
+            {
+                var session = Required();
+                session.SetTriggerColor(id, "hex", colour.ToHex());
+                session.SetTriggerColor(id, "x", result.X.ToString(CultureInfo.InvariantCulture));
+                session.SetTriggerColor(id, "y", result.Y.ToString(CultureInfo.InvariantCulture));
+            }
+
+            return Snapshot();
         }
         catch (InvalidOperationException error)
         {

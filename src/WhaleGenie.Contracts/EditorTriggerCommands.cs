@@ -12,6 +12,7 @@ namespace WhaleGenie.Contracts;
 [JsonDerivedType(typeof(EditorTriggerOnceCommand), "once")]
 [JsonDerivedType(typeof(EditorTriggerEnabledCommand), "enabled")]
 [JsonDerivedType(typeof(EditorTriggerFieldCommand), "field")]
+[JsonDerivedType(typeof(EditorTriggerColorPickCommand), "colorPick")]
 [JsonDerivedType(typeof(EditorTriggerHotstringCommand), "hotstring")]
 [JsonDerivedType(typeof(EditorTriggerHotstringEndKeyCommand), "hotstringEndKey")]
 [JsonDerivedType(typeof(EditorTriggerHotstringEndResetCommand), "hotstringEndReset")]
@@ -52,6 +53,10 @@ public sealed record EditorTriggerEnabledCommand(string TriggerId, bool Enabled)
 [BridgeContract]
 public sealed record EditorTriggerFieldCommand(
     string TriggerId, string Family, string Field, string Value) : EditorTriggerCommand;
+
+/// <summary>Read a colour, and the pixel it was read from, from the desktop.</summary>
+[BridgeContract]
+public sealed record EditorTriggerColorPickCommand(string TriggerId) : EditorTriggerCommand;
 
 /// <summary>The typed text of a hotstring trigger.</summary>
 [BridgeContract]

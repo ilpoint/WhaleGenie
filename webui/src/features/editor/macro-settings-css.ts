@@ -206,6 +206,50 @@ export const macroSettingsCss = css`
       accent-color: var(--colorBrandBackground);
     }
 
+    .trigger-colour-row {
+      display: flex;
+      align-items: center;
+      gap: var(--spacingHorizontalXS);
+      min-width: 0;
+    }
+
+    .trigger-colour-row input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .trigger-colour-preview {
+      flex: none;
+      width: 24px;
+      height: var(--editor-control-height, 32px);
+      border: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
+      border-radius: var(--borderRadiusSmall);
+    }
+
+    .trigger-colour-pick {
+      flex: none;
+      width: 32px;
+      min-width: 32px;
+      height: var(--editor-control-height, 32px);
+      padding: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .trigger-colour-pick svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .trigger-switch {
+      gap: var(--spacingHorizontalS);
+    }
+
+    .trigger-switch span {
+      color: var(--colorNeutralForeground2);
+      font-size: var(--fontSizeBase200);
+    }
+
     .hotkey-row {
       display: flex;
       flex-wrap: wrap;

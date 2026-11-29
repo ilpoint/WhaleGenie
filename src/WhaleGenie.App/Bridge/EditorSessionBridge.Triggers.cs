@@ -17,7 +17,7 @@ namespace WhaleGenie.Bridge;
 
 internal sealed partial class EditorSessionBridge
 {
-    private Task<object?> TriggerAction(JsonElement parameters)
+    private async Task<object?> TriggerAction(JsonElement parameters)
     {
         EditorTriggerCommand command;
         try
@@ -34,7 +34,9 @@ internal sealed partial class EditorSessionBridge
 
         try
         {
-            return Task.FromResult<object?>(TriggerCommand(command));
+            return command is EditorTriggerColorPickCommand pick
+                ? await TriggerColorPick(pick.TriggerId)
+                : TriggerCommand(command);
         }
         catch (InvalidOperationException error)
         {

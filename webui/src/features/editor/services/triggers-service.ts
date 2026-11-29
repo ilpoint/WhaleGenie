@@ -95,6 +95,10 @@ export class EditorTriggersService {
     return this.field(triggerId, 'color', field, value);
   }
 
+  pickTriggerColor(triggerId: string): Promise<boolean> {
+    return this.trigger({ kind: 'colorPick', triggerId });
+  }
+
   setTriggerWindow(triggerId: string, field: string, value: string): Promise<boolean> {
     return this.field(triggerId, 'window', field, value);
   }

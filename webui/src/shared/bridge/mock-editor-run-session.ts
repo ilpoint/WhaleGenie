@@ -285,6 +285,12 @@ const triggerCommands: Record<string, TriggerHandler> = {
   loop: (host, params) => handleTriggerSwitchCommand(host, params),
   once: (host, params) => handleTriggerSwitchCommand(host, params),
   enabled: (host, params) => handleTriggerSwitchCommand(host, params),
+  colorPick: (host, params) => host.patchTrigger(params, (trigger) => ({
+    ...trigger,
+    colorHex: '#3A7BD5',
+    colorX: '12',
+    colorY: '34',
+  })),
   field: (host, params) => handleTriggerField(host, params),
   hotstring: (host, params) => host.patchTrigger(params, (trigger) => ({
     ...trigger,

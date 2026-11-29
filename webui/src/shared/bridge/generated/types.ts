@@ -880,6 +880,7 @@ export type EditorTriggerCommand =
   | EditorTriggerOnceCommand
   | EditorTriggerEnabledCommand
   | EditorTriggerFieldCommand
+  | EditorTriggerColorPickCommand
   | EditorTriggerHotstringCommand
   | EditorTriggerHotstringEndKeyCommand
   | EditorTriggerHotstringEndResetCommand
@@ -928,6 +929,11 @@ export interface EditorTriggerFieldCommand {
   family: string;
   field: string;
   value: string;
+}
+
+export interface EditorTriggerColorPickCommand {
+  kind: 'colorPick';
+  triggerId: string;
 }
 
 export interface EditorTriggerHotstringCommand {

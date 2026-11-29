@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { EditorTrigger } from '../../../shared/bridge/protocol.js';
+import { icon } from '../../../shared/icons.js';
 import { t } from '../../../shared/strings/strings.js';
 import '../../../shared/input/hotkey-keys.js';
 import { editor } from '../editor-store.js';
@@ -208,17 +209,22 @@ export function renderTriggerFields(host: TriggerFieldHost, trigger: EditorTrigg
               <option value="ColorNotMatches">${t('ColorMatch.NotMatches')}</option>
             </select>
           </label>
-          <label class="field">
+          <div class="field">
             <span>${t('Editor.HexColor')}</span>
-            <div class="inline">
-              <input type="color" .value=${colour}
-                @input=${(event: Event) => void editor.triggers.setTriggerColor(trigger.id, 'hex',
-                  (event.target as HTMLInputElement).value)} />
-              <input .value=${trigger.colorHex}
+            <div class="trigger-colour-row">
+              <span class="trigger-colour-preview" data-trigger-color-preview
+                style=${'background:' + colour} title=${colour}></span>
+              <input class="trigger-colour-input" data-trigger-color-input .value=${trigger.colorHex}
+                spellcheck="false" autocomplete="off"
                 @change=${(event: Event) => void editor.triggers.setTriggerColor(trigger.id, 'hex',
                   (event.target as HTMLInputElement).value)} />
+              <button class="chip trigger-colour-pick" type="button" data-trigger-color-pick
+                title=${t('Editor.PickColor')} aria-label=${t('Editor.PickColor')}
+                @click=${() => void editor.triggers.pickTriggerColor(trigger.id)}>
+                ${icon('pipette')}
+              </button>
             </div>
-          </label>
+          </div>
         </div>
         <div class="two">
           <label class="field">
@@ -227,12 +233,14 @@ export function renderTriggerFields(host: TriggerFieldHost, trigger: EditorTrigg
               @change=${(event: Event) => void editor.triggers.setTriggerColor(trigger.id, 'tolerance',
                 (event.target as HTMLInputElement).value)} />
           </label>
-          <label class="inline">
-            <input type="checkbox" .checked=${trigger.followCursor}
+          <div class="inline trigger-switch">
+            <fluent-switch aria-label=${t('Editor.UseCursorPosition')}
+              ?checked=${trigger.followCursor}
               @change=${(event: Event) => void editor.triggers.setTriggerColor(trigger.id, 'follow',
-                String((event.target as HTMLInputElement).checked))} />
+                String((event.target as HTMLElement & { checked?: unknown }).checked === true))}>
+            </fluent-switch>
             <span>${t('Editor.UseCursorPosition')}</span>
-          </label>
+          </div>
         </div>
         ${trigger.followCursor
           ? nothing
