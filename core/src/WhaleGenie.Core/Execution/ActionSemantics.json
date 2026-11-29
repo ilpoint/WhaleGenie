@@ -228,7 +228,7 @@
         "ValueForm": "Value",
         "Picker": "None",
         "Required": true,
-        "DefaultValue": "0",
+        "DefaultValue": "10",
         "Options": [],
         "ChildKeys": [],
         "Group": "pacing"
@@ -5935,7 +5935,7 @@
         "ValueForm": "Value",
         "Picker": "None",
         "Required": true,
-        "DefaultValue": "0",
+        "DefaultValue": "100",
         "Options": [],
         "ChildKeys": []
       }
@@ -6217,7 +6217,7 @@
         "ValueForm": "Value",
         "Picker": "None",
         "Required": true,
-        "DefaultValue": "0",
+        "DefaultValue": "100",
         "Options": [],
         "ChildKeys": []
       }
@@ -6855,7 +6855,7 @@
         "ValueForm": "Value",
         "Picker": "None",
         "Required": true,
-        "DefaultValue": "0",
+        "DefaultValue": "50",
         "Options": [],
         "ChildKeys": []
       },
@@ -6882,7 +6882,7 @@
         "ValueForm": "Value",
         "Picker": "None",
         "Required": true,
-        "DefaultValue": "0",
+        "DefaultValue": "100",
         "Options": [],
         "ChildKeys": []
       },
@@ -7101,7 +7101,7 @@
         "ValueForm": "Value",
         "Picker": "None",
         "Required": true,
-        "DefaultValue": "0",
+        "DefaultValue": "200",
         "Options": [],
         "ChildKeys": []
       },
@@ -7645,7 +7645,7 @@
         "ValueForm": "Value",
         "Picker": "None",
         "Required": true,
-        "DefaultValue": "0",
+        "DefaultValue": "200",
         "Options": [],
         "ChildKeys": []
       },
@@ -7672,7 +7672,7 @@
         "ValueForm": "Value",
         "Picker": "None",
         "Required": true,
-        "DefaultValue": "0",
+        "DefaultValue": "120",
         "Options": [],
         "ChildKeys": []
       },
@@ -7921,7 +7921,7 @@
         "ValueForm": "Value",
         "Picker": "None",
         "Required": true,
-        "DefaultValue": "0",
+        "DefaultValue": "100",
         "Options": [],
         "ChildKeys": []
       },
@@ -8131,7 +8131,7 @@
         "ValueForm": "Value",
         "Picker": "None",
         "Required": true,
-        "DefaultValue": "0",
+        "DefaultValue": "100",
         "Options": [],
         "ChildKeys": []
       }
@@ -16383,7 +16383,7 @@
         "ValueForm": "Value",
         "Picker": "None",
         "Required": true,
-        "DefaultValue": "0",
+        "DefaultValue": "30",
         "Options": [],
         "ChildKeys": []
       },
