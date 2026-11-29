@@ -169,6 +169,8 @@ public class MenuSurfaceBridgeTests
         public Task<string?> OpenPackageAsync() => Task.FromResult<string?>(null);
 
         public Task<string?> SavePackageAsync(string suggestedName) => Task.FromResult<string?>(null);
+
+        public Task<string?> SaveImageAsync(string suggestedName) => Task.FromResult<string?>(null);
     }
 
     private sealed class RecordingOverlay : IMenuOverlay

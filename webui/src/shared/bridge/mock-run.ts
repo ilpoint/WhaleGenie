@@ -1,5 +1,6 @@
 import type { MockRunContext } from './mock-context.js';
 import type {
+  LookView,
   RunArgument,
   RunGlobal,
   RunLocal,
@@ -18,7 +19,7 @@ import raw from './data/run.json';
 
 interface RunFixtures {
   lookImage: string;
-  looks: Omit<RunLook, 'image'>[];
+  looks: Omit<RunLook, 'view'>[];
   breakpointChoices: string[];
   triggers: RunTrigger[];
   watches: RunWatch[];
@@ -31,8 +32,36 @@ interface RunFixtures {
 }
 
 const DATA = raw as unknown as RunFixtures;
-const LOOK_A: RunLook = { ...DATA.looks[0]!, image: DATA.lookImage };
-const LOOK_B: RunLook = { ...DATA.looks[1]!, image: DATA.lookImage };
+
+function mockView(image: string): LookView {
+  return {
+    image,
+    frameWidth: 100,
+    frameHeight: 100,
+    imageWidth: 100,
+    imageHeight: 100,
+    originX: 0,
+    originY: 0,
+    centreX: 50,
+    centreY: 50,
+    marks: [
+      { x: 10, y: 20, width: 30, height: 40, role: 'candidate', score: 0.72, label: '' },
+      { x: 44, y: 30, width: 16, height: 12, role: 'hit', score: 0.93, label: 'Save' },
+      { x: 52, y: 36, width: 1, height: 1, role: 'target', score: 1, label: '' },
+    ],
+    chosenIndex: 2,
+    kind: 'text',
+    minimum: 0.9,
+    note: '',
+    source: '',
+    method: 'gdi',
+    pictureNumber: 2,
+    pictureCount: 3,
+  };
+}
+
+const LOOK_A: RunLook = { ...DATA.looks[0]!, view: mockView(DATA.lookImage) };
+const LOOK_B: RunLook = { ...DATA.looks[1]!, view: mockView(DATA.lookImage) };
 
 /** handleRun-domain answers for the mock host. The transport routes by the method prefix. */
 export function handleRun(host: MockRunContext, method: string, params: Record<string, unknown>): unknown {
@@ -48,6 +77,12 @@ export function handleRun(host: MockRunContext, method: string, params: Record<s
       return command(host, params);
     case 'run.lookSelect':
       return lookSelect(host, params);
+    case 'run.lookLatest':
+      return lookLatest(host);
+    case 'run.lookImage':
+      return lookImage(params);
+    case 'run.lookSave':
+      return { saved: true, path: 'C:\\mock\\look.png' };
     case 'run.argument':
       return setArgument(host, params);
     case 'run.breakpointRule':
@@ -75,6 +110,7 @@ function load(host: MockRunContext, params: Record<string, unknown>): unknown {
     looks: [LOOK_A, LOOK_B],
     activeLook: 's1',
     look: LOOK_A,
+    lookPinned: false,
     breakpointChoices: DATA.breakpointChoices,
     arguments: DATA.arguments,
     globals: DATA.globals,
@@ -90,7 +126,14 @@ function swapNote(was: string, name: string): string {
 }
 
 function step(id: string, label: string, outcome = '', result = ''): RunStep {
-  return { ...structuredClone(DATA.stepDefaults), id, label, outcome, result };
+  return {
+    ...structuredClone(DATA.stepDefaults),
+    id,
+    label,
+    outcome,
+    result,
+    hasLook: id === 's1' || id === 's2',
+  };
 }
 
 /** 一次运行命令：按钮的可用状态跟着走，换宏的说明在真的开始运行时让开。 */
@@ -116,8 +159,30 @@ function lookSelect(host: MockRunContext, params: Record<string, unknown>): unkn
     ...host.runState,
     activeLook: stepId,
     look: picked ?? host.runState.look,
+    lookPinned: picked !== undefined,
   };
   return host.runState;
+}
+
+/** 回到最新：运行重新接管正在看的那张。 */
+function lookLatest(host: MockRunContext): unknown {
+  const latest = (host.runState.looks ?? []).at(-1) ?? host.runState.look;
+  host.runState = {
+    ...host.runState,
+    activeLook: latest?.stepId ?? '',
+    look: latest,
+    lookPinned: false,
+  };
+  return host.runState;
+}
+
+/** 完整查看器要的原分辨率画面；样例里缩略图就是它。 */
+function lookImage(params: Record<string, unknown>): unknown {
+  return {
+    stepId: String(params['stepId'] ?? ''),
+    image: DATA.lookImage,
+    needle: null,
+  };
 }
 
 function setArgument(host: MockRunContext, params: Record<string, unknown>): unknown {

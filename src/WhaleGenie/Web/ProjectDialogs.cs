@@ -46,6 +46,22 @@ internal sealed class ProjectDialogs(Func<Window?> window) : IFileDialogs
             ],
         });
 
+    public Task<string?> SaveImageAsync(string suggestedName)
+        => PickSaveAsync(new FilePickerSaveOptions
+        {
+            Title = Strings.Get("Look.SaveTitle"),
+            SuggestedFileName = suggestedName,
+            DefaultExtension = "png",
+            FileTypeChoices =
+            [
+                new FilePickerFileType(Strings.Get("Look.SaveFilter"))
+                {
+                    Patterns = ["*.png"],
+                },
+            ],
+            ShowOverwritePrompt = true,
+        });
+
     private static FilePickerFileType PackageFileType()
         => new(Strings.Get("Package.Filter")) { Patterns = [$"*{MacroPackage.Extension}"] };
 

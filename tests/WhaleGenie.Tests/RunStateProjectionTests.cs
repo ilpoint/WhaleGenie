@@ -173,7 +173,7 @@ public class RunStateProjectionTests
         {
             var run = new RunViewModel([], NullDeviceLayer.Instance);
             run.Lines.Add(new RunLineViewModel("12:00:01", LogLevel.Warn, "Slow step"));
-            var look = new RunLook("s1", "control.findImage", "screen", "data:image/bmp;base64,AA==");
+            var look = new RunLook("s1", "control.findImage", "screen", View("data:image/bmp;base64,AA=="));
 
             var state = RunStateProjection.Project(run, look);
             var line = Assert.Single(state.Log);
@@ -185,7 +185,7 @@ public class RunStateProjectionTests
             Assert.Equal("s1", state.Look!.StepId);
             Assert.Equal("control.findImage", state.Look.Type);
             Assert.Equal("screen", state.Look.Looking);
-            Assert.Equal("data:image/bmp;base64,AA==", state.Look.Image);
+            Assert.Equal("data:image/bmp;base64,AA==", state.Look.View.Image);
             Assert.Null(RunStateProjection.Project(run, null).Look);
         });
     }
@@ -200,8 +200,8 @@ public class RunStateProjectionTests
         Ui.Run(() =>
         {
             var run = new RunViewModel([], NullDeviceLayer.Instance);
-            var first = new RunLook("s1", "control.findImage", "screen", "data:image/bmp;base64,AA==");
-            var second = new RunLook("s2", "control.findImage", "window", "data:image/bmp;base64,BB==");
+            var first = new RunLook("s1", "control.findImage", "screen", View("data:image/bmp;base64,AA=="));
+            var second = new RunLook("s2", "control.findImage", "window", View("data:image/bmp;base64,BB=="));
 
             var state = RunStateProjection.Project(run, second, [first, second]);
 
@@ -338,4 +338,31 @@ public class RunStateProjectionTests
             Assert.NotEqual(ran, Signature());
         });
     }
+
+    [Fact]
+    public void A_step_that_left_a_picture_and_a_picked_frame_are_reported()
+    {
+        Ui.Run(() =>
+        {
+            var run = new RunViewModel([], NullDeviceLayer.Instance);
+            run.Steps.Add(new RunStepViewModel
+            {
+                Id = "s1",
+                Label = "Find",
+                Detail = "vision.findImage",
+                Depth = 0,
+                CanBreak = true,
+                HasLook = true,
+            });
+
+            var state = RunStateProjection.Project(run, null, [], lookPinned: true);
+
+            Assert.True(state.Steps![0].HasLook);
+            Assert.True(state.LookPinned);
+        });
+    }
+
+    private static LookView View(string image)
+        => new(image, 1, 1, 1, 1, 0, 0, 0, 0, [], 0, "template", null, string.Empty,
+            string.Empty, string.Empty, 0, 0);
 }

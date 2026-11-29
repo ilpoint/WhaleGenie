@@ -56,6 +56,53 @@ public class RunLookHistoryTests
     }
 
     [Fact]
+    public void A_picked_frame_holds_until_the_run_lets_go()
+    {
+        var history = new LookHistory();
+        history.Keep(Look("s1", "first"));
+        history.Keep(Look("s2", "second"));
+
+        Assert.True(history.Select("s1"));
+        history.Keep(Look("s3", "third"));
+
+        Assert.True(history.Pinned);
+        Assert.Equal("s1", history.Active!.StepId);
+
+        Assert.True(history.ShowLatest());
+        Assert.False(history.Pinned);
+        Assert.Equal("s3", history.Active!.StepId);
+    }
+
+    [Fact]
+    public void A_pinned_step_still_follows_its_own_new_frames()
+    {
+        var history = new LookHistory();
+        history.Keep(Look("s1", "first"));
+        history.Keep(Look("s2", "second"));
+        history.Select("s1");
+
+        history.Keep(Look("s1", "again"));
+
+        Assert.Equal("s1", history.Active!.StepId);
+        Assert.Equal("again", history.Active.Looking);
+        Assert.True(history.Pinned);
+    }
+
+    [Fact]
+    public void A_failing_step_takes_the_panel_back()
+    {
+        var history = new LookHistory();
+        history.Keep(Look("s1", "first"));
+        history.Keep(Look("s2", "second"));
+        history.Select("s1");
+
+        history.Unpin();
+
+        Assert.False(history.Pinned);
+        Assert.Equal("s2", history.Active!.StepId);
+    }
+
+    [Fact]
     public void Ending_the_session_lets_go_of_every_frame()
     {
         var history = new LookHistory();
@@ -70,5 +117,9 @@ public class RunLookHistoryTests
     }
 
     private static RunLook Look(string stepId, string looking)
-        => new(stepId, "control.findImage", looking, "data:image/bmp;base64,AA==");
+        => new(stepId, "control.findImage", looking, View("data:image/bmp;base64,AA=="));
+
+    private static LookView View(string image)
+        => new(image, 1, 1, 1, 1, 0, 0, 0, 0, [], 0, "template", null, string.Empty,
+            string.Empty, string.Empty, 0, 0);
 }

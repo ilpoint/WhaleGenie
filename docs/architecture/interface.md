@@ -235,9 +235,23 @@ ReturnsRows/CallArguments/Meta` 投影成快照，页面按 `rows` 的块与格�
 `BridgeSurface.Workbench`，由工作台页面内的 `wg-look-pick` 模态承接；冻结画面、框与颜色行仍由页面
 绘制，行的新增/编辑/删除在 `wg-look-entries`。它是工作台内的卡片，不另开窗口，卡片外的桌面保持活动。
 打开拾取器只查找基准色锚点，不执行保存用的完整 `points` 行——空行或半填行不能阻止补全。
-`PrepareLook` 在窗口让开后用 `MacroRunner.LookOnce` 取景，`ApplyLook` 写偏移或颜色点；颜色行在拾取
-期间对应动作草稿的可回滚快照，取消会恢复。行单元格的右键编辑调用同一个 `wg-value-editor`，不另造
-行文本窗口。`WorkbenchLookPickPresenter` 只负责把工作台窗口带到前面，不再创建第二块 WebView。
+`PrepareLook` 在窗口让开后用 `MacroRunner.LookOnce` 取景，`ApplyLook` 写偏移或颜色点；偏移是相对
+命中中心的差值，不是屏幕坐标。颜色行在拾取期间对应动作草稿的可回滚快照，取消会恢复。行单元格的右键
+编辑调用同一个 `wg-value-editor`，不另造行文本窗口。`WorkbenchLookPickPresenter` 只负责把工作台窗口
+带到前面，不再创建第二块 WebView。
+
+编辑器拾取与运行查看共用 `LookView`/`LookMark`：图像、原图尺寸、发送图尺寸、屏幕原点、中心、标记的
+位置/尺寸/角色/分数/文字和 `Kind`/`Minimum`/`Note`/`Source`/`Method`/图片序号。合同只带原始值，网页按
+`Look.*` 词表格式化。`wg-look-pick` 是编辑壳，`wg-look-view` 是只读壳；画布、缩放、标记与命中模型由
+`features/look/` 共用。`RunLook` 随 `run.look` 推 320px 缩略图与全部元数据；打开查看器时
+`run.lookImage` 按 `stepId` 取一次全分辨率 PNG 和参考图，`run.lookSave` 走原生文件对话框保存带标记或
+原图。`run.lookSelect` 固定一帧，`run.lookLatest` 清除固定；失败步骤强制回到它自己的帧。步骤行的
+`hasLook` 由 `RunStep` 推出。
+
+添加动作窗口的试运行结果由 `wg-trial-look` 用同一套画布/标记/缩放函数绘制：它只读，不带拾取行编辑；
+取 `EditorTrialResult` 的图、框与屏幕原点，滚轮以指针为中心缩放、按住拖动平移、右下角适应窗口。
+这样找图、点图、找色、点字等所有会产生 `StepLook` 的动作都共用同一套查看手势，而不是各自维护一张
+`<img>`。
 虚拟键盘由 C# 的 `EditorKeyPad` 生成完整键表（含 `KeyNames.Names` 未覆盖项的兜底），
 热字串字符键盘由 `EditorCharacterPad` 生成，结束键由 `HotstringEndKeys` 快照渲染；树的分节
 引导线仍由 `step-tree.ts` 绘制

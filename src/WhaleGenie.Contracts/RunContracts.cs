@@ -40,11 +40,16 @@ public sealed record RunState(
     IReadOnlyList<RunWatch>? Watches = null,
     IReadOnlyList<RunLook>? Looks = null,
     string ActiveLook = "",
-    IReadOnlyList<string>? BreakpointChoices = null);
+    IReadOnlyList<string>? BreakpointChoices = null,
+    bool LookPinned = false);
 
-/// <summary>The last frame a step looked at, already as a data URL for the page.</summary>
+/// <summary>The last frame a step looked at, already as a data URL, with every mark on it.</summary>
 [BridgeContract]
-public sealed record RunLook(string StepId, string Type, string Looking, string Image);
+public sealed record RunLook(string StepId, string Type, string Looking, LookView View);
+
+/// <summary>The full-resolution pixels of one kept frame, fetched when the viewer is opened.</summary>
+[BridgeContract]
+public sealed record RunLookImage(string StepId, string Image, string? Needle);
 
 /// <summary>
 /// One armed trigger as the panel lists it: which macro it starts, what it waits for, whether that
@@ -102,7 +107,8 @@ public sealed record RunStep(
     int HitTimes,
     string Expression,
     string Outcome = "",
-    string Result = "");
+    string Result = "",
+    bool HasLook = false);
 
 /// <summary>One line of the run log.</summary>
 [BridgeContract]

@@ -2,6 +2,9 @@ import type { MockEditor } from './mock-editor.js';
 import { handleActionCommand } from './mock-editor-action-commands.js';
 import { actionConfirm, actionOpen } from './mock-editor-action-form.js';
 
+const TRIAL_IMAGE = 'data:image/svg+xml;base64,'
+  + 'PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMTIwIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjEyMCIgZmlsbD0iIzIwMjAyMCIvPjxyZWN0IHg9IjIwIiB5PSIyMCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZmYwMDAwIi8+PHJlY3QgeD0iMTEwIiB5PSI2MCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjMDBmZjAwIi8+PC9zdmc+';
+
 /** One editor command family, split out of MockEditor.run. */
 function pickAction(host: MockEditor, params: Record<string, unknown>): unknown {
   const field = host.text(params, 'name');
@@ -46,16 +49,19 @@ export function handleActionRun(host: MockEditor, method: string, params: Record
     case 'editor.actionWindowPick':
       return { chosen: false, rule: '', title: '' };
     case 'editor.actionRun':
-      return params['confirmed'] === true
-        ? {
-          needsConfirm: false,
-          result: {
-            success: true, status: 'Completed', key: '', detail: '', image: null,
-            boxes: [], chosenIndex: 0, looking: '', originX: 0, originY: 0,
-            frameWidth: 0, frameHeight: 0,
-          },
-        }
-        : { needsConfirm: false, refused: '' };
+      return {
+        needsConfirm: false,
+        result: {
+          success: true, status: 'Completed', key: '', detail: '找到了。',
+          image: TRIAL_IMAGE,
+          boxes: [
+            { x: 20, y: 20, width: 60, height: 40, score: 0.93, role: 'Hit', label: 'Save' },
+            { x: 110, y: 60, width: 60, height: 40, score: 0.71, role: 'Candidate', label: null },
+          ],
+          chosenIndex: 1, looking: '按钮', originX: 0, originY: 0,
+          frameWidth: 200, frameHeight: 120,
+        },
+      };
     default:
       throw new Error('不认识编辑器命令 ' + method + '。');
   }

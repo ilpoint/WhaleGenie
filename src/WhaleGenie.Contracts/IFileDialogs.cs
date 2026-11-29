@@ -10,4 +10,6 @@ public interface IFileDialogs
     Task<string?> SavePackageAsync(string suggestedName);
 
     Task<string?> OpenImageAsync();
+
+    Task<string?> SaveImageAsync(string suggestedName);
 }

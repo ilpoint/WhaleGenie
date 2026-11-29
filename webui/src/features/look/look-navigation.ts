@@ -1,30 +1,30 @@
-import type { LookPickRequest } from '../../shared/bridge/generated/types.js';
-import type { LookCamera, PickPoint } from './look-pick-types.js';
-import { lookBoardPointAt } from './look-pick-canvas.js';
+import type { LookView } from '../../shared/bridge/generated/types.js';
+import type { LookCamera, PickPoint } from './look-types.js';
+import { lookBoardPointAt } from './look-canvas.js';
 
 /** Decode the frozen picture once and keep a source canvas for colour samples. */
-export function loadLookImage(request: LookPickRequest,
+export function loadLookImage(view: LookView,
   ready: (image: HTMLImageElement, context: CanvasRenderingContext2D | null) => void): void {
   const image = new Image();
   image.onload = () => {
     const source = document.createElement('canvas');
-    source.width = request.width;
-    source.height = request.height;
+    source.width = view.imageWidth;
+    source.height = view.imageHeight;
     const context = source.getContext('2d', { willReadFrequently: true });
     context?.drawImage(image, 0, 0);
     ready(image, context);
   };
-  image.src = request.image;
+  image.src = view.image;
 }
 
-export function lookPointAt(root: ParentNode, request: LookPickRequest, event: PointerEvent,
+export function lookPointAt(root: ParentNode, view: LookView, event: PointerEvent,
   zoom: number, camera: LookCamera): PickPoint | null {
   const canvas = root.querySelector<HTMLCanvasElement>('canvas.board');
   if (canvas === null) {
     return null;
   }
 
-  return lookBoardPointAt(canvas, request, event.clientX, event.clientY, zoom, camera);
+  return lookBoardPointAt(canvas, view, event.clientX, event.clientY, zoom, camera);
 }
 
 export interface WheelView {

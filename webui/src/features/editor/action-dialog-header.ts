@@ -30,18 +30,3 @@ export function renderActionDialogHeader(form: EditorActionForm, drag: PointerDr
     </header>
   `;
 }
-
-/** Where a trial's box sits over the picture it was taken from. */
-export function trialMarkStyle(trial: { frameWidth: number; frameHeight: number;
-  originX: number; originY: number },
-  box: { x: number; y: number; width: number; height: number }): string {
-  if (trial.frameWidth <= 0 || trial.frameHeight <= 0) {
-    return 'display:none';
-  }
-
-  const left = ((box.x - trial.originX) / trial.frameWidth) * 100;
-  const top = ((box.y - trial.originY) / trial.frameHeight) * 100;
-  const width = (box.width / trial.frameWidth) * 100;
-  const height = (box.height / trial.frameHeight) * 100;
-  return 'left:' + left + '%;top:' + top + '%;width:' + width + '%;height:' + height + '%';
-}

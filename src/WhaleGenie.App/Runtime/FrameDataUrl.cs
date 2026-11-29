@@ -12,8 +12,14 @@ internal static class FrameDataUrl
     /// <summary>The longest side a look frame keeps; debugger frames do not need native detail.</summary>
     internal const int LookMaxSide = 320;
 
+    /// <summary>A BMP data URL and the size the picture was scaled to.</summary>
+    internal readonly record struct Encoded(string Image, int Width, int Height);
+
     /// <summary>A BMP data URL scaled to fit <see cref="LookMaxSide"/>.</summary>
-    internal static string ToDataUrl(ImageFrame frame)
+    internal static string ToDataUrl(ImageFrame frame) => Encode(frame).Image;
+
+    /// <summary>The same, carrying the size the page has to scale every mark by.</summary>
+    internal static Encoded Encode(ImageFrame frame)
     {
         var sourceWidth = frame.Width;
         var sourceHeight = frame.Height;
@@ -38,7 +44,7 @@ internal static class FrameDataUrl
             pixels = scaled;
         }
 
-        return EncodeBmp(pixels, width, height);
+        return new Encoded(EncodeBmp(pixels, width, height), width, height);
     }
 
     private static string EncodeBmp(byte[] pixels, int width, int height)

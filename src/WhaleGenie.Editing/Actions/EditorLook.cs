@@ -17,6 +17,10 @@ internal sealed record EditorLookRequest(EditorLookMode Mode, StepLook Look, Ima
     ScreenPoint Origin, ScreenPoint Centre, IReadOnlyList<string> Entries,
     IReadOnlyList<VariableChoice> Variables);
 
+/// <summary>
+/// What the picker answered: in offset mode <see cref="X"/> and <see cref="Y"/> are the offset
+/// from the middle of the hit, which is exactly what the action's offset fields hold.
+/// </summary>
 internal sealed record EditorLookResult(bool Chosen, int X, int Y,
     IReadOnlyList<string> Entries)
 {

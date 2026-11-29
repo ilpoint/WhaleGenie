@@ -7,7 +7,14 @@ import { renderTriggers } from '../../../src/features/run/run-triggers.js';
 import { renderVariables } from '../../../src/features/run/run-variables.js';
 import { bridge } from '../../../src/shared/bridge/bridge.js';
 import type { BridgeApi } from '../../../src/shared/bridge/client.js';
-import type { BridgeMethod, ProjectState, RunLook, RunState, RunStep } from '../../../src/shared/bridge/protocol.js';
+import type {
+  BridgeMethod,
+  LookView,
+  ProjectState,
+  RunLook,
+  RunState,
+  RunStep,
+} from '../../../src/shared/bridge/protocol.js';
 import wordTables from '../../../src/shared/bridge/generated/strings.json';
 import { strings } from '../../../src/shared/strings/strings.js';
 
@@ -16,8 +23,37 @@ import { strings } from '../../../src/shared/strings/strings.js';
  * 说明）都要画得出来；换一张取景只发 run.lookSelect，不重跑。
  */
 
-const LOOK_A: RunLook = { stepId: 's1', type: 'control.findImage', looking: 'button', image: 'data:image/png;base64,AA' };
-const LOOK_B: RunLook = { stepId: 's2', type: 'control.findImage', looking: 'confirm', image: 'data:image/png;base64,BB' };
+function view(image: string): LookView {
+  return {
+    image,
+    frameWidth: 100,
+    frameHeight: 100,
+    imageWidth: 100,
+    imageHeight: 100,
+    originX: 0,
+    originY: 0,
+    centreX: 50,
+    centreY: 50,
+    marks: [],
+    chosenIndex: 0,
+    kind: 'template',
+    minimum: null,
+    note: '',
+    source: '',
+    method: 'gdi',
+    pictureNumber: 0,
+    pictureCount: 0,
+  };
+}
+
+const LOOK_A: RunLook = {
+  stepId: 's1', type: 'control.findImage', looking: 'button',
+  view: view('data:image/png;base64,AA'),
+};
+const LOOK_B: RunLook = {
+  stepId: 's2', type: 'control.findImage', looking: 'confirm',
+  view: view('data:image/png;base64,BB'),
+};
 
 function step(id: string, extra: Partial<RunStep> = {}): RunStep {
   return {
@@ -37,6 +73,7 @@ function step(id: string, extra: Partial<RunStep> = {}): RunStep {
     expression: '',
     outcome: '',
     result: '',
+    hasLook: false,
     ...extra,
   };
 }
@@ -74,6 +111,7 @@ function state(): RunState {
     looks: [LOOK_A, LOOK_B],
     activeLook: 's1',
     breakpointChoices: ['count', 'found'],
+    lookPinned: false,
   };
 }
 
@@ -129,8 +167,18 @@ describe('run sections', () => {
     render(html`
       ${renderTriggers(model)}
       ${renderVariables(model)}
-      ${renderLooks(model, () => undefined)}
-      ${renderSteps(model, { breakpoint: () => undefined, rule: () => undefined })}
+      ${renderLooks(model, {
+        select: () => undefined,
+        latest: () => undefined,
+        open: () => undefined,
+        close: () => undefined,
+        save: () => undefined,
+      }, { open: false, stepId: '', image: null, needle: null, error: '', notice: '' })}
+      ${renderSteps(model, {
+        breakpoint: () => undefined,
+        rule: () => undefined,
+        openLook: () => undefined,
+      })}
     `, container);
 
     expect(container.querySelectorAll('.trigger-row')).toHaveLength(1);
@@ -153,6 +201,7 @@ describe('run sections', () => {
       rule: (id, hitTimes, expression) => {
         asked.push({ id, hitTimes, expression });
       },
+      openLook: () => undefined,
     };
     const container = document.createElement('div');
     render(renderSteps(state(), actions), container);

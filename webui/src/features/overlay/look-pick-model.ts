@@ -1,38 +1,46 @@
-import type { LookPickRequest } from '../../shared/bridge/generated/types.js';
+import type { LookView } from '../../shared/bridge/generated/types.js';
+import { imageScale } from '../look/index.js';
 import { entryParts, entryText, type LookEntry, type PickPoint } from './look-pick-types.js';
 
-export function pointForEntry(text: string, request: LookPickRequest): PickPoint | null {
+/** A screen point on the frame as a point in the picture the browser decoded. */
+export function framePoint(view: LookView, x: number, y: number): PickPoint {
+  const scale = imageScale(view);
+  return {
+    x: (x - view.originX) * scale,
+    y: (y - view.originY) * scale,
+  };
+}
+
+export function pointForEntry(text: string, view: LookView): PickPoint | null {
   const dx = Number(entryParts(text).dx);
   const dy = Number(entryParts(text).dy);
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) {
     return null;
   }
 
+  return framePoint(view, view.centreX + dx, view.centreY + dy);
+}
+
+export function entryAt(text: string, view: LookView): LookEntry {
+  return { text, at: pointForEntry(text, view) };
+}
+
+export function offsetAt(point: PickPoint, view: LookView): { dx: number; dy: number } {
+  const scale = imageScale(view);
   return {
-    x: request.centreX - request.originX + dx,
-    y: request.centreY - request.originY + dy,
+    dx: Math.round(view.originX + point.x / scale - view.centreX),
+    dy: Math.round(view.originY + point.y / scale - view.centreY),
   };
 }
 
-export function entryAt(text: string, request: LookPickRequest): LookEntry {
-  return { text, at: pointForEntry(text, request) };
-}
-
-export function offsetAt(point: PickPoint, request: LookPickRequest): { dx: number; dy: number } {
-  return {
-    dx: request.originX + point.x - request.centreX,
-    dy: request.originY + point.y - request.centreY,
-  };
-}
-
-export function pointText(point: PickPoint, request: LookPickRequest, colour: string): string {
-  const { dx, dy } = offsetAt(point, request);
+export function pointText(point: PickPoint, view: LookView, colour: string): string {
+  const { dx, dy } = offsetAt(point, view);
   return `${dx},${dy},${colour}`;
 }
 
-export function movedEntry(entry: LookEntry, point: PickPoint, request: LookPickRequest): LookEntry {
+export function movedEntry(entry: LookEntry, point: PickPoint, view: LookView): LookEntry {
   const parts = entryParts(entry.text);
-  const { dx, dy } = offsetAt(point, request);
+  const { dx, dy } = offsetAt(point, view);
   return {
     text: entryText({ ...parts, dx: String(dx), dy: String(dy) }),
     at: point,

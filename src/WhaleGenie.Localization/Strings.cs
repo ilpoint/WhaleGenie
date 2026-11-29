@@ -588,7 +588,13 @@ public sealed class Strings : INotifyPropertyChanged
         ["Look.Outcome.Clipboard"] = "This is the picture the clipboard was holding.",
         ["Look.Outcome.Pixel"] = "This is what is around the pixel being watched.",
         ["Look.Needed"] = "  It needed {0}.",
+        ["Look.FoundCount"] = "Found {0}.",
+        ["Look.OpenFull"] = "Open the full picture",
+        ["Look.Latest"] = "Back to the newest",
+        ["Look.Pinned"] = "Showing the picture you picked; the run keeps going.",
+        ["Run.NoLook"] = "This step left no picture.",
         ["Run.NotALookingStep"] = "This step does not look at the screen, so there is nothing to try.",
+        ["Run.LookGone"] = "That picture is no longer kept by this run.",
         ["Run.OpenLook"] = "See what this step looked at",
 
         // ------------------------------------------------ keys and controller controls
@@ -3400,7 +3406,13 @@ public sealed class Strings : INotifyPropertyChanged
         ["Look.Outcome.Clipboard"] = "这是剪贴板上当时那张图。",
         ["Look.Outcome.Pixel"] = "这是所看像素周围的样子。",
         ["Look.Needed"] = "　需要 {0}。",
+        ["Look.FoundCount"] = "找到 {0} 处。",
+        ["Look.OpenFull"] = "查看大图",
+        ["Look.Latest"] = "回到最新",
+        ["Look.Pinned"] = "正在看你选中的那一张；运行还在继续。",
+        ["Run.NoLook"] = "这一步没有留下画面。",
         ["Run.NotALookingStep"] = "这一步不查看屏幕，没有可试找的目标。",
+        ["Run.LookGone"] = "这次运行已经不再保留那张画面了。",
         ["Run.OpenLook"] = "看这一步看到了什么",
 
         // ------------------------------------------------ 按键与手柄控件

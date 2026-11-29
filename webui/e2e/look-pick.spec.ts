@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 /**
  * 取景浮层：宿主推 lookpick.request，页面画冻结画面、框、放大镜和颜色行；答案经
@@ -15,46 +15,84 @@ test.beforeEach(async ({ page }) => {
   await page.waitForFunction(() => document.querySelector('wg-look-pick') !== null);
 });
 
-function request(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+function lookView(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    requestId: 9,
-    mode: 'offset',
     image: IMAGE,
-    width: 100,
-    height: 100,
+    frameWidth: 100,
+    frameHeight: 100,
+    imageWidth: 100,
+    imageHeight: 100,
     originX: 0,
     originY: 0,
     centreX: 50,
     centreY: 50,
-    boxes: [{ x: 10, y: 20, width: 30, height: 40 }],
+    marks: [{ x: 10, y: 20, width: 30, height: 40, role: 'hit', score: 1, label: '' }],
     chosenIndex: 1,
+    kind: 'template',
+    minimum: null,
+    note: '',
+    source: '',
+    method: 'gdi',
+    pictureNumber: 0,
+    pictureCount: 0,
+    ...overrides,
+  };
+}
+
+function request(viewOverrides: Record<string, unknown> = {},
+  overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    requestId: 9,
+    mode: 'offset',
+    view: lookView(viewOverrides),
     entries: [],
     variables: ['dx', 'dy'],
     ...overrides,
   };
 }
 
-test('偏差点选显示读数并回传屏幕坐标', async ({ page }) => {
-  await page.evaluate((payload) => window.__mock!.push('lookpick.request', payload), request());
+/** Click a picture pixel through the zoom and camera the picker fitted it at. */
+async function clickImage(page: Page, x: number, y: number,
+  modifiers: Array<'Shift'> = []): Promise<void> {
+  const wrap = page.locator('wg-look-pick #board-wrap');
+  await expect(wrap).toHaveAttribute('data-camera');
+  const zoom = Number(await wrap.getAttribute('data-zoom'));
+  const camera = (await wrap.getAttribute('data-camera') ?? '0,0')
+    .split(',')
+    .map(Number);
+  await page.locator('wg-look-pick canvas.board').click({
+    position: {
+      x: (x - (camera[0] ?? 0) + 0.5) * zoom,
+      y: (y - (camera[1] ?? 0) + 0.5) * zoom,
+    },
+    modifiers,
+  });
+}
+
+test('偏差点选显示读数并回传相对命中中心的偏移', async ({ page }) => {
+  await page.evaluate((payload) => window.__mock!.push('lookpick.request', payload), request({
+    originX: 100,
+    originY: 200,
+    centreX: 150,
+    centreY: 220,
+  }));
   await expect(page.locator('wg-look-pick h2')).toHaveText('点在哪里');
   await page.locator('wg-look-pick canvas.board').waitFor();
-  await page.locator('wg-look-pick canvas.board').click({ position: { x: 60, y: 70 } });
-  await expect(page.locator('wg-look-pick .readout')).toContainText('偏移 10, 20');
+  await clickImage(page, 60, 70);
+  await expect(page.locator('wg-look-pick .readout')).toContainText('偏移 10, 50');
 
   await page.locator('wg-look-pick footer fluent-button').last().click();
   await expect.poll(() => page.evaluate(() => window.__mock!.calls.some(
     (call) => call.method === 'lookpick.confirm'
       && call.params['requestId'] === 9
-      && call.params['x'] === 60
-      && call.params['y'] === 70))).toBe(true);
+      && call.params['x'] === 10
+      && call.params['y'] === 50))).toBe(true);
 });
 
 test('颜色点选生成一行并可编辑后回传', async ({ page }) => {
-  await page.evaluate((payload) => window.__mock!.push('lookpick.request', payload), request({
-    mode: 'colours',
-  }));
+  await page.evaluate((payload) => window.__mock!.push('lookpick.request', payload), request({}, { mode: 'colours' }));
   await expect(page.locator('wg-look-pick h2')).toHaveText('偏移与颜色');
-  await page.locator('wg-look-pick canvas.board').click({ position: { x: 40, y: 70 } });
+  await clickImage(page, 40, 70);
   const row = page.locator('wg-look-pick .entry').first();
   await expect(row.locator('.coords')).toHaveText('-10, 20');
   await expect(row.locator('.swatch')).toHaveCount(1);
@@ -78,12 +116,9 @@ test('颜色点选生成一行并可编辑后回传', async ({ page }) => {
 });
 
 test('未选中时连续点击可以加第二个位置', async ({ page }) => {
-  await page.evaluate((payload) => window.__mock!.push('lookpick.request', payload), request({
-    mode: 'colours',
-  }));
-  const canvas = page.locator('wg-look-pick canvas.board');
-  await canvas.click({ position: { x: 40, y: 70 } });
-  await canvas.click({ position: { x: 80, y: 70 } });
+  await page.evaluate((payload) => window.__mock!.push('lookpick.request', payload), request({}, { mode: 'colours' }));
+  await clickImage(page, 40, 70);
+  await clickImage(page, 80, 70);
 
   await expect(page.locator('wg-look-entries .entry')).toHaveCount(2);
   await expect(page.locator('wg-look-entries .entry').nth(0).locator('.coords')).toHaveText('-10, 20');
@@ -91,26 +126,18 @@ test('未选中时连续点击可以加第二个位置', async ({ page }) => {
 });
 
 test('选中一行后 Shift 点另一处加备选色', async ({ page }) => {
-  await page.evaluate((payload) => window.__mock!.push('lookpick.request', payload), request({
-    mode: 'colours',
-  }));
-  await page.locator('wg-look-pick canvas.board').click({ position: { x: 40, y: 70 } });
+  await page.evaluate((payload) => window.__mock!.push('lookpick.request', payload), request({}, { mode: 'colours' }));
+  await clickImage(page, 40, 70);
   const row = page.locator('wg-look-pick .entry').first();
   await row.click({ position: { x: 8, y: 8 } });
-  await page.locator('wg-look-pick canvas.board').click({
-    position: { x: 80, y: 70 },
-    modifiers: ['Shift'],
-  });
+  await clickImage(page, 80, 70, ['Shift']);
 
   await expect(row).toHaveAttribute('title', '-10,20,#FF0000|#00FF00');
   await expect(row.locator('.swatch')).toHaveCount(2);
 });
 
 test('打开时带出已有颜色行', async ({ page }) => {
-  await page.evaluate((payload) => window.__mock!.push('lookpick.request', payload), request({
-    mode: 'colours',
-    entries: ['-10,20,#FF0000'],
-  }));
+  await page.evaluate((payload) => window.__mock!.push('lookpick.request', payload), request({}, { mode: 'colours', entries: ['-10,20,#FF0000'] }));
 
   await expect(page.locator('wg-look-pick .readout')).toContainText('已有 1 条');
   await expect(page.locator('wg-look-entries .entry')).toHaveCount(1);
@@ -120,9 +147,11 @@ test('打开时带出已有颜色行', async ({ page }) => {
 
 test('滚轮缩放画面，空白处按住拖动平移', async ({ page }) => {
   await page.evaluate((payload) => window.__mock!.push('lookpick.request', payload), request({
-    width: 1000,
-    height: 1000,
-    boxes: [],
+    frameWidth: 1000,
+    frameHeight: 1000,
+    imageWidth: 1000,
+    imageHeight: 1000,
+    marks: [],
     chosenIndex: 0,
     centreX: 500,
     centreY: 500,
@@ -136,18 +165,19 @@ test('滚轮缩放画面，空白处按住拖动平移', async ({ page }) => {
   const wrap = page.locator('wg-look-pick #board-wrap');
   const before = Number(await wrap.getAttribute('data-zoom'));
   const loupe = page.locator('wg-look-pick canvas.loupe');
-  await canvas.hover({ position: { x: 200, y: 200 } });
+  const middle = { x: box.width / 2, y: box.height / 2 };
+  await canvas.hover({ position: middle });
   await expect(loupe).toBeVisible();
   const loupeBox = await loupe.boundingBox();
-  expect(loupeBox?.x).toBeGreaterThan(box.x + 200);
-  expect(loupeBox?.x).toBeLessThan(box.x + 200 + 20);
+  expect(loupeBox?.x).toBeGreaterThan(box.x + middle.x);
+  expect(loupeBox?.x).toBeLessThan(box.x + middle.x + 20);
   for (let step = 0; step < 5; step++) {
     await page.mouse.wheel(0, -120);
   }
   await expect(loupe).toBeVisible();
   const afterLoupe = await loupe.boundingBox();
-  expect(afterLoupe?.x).toBeGreaterThan(box.x + 200);
-  expect(afterLoupe?.x).toBeLessThan(box.x + 200 + 20);
+  expect(afterLoupe?.x).toBeGreaterThan(box.x + middle.x);
+  expect(afterLoupe?.x).toBeLessThan(box.x + middle.x + 20);
 
   const after = Number(await wrap.getAttribute('data-zoom'));
   expect(after).toBeGreaterThan(before);
@@ -165,11 +195,8 @@ test('滚轮缩放画面，空白处按住拖动平移', async ({ page }) => {
 });
 
 test('右键删除一行，点列表空白取消选中', async ({ page }) => {
-  await page.evaluate((payload) => window.__mock!.push('lookpick.request', payload), request({
-    mode: 'colours',
-  }));
-  const canvas = page.locator('wg-look-pick canvas.board');
-  await canvas.click({ position: { x: 40, y: 70 } });
+  await page.evaluate((payload) => window.__mock!.push('lookpick.request', payload), request({}, { mode: 'colours' }));
+  await clickImage(page, 40, 70);
   const row = page.locator('wg-look-entries .entry').first();
   await row.click();
   await expect(row).toHaveClass(/selected/);

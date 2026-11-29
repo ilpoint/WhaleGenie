@@ -1,6 +1,8 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { RunLook, RunState } from '../../shared/bridge/protocol.js';
 import { t } from '../../shared/strings/strings.js';
+import { outcomeText, whereText } from '../look/index.js';
+import '../look/index.js';
 
 /**
  * 页面自己也记一份取景历史时用的条数，与程序侧 LookHistory.Kept 相同：运行中不断有新画面，
@@ -8,45 +10,132 @@ import { t } from '../../shared/strings/strings.js';
  */
 export const LOOKS_KEPT = 20;
 
+/** 运行面板取景区要做的几件事：换一张、回到最新、打开完整查看、关闭查看器。 */
+export interface LookActions {
+  select(stepId: string): void;
+  latest(): void;
+  open(stepId: string): void;
+  close(): void;
+  save(marked: boolean): void;
+}
+
+export interface LookViewerState {
+  open: boolean;
+  stepId: string;
+  image: string | null;
+  needle: string | null;
+  error: string;
+  notice: string;
+}
+
 /**
- * 这一步看到了什么：上面是正在看的那张大图，下面是全部取景（按步骤去重，最新的在最后）。
- * 点缩略图只换正在看哪一张，既不重跑，也不重新取景。
+ * 这一步看到了什么：上面是正在看的那张缩略图与摘要，下面是全部取景（按步骤去重，最新的在最后）。
+ * 点缩略图只换正在看哪一张，既不重跑，也不重新取景；点大图才向程序要完整分辨率。
  */
 export function renderLooks(
   run: RunState | null,
-  select: (stepId: string) => void,
+  actions: LookActions,
+  viewer: LookViewerState,
 ): TemplateResult | typeof nothing {
   if (!run) {
     return nothing;
   }
 
   const looks = run.looks ?? [];
-  if (!run.look && looks.length === 0) {
+  const active = run.look;
+  if (!active && looks.length === 0 && !viewer.open) {
     return nothing;
   }
 
   return html`
     <section class="looks">
       <h3>${t('Look.Title')}</h3>
-      ${run.look ? html`
-        <figure class="look">
-          <img src=${run.look.image} alt="" />
-          <figcaption>${caption(run.look)}</figcaption>
-        </figure>
+      ${active ? activeCard(active, actions) : nothing}
+      ${run.lookPinned ? html`
+        <div class="look-pinned">
+          <span>${t('Look.Pinned')}</span>
+          <fluent-button appearance="subtle" @click=${() => actions.latest()}>
+            ${t('Look.Latest')}
+          </fluent-button>
+        </div>
       ` : nothing}
       ${looks.length === 0 ? nothing : html`
         <div class="look-thumbs">
           ${looks.map((look) => html`
             <button type="button" class=${look.stepId === run.activeLook ? 'look-thumb active' : 'look-thumb'}
               title=${t('Run.OpenLook')} data-step=${look.stepId}
-              @click=${() => select(look.stepId)}>
-              <img src=${look.image} alt="" />
+              @click=${() => actions.select(look.stepId)}>
+              <img src=${look.view.image} alt="" />
               <span>${caption(look)}</span>
             </button>
           `)}
         </div>
       `}
+      ${viewer.open ? renderViewer(active, viewer, actions) : nothing}
     </section>
+  `;
+}
+
+function activeCard(look: RunLook, actions: LookActions): TemplateResult {
+  const found = look.view.marks.filter((mark) => mark.role === 'candidate' || mark.role === 'hit');
+  return html`
+    <div class="look-card">
+      <button type="button" class="look-preview" title=${t('Look.OpenFull')}
+        @click=${() => actions.open(look.stepId)}>
+        <img src=${look.view.image} alt="" />
+      </button>
+      <div class="look-copy">
+        <div class="look-step">${caption(look)}</div>
+        <div class="look-summary">${outcomeText(look.view)}</div>
+        <div class="look-detail">${whereText(look.view)}</div>
+        <div class="look-count">${t('Look.FoundCount').replace('{0}', String(found.length))}</div>
+        <fluent-button appearance="accent" @click=${() => actions.open(look.stepId)}>
+          ${t('Look.OpenFull')}
+        </fluent-button>
+      </div>
+    </div>
+  `;
+}
+
+function renderViewer(look: RunLook | null, viewer: LookViewerState,
+  actions: LookActions): TemplateResult {
+  if (!viewer.open || look === null) {
+    return html`
+      <div class="look-modal" role="dialog" aria-modal="true">
+        <div class="look-dialog">
+          <p class="look-error">${viewer.error || t('Run.NoLook')}</p>
+          <fluent-button appearance="subtle" @click=${() => actions.close()}>
+            ${t('Common.Close')}
+          </fluent-button>
+        </div>
+      </div>
+    `;
+  }
+
+  const view = viewer.image === null
+    ? look.view
+    : {
+      ...look.view,
+      image: viewer.image,
+      imageWidth: look.view.frameWidth,
+      imageHeight: look.view.frameHeight,
+    };
+
+  return html`
+    <div class="look-modal" role="dialog" aria-modal="true">
+      <div class="look-dialog">
+        ${viewer.error.length > 0 ? html`<p class="look-error">${viewer.error}</p>` : nothing}
+        ${viewer.notice.length > 0 ? html`<p class="look-notice">${viewer.notice}</p>` : nothing}
+        <wg-look-view
+          .view=${view}
+          .title=${t('Look.Step').replace('{0}', look.type).replace('{1}', look.stepId)}
+          .looking=${look.looking}
+          .needle=${viewer.needle}
+          @look-close=${() => actions.close()}
+          @look-save=${(event: CustomEvent<{ marked: boolean }>) => actions.save(event.detail.marked)}
+        ></wg-look-view>
+      </div>
+    </div>
   `;
 }
 

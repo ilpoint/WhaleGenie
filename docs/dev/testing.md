@@ -152,8 +152,14 @@ Editing 只变异纯行变换与 parts 转换（67 个计分变异，100%）；�
   框 + 共享网页气泡，气泡文本用 `e2e/picker-bubble.spec.ts` 的 `picker.bubble` 覆盖，真机的让位、
   指针与窗口命中在手动清单里。
 - 偏差点选的冻结画面用 `e2e/look-pick.spec.ts` 覆盖偏移、颜色行与取消；图片以完整分辨率 PNG 过桥，
-  `LookPickBridgeTests` 守住模式、坐标与行回传。网页行编辑的格式校验是 `wg-look-entries` 的一部分，
-  公式/变量写进同一行，不再开 `PickEntryWindow`。
+  `LookPickBridgeTests` 守住模式、坐标与行回传。偏移用例必须带非零 `origin/centre`：回传的是相对
+  命中中心的差值，不是屏幕坐标，`origin=0` 会把这个错误藏起来。网页行编辑的格式校验是
+  `wg-look-entries` 的一部分，公式/变量写进同一行，不再开 `PickEntryWindow`。
+- 运行取景用 `e2e/look-view.spec.ts` 覆盖结果卡、只读模态、四类标记、识别文字、筛选/显隐/全屏/保存、
+  手动固定与回到最新；`RunStateProjectionTests` 守住 `hasLook`/`lookPinned`，`RunLookHistoryTests`
+  守住固定、同一步更新与失败切帧，`FrameDataUrlTests` 守住缩略图尺寸。完整分辨率由 `run.lookImage`
+  在打开时取，历史 `run.look` 仍是 320px BMP；没有真实桌面的用例只能验证几何与状态，真机 DPI、
+  窗口锚定与多屏负坐标仍在手动清单。
 - 拾取器的确认键要从 `IInputHook` 读，不能只靠窗口自己的 `KeyDown`：拾取器开在最上面，但 Windows
   不保证把前台交给它，交不出去时 F1/Esc 就落到别的窗口上了。`RegionPickerWindow` 与
   `WindowPickWindow` 都同时挂了钩子与窗口按键，`Finish` 只做一次。

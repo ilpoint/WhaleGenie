@@ -203,7 +203,8 @@ internal static class WindowedServices
                     sp.GetService<EditorSessionBridge>()?.PublishPublicMacros();
                 }));
             server.Register(new RunBridge(sp.GetRequiredService<ProjectWorkspace>(),
-                sp.GetRequiredService<TriggerRuntime>(), new AvaloniaUiPost()));
+                sp.GetRequiredService<TriggerRuntime>(), new AvaloniaUiPost(),
+                new ProjectDialogs(() => sp.GetService<WebShellWindow>())));
             return server;
         })
         .AddSingleton(sp => new WorkbenchWindowHost(

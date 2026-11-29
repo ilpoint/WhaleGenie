@@ -1,7 +1,10 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
+using WhaleGenie.Contracts;
+using WhaleGenie.Core.Devices;
 using WhaleGenie.Core.Expressions;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
@@ -14,12 +17,15 @@ internal sealed partial class RunBridge : IBridgeHandler, IDisposable
 {
     private readonly ProjectWorkspace _workspace;
     private readonly RunSession _session;
+    private readonly IFileDialogs? _files;
     private BridgeServer? _server;
 
-    public RunBridge(ProjectWorkspace workspace, TriggerRuntime runtime, IUiPost? ui = null)
+    public RunBridge(ProjectWorkspace workspace, TriggerRuntime runtime, IUiPost? ui = null,
+        IFileDialogs? files = null)
     {
         _workspace = workspace;
         _session = new RunSession(workspace, runtime, ui);
+        _files = files;
         Watch();
     }
 
@@ -29,6 +35,9 @@ internal sealed partial class RunBridge : IBridgeHandler, IDisposable
         server.Register("run.state", _ => Task.FromResult<object?>(Snapshot()));
         server.Register("run.unload", Unload);
         server.Register("run.load", LoadAsync);
+        server.Register("run.lookImage", LookImage);
+        server.Register("run.lookLatest", LookLatest);
+        server.Register("run.lookSave", LookSave);
         server.Register("run.lookSelect", LookSelect);
         server.Register("run.command", CommandAsync);
         server.Register("run.breakpoint", Breakpoint);
@@ -94,6 +103,63 @@ internal sealed partial class RunBridge : IBridgeHandler, IDisposable
 
         await PushLookAsync();
         return Snapshot();
+    }
+
+    /// <summary>Hands the viewer the native-size pixels of one frame the session still holds.</summary>
+    private async Task<object?> LookImage(JsonElement parameters)
+    {
+        var id = parameters.TryGetProperty("stepId", out var given) ? given.GetString() : null;
+        var run = _session.Run ?? throw new BridgeFailureException(BridgeErrors.BadArgument, Strings.Get("Run.NotLoaded"));
+        if (string.IsNullOrEmpty(id)
+            || !run.Steps.Any(step => string.Equals(step.Id, id, StringComparison.Ordinal)))
+        {
+            throw new BridgeFailureException(BridgeErrors.BadArgument, Strings.Get("Run.UnknownStep"));
+        }
+
+        return await _session.LookImageAsync(id)
+            ?? throw new BridgeFailureException(BridgeErrors.BadArgument, Strings.Get("Run.LookGone"));
+    }
+
+    /// <summary>Lets the run take the panel back after a frame was picked by hand.</summary>
+    private async Task<object?> LookLatest(JsonElement parameters)
+    {
+        if (!_session.ShowLatestLook())
+        {
+            throw new BridgeFailureException(BridgeErrors.BadArgument, Strings.Get("Run.NotALookingStep"));
+        }
+
+        await PushLookAsync();
+        return Snapshot();
+    }
+
+    /// <summary>Saves one kept frame, marked or raw, at the size the frame was taken.</summary>
+    private async Task<object?> LookSave(JsonElement parameters)
+    {
+        var id = parameters.TryGetProperty("stepId", out var given) ? given.GetString() : null;
+        var mode = parameters.TryGetProperty("mode", out var kind) ? kind.GetString() : null;
+        var run = _session.Run ?? throw new BridgeFailureException(BridgeErrors.BadArgument, Strings.Get("Run.NotLoaded"));
+        if (string.IsNullOrEmpty(id)
+            || !run.Steps.Any(step => string.Equals(step.Id, id, StringComparison.Ordinal)))
+        {
+            throw new BridgeFailureException(BridgeErrors.BadArgument, Strings.Get("Run.UnknownStep"));
+        }
+
+        if (_session.Run!.LookOf(id) is not { } look || _files is null)
+        {
+            throw new BridgeFailureException(BridgeErrors.BadArgument, Strings.Get("Run.LookGone"));
+        }
+
+        var marked = !string.Equals(mode, "raw", StringComparison.OrdinalIgnoreCase);
+        var bytes = PngWriter.Encode(marked ? LookImageWriter.Marked(look) : look.Frame);
+        var name = (marked ? "look-" : "screen-") + id + ".png";
+        var path = await _files.SaveImageAsync(name);
+        if (path is null)
+        {
+            return new { saved = false, path = string.Empty };
+        }
+
+        await File.WriteAllBytesAsync(path, bytes);
+        return new { saved = true, path };
     }
 
     private Task<object?> Unload(JsonElement parameters)

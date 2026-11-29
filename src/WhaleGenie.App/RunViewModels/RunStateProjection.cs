@@ -19,7 +19,7 @@ internal static class RunStateProjection
     /// the caller: the pictures belong to the session, not to the run model.
     /// </summary>
     public static RunState Project(RunViewModel? run, RunLook? look,
-        IReadOnlyList<RunLook>? looks = null)
+        IReadOnlyList<RunLook>? looks = null, bool lookPinned = false)
     {
         RunStep[] steps = [];
         RunTrigger[] triggers = [];
@@ -46,7 +46,8 @@ internal static class RunStateProjection
                     rule.HitTimes,
                     rule.WaitsForExpression ? ExpressionPhrase.Display(rule.Expression) : string.Empty,
                     step.HasRun ? step.OutcomeLabel : string.Empty,
-                    WorkedOut(step));
+                    WorkedOut(step),
+                    step.HasLook);
             })];
             triggers = [.. model.Triggers];
             watches = [.. model.Variables.Select(variable => new RunWatch(
@@ -101,7 +102,8 @@ internal static class RunStateProjection
             Watches: watches,
             Looks: looks ?? [],
             ActiveLook: look?.StepId ?? string.Empty,
-            BreakpointChoices: choices);
+            BreakpointChoices: choices,
+            LookPinned: lookPinned);
     }
 
     /// <summary>Changes that the page has to redraw; an unchanged tree is left off the push.</summary>

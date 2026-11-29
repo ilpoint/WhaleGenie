@@ -1,9 +1,16 @@
-import type { LookPickRequest } from '../../shared/bridge/generated/types.js';
-import type { LookCamera, LookEntry, PickPoint } from './look-pick-types.js';
+import type { LookView } from '../../shared/bridge/generated/types.js';
+import type { LookCamera, LookEntry, PickPoint } from './look-types.js';
+
+/** How many image pixels one original frame pixel became in the picture the page draws. */
+export function imageScale(view: LookView): number {
+  return view.frameWidth > 0 ? view.imageWidth / view.frameWidth : 1;
+}
 
 export interface LookPalette {
-  box: string;
-  centre: string;
+  area: string;
+  candidate: string;
+  hit: string;
+  target: string;
   added: string;
   selected: string;
   foreground: string;
@@ -15,8 +22,10 @@ export function lookPalette(element: HTMLElement): LookPalette {
   const token = (name: string, fallback: string) =>
     style.getPropertyValue(name).trim() || fallback;
   return {
-    box: token('--colorStrokeFocus2', '#0A84FF'),
-    centre: token('--colorPaletteYellowBackground3', '#FFD400'),
+    area: token('--colorNeutralForeground3', '#8A8886'),
+    candidate: token('--colorPaletteYellowBackground3', '#FFD400'),
+    hit: token('--colorPaletteGreenBackground3', '#3FBF5F'),
+    target: token('--colorPaletteRedBackground3', '#FF3B30'),
     added: token('--colorPaletteGreenBackground3', '#3FBF5F'),
     selected: token('--colorPaletteRedBackground3', '#FF3B30'),
     foreground: token('--colorNeutralForegroundOnBrand', '#FFFFFF'),
@@ -24,32 +33,44 @@ export function lookPalette(element: HTMLElement): LookPalette {
   };
 }
 
-/** Fit the whole picture into the card; small pictures are centred instead of enlarged. */
-export function fitLook(request: LookPickRequest, wrap: HTMLElement): {
+/**
+ * Fit the whole picture into the card. The picker keeps a small picture at its own size, where a
+ * pixel is a pixel; the read-only viewer enlarges it, because a reference picture is often a few
+ * dozen pixels across and a postage stamp in the middle of an empty card is not a look.
+ */
+export function fitLook(view: LookView, wrap: HTMLElement, enlarge = false): {
   zoom: number;
   camera: LookCamera;
 } {
   const width = Math.max(1, wrap.clientWidth);
   const height = Math.max(1, wrap.clientHeight);
-  const zoom = Math.max(0.1, Math.min(1, width / Math.max(1, request.width),
-    height / Math.max(1, request.height)));
+  const limit = enlarge ? 8 : 1;
+  const zoom = Math.max(0.1, Math.min(limit, width / Math.max(1, view.imageWidth),
+    height / Math.max(1, view.imageHeight)));
+  if (!enlarge) {
+    return { zoom, camera: { x: 0, y: 0 } };
+  }
+
   return {
     zoom,
-    camera: { x: 0, y: 0 },
+    camera: {
+      x: (view.imageWidth - (width / zoom)) / 2,
+      y: (view.imageHeight - (height / zoom)) / 2,
+    },
   };
 }
 
-export function clampLookCamera(wrap: HTMLElement, request: LookPickRequest,
+export function clampLookCamera(wrap: HTMLElement, view: LookView,
   zoom: number, camera: LookCamera): LookCamera {
   const visibleWidth = Math.max(1, wrap.clientWidth) / zoom;
   const visibleHeight = Math.max(1, wrap.clientHeight) / zoom;
   return {
-    x: visibleWidth >= request.width
-      ? (request.width - visibleWidth) / 2
-      : Math.max(0, Math.min(request.width - visibleWidth, camera.x)),
-    y: visibleHeight >= request.height
-      ? (request.height - visibleHeight) / 2
-      : Math.max(0, Math.min(request.height - visibleHeight, camera.y)),
+    x: visibleWidth >= view.imageWidth
+      ? (view.imageWidth - visibleWidth) / 2
+      : Math.max(0, Math.min(view.imageWidth - visibleWidth, camera.x)),
+    y: visibleHeight >= view.imageHeight
+      ? (view.imageHeight - visibleHeight) / 2
+      : Math.max(0, Math.min(view.imageHeight - visibleHeight, camera.y)),
   };
 }
 
@@ -60,7 +81,7 @@ export function clampLookCamera(wrap: HTMLElement, request: LookPickRequest,
 export function drawLookBoard(
   canvas: HTMLCanvasElement,
   wrap: HTMLElement,
-  request: LookPickRequest,
+  view: LookView,
   image: HTMLImageElement | null,
   imageReady: boolean,
   zoom: number,
@@ -88,8 +109,8 @@ export function drawLookBoard(
 
   const left = Math.max(0, camera.x);
   const top = Math.max(0, camera.y);
-  const right = Math.min(request.width, camera.x + width / zoom);
-  const bottom = Math.min(request.height, camera.y + height / zoom);
+  const right = Math.min(view.imageWidth, camera.x + width / zoom);
+  const bottom = Math.min(view.imageHeight, camera.y + height / zoom);
   if (right <= left || bottom <= top) {
     return;
   }
@@ -111,13 +132,15 @@ interface MarkerSpace {
 export function drawLookMarkers(
   canvas: HTMLCanvasElement,
   wrap: HTMLElement,
-  request: LookPickRequest,
+  view: LookView,
   entries: LookEntry[],
   selected: number,
   picked: PickPoint | null,
   zoom: number,
   camera: LookCamera,
   palette: LookPalette,
+  highlight = -1,
+  visible: boolean[] | null = null,
 ): void {
   const width = Math.max(1, wrap.clientWidth);
   const height = Math.max(1, wrap.clientHeight);
@@ -145,8 +168,8 @@ export function drawLookMarkers(
   };
   const cell = Math.max(4, zoom);
 
-  drawBoxes(context, request, zoom, space, palette);
-  drawCentre(context, request, cell, space, palette);
+  drawMarks(context, view, zoom, space, palette, highlight, visible);
+  drawCentre(context, view, cell, space, palette);
   entries.forEach((entry, index) => {
     if (entry.at !== null) {
       drawEntryMarker(context, entry.at, index, index === selected, cell, space, palette);
@@ -155,26 +178,61 @@ export function drawLookMarkers(
   drawPicked(context, picked, space, palette);
 }
 
-function drawBoxes(context: CanvasRenderingContext2D, request: LookPickRequest, zoom: number,
-  space: MarkerSpace, palette: LookPalette): void {
-  request.boxes.forEach((box, index) => {
-    const x = space.x(box.x - request.originX);
-    const y = space.y(box.y - request.originY);
-    context.strokeStyle = index + 1 === request.chosenIndex ? palette.box : palette.centre;
-    context.lineWidth = index + 1 === request.chosenIndex ? 2 : 1.25;
-    context.strokeRect(x + 0.5, y + 0.5, box.width * zoom - 1, box.height * zoom - 1);
+function roleColour(role: string, palette: LookPalette): string {
+  switch (role) {
+    case 'hit':
+      return palette.hit;
+    case 'candidate':
+      return palette.candidate;
+    case 'target':
+      return palette.target;
+    default:
+      return palette.area;
+  }
+}
+
+function drawMarks(context: CanvasRenderingContext2D, view: LookView, zoom: number,
+  space: MarkerSpace, palette: LookPalette, highlight: number,
+  visible: boolean[] | null): void {
+  const scale = imageScale(view);
+  view.marks.forEach((mark, index) => {
+    if (visible !== null && visible[index] === false) {
+      return;
+    }
+
+    const chosen = index + 1 === view.chosenIndex;
+    const x = space.x((mark.x - view.originX) * scale);
+    const y = space.y((mark.y - view.originY) * scale);
+    context.strokeStyle = roleColour(mark.role, palette);
+    context.lineWidth = index === highlight ? 3 : chosen ? 2 : 1.25;
+    const width = Math.max(1, mark.width * scale * zoom);
+    const height = Math.max(1, mark.height * scale * zoom);
+    if (mark.role === 'target') {
+      const centreX = x + width / 2;
+      const centreY = y + height / 2;
+      context.beginPath();
+      context.moveTo(centreX - 6, centreY);
+      context.lineTo(centreX + 6, centreY);
+      context.moveTo(centreX, centreY - 6);
+      context.lineTo(centreX, centreY + 6);
+      context.stroke();
+      return;
+    }
+
+    context.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
   });
 }
 
-function drawCentre(context: CanvasRenderingContext2D, request: LookPickRequest, cell: number,
+function drawCentre(context: CanvasRenderingContext2D, view: LookView, cell: number,
   space: MarkerSpace, palette: LookPalette): void {
-  const x = space.x(request.centreX - request.originX + 0.5);
-  const y = space.y(request.centreY - request.originY + 0.5);
+  const scale = imageScale(view);
+  const x = space.x((view.centreX - view.originX) * scale + 0.5);
+  const y = space.y((view.centreY - view.originY) * scale + 0.5);
   if (!space.visible(x, y)) {
     return;
   }
 
-  context.strokeStyle = palette.centre;
+  context.strokeStyle = palette.candidate;
   context.lineWidth = 1.25;
   context.strokeRect(x - cell / 2, y - cell / 2, cell, cell);
 }
@@ -212,7 +270,7 @@ function drawPicked(context: CanvasRenderingContext2D, picked: PickPoint | null,
     return;
   }
 
-  context.strokeStyle = palette.box;
+  context.strokeStyle = palette.hit;
   context.lineWidth = 1.5;
   context.beginPath();
   context.moveTo(x - 7, y);
@@ -224,7 +282,7 @@ function drawPicked(context: CanvasRenderingContext2D, picked: PickPoint | null,
 
 export function lookBoardPointAt(
   canvas: HTMLCanvasElement,
-  request: LookPickRequest,
+  view: LookView,
   clientX: number,
   clientY: number,
   zoom: number,
@@ -233,7 +291,7 @@ export function lookBoardPointAt(
   const rect = canvas.getBoundingClientRect();
   const x = Math.floor(camera.x + (clientX - rect.left) / zoom);
   const y = Math.floor(camera.y + (clientY - rect.top) / zoom);
-  if (x < 0 || y < 0 || x >= request.width || y >= request.height) {
+  if (x < 0 || y < 0 || x >= view.imageWidth || y >= view.imageHeight) {
     return null;
   }
 
@@ -260,7 +318,7 @@ export function drawLookLoupe(
   loupe: HTMLCanvasElement,
   wrap: HTMLElement,
   sourceContext: CanvasRenderingContext2D,
-  request: LookPickRequest,
+  view: LookView,
   clientX: number,
   clientY: number,
   point: PickPoint,
@@ -281,7 +339,7 @@ export function drawLookLoupe(
     for (let column = 0; column < cells; column++) {
       const sx = point.x - Math.floor(cells / 2) + column;
       const sy = point.y - Math.floor(cells / 2) + row;
-      if (sx < 0 || sy < 0 || sx >= request.width || sy >= request.height) {
+      if (sx < 0 || sy < 0 || sx >= view.imageWidth || sy >= view.imageHeight) {
         continue;
       }
 

@@ -47,6 +47,19 @@ public class FrameDataUrlTests
     }
 
     [Fact]
+    public void The_encoded_size_is_reported_beside_the_data_url()
+    {
+        var frame = new ImageFrame(FrameDataUrl.LookMaxSide * 2, FrameDataUrl.LookMaxSide,
+            new byte[FrameDataUrl.LookMaxSide * 2 * FrameDataUrl.LookMaxSide * 4]);
+
+        var encoded = FrameDataUrl.Encode(frame);
+
+        Assert.Equal(FrameDataUrl.LookMaxSide, encoded.Width);
+        Assert.Equal(FrameDataUrl.LookMaxSide / 2, encoded.Height);
+        Assert.StartsWith(Prefix, encoded.Image, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_first_source_row_is_written_at_the_end_of_the_pixels()
     {
         var frame = new ImageFrame(1, 2, new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });

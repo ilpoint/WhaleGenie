@@ -1,6 +1,7 @@
 using System.Linq;
 using WhaleGenie.Contracts;
 using WhaleGenie.Core.Devices;
+using WhaleGenie.Core.Execution;
 using WhaleGenie.Core.Expressions;
 using WhaleGenie.Editing;
 using WhaleGenie.Models;
@@ -303,5 +304,39 @@ public class HeadlessActionSessionTests
         Assert.DoesNotContain(anchor.Parameters, parameter => parameter.Name == "points");
         Assert.Empty(session.ActionForm.Form.ColourPoints(completeOnly: true));
         Assert.Single(session.ActionForm.Form.ColourPoints());
+    }
+
+    /// <summary>
+    /// A picked point reaches the click offset exactly as the picker computed it: relative to the
+    /// hit centre, not counted from the screen or the window corner a second time.
+    /// </summary>
+    [Fact]
+    public void Applying_a_picked_offset_writes_the_delta_it_was_given()
+    {
+        var session = Open(out _);
+        session.OpenActionDraft("vision.clickImage");
+        var frame = new ImageFrame(2, 2, new byte[2 * 2 * 4]);
+        var look = new StepLook
+        {
+            StepId = "step",
+            StepType = "vision.findImage",
+            Kind = LookKind.Template,
+            Frame = frame,
+            Origin = new ScreenPoint(100, 200),
+            Boxes =
+            [
+                new LookBox(new ImageMatch(1, new ScreenPoint(150, 220), new ScreenSize(20, 20)),
+                    LookRole.Hit),
+            ],
+            ChosenIndex = 1,
+        };
+        var request = new EditorLookRequest(EditorLookMode.Offset, look, frame,
+            new ScreenPoint(100, 200), new ScreenPoint(150, 220), [], []);
+
+        session.ActionForm.ApplyLook(request, new EditorLookResult(true, 10, 50, []));
+
+        var form = session.ActionFormState();
+        Assert.Equal("10", Field(form, "offsetX").Value);
+        Assert.Equal("50", Field(form, "offsetY").Value);
     }
 }

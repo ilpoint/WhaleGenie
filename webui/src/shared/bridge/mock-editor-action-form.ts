@@ -133,6 +133,8 @@ export function refreshActionForm(host: MockEditor): void {
     open: true,
     isEditing: host.actionIsEditing,
     canConfirm,
+    canRun: step.type.startsWith('vision.') || step.type.startsWith('image.')
+    || step.type.startsWith('ocr.'),
     runLabel: english ? 'Run' : '运行',
     validationMessage: canConfirm ? '' : (english ? 'Still needed: ' : '还缺：')
       + missing.map((parameter) => parameter.label).join(english ? ', ' : '、'),

@@ -50,6 +50,8 @@ public class ProjectBridgeTests : IDisposable
         public Task<string?> SavePackageAsync(string suggestedName) => Task.FromResult<string?>(null);
 
         public Task<string?> OpenImageAsync() => Task.FromResult<string?>(null);
+
+        public Task<string?> SaveImageAsync(string suggestedName) => Task.FromResult<string?>(null);
     }
 
     private static IReadOnlyList<string> Names(JsonElement array)

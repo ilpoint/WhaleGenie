@@ -8,6 +8,7 @@ using WhaleGenie.Contracts;
 using WhaleGenie.Core.Devices;
 using WhaleGenie.Editing;
 using WhaleGenie.Localization;
+using WhaleGenie.Runtime;
 
 namespace WhaleGenie.Bridge;
 
@@ -60,15 +61,14 @@ internal sealed class LookPickBridge : IBridgeHandler, IEditorLookHost, IDisposa
             var answer = new TaskCompletionSource<EditorLookResult>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
             _waiting[id] = answer;
+            var view = LookViewProjection.Create(request.Look, image,
+                request.Area.Width, request.Area.Height,
+                request.Area.Width, request.Area.Height,
+                request.Origin.X, request.Origin.Y);
             await _server.PushAsync("lookpick.request",
                 new LookPickRequest(id,
                     request.Mode == EditorLookMode.Offset ? "offset" : "colours",
-                    image, request.Area.Width, request.Area.Height,
-                    request.Origin.X, request.Origin.Y, request.Centre.X, request.Centre.Y,
-                    [.. request.Look.Boxes.Select(box => new LookPickBox(
-                        box.Match.Location.X, box.Match.Location.Y,
-                        box.Match.Size.Width, box.Match.Size.Height))],
-                    request.Look.ChosenIndex,
+                    view,
                     request.Entries,
                     [.. request.Variables.Select(variable => variable.Name)]),
                 BridgePushMode.All,
@@ -115,6 +115,8 @@ internal sealed class LookPickBridge : IBridgeHandler, IEditorLookHost, IDisposa
 
         if (_mode == EditorLookMode.Offset)
         {
+            // The page answers with the offset from the hit centre, not a place on the screen:
+            // the action stores exactly these two numbers.
             var x = Int(parameters, "x");
             var y = Int(parameters, "y");
             answer.TrySetResult(new EditorLookResult(true, x, y, []));

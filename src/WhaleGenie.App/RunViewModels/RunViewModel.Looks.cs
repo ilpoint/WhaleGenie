@@ -34,6 +34,9 @@ public partial class RunViewModel
     /// </summary>
     public void Ran(StepRun run) => _ui.Post(() => KeepRun(run));
 
+    /// <summary>A step that ran and what came of it, once its row has been filled in.</summary>
+    public event Action<StepRun>? StepRan;
+
     /// <summary>Fills in the panel under a step's row with what the step just came to.</summary>
     private void KeepRun(StepRun run)
     {
@@ -41,6 +44,8 @@ public partial class RunViewModel
         {
             row.Took(run);
         }
+
+        StepRan?.Invoke(run);
     }
 
     public event Action<StepLook>? LookRequested;

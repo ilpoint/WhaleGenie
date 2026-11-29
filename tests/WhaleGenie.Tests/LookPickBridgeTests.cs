@@ -17,7 +17,7 @@ namespace WhaleGenie.Tests;
 public class LookPickBridgeTests
 {
     [Fact]
-    public async Task An_offset_comes_back_in_screen_coordinates()
+    public async Task An_offset_comes_back_as_an_offset()
     {
         var channel = new RecordingChannel();
         var server = new BridgeServer();
@@ -34,7 +34,8 @@ public class LookPickBridgeTests
         var payload = request.GetProperty("payload");
         var id = payload.GetProperty("requestId").GetInt32();
         Assert.Equal("offset", payload.GetProperty("mode").GetString());
-        Assert.StartsWith("data:image/png;base64,", payload.GetProperty("image").GetString());
+        Assert.StartsWith("data:image/png;base64,",
+            payload.GetProperty("view").GetProperty("image").GetString());
 
         await server.AcceptAsync(BridgeSurface.Workbench, JsonSerializer.Serialize(new
         {

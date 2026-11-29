@@ -33,7 +33,7 @@ export class LookEditorSync {
       return;
     }
 
-    const entries = [...this.host.entries(), entryAt('', request)];
+    const entries = [...this.host.entries(), entryAt('', request.view)];
     this.host.setEntries(entries, entries.length - 1);
     this.host.draw();
     void openLookCell(entries, entries.length - 1, 'dx');
@@ -56,7 +56,7 @@ export class LookEditorSync {
       return;
     }
 
-    const entries = texts.map((text) => entryAt(text, request));
+    const entries = texts.map((text) => entryAt(text, request.view));
     const selected = this.host.selected() >= entries.length ? -1 : this.host.selected();
     this.host.setEntries(entries, selected);
     this.host.draw();

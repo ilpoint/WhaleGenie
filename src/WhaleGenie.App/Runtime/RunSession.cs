@@ -4,6 +4,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using WhaleGenie.Contracts;
+using WhaleGenie.Core.Devices;
+using WhaleGenie.Core.Execution;
 using WhaleGenie.Models;
 using WhaleGenie.ViewModels;
 
@@ -30,6 +32,9 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
 
     /// <summary>Every frame the session kept, newest last, which is what the page's history lists.</summary>
     public IReadOnlyList<RunLook> Looks => _looks.Frames;
+
+    /// <summary>True when the person picked an older frame and the run is not to take it back.</summary>
+    public bool LookPinned => _looks.Pinned;
 
     /// <summary>The frame a step asked to open, raised on the interface thread once it is encoded.</summary>
     public event Action<RunLook>? LookChanged;
@@ -100,6 +105,32 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
     /// </summary>
     public bool SelectLook(string stepId) => _looks.Select(stepId);
 
+    /// <summary>Lets go of the picked frame and shows the newest one the run kept.</summary>
+    public bool ShowLatestLook() => _looks.ShowLatest();
+
+    /// <summary>
+    /// The full-resolution pixels of one kept frame, or null when the run has already let that
+    /// frame go. The thumbnail the panel was given is deliberately small; this is asked for only
+    /// when the viewer opens, so a run that loops does not put a screenful on the pipe every time.
+    /// </summary>
+    public async Task<RunLookImage?> LookImageAsync(string stepId)
+    {
+        if (_run?.LookOf(stepId) is not { } look || look.Frame.IsEmpty)
+        {
+            return null;
+        }
+
+        return await Task.Run(() =>
+        {
+            var image = Png(look.Frame);
+            var needle = look.Needle is { IsEmpty: false } picture ? Png(picture) : null;
+            return new RunLookImage(stepId, image, needle);
+        });
+    }
+
+    private static string Png(ImageFrame frame)
+        => "data:image/png;base64," + Convert.ToBase64String(PngWriter.Encode(frame));
+
     /// <summary>Leaving the panel ends the debugger session: stop the clock and release the run.</summary>
     public void Unload()
     {
@@ -114,7 +145,8 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
     }
 
     /// <summary>The full state for a query or command reply; an unloaded session reads as the empty panel.</summary>
-    public RunState Snapshot() => RunStateProjection.Project(_run, _looks.Active, _looks.Frames);
+    public RunState Snapshot()
+        => RunStateProjection.Project(_run, _looks.Active, _looks.Frames, _looks.Pinned);
 
     /// <summary>Starts the clock that makes the panel follow a live run; a second call keeps the same clock.</summary>
     public void StartClock()
@@ -156,10 +188,24 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
             triggers: runtime.Triggers, variables: workspace.Variables, ui: _ui);
         run.LookRequested += look =>
         {
+            var encoded = FrameDataUrl.Encode(look.Frame);
             var built = new RunLook(look.StepId, look.StepType, look.Looking,
-                FrameDataUrl.ToDataUrl(look.Frame));
+                LookViewProjection.Create(look, encoded.Image,
+                    look.Frame.Width, look.Frame.Height, encoded.Width, encoded.Height,
+                    look.Origin.X, look.Origin.Y));
             _looks.Keep(built);
             LookChanged?.Invoke(built);
+        };
+        run.StepRan += step =>
+        {
+            if (string.Equals(step.Outcome, "failed", StringComparison.Ordinal))
+            {
+                _looks.Unpin();
+                if (_looks.Active is { } active)
+                {
+                    LookChanged?.Invoke(active);
+                }
+            }
         };
         return run;
     }
@@ -180,6 +226,7 @@ internal sealed class LookHistory
     public const int Kept = 20;
 
     private readonly List<RunLook> _looks = [];
+    private string _pinned = string.Empty;
     private RunLook? _active;
 
     /// <summary>The frames still held, newest last.</summary>
@@ -188,7 +235,10 @@ internal sealed class LookHistory
     /// <summary>The frame the panel is showing, or null while it shows none.</summary>
     public RunLook? Active => _active;
 
-    /// <summary>Puts a frame the run just took on the list and shows it.</summary>
+    /// <summary>True when a frame was picked by hand and the run is not to replace it.</summary>
+    public bool Pinned => _pinned.Length > 0;
+
+    /// <summary>Puts a frame the run just took on the list and shows it unless one is pinned.</summary>
     public void Keep(RunLook look)
     {
         _looks.RemoveAll(kept => string.Equals(kept.StepId, look.StepId, StringComparison.Ordinal));
@@ -198,10 +248,15 @@ internal sealed class LookHistory
             _looks.RemoveRange(0, _looks.Count - Kept);
         }
 
-        _active = look;
+        // A pinned step keeps following its own new frames: the pin says which step is worth
+        // watching, not which try at it.
+        if (_pinned.Length == 0 || string.Equals(_pinned, look.StepId, StringComparison.Ordinal))
+        {
+            _active = look;
+        }
     }
 
-    /// <summary>Shows a frame already kept; false when this step left none behind.</summary>
+    /// <summary>Shows a frame already kept and holds the run to it; false when the step left none.</summary>
     public bool Select(string stepId)
     {
         var kept = _looks.FirstOrDefault(look => string.Equals(look.StepId, stepId, StringComparison.Ordinal));
@@ -211,7 +266,31 @@ internal sealed class LookHistory
         }
 
         _active = kept;
+        _pinned = stepId;
         return true;
+    }
+
+    /// <summary>Shows the newest kept frame again and lets the run follow itself.</summary>
+    public bool ShowLatest()
+    {
+        if (_looks.Count == 0)
+        {
+            return false;
+        }
+
+        _active = _looks[^1];
+        _pinned = string.Empty;
+        return true;
+    }
+
+    /// <summary>Lets the run take the panel back, which a failing step is worth doing for.</summary>
+    public void Unpin()
+    {
+        _pinned = string.Empty;
+        if (_looks.Count > 0)
+        {
+            _active = _looks[^1];
+        }
     }
 
     /// <summary>Lets go of every frame, which the session does when it ends.</summary>
@@ -219,5 +298,6 @@ internal sealed class LookHistory
     {
         _looks.Clear();
         _active = null;
+        _pinned = string.Empty;
     }
 }

@@ -883,6 +883,8 @@ test('把步骤拖进空分节会落到该分节里', async ({ page }) => {
     .toBe(true);
 });
 
+
+
 test('关闭最后一个文档留在工作台空状态，宏设置没有多余的图标保存', async ({ page }) => {
   await openEditor(page);
   await expect(page.locator('wg-editor .save-all')).toHaveCount(0);

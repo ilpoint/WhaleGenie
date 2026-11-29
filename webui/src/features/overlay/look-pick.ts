@@ -11,8 +11,9 @@ import type { LookPickRequest } from '../../shared/bridge/generated/types.js';
 import { lookPickStyles } from './look-pick.styles.js';
 import type { LookEntry, PickPoint } from './look-pick-types.js';
 import { addAlternative, entryAt, movedEntry, nearestMarker, offsetAt, pointText, sampleColour } from './look-pick-model.js';
-import { clampLookCamera, fitLook, lookPalette } from './look-pick-canvas.js';
-import { loadLookImage, lookPointAt, wheelView } from './look-pick-navigation.js';
+import { clampLookCamera, fitLook, lookPalette } from '../look/index.js';
+import { loadLookImage, lookPointAt, wheelView } from '../look/index.js';
+import { handleLookKey } from './look-pick-keys.js';
 import { paintLook, paintLookLoupe } from './look-pick-view.js';
 import { LookGestures } from './look-pick-gestures.js';
 import './look-pick-entries.js';
@@ -54,6 +55,7 @@ export class WgLookPick extends LitElement {
 
   private fitted = false;
 
+  private restoreFocus: HTMLElement | null = null;
   private readonly gestures = new LookGestures({
     request: () => this.request,
     entries: () => this.entries,
@@ -72,9 +74,7 @@ export class WgLookPick extends LitElement {
   });
 
   static styles = lookPickStyles;
-
   protected readonly stringsController = new StoreController(this, strings);
-
   protected readonly editorController = new StoreController<void>(this, editor);
 
   private readonly entryEditor = new LookEditorSync({
@@ -126,8 +126,11 @@ export class WgLookPick extends LitElement {
   }
 
   private begin(request: LookPickRequest): void {
+    this.restoreFocus = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
     this.request = request;
-    this.entries = request.entries.map((text) => entryAt(text, request));
+    this.entries = request.entries.map((text) => entryAt(text, request.view));
     this.picked = null;
     this.selected = -1;
     this.imageReady = false;
@@ -144,7 +147,7 @@ export class WgLookPick extends LitElement {
         : t('LookPick.NothingAdded')
       : t('LookPick.NothingPicked');
 
-    loadLookImage(request, (image, context) => {
+    loadLookImage(request.view, (image, context) => {
       this.image = image;
       this.sourceContext = context;
       this.imageReady = true;
@@ -161,14 +164,15 @@ export class WgLookPick extends LitElement {
     const wrap = this.renderRoot.querySelector<HTMLElement>('#board-wrap');
     if (request === null || wrap === null) return;
     if (!this.fitted && wrap.clientWidth > 0 && wrap.clientHeight > 0) {
-      const fit = fitLook(request, wrap);
+      const fit = fitLook(request.view, wrap, true);
       this.zoom = fit.zoom;
       this.cameraX = fit.camera.x;
       this.cameraY = fit.camera.y;
       this.fitted = true;
     }
     wrap.dataset['camera'] = `${this.cameraX},${this.cameraY}`;
-    paintLook(this.renderRoot, request, this.entries, this.selected, this.picked,
+    wrap.dataset['zoom'] = String(this.zoom);
+    paintLook(this.renderRoot, request.view, this.entries, this.selected, this.picked,
       this.image, this.imageReady, this.zoom, { x: this.cameraX, y: this.cameraY },
       lookPalette(this));
   }
@@ -177,7 +181,7 @@ export class WgLookPick extends LitElement {
     const request = this.request;
     return request === null
       ? null
-      : lookPointAt(this.renderRoot, request, event, this.zoom,
+      : lookPointAt(this.renderRoot, request.view, event, this.zoom,
         { x: this.cameraX, y: this.cameraY });
   };
 
@@ -185,7 +189,7 @@ export class WgLookPick extends LitElement {
     const request = this.request;
     const wrap = this.renderRoot.querySelector<HTMLElement>('#board-wrap');
     if (request === null || wrap === null) return;
-    const camera = clampLookCamera(wrap, request, this.zoom, { x, y });
+    const camera = clampLookCamera(wrap, request.view, this.zoom, { x, y });
     this.cameraX = camera.x;
     this.cameraY = camera.y;
     wrap.dataset['camera'] = `${camera.x},${camera.y}`;
@@ -217,7 +221,7 @@ export class WgLookPick extends LitElement {
     const request = this.request;
     const context = this.sourceContext;
     if (request !== null && context !== null) {
-      paintLookLoupe(this.renderRoot, request, context, event.clientX, event.clientY,
+      paintLookLoupe(this.renderRoot, request.view, context, event.clientX, event.clientY,
         this.zoom, { x: this.cameraX, y: this.cameraY }, lookPalette(this));
     }
   };
@@ -236,7 +240,7 @@ export class WgLookPick extends LitElement {
       return;
     }
 
-    const camera = clampLookCamera(wrap, request, view.zoom, view.camera);
+    const camera = clampLookCamera(wrap, request.view, view.zoom, view.camera);
     this.zoom = view.zoom;
     this.cameraX = camera.x;
     this.cameraY = camera.y;
@@ -255,7 +259,7 @@ export class WgLookPick extends LitElement {
 
     if (request.mode === 'offset') {
       this.picked = point;
-      const offset = offsetAt(point, request);
+      const offset = offsetAt(point, request.view);
       this.readout = t('LookPick.OffsetAt').replace('{0}', String(offset.dx)).replace('{1}', String(offset.dy));
       this.draw();
       return;
@@ -277,7 +281,7 @@ export class WgLookPick extends LitElement {
       return;
     }
 
-    const text = pointText(point, request, colour);
+    const text = pointText(point, request.view, colour);
     if (this.entries.some((entry) => entry.text === text)) {
       this.readout = t('LookPick.ColoursRepeat');
       return;
@@ -318,9 +322,9 @@ export class WgLookPick extends LitElement {
     }
 
     this.entries = this.entries.map((row, at) => at === index
-      ? movedEntry(entry, point, request)
+      ? movedEntry(entry, point, request.view)
       : row);
-    const offset = offsetAt(point, request);
+    const offset = offsetAt(point, request.view);
     this.readout = t('LookPick.Moved').replace('{0}', String(offset.dx)).replace('{1}', String(offset.dy));
     this.draw();
   }
@@ -371,7 +375,7 @@ export class WgLookPick extends LitElement {
     }
 
     const { index, text } = event.detail;
-    const entry: LookEntry = entryAt(text, request);
+    const entry: LookEntry = entryAt(text, request.view);
     this.entries = index >= 0
       ? this.entries.map((row, at) => at === index ? entry : row)
       : [...this.entries, entry];
@@ -396,35 +400,33 @@ export class WgLookPick extends LitElement {
     }
 
     this.request = null;
+    this.restoreFocus?.focus(); this.restoreFocus = null;
     void bridge.value.call('lookpick.cancel', { requestId: request.requestId });
   }
 
   private confirm(): void {
     const request = this.request;
-    if (request === null) {
-      return;
-    }
+    if (request === null) { return; }
 
     if (request.mode === 'offset') {
-      if (this.picked === null) {
-        return;
-      }
+      if (this.picked === null) { return; }
 
+      const offset = offsetAt(this.picked, request.view);
       this.request = null;
+      this.restoreFocus?.focus(); this.restoreFocus = null;
       void bridge.value.call('lookpick.confirm', {
         requestId: request.requestId,
-        x: request.originX + this.picked.x,
-        y: request.originY + this.picked.y,
+        x: offset.dx,
+        y: offset.dy,
         entries: [],
       });
       return;
     }
 
-    if (this.entries.length === 0) {
-      return;
-    }
+    if (this.entries.length === 0) { return; }
 
     this.request = null;
+    this.restoreFocus?.focus(); this.restoreFocus = null;
     void bridge.value.call('lookpick.confirm', {
       requestId: request.requestId,
       x: 0,
@@ -433,18 +435,30 @@ export class WgLookPick extends LitElement {
     });
   }
 
-  private onKeyDown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      if (this.selected >= 0) {
-        this.clearSelection();
-      } else {
-        this.cancel();
-      }
-    }
+  private onKeyDown = (event: KeyboardEvent): void => handleLookKey({
+    selected: () => this.selected,
+    clearSelection: () => this.clearSelection(),
+    cancel: () => this.cancel(),
+    confirm: () => this.confirm(),
+    editingRow: () => this.renderRoot.querySelector('input.entry-input') !== null,
+  }, event);
+  private readonly onResize = (): void => {
+    if (this.request === null) { return; }
+
+    this.fitted = false;
+    this.draw();
+  };
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    window.addEventListener('resize', this.onResize);
+  }
+
+  disconnectedCallback(): void {
+    window.removeEventListener('resize', this.onResize);
+    super.disconnectedCallback();
   }
 }
-
 declare global {
   interface HTMLElementTagNameMap {
     'wg-look-pick': WgLookPick;

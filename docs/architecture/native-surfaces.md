@@ -46,8 +46,11 @@
 | 批次 | 范围 | 状态 |
 | --- | --- | --- |
 | 2 | 窗口拾取：原生透明框 + 共享网页气泡 | 已实现；框、气泡与真机让位已过，F1/Esc 待手动验收 |
-| 3 | 偏差点选与颜色行（原 `LookPickWindow` + `PickEntryWindow`）：取景缩放、偏差点选、行编辑 | 已实现工作台内模态，真机已过（已有行、点选、取消） |
+| 3 | 偏差点选与颜色行（原 `LookPickWindow` + `PickEntryWindow`）：取景缩放、偏差点选、行编辑 | 已实现工作台内模态，真机已过（已有行、点选、取消）；运行结果查看器 `wg-look-view` 复用同一画布，真机待验收 |
 | 4 | Point/Element、Region/Color、ScreenFrame/ElementFlash/BrowserPicker | 不整体实施：简单桌面动作保留原生；WindowPick 已用原生框加共享网页气泡；偏差点选留在工作台内（见 [roadmap.md](../roadmap.md) 的产品非目标） |
+
+运行调试的 `wg-look-view` 是纯网页只读查看器，没有原生面：它用 `run.lookImage` 取全分辨率 PNG，用
+`run.lookSave` 走原生文件对话框保存，画布与标记模型和偏差点选共用。
 
 第 4 批的缘故是它们各自依赖不同的桌面读数：UIA 跨进程命中、冻结截图与像素放大、浏览器页面元素。
 研究结论已收敛为“简单桌面动作保留原生，复杂编辑留在网页”，取舍见 [roadmap.md](../roadmap.md)

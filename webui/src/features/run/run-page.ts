@@ -1,12 +1,12 @@
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { bridge } from '../../shared/bridge/bridge.js';
-import type { ProjectState, RunLook, RunState } from '../../shared/bridge/protocol.js';
+import type { ProjectState, RunLook, RunLookImage, RunState } from '../../shared/bridge/protocol.js';
 import { strings, t } from '../../shared/strings/strings.js';
 import { StoreController } from '../../shared/lit/store-controller.js';
 import { SubscriptionController } from '../../shared/lit/subscription-controller.js';
 import { renderLog } from './run-log.js';
-import { LOOKS_KEPT, renderLooks } from './run-look.js';
+import { LOOKS_KEPT, renderLooks, type LookViewerState } from './run-look.js';
 import { runPageCss } from './run-page-css.js';
 import { renderSteps, type StepActions } from './run-steps.js';
 import { renderTriggers } from './run-triggers.js';
@@ -27,6 +27,16 @@ export class WgRun extends LitElement {
 
   @state()
   private error = '';
+
+  @state()
+  private lookViewer: LookViewerState = {
+    open: false,
+    stepId: '',
+    image: null,
+    needle: null,
+    error: '',
+    notice: '',
+  };
 
   protected readonly stringsController = new StoreController(this, strings);
 
@@ -103,8 +113,8 @@ export class WgRun extends LitElement {
             ${this.arguments()}
             ${this.ask()}
             ${renderSteps(this.run, this.stepActions())}
+            ${renderLooks(this.run, this.lookActions(), this.lookViewer)}
             ${renderLog(this.run.log)}
-            ${renderLooks(this.run, (stepId) => void this.lookSelect(stepId))}
             ${renderVariables(this.run)}
           `
           : html`
@@ -208,6 +218,19 @@ export class WgRun extends LitElement {
     return {
       breakpoint: (id: string) => void this.breakpoint(id),
       rule: (id: string, hitTimes: number, expression: string) => void this.rule(id, hitTimes, expression),
+      openLook: (id: string) => void this.openLook(id),
+    };
+  }
+
+  private lookActions() {
+    return {
+      select: (stepId: string) => void this.lookSelect(stepId),
+      latest: () => void this.lookLatest(),
+      open: (stepId: string) => void this.openLook(stepId),
+      close: () => {
+        this.lookViewer = { ...this.lookViewer, open: false };
+      },
+      save: (marked: boolean) => void this.saveLook(marked),
     };
   }
 
@@ -299,6 +322,77 @@ export class WgRun extends LitElement {
       this.error = '';
     } catch (error) {
       this.error = String(error);
+    }
+  }
+
+  /** 让运行重新接管取景，不再固定在看的那一帧。 */
+  private async lookLatest(): Promise<void> {
+    try {
+      this.run = await bridge.value.call<RunState>('run.lookLatest');
+      this.error = '';
+    } catch (error) {
+      this.error = String(error);
+    }
+  }
+
+  /** 打开完整查看器：先显示缩略图，再向程序要这一帧的原分辨率像素。 */
+  private async openLook(stepId: string): Promise<void> {
+    const look = (this.run?.looks ?? []).find((item) => item.stepId === stepId)
+      ?? (this.run?.look?.stepId === stepId ? this.run.look : null);
+    if (!look) {
+      this.lookViewer = {
+        open: true,
+        stepId,
+        image: null,
+        needle: null,
+        error: t('Run.LookGone'),
+        notice: '',
+      };
+      return;
+    }
+
+    this.lookViewer = {
+      open: true, stepId, image: null, needle: null, error: '', notice: '',
+    };
+    try {
+      const detail = await bridge.value.call<RunLookImage>('run.lookImage', { stepId });
+      if (!this.lookViewer.open || this.lookViewer.stepId !== stepId) {
+        return;
+      }
+
+      this.lookViewer = {
+        open: true,
+        stepId,
+        image: detail.image,
+        needle: detail.needle,
+        error: '',
+        notice: '',
+      };
+      this.error = '';
+    } catch (error) {
+      if (this.lookViewer.open && this.lookViewer.stepId === stepId) {
+        this.lookViewer = { ...this.lookViewer, error: String(error), notice: '' };
+      }
+    }
+  }
+
+  /** Saves the frame being viewed: the marked copy or the screen itself. */
+  private async saveLook(marked: boolean): Promise<void> {
+    const stepId = this.lookViewer.stepId;
+    if (stepId.length === 0) {
+      return;
+    }
+
+    try {
+      const saved = await bridge.value.call<{ saved: boolean; path: string }>(
+        'run.lookSave', { stepId, mode: marked ? 'marked' : 'raw' });
+      this.lookViewer = {
+        ...this.lookViewer,
+        error: '',
+        notice: saved.saved ? t('Look.Saved').replace('{0}', saved.path) : '',
+      };
+    } catch (error) {
+      this.lookViewer = { ...this.lookViewer, error: String(error), notice: '' };
     }
   }
 }

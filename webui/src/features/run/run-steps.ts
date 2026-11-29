@@ -7,6 +7,7 @@ import { section } from './run-sections.js';
 export interface StepActions {
   breakpoint(id: string): void;
   rule(id: string, hitTimes: number, expression: string): void;
+  openLook(id: string): void;
 }
 
 /** 条件里最多摆出几个候选名字：名字通常几十个，全摆出来会把这行撑成一片。 */
@@ -43,6 +44,10 @@ function stepRow(step: RunStep, names: string[], actions: StepActions): Template
         ${step.result ? html`<div class="result">${step.result}</div>` : nothing}
         ${step.failure ? html`<div class="detail error">${step.failure}</div>` : nothing}
         ${step.condition ? html`<div class="detail">${step.condition}</div>` : nothing}
+        ${step.hasLook ? html`
+          <fluent-button appearance="subtle" class="look-open"
+            @click=${() => actions.openLook(step.id)}>${t('Run.OpenLook')}</fluent-button>
+        ` : nothing}
         ${step.breakpoint ? rule(step, names, actions) : nothing}
       </div>
     </div>

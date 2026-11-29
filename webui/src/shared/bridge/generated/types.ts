@@ -1340,27 +1340,43 @@ export interface LibraryState {
   error: string | null;
 }
 
-export interface LookPickBox {
+export interface LookMark {
   x: number;
   y: number;
   width: number;
   height: number;
+  role: string;
+  score: number;
+  label: string;
 }
 
 export interface LookPickRequest {
   requestId: number;
   mode: string;
+  view: LookView;
+  entries: string[];
+  variables: string[];
+}
+
+export interface LookView {
   image: string;
-  width: number;
-  height: number;
+  frameWidth: number;
+  frameHeight: number;
+  imageWidth: number;
+  imageHeight: number;
   originX: number;
   originY: number;
   centreX: number;
   centreY: number;
-  boxes: LookPickBox[];
+  marks: LookMark[];
   chosenIndex: number;
-  entries: string[];
-  variables: string[];
+  kind: string;
+  minimum: number | null;
+  note: string;
+  source: string;
+  method: string;
+  pictureNumber: number;
+  pictureCount: number;
 }
 
 export interface MacroEntry {
@@ -1494,7 +1510,13 @@ export interface RunLook {
   stepId: string;
   type: string;
   looking: string;
+  view: LookView;
+}
+
+export interface RunLookImage {
+  stepId: string;
   image: string;
+  needle: string | null;
 }
 
 export interface RunState {
@@ -1526,6 +1548,7 @@ export interface RunState {
   looks: RunLook[] | null;
   activeLook: string;
   breakpointChoices: string[] | null;
+  lookPinned: boolean;
 }
 
 export interface RunStep {
@@ -1545,6 +1568,7 @@ export interface RunStep {
   expression: string;
   outcome: string;
   result: string;
+  hasLook: boolean;
 }
 
 export interface RunTrigger {

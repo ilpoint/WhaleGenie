@@ -7,7 +7,8 @@ import { WindowEventController } from '../../shared/lit/window-event-controller.
 import { PointerDrag } from '../../shared/input/pointer-drag.js';
 import type { EditorActionField, EditorCallArgument } from '../../shared/bridge/protocol.js';
 import { editorBase } from './editor-css.js';
-import { renderActionDialogHeader, trialMarkStyle } from './action-dialog-header.js';
+import { renderActionDialogHeader } from './action-dialog-header.js';
+import './action-trial-look.js';
 import './action-page.js';
 import './value-field.js';
 import './action-exec.js';
@@ -70,10 +71,6 @@ export class WgActionEditor extends LitElement {
     .card { width: min(880px, 100%); max-height: 88vh; display: flex; flex-direction: column; gap: var(--spacingVerticalS); padding: var(--spacingVerticalL); background: var(--colorNeutralBackground1); border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusLarge); box-shadow: var(--shadow64); }
     .card h3 { margin: 0; font-size: var(--fontSizeBase400); }
     .card p { margin: 0; color: var(--colorNeutralForeground2); white-space: pre-line; }
-    .picture { position: relative; overflow: auto; border: var(--strokeWidthThin) solid var(--colorNeutralStroke2); border-radius: var(--borderRadiusMedium); background: var(--colorNeutralBackground2); }
-    .picture img { display: block; max-width: 100%; height: auto; }
-    .mark { position: absolute; border: 2px solid var(--colorBrandStroke1); box-shadow: 0 0 0 1px var(--colorNeutralBackground1); pointer-events: none; }
-    .mark[data-chosen='true'] { border-color: var(--colorStatusSuccessBorder1); }
     .actions { display: flex; justify-content: flex-end; gap: var(--spacingHorizontalS); }
   `];
 
@@ -142,16 +139,7 @@ export class WgActionEditor extends LitElement {
         <div class="card" role="dialog" aria-modal="true">
           <h3>${trial.success ? t('Add.RanStep').replace('{0}', editor.get().actionForm?.name ?? '')
             : t('Run.Failed')}</h3>
-          ${trial.image
-            ? html`
-              <div class="picture">
-                <img src=${trial.image} alt=${trial.looking} />
-                ${trial.boxes.map((box, index) => html`
-                  <span class="mark"
-                    data-chosen=${index + 1 === trial.chosenIndex ? 'true' : 'false'}
-                    style=${trialMarkStyle(trial, box)}></span>`)}
-              </div>`
-            : nothing}
+          ${trial.image ? html`<wg-trial-look .trial=${trial}></wg-trial-look>` : nothing}
           <p>${trial.detail}</p>
           <div class="actions">
             <fluent-button appearance="accent"
