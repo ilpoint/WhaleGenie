@@ -433,8 +433,18 @@ test('嵌套步骤树保留引导线', async ({ page }) => {
   await expect(page.locator('wg-step-tree .sections')).toHaveCount(3);
   await expect(page.locator('wg-step-tree .sections > .list > .step').first()).toBeVisible();
   const guide = await page.locator('wg-step-tree .sections > .list > .step').first()
-    .evaluate((element) => getComputedStyle(element, '::before').borderTopStyle);
+    .evaluate((element) => getComputedStyle(element, '::before').borderBottomStyle);
   expect(guide).toBe('dashed');
+  const rootRail = await page.locator('wg-step-tree > .scroll > .list')
+    .evaluate((element) => getComputedStyle(element).borderLeftStyle);
+  expect(rootRail).toBe('dashed');
+  const rootGuide = await page.locator('wg-step-tree > .scroll > .list > .step').first()
+    .evaluate((element) => getComputedStyle(element, '::before').borderBottomStyle);
+  expect(rootGuide).toBe('dashed');
+  const rail = await page.locator('wg-step-tree .sections').first()
+    .evaluate((element) => getComputedStyle(element).borderLeftStyle);
+  expect(rail).toBe('dashed');
+  await expect(page.locator('wg-step-tree .section-head').first()).toContainText('循环体');
 });
 
 test('多选步骤可一起启用、分组并留下一个块', async ({ page }) => {
@@ -646,7 +656,7 @@ test('热字串字符键盘和结束键格子可用', async ({ page }) => {
   const pad = page.locator('wg-character-pad .card');
   await expect(pad).toBeVisible();
   await pad.getByRole('button', { name: 'a', exact: true }).click();
-  await pad.locator('.cap', { hasText: '确定' }).click();
+  await pad.locator('.dialog-button', { hasText: '确定' }).click();
   await expect(fields.locator('input').first()).toHaveValue('a');
   const endKeys = fields.locator('.end-grid');
   await expect(endKeys).toBeVisible();
@@ -691,9 +701,9 @@ test('键位字段打开完整虚拟键盘', async ({ page }) => {
     { hasText: '⌨' }).click();
   const pad = page.locator('wg-key-pad .card');
   await expect(pad).toBeVisible();
-  await expect(pad.locator('.cap', { hasText: 'F13' })).toBeVisible();
-  await expect(pad.locator('.cap', { hasText: 'Num 7' })).toBeVisible();
-  await pad.locator('.cap', { hasText: '关闭' }).click();
+  await expect(pad.locator('.keycap', { hasText: 'F13' })).toBeVisible();
+  await expect(pad.locator('.keycap', { hasText: 'Num 7' })).toBeVisible();
+  await pad.locator('.dialog-button', { hasText: '关闭' }).click();
   await expect(pad).toHaveCount(0);
   await closeStepEditor(page);
 });
@@ -838,7 +848,6 @@ test('主题与语言推送刷新编辑器', async ({ page }) => {
   await page.evaluate(() => window.__bridge!.call('settings.update', { patch: { language: 'en' } }));
   await expect(page.locator('wg-editor-palette .source', { hasText: 'Basic actions' })).toBeVisible();
 });
-
 test('选中态、块卡片与页签的视觉状态可读', async ({ page }) => {
   await openEditor(page);
   await selectSource(page, '流程控制');
@@ -849,7 +858,7 @@ test('选中态、块卡片与页签的视觉状态可读', async ({ page }) => 
   await page.locator('wg-editor .toolbar fluent-button', { hasText: '添加步骤' }).click();
   await completeActionForm(page);
   const block = page.locator('wg-step-tree .block > .row');
-  expect(await block.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe('1px');
+  await block.click(); expect(await block.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe('1px'); await expect(page.locator('wg-step-tree .expanded')).toHaveCount(0);
   const tab = page.locator('wg-editor-tabs .tab-wrap[data-active="true"]');
   expect(await tab.evaluate((element) => getComputedStyle(element).borderBottomColor))
     .not.toBe('rgba(0, 0, 0, 0)');

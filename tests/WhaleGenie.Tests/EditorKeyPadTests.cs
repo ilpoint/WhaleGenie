@@ -24,6 +24,14 @@ public class EditorKeyPadTests
     }
 
     [Fact]
+    public void The_first_ten_rows_form_a_104_key_keyboard()
+    {
+        var rows = EditorKeyPad.Build("key").Rows;
+        Assert.Equal(10, rows.Take(10).Count());
+        Assert.Equal(104, rows.Take(10).Sum(row => row.Count));
+    }
+
+    [Fact]
     public void A_key_run_uses_the_same_caps()
     {
         var key = EditorKeyPad.Build("key");

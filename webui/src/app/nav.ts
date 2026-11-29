@@ -28,7 +28,7 @@ export class WgNav extends LitElement {
       grid-template-columns: 64px;
       height: 100%;
       min-height: 0;
-      background: var(--colorNeutralBackground3);
+      background: color-mix(in srgb, var(--colorNeutralBackground3) 78%, transparent);
     }
 
     button {

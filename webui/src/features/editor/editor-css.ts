@@ -16,6 +16,8 @@ export const editorBase = css`
     --editor-brand-line: var(--colorBrandStroke2);
     --editor-motion-fast: 120ms;
     --editor-motion-normal: 180ms;
+    --editor-control-height: 34px;
+    --editor-row-height: 34px;
     box-sizing: border-box;
     color: var(--colorNeutralForeground1);
     font-family: var(--fontFamilyBase);
@@ -61,6 +63,7 @@ export const editorBase = css`
     border-bottom: var(--strokeWidthThicker) solid var(--colorNeutralStrokeAccessible);
     border-radius: var(--borderRadiusMedium);
     font: inherit;
+    min-height: var(--editor-control-height);
     padding: var(--spacingVerticalXS) var(--spacingHorizontalS);
   }
 
@@ -124,7 +127,7 @@ export const editorBase = css`
     align-items: center;
     justify-content: center;
     gap: var(--spacingHorizontalXS);
-    min-height: 28px;
+    min-height: 32px;
     padding: var(--spacingVerticalXS) var(--spacingHorizontalS);
     border: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
     border-radius: var(--borderRadiusMedium);
@@ -161,8 +164,8 @@ export const editorBase = css`
   .ghost {
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
     padding: 0;
     border: none;
     border-radius: var(--borderRadiusSmall);

@@ -55,25 +55,48 @@ export const stepTreeCss = css`
 
     .list {
       display: grid;
-      gap: 1px;
+      gap: 2px;
       margin: 0;
       padding: 0;
       list-style: none;
     }
 
+    .scroll > .list {
+      border-left: 1px dashed var(--colorNeutralStroke2);
+      padding-left: 12px;
+    }
+
     .step {
+      position: relative;
       display: flex;
       flex-direction: column;
       min-width: 0;
     }
 
+    .scroll > .list > .step::before,
+    .sections > .list > .step::before {
+      content: '';
+      position: absolute;
+      left: -12px;
+      top: 16px;
+      width: 12px;
+      height: 0;
+      border-bottom: 1px dashed var(--colorNeutralStroke2);
+      border-bottom-left-radius: var(--borderRadiusSmall);
+      pointer-events: none;
+    }
+
+    .scroll > .list > .step::before {
+      left: -12px;
+    }
+
     .row {
       display: grid;
-      grid-template-columns: 18px 16px 16px minmax(0, max-content) max-content minmax(0, 1fr) auto auto;
+      grid-template-columns: 18px 22px 16px minmax(0, max-content) max-content minmax(0, 1fr) auto auto;
       align-items: center;
-      gap: 5px;
-      min-height: 30px;
-      padding: 2px 6px;
+      gap: 6px;
+      min-height: var(--editor-row-height, 34px);
+      padding: 3px 6px;
       border-left: 2px solid transparent;
       border-radius: var(--borderRadiusMedium);
       color: var(--colorNeutralForeground1);
@@ -88,6 +111,7 @@ export const stepTreeCss = css`
     .row[data-selected='true'] {
       background: var(--colorBrandBackground2);
       border-left-color: var(--colorBrandStroke1);
+      box-shadow: inset 0 0 0 var(--strokeWidthThin) var(--colorBrandStroke1);
     }
 
     .row:focus-visible {
@@ -120,7 +144,18 @@ export const stepTreeCss = css`
     .kind {
       display: grid;
       place-items: center;
+      width: 22px;
+      height: 22px;
+      border: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
+      border-radius: var(--borderRadiusSmall);
+      background: var(--colorNeutralBackground2);
       color: var(--colorNeutralForeground2);
+    }
+
+    .row[data-selected='true'] .kind {
+      border-color: var(--editor-brand-line);
+      background: var(--colorBrandBackground2);
+      color: var(--colorBrandForeground2);
     }
 
     .kind svg {
@@ -143,6 +178,11 @@ export const stepTreeCss = css`
       text-overflow: ellipsis;
       white-space: nowrap;
       font-size: var(--fontSizeBase300);
+      font-weight: var(--fontWeightRegular);
+    }
+
+    .row[data-selected='true'] .name {
+      font-weight: var(--fontWeightSemibold);
     }
 
     .badges {
@@ -223,36 +263,24 @@ export const stepTreeCss = css`
       height: 12px;
     }
 
-    .expanded {
-      display: grid;
-      gap: 2px;
-      margin: 0 0 3px 39px;
-      padding: 3px 8px 5px;
-      border-left: 2px solid var(--colorBrandBackground2);
-      color: var(--colorNeutralForeground2);
-      font-size: var(--fontSizeBase200);
-    }
-
-    .expanded .line {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-
-    .expanded .comment {
-      color: var(--colorNeutralForeground1);
-    }
-
-    .expanded .meta {
-      color: var(--colorNeutralForeground3);
-    }
-
     .sections {
       display: grid;
-      gap: 1px;
-      margin: 1px 0 4px 14px;
-      padding-left: 8px;
+      gap: 2px;
+      margin: 2px 0 6px 15px;
+      padding-left: 12px;
       border-left: 1px dashed var(--colorNeutralStroke2);
       position: relative;
+    }
+
+    .sections::before {
+      content: '';
+      position: absolute;
+      left: -1px;
+      top: -6px;
+      width: 0;
+      height: 6px;
+      border-left: 1px dashed var(--colorNeutralStroke2);
+      pointer-events: none;
     }
 
     .sections > .section-head,
@@ -262,36 +290,64 @@ export const stepTreeCss = css`
     }
 
     .sections > .section-head::before,
-    .sections > .section-empty::before,
-    .sections > .list > .step::before {
+    .sections > .section-empty::before {
       content: '';
       position: absolute;
-      left: -9px;
+      left: -12px;
       top: 15px;
-      width: 9px;
-      border-top: 1px dashed var(--colorNeutralStroke2);
+      width: 12px;
+      height: 0;
+      border-bottom: 1px dashed var(--colorNeutralStroke2);
+      border-bottom-left-radius: var(--borderRadiusSmall);
+      pointer-events: none;
+    }
+
+    .sections > .section-head::after {
+      content: '';
+      position: absolute;
+      left: -15px;
+      top: 12px;
+      width: 6px;
+      height: 6px;
+      border: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
+      border-radius: 50%;
+      background: var(--colorNeutralBackground1);
       pointer-events: none;
     }
 
     .sections > .section-empty::before {
-      top: 9px;
+      top: 13px;
     }
 
     .section-head {
       display: flex;
       align-items: center;
       gap: var(--spacingHorizontalS);
-      min-height: 24px;
-      color: var(--colorNeutralForeground3);
+      min-height: 26px;
+      padding: 2px 0 3px;
+      border-radius: var(--borderRadiusSmall);
+      color: var(--colorNeutralForeground2);
       font-size: var(--fontSizeBase100);
     }
 
+    .section-head:hover {
+      background: var(--colorSubtleBackgroundHover);
+    }
+
     .section-head .label {
+      color: var(--colorNeutralForeground2);
       font-weight: var(--fontWeightSemibold);
     }
 
     .section-head .count {
-      opacity: .8;
+      min-width: 18px;
+      padding: 0 5px;
+      border-radius: 9px;
+      background: var(--colorNeutralBackground2);
+      color: var(--colorNeutralForeground2);
+      font-family: var(--fontFamilyMonospace);
+      font-size: var(--fontSizeBase100);
+      text-align: center;
     }
 
     .section-add {

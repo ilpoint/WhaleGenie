@@ -68,6 +68,12 @@ public class TriggerKindTests
             Assert.DoesNotContain(firstColor, editor.TriggerEntries);
             Assert.Same(secondColor, editor.SelectedTrigger);
 
+            editor.AddTriggerCommand.Execute(TriggerKind.Interface);
+            var face = editor.SelectedTrigger!;
+            editor.RemoveTriggerCommand.Execute(face);
+
+            Assert.DoesNotContain(face, editor.TriggerEntries);
+
             var menu = new TriggerEntry { Spec = new MenuSpec() };
             editor.TriggerEntries.Add(menu);
             editor.SelectedTrigger = menu;

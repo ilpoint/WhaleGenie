@@ -36,6 +36,7 @@ import panelRightClose from 'lucide-static/icons/panel-right-close.svg?raw';
 import panelRightOpen from 'lucide-static/icons/panel-right-open.svg?raw';
 import pencil from 'lucide-static/icons/pencil.svg?raw';
 import pin from 'lucide-static/icons/pin.svg?raw';
+import pipette from 'lucide-static/icons/pipette.svg?raw';
 import power from 'lucide-static/icons/power.svg?raw';
 import plus from 'lucide-static/icons/plus.svg?raw';
 import redo from 'lucide-static/icons/redo-2.svg?raw';
@@ -66,6 +67,7 @@ const icons = {
   about: info,
   info,
   pin,
+  pipette,
   power,
   minimize: minus,
   maximize: square,

@@ -46,7 +46,7 @@ export class WgShell extends LitElement {
         'titlebar titlebar'
         'nav content';
       height: 100vh;
-      background: var(--colorNeutralBackground2);
+      background: transparent;
       color: var(--colorNeutralForeground1);
       font-family: var(--fontFamilyBase);
       font-size: var(--fontSizeBase300);
@@ -67,6 +67,7 @@ export class WgShell extends LitElement {
       overflow: auto;
       min-width: 0;
       min-height: 0;
+      background: transparent;
     }
 
     .content.editor {

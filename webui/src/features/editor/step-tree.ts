@@ -87,7 +87,6 @@ export class WgStepTree extends LitElement {
   renderStep(step: EditorStep, depth: number): TemplateResult {
     const state = editor.get();
     const selected = state.selectedStepIds.includes(step.id);
-    const primary = state.selectedStepId === step.id;
     const folded = state.collapsedSteps.has(step.id);
     const block = step.sections.length > 0;
     return html`
@@ -97,12 +96,11 @@ export class WgStepTree extends LitElement {
           role="listitem"
           tabindex="0"
           data-selected=${selected ? 'true' : 'false'}
-          data-primary=${primary ? 'true' : 'false'}
+          aria-selected=${selected ? 'true' : 'false'}
           data-step-id=${step.id}
           data-drop=${this.drop.rowMark(step.id)}
           data-problem=${step.problem.length > 0 ? 'true' : 'false'}
           data-skipped=${step.enabled ? 'false' : 'true'}
-          aria-current=${primary ? 'true' : 'false'}
           draggable="true"
           @click=${(event: MouseEvent) => this.onRowClick(event, step.id)}
           @dblclick=${() => { editor.ui.selectStep(step.id); editor.action.openStepEditor(); }}
@@ -168,19 +166,6 @@ export class WgStepTree extends LitElement {
             ${this.actionButton('delete', t('Editor.Delete'), () => void editor.steps.removeStep(step.id))}
           </span>
         </div>
-        ${primary
-          ? html`
-            <div class="expanded">
-              ${step.detail.length > 0 ? html`<span class="line">${step.detail}</span>` : nothing}
-              ${step.comment.length > 0
-                ? html`<span class="line comment">${step.comment}</span>`
-                : nothing}
-              ${step.metaSummary.length > 0
-                ? html`<span class="line meta">${step.metaSummary}</span>`
-                : nothing}
-            </div>
-          `
-          : nothing}
         ${block && !folded ? renderStepSections(this, step, depth) : nothing}
       </div>
     `;

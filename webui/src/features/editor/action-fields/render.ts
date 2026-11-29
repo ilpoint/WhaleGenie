@@ -117,12 +117,11 @@ export function renderEditor(host: ActionFieldHost, field: EditorActionField): T
 
     if (field.kind === 'Bool') {
       return html`
-        <label class="inline">
-          <input type="checkbox" .checked=${field.value === 'true'}
-            @change=${(event: Event) => host.write('bool',
-              (event.target as HTMLInputElement).checked ? 'true' : 'false')} />
-          <span class="hint">${field.label}</span>
-        </label>
+        <fluent-switch aria-label=${field.label} ?checked=${field.value === 'true'}
+          @change=${(event: Event) => {
+            const checked = (event.target as HTMLElement & { checked?: unknown }).checked === true;
+            host.write('bool', checked ? 'true' : 'false');
+          }}></fluent-switch>
       `;
     }
 

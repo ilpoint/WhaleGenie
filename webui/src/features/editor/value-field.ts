@@ -37,6 +37,12 @@ export class WgValueField extends LitElement {
   rowInputType: 'text' | 'number' = 'text';
 
   @property({ attribute: false })
+  rowPlaceholder = '';
+
+  @property({ attribute: false })
+  showSwatch = true;
+
+  @property({ attribute: false })
   rowOffersValue = true;
 
   @property({ attribute: false })
@@ -59,7 +65,7 @@ export class WgValueField extends LitElement {
       display: flex;
       align-items: stretch;
       width: 100%;
-      min-height: 32px;
+      min-height: var(--editor-control-height);
       overflow: hidden;
       border: var(--strokeWidthThin) solid var(--editor-field-border);
       border-bottom-color: var(--colorNeutralStrokeAccessible);
@@ -86,7 +92,7 @@ export class WgValueField extends LitElement {
       flex: 1;
       width: 0;
       min-width: 0;
-      height: 30px;
+      height: var(--editor-control-height);
       padding: 0 var(--spacingHorizontalS);
       border: 0;
       background: transparent;
@@ -379,7 +385,7 @@ export class WgValueField extends LitElement {
     return html`
       <div class="shell readonly ${parameter.isMultiline ? 'multiline' : ''}">
         <div class="read">
-          ${parameter.isColor
+          ${parameter.isColor && this.showSwatch
             ? html`<span class="swatch" style=${'background:' + (/^#[0-9a-f]{6}$/i.test(parameter.display)
                 ? parameter.display : '#000000')}></span>`
             : nothing}
@@ -400,7 +406,7 @@ export class WgValueField extends LitElement {
     return html`
       <div class="shell row-shell">
         <input class="row-value" type=${this.rowInputType} .value=${this.rowValue}
-          placeholder=${this.parameter.placeholder}
+          placeholder=${this.rowPlaceholder || this.parameter.placeholder}
           aria-label=${this.column.length > 0 ? this.column : this.parameter.label}
           ?disabled=${this.rowDisabled}
           @change=${(event: Event) => this.patchRow(event)} />

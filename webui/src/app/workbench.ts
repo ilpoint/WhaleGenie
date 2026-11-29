@@ -46,9 +46,9 @@ export class WgWorkbench extends LitElement {
   static styles = css`
     :host {
       display: grid;
-      grid-template-rows: 40px 36px minmax(0, 1fr);
+      grid-template-rows: 44px 38px minmax(0, 1fr);
       height: 100vh;
-      background: var(--colorNeutralBackground2);
+      background: transparent;
       color: var(--colorNeutralForeground1);
       font-family: var(--fontFamilyBase);
       font-size: var(--fontSizeBase300);
@@ -59,7 +59,7 @@ export class WgWorkbench extends LitElement {
       align-items: center;
       gap: var(--spacingHorizontalS);
       padding-left: var(--spacingHorizontalM);
-      background: var(--colorNeutralBackground1);
+      background: color-mix(in srgb, var(--colorNeutralBackground1) 58%, transparent);
       user-select: none;
     }
 
@@ -117,7 +117,7 @@ export class WgWorkbench extends LitElement {
       gap: 2px;
       padding: 0 var(--spacingHorizontalM);
       border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
-      background: var(--colorNeutralBackground1);
+      background: color-mix(in srgb, var(--colorNeutralBackground1) 58%, transparent);
     }
 
     .tabs button {
@@ -135,6 +135,7 @@ export class WgWorkbench extends LitElement {
       min-width: 0;
       min-height: 0;
       overflow: hidden;
+      background: transparent;
     }
 
     .pane {

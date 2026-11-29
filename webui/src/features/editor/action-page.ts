@@ -19,6 +19,7 @@ export class WgActionPage extends LitElement {
     .group-title .index { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: var(--strokeWidthThin) solid var(--editor-brand-line); border-radius: var(--borderRadiusSmall); background: var(--editor-brand-soft); color: var(--editor-brand-ink); font-family: var(--fontFamilyMonospace); font-size: var(--fontSizeBase100); }
     .row { display: grid; gap: var(--spacingHorizontalS); align-items: start; min-width: 0; }
     .row.one { grid-template-columns: minmax(0, 760px); max-width: 760px; }
+    .row.one.full { grid-template-columns: minmax(0, 1fr); max-width: none; }
     .row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .row.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -59,7 +60,7 @@ export class WgActionPage extends LitElement {
 
   private renderRow(row: EditorActionRow) {
     return html`
-      <div class=${'row ' + this.columns(row)}>
+      <div class=${'row ' + this.columns(row) + (this.isTableRow(row) ? ' full' : '')}>
         ${row.cells.map((cell) => html`<wg-action-field .field=${cell}></wg-action-field>`)}
       </div>
       ${row.picker
@@ -71,6 +72,16 @@ export class WgActionPage extends LitElement {
 
   private columns(row: EditorActionRow): string {
     return row.cells.length >= 4 ? 'four' : row.cells.length === 3 ? 'three' : row.cells.length === 2 ? 'two' : 'one';
+  }
+
+  private isTableRow(row: EditorActionRow): boolean {
+    if (row.cells.length !== 1) {
+      return false;
+    }
+
+    const cell = row.cells[0]!;
+    return cell.isRegionList || cell.isImageList || cell.isColourPoints
+      || cell.isColourRows || cell.isKeySequence || cell.isNarrow;
   }
 
   private pick(row: EditorActionRow): void {

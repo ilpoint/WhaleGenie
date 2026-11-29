@@ -5,9 +5,11 @@ export const runPageCss = css`
       display: grid;
       grid-template-columns: 280px minmax(0, 1fr);
       gap: var(--spacingHorizontalL);
-      padding: var(--spacingVerticalL) var(--spacingHorizontalXXL);
+      padding: 16px 20px;
       height: 100%;
       box-sizing: border-box;
+      background: transparent;
+      color: var(--colorNeutralForeground1);
     }
 
     h1 {
@@ -18,6 +20,13 @@ export const runPageCss = css`
 
     .side {
       min-width: 0;
+      display: grid;
+      align-content: start;
+      gap: var(--spacingVerticalS);
+    }
+
+    .side h1 {
+      padding: 0 var(--spacingHorizontalXS);
     }
 
     .macros, .steps, .log {
@@ -39,6 +48,32 @@ export const runPageCss = css`
       min-width: 0;
       min-height: 0;
       overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .panel > section {
+      padding: var(--spacingVerticalM) var(--spacingHorizontalM);
+      border: var(--strokeWidthThin) solid var(--editor-card-border);
+      border-radius: var(--borderRadiusMedium);
+      background: var(--editor-card-surface);
+      box-shadow: var(--shadow2);
+    }
+
+    .empty-panel {
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: var(--spacingVerticalXS);
+      min-height: 220px;
+      padding: var(--spacingVerticalXXL);
+      border: var(--strokeWidthThin) dashed var(--colorNeutralStroke2);
+      border-radius: var(--borderRadiusMedium);
+      color: var(--colorNeutralForeground2);
+      text-align: center;
+    }
+
+    .empty-panel .hint {
+      margin: 0;
     }
 
     /* 步骤与日志跟着运行增长，各自滚自己的那一块，底下的取景与变量不必等它全部画完。 */
@@ -48,8 +83,13 @@ export const runPageCss = css`
     }
 
     section > h3 {
-      margin: 0 0 var(--spacingVerticalXS);
+      display: flex;
+      align-items: center;
+      gap: var(--spacingHorizontalXS);
+      margin: 0 0 var(--spacingVerticalS);
+      color: var(--colorNeutralForeground1);
       font-size: var(--fontSizeBase300);
+      font-weight: var(--fontWeightSemibold);
     }
 
     .hint {
@@ -63,10 +103,23 @@ export const runPageCss = css`
       flex-wrap: wrap;
       gap: var(--spacingHorizontalS);
       align-items: center;
+      padding: var(--spacingVerticalXS) var(--spacingHorizontalS);
+      border: var(--strokeWidthThin) solid var(--editor-card-border);
+      border-radius: var(--borderRadiusMedium);
+      background: var(--editor-card-surface);
     }
 
     .status {
+      padding: var(--spacingVerticalS) var(--spacingHorizontalM);
+      border-left: 3px solid var(--colorBrandStroke1);
+      border-radius: 0 var(--borderRadiusMedium) var(--borderRadiusMedium) 0;
+      background: var(--colorNeutralBackground2);
       color: var(--colorNeutralForeground2);
+      font-size: var(--fontSizeBase200);
+    }
+
+    .status:empty {
+      display: none;
     }
 
     .swap {
@@ -112,13 +165,18 @@ export const runPageCss = css`
       grid-template-columns: 22px minmax(0, 1fr);
       gap: var(--spacingHorizontalS);
       align-items: start;
-      padding: var(--spacingVerticalXS) var(--spacingHorizontalS);
-      border-left: var(--strokeWidthThick) solid transparent;
+      padding: var(--spacingVerticalS) var(--spacingHorizontalS);
+      border-left: 3px solid transparent;
+      border-radius: var(--borderRadiusSmall);
+    }
+
+    .step:hover {
+      background: var(--colorNeutralBackground1Hover);
     }
 
     .step.current {
       border-left-color: var(--colorBrandStroke1);
-      background: var(--colorNeutralBackground2);
+      background: var(--colorBrandBackground2);
     }
 
     .step .body {
@@ -186,11 +244,19 @@ export const runPageCss = css`
       display: grid;
       grid-template-columns: 72px 64px minmax(0, 1fr);
       gap: var(--spacingHorizontalS);
+      padding: var(--spacingVerticalXS) 0;
+      border-top: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
       font-size: var(--fontSizeBase200);
+    }
+
+    .log-line:first-of-type {
+      border-top: none;
     }
 
     .log-line .time, .log-line .level {
       color: var(--colorNeutralForeground3);
+      font-family: var(--fontFamilyMonospace);
+      font-size: var(--fontSizeBase100);
     }
 
     .log-line .text {

@@ -8,7 +8,7 @@ export const editorPageCss = css`
       min-height: 0;
       min-width: 0;
       overflow: auto;
-      background: var(--colorNeutralBackground1);
+      background: transparent;
     }
 
     .workspace {
@@ -16,7 +16,7 @@ export const editorPageCss = css`
       flex: 1;
       min-height: 0;
       min-width: 996px;
-      padding: 14px 14px 0;
+      padding: 16px 16px 0;
       box-sizing: border-box;
     }
 
@@ -36,7 +36,7 @@ export const editorPageCss = css`
     .palette-splitter {
       flex: none;
       width: 6px;
-      background: var(--colorNeutralBackground1);
+      background: transparent;
       border-right: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
     }
 
@@ -54,8 +54,8 @@ export const editorPageCss = css`
       flex-wrap: wrap;
       gap: 2px;
       flex: none;
-      min-height: 40px;
-      padding: var(--spacingVerticalXS) var(--spacingHorizontalM);
+      min-height: 44px;
+      padding: var(--spacingVerticalS) var(--spacingHorizontalM);
       border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
       background: var(--colorNeutralBackground1);
     }

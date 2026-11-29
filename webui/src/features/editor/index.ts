@@ -2,6 +2,7 @@ import { bridge } from '../../shared/bridge/bridge.js';
 import { editor } from './editor-store.js';
 
 export { editor } from './editor-store.js';
+export { editorBase } from './editor-css.js';
 
 /**
  * The macro list's two doors into the editor: open an existing macro, or start a blank document.

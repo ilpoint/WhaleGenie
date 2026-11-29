@@ -11,6 +11,7 @@ import { runPageCss } from './run-page-css.js';
 import { renderSteps, type StepActions } from './run-steps.js';
 import { renderTriggers } from './run-triggers.js';
 import { renderVariables } from './run-variables.js';
+import { editorBase } from '../editor/index.js';
 
 /**
  * 运行面板的装配：装一个宏、经桥驱动程序里那一个 RunViewModel，再把状态交给各区块画。
@@ -67,7 +68,7 @@ export class WgRun extends LitElement {
   protected readonly lookController = new SubscriptionController(this, () =>
     bridge.value.on('run.look', (look) => this.keepLook(look)));
 
-  static styles = runPageCss;
+  static styles = [editorBase, runPageCss];
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -93,16 +94,25 @@ export class WgRun extends LitElement {
         </div>
       </div>
       <div class="panel">
-        ${this.toolbar()}
-        <div class="status">${this.run?.status ?? ''}</div>
-        ${this.swapNote()}
-        ${renderTriggers(this.run)}
-        ${this.arguments()}
-        ${this.ask()}
-        ${renderSteps(this.run, this.stepActions())}
-        ${renderLog(this.run?.log ?? [])}
-        ${renderLooks(this.run, (stepId) => void this.lookSelect(stepId))}
-        ${renderVariables(this.run)}
+        ${this.run
+          ? html`
+            ${this.toolbar()}
+            <div class="status">${this.run.status}</div>
+            ${this.swapNote()}
+            ${renderTriggers(this.run)}
+            ${this.arguments()}
+            ${this.ask()}
+            ${renderSteps(this.run, this.stepActions())}
+            ${renderLog(this.run.log)}
+            ${renderLooks(this.run, (stepId) => void this.lookSelect(stepId))}
+            ${renderVariables(this.run)}
+          `
+          : html`
+            <div class="empty-panel">
+              <span>${t('Run.NotLoaded')}</span>
+              <span class="hint">${t('Run.DebugFromCard')}</span>
+            </div>
+          `}
       </div>
     `;
   }

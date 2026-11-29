@@ -34,8 +34,10 @@ afterEach(() => {
 });
 
 describe('action rows', () => {
-  it('renders every region cell through wg-value-field with its row target', async () => {
-    render(html`<wg-action-rows .field=${field()}></wg-action-rows>`, document.body);
+  it('renders a variable region row as one variable cell', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    render(html`<wg-action-rows .field=${field()}></wg-action-rows>`, host);
     const rows = document.querySelector('wg-action-rows') as HTMLElement & {
       updateComplete: Promise<boolean>;
     };
@@ -44,14 +46,77 @@ describe('action rows', () => {
     const cells = [...(rows.shadowRoot?.querySelectorAll('wg-value-field') ?? [])] as Array<
       HTMLElement & { target: string; rowIndex: number; column: string; rowValue: string }
     >;
-    expect(cells).toHaveLength(5);
+    expect(cells).toHaveLength(1);
+    expect([cells[0]!.target, cells[0]!.rowIndex, cells[0]!.column, cells[0]!.rowValue])
+      .toEqual(['row', 0, 'variable', 'rect']);
+    expect(rows.shadowRoot?.querySelectorAll('.region-mode button')).toHaveLength(2);
+    expect(rows.shadowRoot?.querySelectorAll('.region-actions button')).toHaveLength(2);
+  });
+
+  it('renders a coordinate region row as the four coordinate cells', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const blank = field({
+      regions: [{
+        x: { text: '10', parts: [] }, y: { text: '20', parts: [] },
+        width: { text: '30', parts: [] }, height: { text: '40', parts: [] },
+        variable: { text: '', parts: [] },
+      }],
+    });
+    render(html`<wg-action-rows .field=${blank}></wg-action-rows>`, host);
+    const rows = document.querySelector('wg-action-rows') as HTMLElement & {
+      updateComplete: Promise<boolean>;
+    };
+    await rows.updateComplete;
+
+    const cells = [...(rows.shadowRoot?.querySelectorAll('wg-value-field') ?? [])] as Array<
+      HTMLElement & { target: string; rowIndex: number; column: string; rowValue: string }
+    >;
+    expect(cells).toHaveLength(4);
     expect(cells.map((cell) => [cell.target, cell.rowIndex, cell.column, cell.rowValue]))
       .toEqual([
         ['row', 0, 'x', '10'],
         ['row', 0, 'y', '20'],
         ['row', 0, 'width', '30'],
         ['row', 0, 'height', '40'],
-        ['row', 0, 'variable', 'rect'],
       ]);
+  });
+
+  it('renders the transparent colours as one line and ordered previews', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const colours = field({
+      name: 'transparentColors',
+      isRegion: false,
+      isRegionList: false,
+      isColourRows: true,
+      isColor: true,
+      colours: [
+        { colour: '#FFFFFF', tolerance: '' },
+        { colour: '#C0C0C0', tolerance: '5' },
+      ],
+    });
+    render(html`<wg-action-rows .field=${colours}></wg-action-rows>`, host);
+    const rows = document.querySelector('wg-action-rows') as HTMLElement & {
+      updateComplete: Promise<boolean>;
+    };
+    await rows.updateComplete;
+
+    const colour = rows.shadowRoot?.querySelector('wg-colour-rows') as HTMLElement & {
+      updateComplete: Promise<boolean>;
+    };
+    expect(colour).not.toBeNull();
+    await colour.updateComplete;
+
+    const line = colour.shadowRoot?.querySelector('wg-value-field') as HTMLElement & {
+      updateComplete: Promise<boolean>;
+    };
+    expect(line).not.toBeNull();
+    await line.updateComplete;
+    expect(line.shadowRoot?.querySelector('.swatch')).toBeNull();
+    expect(colour.shadowRoot?.querySelector('.colour-pick')).not.toBeNull();
+    expect(colour.shadowRoot?.querySelectorAll('input[type="color"]')).toHaveLength(0);
+    expect(colour.shadowRoot?.querySelectorAll('.colour-swatch')).toHaveLength(2);
+    expect(colour.shadowRoot?.querySelectorAll('.swatch-tolerance')).toHaveLength(2);
   });
 });

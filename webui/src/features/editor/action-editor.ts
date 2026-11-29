@@ -15,12 +15,22 @@ import './action-returns.js';
 import './action-global.js';
 import '../../shared/hints/info-hint.js';
 
+/** The action form is a window in the page: keep the last width for the rest of the session. */
+const DEFAULT_FORM_WIDTH = 720;
+const MIN_FORM_WIDTH = 600;
+const MAX_FORM_WIDTH = 1100;
+let rememberedFormWidth = DEFAULT_FORM_WIDTH;
+
 /** The action form: a draft step, edited page by page, committed only on confirm. */
 @customElement('wg-action-editor')
 export class WgActionEditor extends LitElement {
   static styles = [editorBase, css`
     :host { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: var(--shell-scrim, rgba(0, 0, 0, 0.35)); box-sizing: border-box; }
-    .dialog { display: flex; flex-direction: column; width: min(1060px, 100%); height: auto; max-height: min(820px, 100%); min-height: 0; overflow: hidden; background: var(--colorNeutralBackground1); border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusLarge); box-shadow: var(--shadow64); }
+    .dialog { position: relative; display: flex; flex-direction: column; width: min(var(--form-width, 720px), 100%); height: min(700px, 100%); max-height: 100%; min-height: 0; overflow: hidden; background: var(--colorNeutralBackground1); border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusLarge); box-shadow: var(--shadow64); }
+    .grip { position: absolute; z-index: 2; top: 8px; bottom: 8px; width: 6px; touch-action: none; cursor: ew-resize; }
+    .grip.left { left: 0; }
+    .grip.right { right: 0; }
+    .grip:hover { background: var(--editor-brand-soft); }
     header { display: flex; align-items: center; gap: var(--spacingHorizontalM); flex: none; padding: var(--spacingVerticalM) var(--spacingHorizontalL); border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2); background: var(--colorNeutralBackground2); }
     header .action-mark { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: var(--strokeWidthThin) solid var(--editor-brand-line); border-radius: var(--borderRadiusMedium); background: var(--editor-brand-soft); color: var(--editor-brand-ink); }
     header .action-mark svg { width: 18px; height: 18px; }
@@ -65,6 +75,11 @@ export class WgActionEditor extends LitElement {
 
   @state()
   private trialAsk: { title: string; question: string } | null = null;
+
+  @state()
+  private dialogWidth = rememberedFormWidth;
+
+  private resizeStart: { edge: 'left' | 'right'; x: number; width: number } | null = null;
 
   protected readonly editorController = new StoreController<void>(this, editor);
 
@@ -152,6 +167,49 @@ export class WgActionEditor extends LitElement {
     }
   };
 
+  private onGripPointerDown(event: PointerEvent, edge: 'left' | 'right'): void {
+    if (event.button !== 0) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    this.resizeStart = { edge, x: event.clientX, width: this.dialogWidth };
+  }
+
+  private onGripPointerMove = (event: PointerEvent): void => {
+    const start = this.resizeStart;
+    if (start === null) {
+      return;
+    }
+
+    const delta = event.clientX - start.x;
+    this.applyDialogWidth(start.edge === 'right'
+      ? start.width + delta
+      : start.width - delta);
+  };
+
+  private onGripPointerUp = (event: PointerEvent): void => {
+    if (this.resizeStart === null) {
+      return;
+    }
+
+    const grip = event.currentTarget as HTMLElement;
+    if (grip.hasPointerCapture(event.pointerId)) {
+      grip.releasePointerCapture(event.pointerId);
+    }
+
+    this.resizeStart = null;
+  };
+
+  private applyDialogWidth(width: number): void {
+    const available = window.innerWidth - 32;
+    this.dialogWidth = Math.round(Math.max(MIN_FORM_WIDTH,
+      Math.min(MAX_FORM_WIDTH, available, width)));
+    rememberedFormWidth = this.dialogWidth;
+  }
+
   render() {
     const state = editor.get();
     const form = state.actionForm;
@@ -166,7 +224,8 @@ export class WgActionEditor extends LitElement {
       : form.page;
 
     return html`
-      <div class="dialog" role="dialog" aria-modal="true" aria-label=${form.name}>
+      <div class="dialog" role="dialog" aria-modal="true" aria-label=${form.name}
+        style=${'--form-width:' + this.dialogWidth + 'px'}>
         <header>
           <span class="action-mark" aria-hidden="true">${icon(form.isEditing ? 'edit' : 'plus')}</span>
           <div class="heading">
@@ -213,6 +272,18 @@ export class WgActionEditor extends LitElement {
           <fluent-button appearance="accent" ?disabled=${!form.canConfirm}
             @click=${() => void editor.action.confirmAction()}>${form.commitLabel}</fluent-button>
         </footer>
+        <div class="grip left" aria-hidden="true"
+          @pointerdown=${(event: PointerEvent) => this.onGripPointerDown(event, 'left')}
+          @pointermove=${this.onGripPointerMove}
+          @pointerup=${this.onGripPointerUp}
+          @pointercancel=${this.onGripPointerUp}
+          @dblclick=${() => this.applyDialogWidth(DEFAULT_FORM_WIDTH)}></div>
+        <div class="grip right" aria-hidden="true"
+          @pointerdown=${(event: PointerEvent) => this.onGripPointerDown(event, 'right')}
+          @pointermove=${this.onGripPointerMove}
+          @pointerup=${this.onGripPointerUp}
+          @pointercancel=${this.onGripPointerUp}
+          @dblclick=${() => this.applyDialogWidth(DEFAULT_FORM_WIDTH)}></div>
       </div>
       ${this.trialAsk ? this.renderTrialAsk() : nothing}
       ${this.renderTrialResult()}

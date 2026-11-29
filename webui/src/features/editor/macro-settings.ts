@@ -214,7 +214,7 @@ export class WgMacroSettings extends LitElement {
                 <span class="kind">${trigger.kindLabel}</span>
                 <span class="summary">${trigger.summary}</span>
               </span>
-              <button class="ghost" title=${t('Editor.RemoveTrigger')}
+              <button class="ghost" type="button" title=${t('Editor.RemoveTrigger')}
                 aria-label=${t('Editor.RemoveTrigger')}
                 @click=${(event: Event) => {
                   event.stopPropagation();

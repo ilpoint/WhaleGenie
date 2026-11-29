@@ -211,6 +211,8 @@ Editing 只变异纯行变换与 parts 转换（67 个计分变异，100%）；�
 - `e2e/baseline.spec.ts` 是编辑器工作台、动作表单、取值窗口在深/浅主题下的截图基线，以及动作表单
   的 Tab 焦点路径基线；截图和键盘快照都提交。只有确认是预期视觉/焦点变化时才运行
   `npx playwright test e2e/baseline.spec.ts --update-snapshots`，不得为了让红灯变绿而更新。
+  浏览器截图没有顶层窗口的 Mica，测试用实色回退铺在透明的壳外围；真机的 Mica 与无 Mica 回退按
+  下面的手动清单验收。
 - 页面新增用户可见文案的正确顺序：先在 `Strings.cs` 双语表加键，页面再 `t('键')`；
   `WebUiBoundaryTests` 会拦住只出现在页面里的键与写进页面的中文句子，`SourceEncodingTests`
   拦住把文件存成系统代码页的情况。

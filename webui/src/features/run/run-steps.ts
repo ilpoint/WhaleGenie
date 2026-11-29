@@ -24,6 +24,7 @@ export function renderSteps(run: RunState | null, actions: StepActions): Templat
       ${names.map((name) => html`<option value=${name}></option>`)}
     </datalist>
     ${steps.map((step) => stepRow(step, names, actions))}
+    ${steps.length === 0 ? html`<p class="hint">${t('Run.Empty')}</p>` : nothing}
   `);
 }
 

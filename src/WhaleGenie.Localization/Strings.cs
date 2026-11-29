@@ -359,6 +359,9 @@ public sealed class Strings : INotifyPropertyChanged
         ["PointPicker.TargetLost"] =
             "Window basis · Target window closed · press Esc, then capture it again",
         ["Add.RegionAdd"] = "Add a region",
+        ["Add.RegionMode"] = "Region mode",
+        ["Add.RegionModeCoords"] = "XYWH",
+        ["Add.RegionModeVariable"] = "Var",
         ["Add.RegionRemove"] = "Remove",
         ["Add.RegionRemoveHint"] = "Take this region out of the list.",
         ["Add.RegionXShort"] = "X",
@@ -458,7 +461,7 @@ public sealed class Strings : INotifyPropertyChanged
         ["Add.PickOffsetNeedsImage"] = "This step found nothing this time, so there is nothing to "
             + "aim beside. Make it find something here first, then pick again.",
         ["Add.ColourSwatchEmpty"] = "No colour yet: with none, the whole picture is compared.",
-        ["Add.ColourSwatchTolerance"] = "This colour's own tolerance, 0 to 100; empty uses the tolerance % below",
+        ["Add.ColourSwatchTolerance"] = "This colour's own tolerance, 0 to 100; empty uses the default tolerance % below",
         ["Add.ColourSwatchRemove"] = "Take this colour out of the list",
         ["Add.ColourSwatchDefault"] = "default",
         ["Add.PickColours"] = "Pick the offsets and colours…",
@@ -598,6 +601,7 @@ public sealed class Strings : INotifyPropertyChanged
         ["Add.OpenGamepad"] = "Controller",
         ["Add.OpenGamepadHint"] = "Click the control on a controller laid out on screen.",
         ["KeyPad.Title"] = "Virtual keyboard",
+        ["KeyPad.MoreKeys"] = "More keys",
         ["KeyPad.Hint"] = "Click a key to write its name into the step. The caps are named the "
             + "way the step stores them. Keep clicking to add the next key of a combination, and "
             + "close the window when it is written.",
@@ -3182,6 +3186,9 @@ public sealed class Strings : INotifyPropertyChanged
         ["PointPicker.OutsideWindow"] = "窗口基准 · 指针不在目标窗口客户区内 · 屏幕 {0},{1}",
         ["PointPicker.TargetLost"] = "窗口基准 · 目标窗口已关闭 · 按 Esc 返回后重新获取窗口",
         ["Add.RegionAdd"] = "加一条区域",
+        ["Add.RegionMode"] = "区域方式",
+        ["Add.RegionModeCoords"] = "坐标",
+        ["Add.RegionModeVariable"] = "变量",
         ["Add.RegionRemove"] = "删除",
         ["Add.RegionRemoveHint"] = "把这一条从列表里去掉了。",
         ["Add.RegionXShort"] = "X",
@@ -3258,7 +3265,7 @@ public sealed class Strings : INotifyPropertyChanged
         ["Add.PickOffsetHint"] = "先按这一步现在的写法识别一次，再在识别到的那张画面上点出要点的位置："
             + "点在找到的东西旁边、甚至点在它的框外面都可以。",
         ["Add.PickOffsetNeedsImage"] = "这一步这次没有找到东西，旁边就没什么可点的。先让它在这里找到一次，再回来拾取。",
-        ["Add.ColourSwatchEmpty"] = "还没有颜色：一行都没有就是整张图都参与比对。",
+        ["Add.ColourSwatchEmpty"] = "还没有颜色：一个都没有时整张图都参与比对。",
         ["Add.ColourSwatchTolerance"] = "这个颜色自己的容差（0–100）：留空就用下面那格「容差 %」",
         ["Add.ColourSwatchRemove"] = "删掉这个颜色",
         ["Add.ColourSwatchDefault"] = "默认",
@@ -3390,6 +3397,7 @@ public sealed class Strings : INotifyPropertyChanged
         ["Add.OpenGamepad"] = "虚拟手柄",
         ["Add.OpenGamepadHint"] = "在屏幕上摆出来的手柄上点选控件。",
         ["KeyPad.Title"] = "虚拟键盘",
+        ["KeyPad.MoreKeys"] = "更多按键",
         ["KeyPad.Hint"] = "点一个键，把它的名字写进这一步；键上的名字就是这一步存下来的名字。"
             + "可以接着点下一个键拼组合键，写完关掉这个窗口。",
         ["KeyPad.Filling"] = "正在填入 {0}",

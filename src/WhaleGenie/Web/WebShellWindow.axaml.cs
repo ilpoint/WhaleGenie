@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Platform;
 using WhaleGenie.Bridge;
 using WhaleGenie.Localization;
@@ -86,6 +87,8 @@ public partial class WebShellWindow : Window, ITriggerFocusProbe
         _surface = surface;
         _workbenchWindow = workbenchWindow;
 
+        ApplyBackdrop();
+
         WebView.EnvironmentRequested += OnEnvironmentRequested;
         WebView.NavigationStarted += OnNavigationStarted;
         WebView.NavigationCompleted += OnNavigationCompleted;
@@ -103,6 +106,22 @@ public partial class WebShellWindow : Window, ITriggerFocusProbe
         PropertyChanged += OnWindowPropertyChanged;
         Strings.Current.LanguageChanged += SetTitle;
         SetTitle();
+    }
+
+    /// <summary>
+    /// The shell's glass is a Windows 11 surface. Older Windows has no Mica, so the same page
+    /// keeps its transparent gutters over the window's solid background token instead of leaving
+    /// the desktop visible through a transparent top-level window.
+    /// </summary>
+    private void ApplyBackdrop()
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+        {
+            return;
+        }
+
+        TransparencyLevelHint = [WindowTransparencyLevel.Mica];
+        Background = Brushes.Transparent;
     }
 
     /// <summary>

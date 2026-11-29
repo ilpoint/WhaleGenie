@@ -57,7 +57,7 @@ export class WgEditorTabs extends LitElement {
       gap: var(--spacingHorizontalXS);
       flex: 1 1 auto;
       min-width: 0;
-      min-height: 34px;
+      min-height: 36px;
       padding: 0 var(--spacingHorizontalXS) 0 var(--spacingHorizontalM);
       border: none;
       background: transparent;

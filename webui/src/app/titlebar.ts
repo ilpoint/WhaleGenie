@@ -48,9 +48,9 @@ export class WgTitlebar extends LitElement {
       grid-template-columns: auto auto 1fr auto;
       align-items: center;
       gap: var(--spacingHorizontalS);
-      height: 40px;
+      height: 44px;
       padding-left: var(--spacingHorizontalM);
-      background: var(--colorNeutralBackground1);
+      background: color-mix(in srgb, var(--colorNeutralBackground1) 58%, transparent);
       -webkit-app-region: no-drag;
       position: relative;
       z-index: 10;

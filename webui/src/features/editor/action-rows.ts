@@ -1,8 +1,7 @@
-import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
+import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type {
   EditorActionField,
-  EditorColourRow,
   EditorImageRow,
   EditorKeyRow,
   EditorNarrowRow,
@@ -13,6 +12,7 @@ import { keyboardChord } from '../../shared/input/capture.js';
 import { t } from '../../shared/strings/strings.js';
 import { editor } from './editor-store.js';
 import { editorBase } from './editor-css.js';
+import './action-colour-rows.js';
 import './key-pad.js';
 import './value-field.js';
 
@@ -28,7 +28,24 @@ export class WgActionRows extends LitElement {
   @state()
   private padIndex = -1;
 
+  @state()
+  private variableModeIndex = -1;
+
+  private fieldName = '';
+
   private captureIndex = -1;
+
+  protected willUpdate(changed: PropertyValues<this>): void {
+    if (!changed.has('field')) {
+      return;
+    }
+
+    const name = this.field?.name ?? '';
+    if (name !== this.fieldName) {
+      this.fieldName = name;
+      this.variableModeIndex = -1;
+    }
+  }
 
   private get stepId(): string {
     return editor.get().actionForm?.stepId ?? '';
@@ -38,6 +55,19 @@ export class WgActionRows extends LitElement {
     :host { display: grid; gap: var(--spacingVerticalS); min-width: 0; }
     .row { display: grid; gap: var(--spacingHorizontalS); align-items: center; min-width: 0; padding: var(--spacingVerticalXS) var(--spacingHorizontalXS); border-top: var(--strokeWidthThin) solid var(--colorNeutralStroke2); border-radius: var(--borderRadiusSmall); transition: background-color var(--editor-motion-fast) ease; }
     .row:hover { background: var(--colorNeutralBackground1Hover); }
+    .region-row { grid-template-columns: 74px repeat(4, minmax(86px, 1fr)) 28px 28px; }
+    .region-row .head { min-height: 24px; }
+    .region-row .mode-head { padding-left: 0; }
+    .region-row wg-value-field { min-width: 0; }
+    .region-row .chip { width: 28px; min-width: 28px; padding: 0; }
+    .region-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; min-width: 0; }
+    .region-mode button { height: var(--editor-control-height); min-width: 0; padding: 0 2px; border: var(--strokeWidthThin) solid transparent; border-radius: var(--borderRadiusSmall); background: transparent; color: var(--colorNeutralForeground2); font: inherit; font-size: var(--fontSizeBase100); cursor: pointer; }
+    .region-mode button:hover { background: var(--colorNeutralBackground1Hover); color: var(--colorNeutralForeground1); }
+    .region-mode button[aria-pressed='true'] { border-color: var(--colorBrandStroke1); background: var(--colorBrandBackground2); color: var(--colorBrandForeground2); font-weight: var(--fontWeightSemibold); }
+    .region-mode button:focus-visible { outline: var(--strokeWidthThicker) solid var(--colorStrokeFocus2); outline-offset: -1px; }
+    .variable-cell { display: flex; grid-column: 2 / 6; min-width: 0; }
+    .variable-cell wg-value-field { flex: 1; min-width: 0; }
+    .region-actions { display: flex; flex-wrap: wrap; gap: var(--spacingHorizontalS); }
     .row input, .row select { min-width: 0; width: 100%; }
     .row wg-value-field, .cell wg-value-field { flex: 1; min-width: 0; }
     .head { min-height: 24px; color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase100); line-height: 1.4; }
@@ -68,7 +98,7 @@ export class WgActionRows extends LitElement {
     }
 
     if (field.isColourRows) {
-      return this.renderColours(field);
+      return html`<wg-colour-rows .field=${field}></wg-colour-rows>`;
     }
 
     if (field.isKeySequence) {
@@ -83,44 +113,110 @@ export class WgActionRows extends LitElement {
   }
 
   private cell(field: EditorActionField, index: number, column: string, value: string,
-    inputType: 'text' | 'number' = 'text', disabled = false): TemplateResult {
+    inputType: 'text' | 'number' = 'text', disabled = false,
+    placeholder = ''): TemplateResult {
     return html`
       <wg-value-field .stepId=${this.stepId} .parameter=${field} .target=${'row'}
         .rowIndex=${index} .column=${column} .rowValue=${value}
-        .rowInputType=${inputType} .rowDisabled=${disabled}></wg-value-field>
+        .rowInputType=${inputType} .rowDisabled=${disabled}
+        .rowPlaceholder=${placeholder}></wg-value-field>
     `;
   }
 
   private renderRegions(field: EditorActionField): TemplateResult {
     return html`
-      <div class="row" style="grid-template-columns: repeat(4, minmax(0, 1fr)) 96px 74px 24px">
+      <div class="row region-row">
+        <span class="head mode-head"></span>
         <span class="head">${t('Add.RegionXShort')}</span>
         <span class="head">${t('Add.RegionYShort')}</span>
         <span class="head">${t('Add.RegionWidthShort')}</span>
         <span class="head">${t('Add.RegionHeightShort')}</span>
-        <span class="head">${t('Add.RegionOrVariable')}</span>
         <span></span><span></span>
       </div>
       ${field.regions.length === 0
         ? html`<p class="hint">${t('Add.RegionEmpty')}</p>`
         : field.regions.map((row, index) => this.renderRegion(field, row, index))}
-      <button class="chip add" type="button"
-        @click=${() => void editor.action.pickAction(field.name, 'region')}>${t('Add.PickRegion')}</button>
+      <div class="region-actions">
+        <button class="chip add" type="button"
+          @click=${() => { this.variableModeIndex = -1; void editor.action.addActionRow(field.name); }}>
+          ${t('Editor.AddRow')}
+        </button>
+        <button class="chip add" type="button"
+          @click=${() => { this.variableModeIndex = -1; void editor.action.pickAction(field.name, 'region'); }}>
+          ${t('Add.PickRegion')}
+        </button>
+      </div>
     `;
   }
 
   private renderRegion(field: EditorActionField, row: EditorRegionRow, index: number): TemplateResult {
+    const variable = row.variable.text.trim().length > 0 || this.variableModeIndex === index;
     return html`
-      <div class="row" style="grid-template-columns: repeat(4, minmax(0, 1fr)) 96px 74px 24px">
-        ${(['x', 'y', 'width', 'height'] as const).map((column) => this.cell(
-          field, index, column, row[column].text))}
-        ${this.cell(field, index, 'variable', row.variable.text)}
+      <div class="row region-row" data-mode=${variable ? 'variable' : 'coordinates'}>
+        <div class="region-mode" role="group" aria-label=${t('Add.RegionMode')}>
+          <button type="button" aria-pressed=${String(!variable)}
+            @click=${() => this.setRegionMode(field, row, index, false)}>
+            ${t('Add.RegionModeCoords')}
+          </button>
+          <button type="button" aria-pressed=${String(variable)}
+            @click=${() => this.setRegionMode(field, row, index, true)}>
+            ${t('Add.RegionModeVariable')}
+          </button>
+        </div>
+        ${variable
+          ? html`<div class="variable-cell" title=${t('Add.RegionOrVariable')}
+              @focusout=${(event: FocusEvent) => this.onVariableFocusOut(event, row, index)}>
+              ${this.cell(field, index, 'variable', row.variable.text, 'text', false,
+                t('Add.RegionOrVariablePlaceholder'))}
+            </div>`
+          : (['x', 'y', 'width', 'height'] as const).map((column) => this.cell(
+            field, index, column, row[column].text))}
         <button class="chip" type="button" title=${t('Add.PickRegionHint')}
-          @click=${() => void editor.action.pickAction(field.name, 'region', index)}>⌖</button>
+          @click=${() => {
+            this.variableModeIndex = -1;
+            void editor.action.pickAction(field.name, 'region', index);
+          }}>⌖</button>
         <button class="chip" type="button" title=${t('Editor.RemoveRow')}
-          @click=${() => void editor.action.removeActionRow(field.name, index)}>×</button>
+          @click=${() => {
+            this.variableModeIndex = -1;
+            void editor.action.removeActionRow(field.name, index);
+          }}>×</button>
       </div>
     `;
+  }
+
+  private setRegionMode(field: EditorActionField, row: EditorRegionRow,
+    index: number, variable: boolean): void {
+    if (variable) {
+      this.variableModeIndex = index;
+      const coordinates = [row.x, row.y, row.width, row.height];
+      if (coordinates.some((cell) => cell.text.trim().length > 0)) {
+        void this.clearRegionCoordinates(field.name, index);
+      }
+      return;
+    }
+
+    this.variableModeIndex = -1;
+    if (row.variable.text.trim().length > 0) {
+      void editor.action.patchActionRow(field.name, index, 'variable', '');
+    }
+  }
+
+  private async clearRegionCoordinates(name: string, index: number): Promise<void> {
+    for (const column of ['x', 'y', 'width', 'height']) {
+      await editor.action.patchActionRow(name, index, column, '');
+    }
+  }
+
+  private onVariableFocusOut(event: FocusEvent, row: EditorRegionRow, index: number): void {
+    const next = event.relatedTarget;
+    if (next instanceof Node && (event.currentTarget as HTMLElement).contains(next)) {
+      return;
+    }
+
+    if (row.variable.text.trim().length === 0 && this.variableModeIndex === index) {
+      this.variableModeIndex = -1;
+    }
   }
 
   private renderImages(field: EditorActionField): TemplateResult {
@@ -198,28 +294,6 @@ export class WgActionRows extends LitElement {
   private colourPointCell(field: EditorActionField, index: number,
     column: string, value: string): TemplateResult {
     return this.cell(field, index, column, value);
-  }
-
-  private renderColours(field: EditorActionField): TemplateResult {
-    return html`
-      ${field.colours.map((row, index) => this.renderColour(field, row, index))}
-      <button class="chip add" type="button"
-        @click=${() => void editor.action.addActionRow(field.name)}>${t('Editor.AddRow')}</button>
-    `;
-  }
-
-  private renderColour(field: EditorActionField, row: EditorColourRow, index: number): TemplateResult {
-    return html`
-      <div class="row" style="grid-template-columns: 64px minmax(0, 1fr) 96px 24px">
-        <input type="color" .value=${/^#[0-9a-f]{6}$/i.test(row.colour) ? row.colour : '#000000'}
-          @input=${(event: Event) => void editor.action.patchActionRow(
-            field.name, index, 'colour', (event.target as HTMLInputElement).value)} />
-        ${this.cell(field, index, 'colour', row.colour)}
-        ${this.cell(field, index, 'tolerance', row.tolerance, 'number')}
-        <button class="chip" type="button"
-          @click=${() => void editor.action.removeActionRow(field.name, index)}>×</button>
-      </div>
-    `;
   }
 
   private renderKeys(field: EditorActionField): TemplateResult {
