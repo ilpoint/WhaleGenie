@@ -109,18 +109,17 @@ public partial class WebShellWindow : Window, ITriggerFocusProbe
     }
 
     /// <summary>
-    /// The shell's glass is a Windows 11 surface. Older Windows has no Mica, so the same page
-    /// keeps its transparent gutters over the window's solid background token instead of leaving
-    /// the desktop visible through a transparent top-level window.
+    /// The hint asks for Mica first and AcrylicBlur on Windows 10. Both need a transparent
+    /// background; older Windows keeps its solid background token so the desktop cannot show
+    /// through a window that has no working material.
     /// </summary>
     private void ApplyBackdrop()
     {
-        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17134))
         {
             return;
         }
 
-        TransparencyLevelHint = [WindowTransparencyLevel.Mica];
         Background = Brushes.Transparent;
     }
 
