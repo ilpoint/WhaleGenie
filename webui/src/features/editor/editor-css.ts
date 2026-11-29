@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { scrollbarRules } from '../../shared/scrollbars.js';
 
 /**
  * The editor's shared control vocabulary. Every colour and distance comes from a Fluent CSS
@@ -330,4 +331,6 @@ export const editorBase = css`
     white-space: nowrap;
     border: 0;
   }
+
+  ${scrollbarRules}
 `;

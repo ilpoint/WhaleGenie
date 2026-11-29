@@ -12,7 +12,7 @@
     铺满窗口的一块网页：标题栏、导航与页面都画在这里，窗口只留外框与系统按钮职责之外的
     尺寸。原生 chrome 由 NoChrome 收掉，页面里的标题栏经桥接管拖动、置顶与窗口钮。
     Mica 只在顶层窗口透出；Windows 10 没有 Mica 时按列表回退到 AcrylicBlur。网页根背景透明，
-    标题栏和编辑器外围留空；内容面板与表单保持实色。
+    标题栏、页签与侧栏留出玻璃；中央内容面板与表单保持实色，保证阅读对比。
   -->
   <NativeWebView x:Name="WebView" Background="Transparent" />
 </Window>

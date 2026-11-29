@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { scrollbarRules } from '../../shared/scrollbars.js';
 
 /** The wizard's own words and spacing: Fluent tokens only, like every page in the shell. */
 export const transferDialogCss = css`
@@ -167,4 +168,6 @@ export const transferDialogCss = css`
         grid-template-columns: 1fr;
       }
     }
+
+    ${scrollbarRules}
  `;

@@ -6,7 +6,7 @@ export const editorPaletteCss = css`
       flex-direction: column;
       height: 100%;
       min-height: 0;
-      background: var(--colorNeutralBackground3);
+      background: var(--shell-sidebar-surface);
     }
 
     .sources {

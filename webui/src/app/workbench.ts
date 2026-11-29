@@ -59,7 +59,7 @@ export class WgWorkbench extends LitElement {
       align-items: center;
       gap: var(--spacingHorizontalS);
       padding-left: var(--spacingHorizontalM);
-      background: color-mix(in srgb, var(--colorNeutralBackground1) 58%, transparent);
+      background: var(--shell-title-surface);
       user-select: none;
     }
 
@@ -117,7 +117,7 @@ export class WgWorkbench extends LitElement {
       gap: 2px;
       padding: 0 var(--spacingHorizontalM);
       border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
-      background: color-mix(in srgb, var(--colorNeutralBackground1) 58%, transparent);
+      background: var(--shell-title-surface);
     }
 
     .tabs button {

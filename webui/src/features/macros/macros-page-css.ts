@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { scrollbarRules } from '../../shared/scrollbars.js';
 
 export const macrosPageCss = css`
     :host {
@@ -241,4 +242,5 @@ export const macrosPageCss = css`
       padding: var(--spacingVerticalXXL);
     }
 
+    ${scrollbarRules}
   `;

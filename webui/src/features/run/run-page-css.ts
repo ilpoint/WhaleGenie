@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { scrollbarRules } from '../../shared/scrollbars.js';
 
 export const runPageCss = css`
     :host {
@@ -23,6 +24,9 @@ export const runPageCss = css`
       display: grid;
       align-content: start;
       gap: var(--spacingVerticalS);
+      padding: var(--spacingVerticalM) var(--spacingHorizontalM);
+      border-radius: var(--borderRadiusLarge);
+      background: var(--shell-sidebar-surface);
     }
 
     .side h1 {
@@ -48,7 +52,9 @@ export const runPageCss = css`
       min-width: 0;
       min-height: 0;
       overflow-y: auto;
-      padding-right: 2px;
+      padding: var(--spacingVerticalM) var(--spacingHorizontalM);
+      border-radius: var(--borderRadiusLarge);
+      background: var(--colorNeutralBackground1);
     }
 
     .panel > section {
@@ -364,4 +370,6 @@ export const runPageCss = css`
     .error {
       color: var(--colorPaletteRedForeground1);
     }
+
+    ${scrollbarRules}
   `;

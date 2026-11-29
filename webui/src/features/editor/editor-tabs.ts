@@ -26,7 +26,6 @@ export class WgEditorTabs extends LitElement {
       align-items: stretch;
       min-width: 0;
       overflow-x: auto;
-      scrollbar-width: thin;
     }
 
     .tab-wrap {

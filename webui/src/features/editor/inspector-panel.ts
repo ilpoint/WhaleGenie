@@ -31,7 +31,7 @@ export class WgEditorInspector extends LitElement {
       height: 100%;
       min-height: 0;
       min-width: 0;
-      background: var(--colorNeutralBackground1);
+      background: var(--shell-sidebar-surface);
       border-left: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
     }
 
@@ -49,12 +49,12 @@ export class WgEditorInspector extends LitElement {
     }
 
     .pane.variable {
-      background: var(--colorNeutralBackground2);
+      background: transparent;
       border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
     }
 
     .pane.macro {
-      background: var(--colorNeutralBackground1);
+      background: transparent;
       border-top: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
     }
 

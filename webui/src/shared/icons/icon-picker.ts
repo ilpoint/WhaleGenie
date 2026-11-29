@@ -3,6 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { bridgeApi } from '../bridge/bridge.js';
 import { t } from '../strings/strings.js';
 import { clampPage, filterIcons, pageCount, pageIcons } from './icon-picker-model.js';
+import { scrollbarRules } from '../scrollbars.js';
 import './icon.js';
 
 let catalogue: Promise<string[]> | null = null;
@@ -65,7 +66,7 @@ export class WgIconPicker extends LitElement {
     }
     .grid {
       display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px;
-      overflow-y: auto; min-height: 120px; flex: 1; scrollbar-width: thin;
+      overflow-y: auto; min-height: 120px; flex: 1; }
     }
     .icon {
       height: 38px; border: 1px solid transparent; border-radius: var(--borderRadiusMedium);
@@ -88,6 +89,7 @@ export class WgIconPicker extends LitElement {
     button:hover { background: var(--colorNeutralBackground1Hover); }
     button:disabled { opacity: 0.5; cursor: default; }
     .note { color: var(--colorNeutralForeground3); font-size: 12px; }
+    ${scrollbarRules}
   `;
 
   protected override async updated(changed: Map<string, unknown>): Promise<void> {

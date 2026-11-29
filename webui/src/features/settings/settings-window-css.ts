@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { scrollbarRules } from '../../shared/scrollbars.js';
 
 /**
  * The settings window: a desktop-style window inside the shell's content area. It keeps the one
@@ -182,4 +183,6 @@ export const settingsWindowCss = css`
       height: 10px;
       cursor: nwse-resize;
     }
+
+    ${scrollbarRules}
   `;

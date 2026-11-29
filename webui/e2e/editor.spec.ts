@@ -845,7 +845,7 @@ test('主题与语言推送刷新编辑器', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   const background = await page.locator('wg-editor-palette')
     .evaluate((element) => getComputedStyle(element).backgroundColor);
-  expect(background).toBe('rgb(245, 245, 245)');
+  expect(background).toMatch(/rgba\(.*0\.\d+\)|color\(.*\/ 0\.\d+\)/);
   await page.evaluate(() => window.__bridge!.call('settings.update', { patch: { language: 'en' } }));
   await expect(page.locator('wg-editor-palette .source', { hasText: 'Basic actions' })).toBeVisible();
 });

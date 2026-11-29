@@ -51,9 +51,14 @@ class ThemeStore {
     setTheme(tokensFor(theme));
     document.documentElement.dataset['theme'] = theme.baseLight ? 'light' : 'dark';
 
-    // 壳自己的唯一覆盖令牌：Fluent 没有遮罩令牌，浮层（确认框、MCP 面板）用的半透明暗层
-    // 只有这一个，登记在 DESIGN.md 第 14.2 节的覆盖清单里。
-    document.documentElement.style.setProperty(
+    // 壳自己的覆盖令牌：标题、侧栏与遮罩。标题和侧栏只做半透明着色，模糊由窗口材质
+    // 提供；页面不再叠 backdrop-filter，免得 Windows 10 与 Windows 11 出现两套结果。
+    const root = document.documentElement.style;
+    root.setProperty('--shell-title-surface',
+      'color-mix(in srgb, var(--colorNeutralBackground1) 46%, transparent)');
+    root.setProperty('--shell-sidebar-surface',
+      'color-mix(in srgb, var(--colorNeutralBackground2) 62%, transparent)');
+    root.setProperty(
       '--shell-scrim',
       theme.baseLight ? 'rgba(0, 0, 0, 0.35)' : 'rgba(0, 0, 0, 0.55)',
     );

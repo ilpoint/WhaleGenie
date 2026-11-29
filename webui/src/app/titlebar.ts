@@ -50,7 +50,7 @@ export class WgTitlebar extends LitElement {
       gap: var(--spacingHorizontalS);
       height: 44px;
       padding-left: var(--spacingHorizontalM);
-      background: color-mix(in srgb, var(--colorNeutralBackground1) 58%, transparent);
+      background: var(--shell-title-surface);
       -webkit-app-region: no-drag;
       position: relative;
       z-index: 10;

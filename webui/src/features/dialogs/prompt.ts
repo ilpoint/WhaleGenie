@@ -5,6 +5,7 @@ import { strings } from '../../shared/strings/strings.js';
 import { StoreController } from '../../shared/lit/store-controller.js';
 import { SubscriptionController } from '../../shared/lit/subscription-controller.js';
 import type { PromptRequest } from '../../shared/bridge/generated/types.js';
+import { scrollbarRules } from '../../shared/scrollbars.js';
 
 /**
  * 程序在无编辑页面时问话的固定卡片窗口。它不再占满桌面：窗口就是一个 520×400 的问答卡，
@@ -102,6 +103,8 @@ export class WgPrompt extends LitElement {
       --colorBrandBackgroundPressed: var(--colorPaletteRedBorder2);
       --colorBrandForeground1: var(--colorNeutralForegroundOnBrand);
     }
+
+    ${scrollbarRules}
   `;
 
   protected readonly stringsController = new StoreController(this, strings);

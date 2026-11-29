@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { scrollbarRules } from '../../shared/scrollbars.js';
 
 export const settingsPageCss = css`
     :host {
@@ -614,4 +615,6 @@ export const settingsPageCss = css`
       border-radius: var(--borderRadiusMedium);
       font-size: var(--fontSizeBase200);
     }
+
+    ${scrollbarRules}
   `;

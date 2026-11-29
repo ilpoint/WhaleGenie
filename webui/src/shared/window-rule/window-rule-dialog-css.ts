@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { scrollbarRules } from '../scrollbars.js';
 
 export const windowRuleDialogCss = css`
     :host {
@@ -426,4 +427,6 @@ export const windowRuleDialogCss = css`
         grid-template-columns: minmax(0, 1fr);
       }
     }
+
+    ${scrollbarRules}
   `;

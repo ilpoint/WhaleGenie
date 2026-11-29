@@ -46,6 +46,7 @@ export const editorPageCss = css`
       flex-direction: column;
       min-width: 344px;
       min-height: 0;
+      background: var(--colorNeutralBackground1);
     }
 
     .toolbar {
