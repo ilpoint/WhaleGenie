@@ -93,6 +93,11 @@ public sealed partial class ProjectTriggers
         }
 
         copy.Wheel = Wheel.Copy();
+        foreach (var replacement in KeyReplacements)
+        {
+            copy.KeyReplacements.Add(replacement with { });
+        }
+
         return copy;
     }
 
@@ -121,6 +126,8 @@ public sealed partial class ProjectTriggers
                     [.. BlockedMenuRules.Select(rule => (JsonNode)rule.ToJson())]),
             },
             [FieldNames.Wheel] = Wheel.ToJson(),
+            [ProjectKeyReplacement.Field] = new JsonArray(
+                [.. KeyReplacements.Select(row => (JsonNode)row.ToJson())]),
         };
     }
 
@@ -159,6 +166,14 @@ public sealed partial class ProjectTriggers
                 {
                     triggers.BlockedMenuRules.Add(WindowRule.FromJson(rule));
                 }
+            }
+        }
+
+        foreach (var item in node?[ProjectKeyReplacement.Field] as JsonArray ?? [])
+        {
+            if (item is JsonObject replacement)
+            {
+                triggers.KeyReplacements.Add(ProjectKeyReplacement.FromJson(replacement));
             }
         }
 

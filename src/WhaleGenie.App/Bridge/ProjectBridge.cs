@@ -108,6 +108,10 @@ public sealed partial class ProjectBridge : IBridgeHandler, IDisposable
         });
         server.Register("project.toggle", Toggle);
         server.Register("project.reorder", Reorder);
+        server.Register("project.replacement.add", AddReplacement);
+        server.Register("project.replacement.remove", RemoveReplacement);
+        server.Register("project.replacement.update", UpdateReplacement);
+        server.Register("project.replacement.enabled", EnableReplacement);
         server.Register("project.delete", Delete);
         server.Register("project.exportPlan", ExportPlan);
         server.Register("project.exportApply", ExportApply);
@@ -183,7 +187,9 @@ public sealed partial class ProjectBridge : IBridgeHandler, IDisposable
             macro.CardTriggerActions,
             macro.CardTriggerPreview,
             [.. Enum.GetNames<MacroView>()
-                .Where(view => _workspace.Triggers.InView(macro.Name, Enum.Parse<MacroView>(view)))]))]);
+                .Where(view => _workspace.Triggers.InView(macro.Name, Enum.Parse<MacroView>(view)))]))],
+        [.. _workspace.Triggers.KeyReplacements.Select(row =>
+            new ProjectKeyReplacementState(row.Source, row.Target, row.Enabled))]);
 
     private Task<object?> Toggle(JsonElement parameters)
     {

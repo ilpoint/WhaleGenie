@@ -5,7 +5,7 @@ namespace WhaleGenie.Contracts;
 /// <summary>One occupied cell of a menu page: which macro, where, and with what icon.</summary>
 [BridgeContract]
 public sealed record SurfaceMenuCell(int Row, int Column, string EntryId, string MacroName,
-    string? IconKind, string? IconValue, string Description = "");
+    string? IconKind, string? IconValue, string Description = "", bool Enabled = true);
 
 /// <summary>One enabled macro the menu's second-level chooser can put in a cell.</summary>
 [BridgeContract]

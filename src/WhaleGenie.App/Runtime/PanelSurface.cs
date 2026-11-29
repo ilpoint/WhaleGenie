@@ -84,7 +84,6 @@ internal sealed class PanelSurface(ProjectWorkspace workspace, TriggerRuntime ru
             ? []
             : InterfaceMemberResolver.Resolve(group, [.. workspace.Macros],
                     enabledFirst?.Invoke() ?? false)
-                .Where(member => member.IsVisibleOnSurface)
                 .Select(Item)
                 .ToList();
 

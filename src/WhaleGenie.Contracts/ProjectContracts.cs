@@ -15,6 +15,10 @@ public sealed record MacroEntry(
     string TriggerPreview,
     IReadOnlyList<string> Views);
 
+/// <summary>One project-level physical-key replacement row.</summary>
+[BridgeContract]
+public sealed record ProjectKeyReplacementState(string Source, string Target, bool Enabled);
+
 /// <summary>The whole project state the list draws from, unrelated to which page is open.</summary>
 [BridgeContract]
 public sealed record ProjectState(
@@ -30,4 +34,5 @@ public sealed record ProjectState(
     bool EnabledFirst,
     IReadOnlyList<string> Views,
     IReadOnlyList<string> Groups,
-    IReadOnlyList<MacroEntry> Macros);
+    IReadOnlyList<MacroEntry> Macros,
+    IReadOnlyList<ProjectKeyReplacementState> KeyReplacements);

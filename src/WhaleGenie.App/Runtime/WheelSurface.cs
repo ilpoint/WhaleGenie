@@ -135,7 +135,9 @@ internal sealed class WheelSurface
     }
 
     private static string ToneOf(WheelRuntimeSlot slot)
-        => slot.Reference.Ring == WheelRing.Extended ? "extended"
+        => slot.Macro is { IsEnabled: false } ? "disabled"
+            : slot.Name.Trim().Length > 0 && slot.Macro is null ? "missing"
+            : slot.Reference.Ring == WheelRing.Extended ? "extended"
             : slot.Macro is null ? "empty"
             : slot.FromProgram ? "overridden" : "global";
 

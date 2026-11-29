@@ -7,6 +7,7 @@ import '../features/dialogs/confirm.js';
 import '../features/transfer/transfer-dialog.js';
 import '../features/macros/macros-page.js';
 import '../features/library/library-page.js';
+import '../features/replacements/replacements-page.js';
 import '../features/settings/settings-page.js';
 import '../features/settings/settings-window.js';
 import '../features/about/about-page.js';
@@ -14,6 +15,7 @@ import '../shared/window/window-grips.js';
 import { strings } from '../shared/strings/strings.js';
 import { StoreController } from '../shared/lit/store-controller.js';
 import { WindowEventController } from '../shared/lit/window-event-controller.js';
+import { scrollbarRules } from '../shared/scrollbars.js';
 
 /**
  * 应用壳：网页标题栏 + 左侧导航 + 内容区。窗口按钮、置顶与拖动都在标题栏里；这里管当前路由
@@ -67,7 +69,7 @@ export class WgShell extends LitElement {
       overflow: auto;
       min-width: 0;
       min-height: 0;
-      background: transparent;
+      background: var(--colorNeutralBackground1);
     }
 
     .content.editor {
@@ -84,6 +86,8 @@ export class WgShell extends LitElement {
       overflow: hidden;
       pointer-events: none;
     }
+
+    ${scrollbarRules}
   `;
 
   private onNavigate(event: CustomEvent<{ route: Route }>): void {
@@ -124,6 +128,8 @@ export class WgShell extends LitElement {
         return html`<wg-macros></wg-macros>`;
       case 'library':
         return html`<wg-library></wg-library>`;
+      case 'replacements':
+        return html`<wg-replacements></wg-replacements>`;
       case 'about':
         return html`<wg-about></wg-about>`;
       default:

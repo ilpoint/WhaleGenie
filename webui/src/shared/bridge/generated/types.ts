@@ -1420,6 +1420,12 @@ export interface ProjectImportPlan {
   preview: PackagePreview;
 }
 
+export interface ProjectKeyReplacementState {
+  source: string;
+  target: string;
+  enabled: boolean;
+}
+
 export interface ProjectState {
   path: string | null;
   name: string | null;
@@ -1434,6 +1440,7 @@ export interface ProjectState {
   views: string[];
   groups: string[];
   macros: MacroEntry[];
+  keyReplacements: ProjectKeyReplacementState[];
 }
 
 export interface PromptRequest {
@@ -1766,6 +1773,7 @@ export interface SurfaceMenuCell {
   iconKind: string | null;
   iconValue: string | null;
   description: string;
+  enabled: boolean;
 }
 
 export interface SurfaceMenuMacro {

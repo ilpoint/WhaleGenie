@@ -23,6 +23,7 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly IIconCatalog? _icons;
     private readonly AppSettings _settings;
 
+
     /// <summary>
     /// The same, over whatever stands behind driver-level input: the program's own, or one a check
     /// hands in so that a machine which is not this one can be described.

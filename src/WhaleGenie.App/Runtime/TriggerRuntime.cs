@@ -34,7 +34,8 @@ internal sealed class TriggerRuntime : IDisposable
 
     /// <summary>
     /// Hands over the project as it stands now. A trigger run reads the plan rather than the
-    /// project itself, so it can only see what was published before it started.
+    /// project itself, so it can only see what was published before it started. The plan also
+    /// carries the project's key replacements, so publishing a project is one operation.
     /// </summary>
     /// <param name="menuLauncher">
     /// The key that opens the project menu, read by the caller: publishing must not touch the disk

@@ -141,7 +141,7 @@ XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口�
 > 已落地：桥按 `Main/Menu/Wheel/Panel/Workbench` 路由；`surface.menu.*`、`surface.wheel.*`、
 > `surface.panel.*` 的命令、快照与页面类型已生成；工作台是第二个网页壳窗口，不是浮层。
 
-网页壳是程序的主界面：主壳放标题栏、导航、宏列表、公共宏库与设置；编辑器与运行调试在独立的
+网页壳是程序的主界面：主壳放标题栏、导航、宏列表、公共宏库、按键替换与设置；编辑器与运行调试在独立的
 **宏工作台**窗口，两个窗口都绘制网页，由各自的 WebView 控件承载。系统开关、触发器、悬浮菜单、轮盘、
 浮层、后台问话、恢复/未保存流程以及文件与导入/导出编排都不再挂在一个原生主窗上；主壳接管
 ProjectSession、NativeSurfaceHost 与 TriggerHost，工作台只共享 `BridgeServer`、工程、编辑器文档集
@@ -155,7 +155,8 @@ ProjectSession、NativeSurfaceHost 与 TriggerHost，工作台只共享 `BridgeS
 `editor.leaveAsked` 请网页画同一个“保存 / 不保存 / 取消”对话框，页面以 `editor.leaveAnswered`
 交回结果；页面未 ready 或重载时由 `PromptBridge`/`overlay/prompt` 的网页问话浮层接住，不再回退原生框。
 
-导航默认落在宏列表，`#home` 只作为旧地址的别名，不保留第二个页面。活动栏底部常驻系统开关与
+导航默认落在宏列表，`#home` 只作为旧地址的别名，不保留第二个页面。活动栏主区固定宏、公共宏库与
+按键替换，底部常驻系统开关与
 开关键：`system.state` 给初始快照，`system.changed` 在开关、设置快捷键或配置变化后推送；组合键由
 页面按 `+` 拆行显示，但键名与“未设置”的说法由程序给出。公共宏库按“无触发的可调用宏”工作：库页
 管理本机条目、可新建空白条目并从宏包导入；工程包的内嵌库随工程打开。编辑器把两处条目都作为当前宏

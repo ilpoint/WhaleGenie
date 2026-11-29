@@ -3,9 +3,10 @@
  * 离开当前页之前可以先问一个守卫——编辑器用它把没保存的宏问清楚。
  */
 
-export type Route = 'macros' | 'editor' | 'run' | 'library' | 'settings' | 'about';
+export type Route = 'macros' | 'editor' | 'run' | 'library' | 'replacements' | 'settings' | 'about';
 
-export const routes: readonly Route[] = ['macros', 'editor', 'run', 'library', 'settings', 'about'];
+export const routes: readonly Route[] =
+  ['macros', 'editor', 'run', 'library', 'replacements', 'settings', 'about'];
 
 export type NavigationGuard = (to: Route) => boolean | Promise<boolean>;
 

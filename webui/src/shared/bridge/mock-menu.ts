@@ -56,7 +56,7 @@ function assignCell(host: MockShellContext, params: Record<string, unknown>): un
   cells.push({
     row, column, macroName: name, description: '',
     entryId: 'mock-' + pageId + '-' + row + '-' + column,
-    iconKind: null, iconValue: null,
+    iconKind: null, iconValue: null, enabled: true,
   });
   const update = (list: typeof host.surfaceMenu.common) => list.map((candidate) =>
     candidate.pageId === pageId ? { ...candidate, cells } : candidate);

@@ -35,6 +35,12 @@ Core 的录制层将原始输入翻译为去抖、合并后的 `RecordedAction`�
 槽位只包含一个宏、一条备注和一个图标；动作编辑以副本进出，程序场景保存为对全局槽位的覆盖。项目内容
 写入 `ProjectTriggers.Wheel` 并随 `triggers.json` 保存，本机面板选项写入 `wheel-menu.json`。设置页与预览都在网页侧，不再有原生轮盘设置窗。
 
+按键替换属于项目，列表写在 `triggers.json` 的 `keyReplacements` 行里，并随 `ProjectTriggers` 复制、保存和
+导入/导出。`TriggerPlan` 发布时把这份表一并交给 `MacroTriggerService`；物理键钩子先于菜单、热字串和普通触发
+匹配，命中后用 `IInputDevice` 注入目标并把原键标记为 `Suppress`。单键目标跟随按下和松开，原键的每次自动重复
+也转发成一次目标按下，因此长按能像物理按键一样持续输入；组合键只触发一次。注入目标带 `Injected` 标记，不会再次进入替换
+或触发另一条宏；系统停用时释放仍按住的目标。主界面的“按键替换”页只读写这份项目表，不写本机设置文件。
+
 ## 11. 线程与退出
 
 - **界面线程**：项目状态、ViewModel、窗口操作及需要界面上下文的 MCP 读写。

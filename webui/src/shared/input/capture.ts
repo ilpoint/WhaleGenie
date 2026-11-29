@@ -6,6 +6,17 @@
  * The number pad is therefore read from `code`, which names the physical key, not from `key`,
  * which names the character it produced. Every capture path goes through here.
  */
+/** The modifier spellings a replacement target may use on its own. */
+export function modifierName(event: KeyboardEvent): string | null {
+  switch (event.key) {
+    case 'Control': return 'Ctrl';
+    case 'Shift': return 'Shift';
+    case 'Alt': return 'Alt';
+    case 'Meta': return 'Win';
+    default: return null;
+  }
+}
+
 export function keyboardChord(event: KeyboardEvent): string | null {
   if (isModifier(event.key)) {
     return null;

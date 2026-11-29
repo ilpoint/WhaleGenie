@@ -103,8 +103,8 @@ public sealed class WheelMenuRules
         MacroItem? FindMacro(string? name)
             => name is null
                 ? null
-                : macros.FirstOrDefault(candidate => candidate.IsEnabled
-                    && string.Equals(candidate.Name.Trim(), name.Trim(),
+                : macros.FirstOrDefault(candidate =>
+                    string.Equals(candidate.Name.Trim(), name.Trim(),
                         StringComparison.OrdinalIgnoreCase));
 
         WheelRuntimeSlot Make(WheelSlotRef reference, WheelSlot picked, bool fromProgram)

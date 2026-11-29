@@ -59,14 +59,16 @@ function renderCell(page: SurfaceMenuPage, row: number, column: number,
   }
 
   const dimmed = actions.filtering && !actions.matches(cell);
+  const disabled = cell.enabled === false;
   return html`
-    <button class="cell ${dimmed ? 'dimmed' : ''}" title=${cell.description.length > 0
-        ? cell.macroName + '\n' + cell.description : cell.macroName}
+    <button class="cell ${dimmed ? 'dimmed' : ''} ${disabled ? 'disabled' : ''}"
+      title=${(cell.description.length > 0 ? cell.macroName + '\n' + cell.description : cell.macroName)
+        + (disabled ? '\n' + t('Interface.Member.Disabled') : '')}
       draggable="true"
       @dragstart=${(event: DragEvent) => actions.dragStart(event, cell)}
       @dragover=${(event: DragEvent) => event.preventDefault()}
       @drop=${(event: DragEvent) => actions.drop(event, page, row, column)}
-      @click=${() => actions.activate(cell)}
+      @click=${() => { if (!disabled) actions.activate(cell); }}
       @contextmenu=${(event: MouseEvent) => actions.cellMenu(event, cell, page, row, column)}>
       ${cell.iconKind === 'image' && cell.iconValue
         ? html`<img src=${fileUrl(cell.iconValue)} alt="" />`

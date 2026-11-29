@@ -119,6 +119,12 @@ export class WgOverlayWheel extends LitElement {
       fill: var(--colorNeutralBackground2);
     }
 
+    .sector.disabled,
+    .sector.missing {
+      fill: var(--colorNeutralBackground3);
+      opacity: 0.55;
+    }
+
     .sector.aimed {
       fill: var(--colorBrandBackground2);
     }
@@ -166,6 +172,10 @@ export class WgOverlayWheel extends LitElement {
 
     .label.small {
       font-size: 0.85em;
+    }
+
+    .slot.muted {
+      opacity: 0.45;
     }
 
     .wheel.fixed .surface,
@@ -380,6 +390,11 @@ function slotMarkup(snapshot: SurfaceWheelSnapshot, centre: number,
     }
 
     const [x, y] = labelPoint(centre, ring, slot.index);
+    const muted = slot.tone === 'disabled' || slot.tone === 'missing';
+    if (muted) {
+      parts.push('<g class="slot muted">');
+    }
+
     const path = slot.iconKind === 'builtin' && slot.iconValue
       ? icons.get(slot.iconValue)
       : null;
@@ -400,6 +415,10 @@ function slotMarkup(snapshot: SurfaceWheelSnapshot, centre: number,
       const labelY = hasIcon ? y + 17 : y;
       parts.push('<text class="label' + (hasIcon ? ' small' : '') + '" x="' + x.toFixed(2)
         + '" y="' + labelY.toFixed(2) + '">' + escapeXml(slot.label) + '</text>');
+    }
+
+    if (muted) {
+      parts.push('</g>');
     }
   }
 

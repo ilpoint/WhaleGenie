@@ -132,6 +132,24 @@ public class MenuSurfaceBridgeTests
         Assert.True(files.ImageAsked);
     }
 
+    [Fact]
+    public void A_disabled_macro_keeps_its_cell_but_does_not_run()
+    {
+        var project = new ProjectWorkspace();
+        project.AddMacro(new MacroItem { Name = "one", IsEnabled = false });
+        var page = project.Triggers.CommonMenuPages()[0];
+        var entry = new TriggerEntry { MacroName = "one", Spec = new MenuSpec(page.Id, 0, 0) };
+        project.Triggers.Entries.Add(entry);
+        var menu = Surface(project);
+
+        var cell = menu.Snapshot().Common
+            .SelectMany(candidate => candidate.Cells)
+            .Single(candidate => candidate.EntryId == entry.Id);
+
+        Assert.False(cell.Enabled);
+        Assert.False(menu.Activate(entry.Id));
+    }
+
     private static MenuSurface Surface(ProjectWorkspace? project = null)
         => new(project ?? new ProjectWorkspace(), NullDeviceLayer.Instance.Windows,
             new TriggerRuntime(NullDeviceLayer.Instance, (project ?? new ProjectWorkspace()).Variables));

@@ -8,6 +8,7 @@ import { handleSurfaceMenu } from './mock-menu.js';
 import type { BridgeTransport } from './transport.js';
 import { MockEditor } from './mock-editor.js';
 import { MockTransfer } from './mock-transfer.js';
+import { applyProjectReplacement } from './mock-replacements.js';
 import type {
   AppInfo,
   EditorSnapshot,
@@ -281,6 +282,18 @@ export class MockTransport implements BridgeTransport {
           this.projectState = { ...this.projectState, dirty: true };
           this.push('project.changed', this.projectState);
           break;
+        case 'project.replacement.add':
+        case 'project.replacement.remove':
+        case 'project.replacement.update':
+        case 'project.replacement.enabled': {
+          const next = applyProjectReplacement(this.projectState, method, params);
+          if (next) {
+            this.projectState = next;
+            this.push('project.changed', next);
+            result = next;
+          }
+          break;
+        }
         case 'project.reorder': {
           const names = Array.isArray(params['names']) ? params['names'] as string[] : [];
           const byName = new Map(this.projectState.macros.map((entry) => [entry.name, entry]));
@@ -444,4 +457,3 @@ export class MockTransport implements BridgeTransport {
     queueMicrotask(() => this.receive?.(copy));
   }
 }
-

@@ -6,7 +6,7 @@ import type { SurfaceMenuCell } from '../../src/shared/bridge/protocol.js';
 
 const cell: SurfaceMenuCell = {
   row: 0, column: 0, entryId: 'one', macroName: 'Copy Text',
-  description: 'clipboard', iconKind: null, iconValue: null,
+  description: 'clipboard', iconKind: null, iconValue: null, enabled: true,
 };
 
 describe('icon picker list', () => {

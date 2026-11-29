@@ -297,5 +297,6 @@ internal sealed class MenuSurface(ProjectWorkspace workspace, IWindowDevice wind
                 ? icon.Kind.ToString().ToLowerInvariant()
                 : null,
             cell.Icon is { IsEmpty: false } value ? value.Value : null,
-            cell.Macro.Description ?? string.Empty);
+            cell.Macro.Description ?? string.Empty,
+            cell.Macro.IsEnabled);
 }

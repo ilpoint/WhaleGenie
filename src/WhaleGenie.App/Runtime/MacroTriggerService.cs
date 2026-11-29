@@ -138,6 +138,7 @@ public sealed partial class MacroTriggerService : IDisposable, ITriggerRunner
         if (!_disposed)
         {
             _hub.Publish(plan);
+            PublishKeyReplacements(plan.KeyReplacements);
         }
     }
 

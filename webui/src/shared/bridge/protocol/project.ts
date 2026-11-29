@@ -8,6 +8,7 @@ export type {
   PreviewLibraryEntry,
   ProjectExportPlan,
   ProjectImportPlan,
+  ProjectKeyReplacementState,
   ProjectState,
   TransferGlobal,
   TransferMacro,

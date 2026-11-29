@@ -11,6 +11,33 @@ namespace WhaleGenie.Tests;
 public class WheelSurfaceTests
 {
     [Fact]
+    public void A_disabled_macro_keeps_its_position_and_is_marked_disabled()
+    {
+        var project = new ProjectWorkspace();
+        project.AddMacro(new MacroItem { Name = "one", IsEnabled = false });
+        project.Triggers.Wheel.Global.Inner[0].Macro = "one";
+
+        var slot = Assert.Single(Frame(project, new WheelOptions()).Slots,
+            candidate => candidate.Ring == "inner" && candidate.Index == 0);
+
+        Assert.Equal("one", slot.Label);
+        Assert.Equal("disabled", slot.Tone);
+    }
+
+    [Fact]
+    public void A_position_whose_macro_is_gone_is_marked_missing()
+    {
+        var project = new ProjectWorkspace();
+        project.Triggers.Wheel.Global.Inner[0].Macro = "gone";
+
+        var slot = Assert.Single(Frame(project, new WheelOptions()).Slots,
+            candidate => candidate.Ring == "inner" && candidate.Index == 0);
+
+        Assert.Equal("gone", slot.Label);
+        Assert.Equal("missing", slot.Tone);
+    }
+
+    [Fact]
     public void A_filled_position_reaches_the_page_with_its_ring_and_label()
     {
         var project = new ProjectWorkspace();

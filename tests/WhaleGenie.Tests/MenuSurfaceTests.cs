@@ -84,7 +84,7 @@ public class MenuSurfaceTests
     }
 
     [Fact]
-    public void A_disabled_macro_is_not_put_on_the_menu()
+    public void A_disabled_macro_stays_on_the_menu_as_disabled()
     {
         var project = new ProjectWorkspace();
         project.AddMacro(new MacroItem { Name = "one", IsEnabled = false });
@@ -97,8 +97,9 @@ public class MenuSurfaceTests
 
         var snapshot = Surface(project).Snapshot();
 
-        Assert.All(snapshot.Common, candidate => Assert.DoesNotContain(candidate.Cells,
-            cell => cell.MacroName == "one"));
+        var cell = Assert.Single(snapshot.Common.SelectMany(candidate => candidate.Cells),
+            candidate => candidate.MacroName == "one");
+        Assert.False(cell.Enabled);
     }
 
     [Fact]

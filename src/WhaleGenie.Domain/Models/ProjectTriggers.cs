@@ -34,10 +34,17 @@ public sealed partial class ProjectTriggers
         InterfaceLayouts.CollectionChanged += OnSurfaceCollectionChanged;
         MenuPages.CollectionChanged += OnSurfaceCollectionChanged;
         BlockedMenuRules.CollectionChanged += OnSurfaceCollectionChanged;
+        KeyReplacements.CollectionChanged += OnSurfaceCollectionChanged;
         EnsureMenuPages();
     }
 
     public ObservableCollection<TriggerEntry> Entries { get; } = [];
+
+    /// <summary>
+    /// Global physical-key replacements. They sit beside the trigger entries rather than inside a
+    /// macro: pressing the source key sends the target without starting anything.
+    /// </summary>
+    public ObservableCollection<ProjectKeyReplacement> KeyReplacements { get; } = [];
 
     public ObservableCollection<InterfaceLayout> InterfaceLayouts { get; } = [];
 

@@ -86,6 +86,41 @@ public class ProjectBridgeTests : IDisposable
     }
 
     [Fact]
+    public async Task Key_replacements_live_in_the_project_and_survive_its_state()
+    {
+        await _server.AcceptAsync("""{"id":1,"method":"project.replacement.add"}""");
+        var row = Assert.Single(_workspace.Triggers.KeyReplacements);
+        Assert.Equal(string.Empty, row.Source);
+
+        await _server.AcceptAsync("""
+            {"id":2,"method":"project.replacement.update","params":{"index":0,"source":"CapsLock"}}
+            """);
+        await _server.AcceptAsync("""
+            {"id":3,"method":"project.replacement.update","params":{"index":0,"target":"Ctrl+Shift+S"}}
+            """);
+        await _server.AcceptAsync("""
+            {"id":4,"method":"project.replacement.enabled","params":{"index":0,"enabled":false}}
+            """);
+
+        row = Assert.Single(_workspace.Triggers.KeyReplacements);
+        Assert.Equal("CapsLock", row.Source);
+        Assert.Equal("Ctrl+Shift+S", row.Target);
+        Assert.False(row.Enabled);
+        Assert.True(_workspace.IsDirty);
+
+        await _server.AcceptAsync("""{"id":5,"method":"project.state"}""");
+        var state = JsonDocument.Parse(_channel.Sent.Last(text => text.Contains("\"id\":5")))
+            .RootElement.GetProperty("result");
+        var replacement = Assert.Single(state.GetProperty("keyReplacements").EnumerateArray());
+        Assert.Equal("CapsLock", replacement.GetProperty("source").GetString());
+
+        await _server.AcceptAsync("""
+            {"id":6,"method":"project.replacement.remove","params":{"index":0}}
+            """);
+        Assert.Empty(_workspace.Triggers.KeyReplacements);
+    }
+
+    [Fact]
     public async Task Reordering_changes_the_state_order_and_marks_the_project_dirty()
     {
         _workspace.AddMacro(new MacroItem { Name = "一" });

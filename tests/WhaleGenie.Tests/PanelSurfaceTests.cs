@@ -78,6 +78,45 @@ public class PanelSurfaceTests
     }
 
     [Fact]
+    public void A_disabled_macro_stays_on_the_panel_with_a_disabled_state()
+    {
+        var project = new ProjectWorkspace();
+        project.AddMacro(new MacroItem { Name = "one", IsEnabled = false });
+        project.Triggers.Entries.Add(new TriggerEntry
+        {
+            MacroName = "one",
+            Spec = new InterfaceSpec(WindowRule.Empty),
+        });
+
+        var key = project.Triggers.InterfaceGroups().First(group => group.Entries.Any()).Key;
+        var item = Assert.Single(Surface(project).Snapshot(key, horizontal: false,
+            collapsed: false).Items);
+
+        Assert.Equal("disabled", item.State);
+        Assert.Contains("one", item.Label);
+        Assert.False(Surface(project).Run("one"));
+    }
+
+    [Fact]
+    public void A_missing_macro_stays_on_the_panel_with_a_missing_state()
+    {
+        var project = new ProjectWorkspace();
+        project.Triggers.Entries.Add(new TriggerEntry
+        {
+            MacroName = "gone",
+            Spec = new InterfaceSpec(WindowRule.Empty),
+        });
+
+        var key = project.Triggers.InterfaceGroups().First(group => group.Entries.Any()).Key;
+        var item = Assert.Single(Surface(project).Snapshot(key, horizontal: false,
+            collapsed: false).Items);
+
+        Assert.Equal("missing", item.State);
+        Assert.Contains("gone", item.Label);
+        Assert.False(Surface(project).Run("gone"));
+    }
+
+    [Fact]
     public void Without_a_group_the_panel_is_empty_but_titled()
     {
         var snapshot = Surface(new ProjectWorkspace())

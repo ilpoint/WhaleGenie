@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { scrollbarRules } from '../../shared/scrollbars.js';
 
 /**
  * 原生 MacroMenuWindow 的尺寸：350 宽、667 高；内容盒 332 宽。
@@ -160,6 +161,15 @@ export const menuOverlayStyles = css`
 
   button.cell.dimmed {
     opacity: 0.25;
+  }
+
+  button.cell.disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  button.cell.disabled:hover {
+    background: var(--colorNeutralBackground3);
   }
 
   button.cell img {
@@ -361,7 +371,6 @@ export const menuOverlayStyles = css`
     flex-direction: column;
     max-height: 280px;
     overflow-y: auto;
-    scrollbar-width: thin;
   }
 
   .macro-row {
@@ -397,4 +406,6 @@ export const menuOverlayStyles = css`
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
+  ${scrollbarRules}
 `;

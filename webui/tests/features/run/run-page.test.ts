@@ -102,6 +102,7 @@ function project(): ProjectState {
       triggerPreview: '',
       views: [],
     }],
+    keyReplacements: [],
   };
 }
 

@@ -182,7 +182,8 @@
           "Keys"
         ]
       }
-    ]
+    ],
+    "keyReplacements": []
   },
   "openedMacro": {
     "name": "包里的宏",
