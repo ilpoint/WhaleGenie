@@ -44,6 +44,7 @@ test('帮助菜单的关于页显示第三方组件', async ({ page }) => {
 test('activity bar 图标切换页面', async ({ page }) => {
   await expect(page.locator('wg-nav .activity button[aria-label="宏"]')).toHaveCount(1);
   await expect(page.locator('wg-nav .activity button[aria-label="公共宏库"]')).toHaveCount(1);
+  await expect(page.locator('wg-nav .activity button[aria-label="按键替换"]')).toHaveCount(1);
   await expect(page.locator('wg-nav .activity button[aria-label="编辑器"]')).toHaveCount(0);
   await expect(page.locator('wg-nav .activity button[aria-label="运行调试"]')).toHaveCount(0);
   await expect(page.locator('wg-nav .activity button[aria-label="首页"]')).toHaveCount(0);
@@ -117,8 +118,16 @@ test('宏列表的过滤、搜索与启停', async ({ page }) => {
 
 test('侧栏系统开关在任何页面都能按，并显示开关键', async ({ page }) => {
   await expect(page.locator('wg-nav .system .hotkey')).toContainText('Ctrl');
-  await page.locator('wg-nav .system .power').click();
+  const power = page.locator('wg-nav .system .power');
+  await expect(power).toHaveAttribute('data-icon', 'play');
+  await expect(power.locator('.state')).toHaveText('启用');
+  const stopped = await power.boundingBox();
+  expect(stopped?.height ?? 0).toBeGreaterThan(stopped?.width ?? 0);
+
+  await power.click();
   await expect(page.locator('wg-nav .system')).toHaveAttribute('data-enabled', 'true');
+  await expect(power).toHaveAttribute('data-icon', 'pause');
+  await expect(power.locator('.state')).toHaveText('停用');
   await page.locator('wg-nav .activity button[aria-label="公共宏库"]').click();
   await expect(page.locator('wg-nav .system .power')).toHaveAttribute('aria-pressed', 'true');
 });

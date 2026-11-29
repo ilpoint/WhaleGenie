@@ -34,10 +34,11 @@ import mouse from 'lucide-static/icons/mouse.svg?raw';
 import mousePointerClick from 'lucide-static/icons/mouse-pointer-click.svg?raw';
 import panelRightClose from 'lucide-static/icons/panel-right-close.svg?raw';
 import panelRightOpen from 'lucide-static/icons/panel-right-open.svg?raw';
+import pause from 'lucide-static/icons/pause.svg?raw';
 import pencil from 'lucide-static/icons/pencil.svg?raw';
 import pin from 'lucide-static/icons/pin.svg?raw';
 import pipette from 'lucide-static/icons/pipette.svg?raw';
-import power from 'lucide-static/icons/power.svg?raw';
+import play from 'lucide-static/icons/play.svg?raw';
 import plus from 'lucide-static/icons/plus.svg?raw';
 import redo from 'lucide-static/icons/redo-2.svg?raw';
 import scanText from 'lucide-static/icons/scan-text.svg?raw';
@@ -63,12 +64,14 @@ const icons = {
   editor: filePen,
   run: bugPlay,
   library: bookOpen,
+  replacements: keyboard,
   settings,
   about: info,
   info,
   pin,
   pipette,
-  power,
+  pause,
+  play,
   minimize: minus,
   maximize: square,
   restore: copy,

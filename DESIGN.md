@@ -29,8 +29,9 @@
 
 - 网页颜色只取 Fluent 的 CSS 自定义属性：表面 `--colorNeutralBackground*`、文字
   `--colorNeutralForeground*`、边框 `--colorNeutralStroke*`、交互反馈 `Hover/Pressed` 变体、焦点
-  `--colorStrokeFocus2`。不写十六进制色值（品牌色阶派生与测试夹具除外）。项目覆盖令牌只有一个：
-  `--shell-scrim`，浮层压在内容上的半透明暗层；深浅两档由 `theme.ts` 随主题铺，Fluent 没有遮罩令牌。
+  `--colorStrokeFocus2`。不写十六进制色值（品牌色阶派生与测试夹具除外）。项目覆盖令牌只有三个：
+  `--shell-scrim`、`--shell-title-surface`、`--shell-sidebar-surface`；后两者从 Fluent 中性表面派生
+  半透明标题/侧栏材质，深浅两档由 `theme.ts` 随主题铺，模糊交给窗口材质，不叠 `backdrop-filter`。
 - 强调色家族由程序侧 `ThemeController` 决定：内置深浅两套用项目强调色 `PROJECT_ACCENT`，自定义强调色
   经 `ThemePalette` 的对比度底线把关后，由 `webui/src/shared/theme/brand.ts` 派生品牌色阶交给
   `createDarkTheme/createLightTheme`。派生失败回退 Fluent 内置主题，页面不自行修色。
@@ -51,6 +52,8 @@
   迁移前的界面补新角色。
 - 每个可交互控件至少要有静息、悬停、按下、禁用和焦点五种可读状态；焦点态必须能在两种主题下看见。
   禁用不是只把文字调淡：背景、边框与文字一起退后，但仍要能读出控件是什么。
+- 滚动区域共用一套细滚动条：10px 槽宽、透明轨道、内缩 2px 的圆头拇指，静息取
+  `--colorNeutralStroke1` 的半透明混合，悬停取 `--colorNeutralStrokeAccessible`；各页不另写颜色或宽度。
 - `selected` 表示“当前选中”，`chosen` 表示“已经选好”，`problem` 表示“这里有问题”；同名概念只用一个词。
 - 动效只用于解释状态变化（展开、弹出、切换）；不做与操作无关的循环装饰，不遮挡焦点和内容。
 - 可访问性：文字与背景、强调色文字的对比度按 `ThemeController`/`ThemePalette` 的底线执行，不足时
@@ -93,8 +96,10 @@
 - 界面颜色全部来自 Fluent 令牌：表面用 `--colorNeutralBackground*`，文字用
   `--colorNeutralForeground*`，边框用 `--colorNeutralStroke*`，交互反馈用同名 `Hover/Pressed`
   变体，焦点用 `--colorStrokeFocus2`。不写十六进制色值（品牌色阶派生与测试夹具除外）。
-  项目覆盖令牌只有一个：`--shell-scrim`，浮层（确认框、MCP 面板）压在内容上的半透明暗层，
-  深浅两档由 `theme.ts` 随主题铺——Fluent 没有遮罩令牌，这是壳自己的那一格。
+  项目覆盖令牌有三个：`--shell-scrim`，浮层（确认框、MCP 面板）压在内容上的半透明暗层，
+  `--shell-title-surface` 标题栏/页签的半透明表面，`--shell-sidebar-surface` 侧栏的半透明表面；
+  都由 `theme.ts` 从 Fluent 中性令牌派生并随主题铺。模糊由窗口材质提供，不在页面叠第二层
+  `backdrop-filter`。
 - 强调色家族由程序侧 `ThemeController` 决定：内置深浅两套用项目强调色（`PROJECT_ACCENT`），
   自定义强调色经 `ThemePalette` 的对比度底线把关后，由
   `webui/src/shared/theme/brand.ts` 派生十六档品牌色阶交给 `createDarkTheme/createLightTheme`。
@@ -161,6 +166,9 @@
   位于中心/空格时仍有坐标。PopAnimation 由宿主在显示后发 `surface.wheel.opened`，页面做一次
   60–600ms 的缩放淡入（设置用滑块调整，默认 160ms），不重复用于瞄准帧。
 - 窗口悬浮按钮组宽 86、标题 20、成员 80×24、间距 2；折叠时只留 20 高标题条，由窗口区域裁切。
+  停用的宏不从按钮组、悬浮菜单格子或轮盘位置消失：按钮/格子保持原位置和可读名称，用 45% 透明度与
+  “已停用”提示表示不可运行；要从浮层移除只能从对应分组/格子/扇区明确删除。缺失宏同样保留位置并标为缺失，
+  而不是静默过滤。
 - 设置页的轮盘有独立导航项，包含外观/行为开关和扇区动作管理；轮盘本身就是预览，与桌面轮盘使用
   同一份几何和标签，设置里也按 tone 画出扇区。
 - 悬浮菜单的“默认禁用，只在指定软件下唤出”与轮盘同款：打开后调用键只在命中程序规则的前台窗口
@@ -176,7 +184,7 @@
 
 ### 6.5 两个窗口：主壳与宏工作台
 
-界面分成两个真正的网页壳窗口：**主壳**放宏列表、公共宏库、设置与关于；**宏工作台**放编辑器与
+界面分成两个真正的网页壳窗口：**主壳**放宏列表、公共宏库、按键替换、设置与关于；**宏工作台**放编辑器与
 运行调试。两边共用同一个 `BridgeServer`、工程、编辑器文档集与运行会话，但各自有独立的
 `WebShellWindow`、网页 surface 与窗口状态。主壳采用 40px 网页标题栏 + 64px activity bar +
 主内容区，不再保留底部状态条；工作台是自己的紧凑标题栏 + 两个页签，不创建 trigger host、悬浮菜单/
@@ -184,13 +192,16 @@
 
 - 图标统一从官方 `lucide-static` 的 SVG 取，经 `webui/src/shared/icons.ts` 内联；不引入
   第三方图标封装，也不自绘第二套图标路径。运行/调试图标使用 `bug-play`，不拿 `play` 代替。
-- **主壳 Activity bar** 只放图标：**宏（列表/首页）**、**公共宏库**；底部固定系统开关、开关键与
-  **设置**。悬停显示词表键 `Shell.<Route>`。选中项用左侧品牌色竖线与
+- **主壳 Activity bar** 主区只放图标：**宏（列表/首页）**、**公共宏库**、**按键替换**；底部固定系统开关、开关键与
+  **设置**。系统开关按钮例外，带图标下的一行动作文字。悬停显示词表键 `Shell.<Route>`。选中项用左侧品牌色竖线与
   `--colorNeutralBackground2`，不铺整块强调色。编辑器与运行调试不再出现在主壳导航里。
-- **系统开关组**固定在 activity bar 底部、设置之上：上面一个电源按钮（开关状态与品牌色状态点），
-  下面是被边框包起来的开关键列。组合键按 `+` 从上到下逐行显示（例如 `Ctrl`、`+`、`K`、`+`、`L`），
-  单键只有一行；每键一格，设置里的快捷键显示共用 `wg-hotkey-keys`。超长名称省略，`title`
-  与 aria-label 给全称。点电源按钮开关系统，点键列进入设置。
+- **按键替换页**是项目规则页：标题、说明、添加按钮与规则行；规则随宏包保存。行内先捕获原键（单键），
+  再捕获目标（单键或组合键），带启用开关与移除按钮；空表显示空状态。它不在设置页，也不进入宏视图过滤。
+- **系统开关组**固定在 activity bar 底部、设置之上：上面一枚纵向长条按钮，用 Lucide `play`/`pause`
+  表示点击后的动作（停用时 `play` + “启用”，运行时 `pause` + “停用”）；按钮有边框、底色与品牌色
+  运行态。下面是当前系统开关键。组合键按 `+` 从上到下逐行显示（例如 `Ctrl`、`+`、`K`、`+`、`L`），
+  单键只有一行；每键一格，设置里的快捷键显示共用 `wg-hotkey-keys`。超长名称省略，`title` 与
+  aria-label 给全称。点长条按钮开关系统，点键列进入设置。
   开关与开关键来自 `system.state` 快照，之后由 `system.changed` 推送，页面不自己翻转。
 - **主内容区**是当前页面，独立滚动，最小宽度 0；**设置是主内容区里的一扇网页窗口**：打开时浮在
   当前页面上，带自己的 40px 标题栏（设置图标、标题、最大化/还原、关闭），可拖动、双击标题栏
@@ -201,6 +212,9 @@
 - **设置项的形状统一为“标题（可带 info 图标）+ 短说明 / 右侧控件”**：布尔项用 `fluent-switch`，
   选择与数字用原生控件，快捷键显示为每个键一格、格间加号（`wg-hotkey-keys`），长说明只在
   `wg-info-hint` 气泡里（悬停/聚焦打开，点击固定，Esc 或点别处收起）。搜索过滤卡片并给出空结果，
+  不改动卡片内的编辑状态。按键替换不留在设置里：它是主界面活动栏的一页，规则随宏包保存；每行是
+  “原按键键帽 → 目标键帽 + 启用开关 + 移除”，点键帽进入捕获，原键只收单键、目标收单键或组合键；
+  空行只留在项目里，不进入运行时计划。
   左侧分类标出当前段落。窗口规则对话框与动作字段、触发入口共用 `wg-window-rule`：可 Esc 或右上角
   关闭，选中的窗口有勾选标记。
 - **宏列表就是首页**：打开程序直接看到它，没有单独的欢迎页或重复的工程信息页。文件栏保留项目
@@ -213,10 +227,10 @@
   标题栏只保留工作台名、置顶与窗口按钮；页签是 **编辑器** 与 **运行调试**，两个页面同时挂载，
   切页签只切显示，运行中的会话不会因切到编辑器被卸载。工作台没有主壳导航、系统开关和状态条。
 - **窗口外壳与材质**：主壳和工作台的顶层 `WebShellWindow` 使用回退列表 `Mica, AcrylicBlur`：Windows 11
-  优先 Mica，Windows 10 1803+ 回退 AcrylicBlur；网页根背景透明，只有标题栏、页签和编辑器外围留出玻璃，
-  三栏、卡片、输入框和表单保持实色，保证阅读对比。更早的 Windows 或材质不可用时窗口回到
-  `SurfaceWindowColor` 实色回退，桌面不能从可点击区域透出。材质只属于顶层窗口，不套到网页内模态、菜单、
-  轮盘或问话窗口上。
+  优先 Mica，Windows 10 1803+ 回退 AcrylicBlur；网页根背景透明，只有标题栏、页签、主活动栏、动作库和
+  检视器侧栏留出玻璃；中央文档页签、工具条、步骤树、运行面板、卡片、输入框和表单保持实色，保证阅读
+  对比。更早的 Windows 或材质不可用时窗口回到 `SurfaceWindowColor` 实色回退，桌面不能从可点击区域
+  透出。材质只属于顶层窗口，不套到网页内模态、菜单、轮盘或问话窗口上。
 - **编辑器初次进入**不替人打开第一个宏：没有文档时给空状态与“打开宏列表/新建宏”。关闭最后一个
   文档留在工作台空状态，不跳回主壳；主壳的“宏”页仍是列表。关闭工作台、Alt+F4 或托盘退出时，
   工作台的未保存询问一次列出全部文档。
@@ -369,6 +383,7 @@
 | 宏列表过滤、搜索、启停、拖拽排序与开关状态 | `ProjectWorkspaceReorderTests`、`ProjectBridgeTests` 与 webui `e2e/macros.spec.ts` |
 | 独立工作台窗口、编辑器/运行调试两页签、运行会话保持、工作台关闭与未保存询问 | webui `e2e/workbench.spec.ts` 与 `BridgeServerTests` |
 | 编辑器页签、动作库、步骤树与分节、堆叠变量/宏设置、步骤编辑窗、脏关闭、离开/关闭的保存询问、语言与主题刷新 | webui `e2e/editor.spec.ts` |
+| 标题/侧栏半透明、中央实色与细滚动条 | webui `e2e/material.spec.ts` |
 | 项目自动保存、默认项目、修订号保护、失败保留脏 | `ProjectSaverTests`、`ProjectStartupTests`、`ProjectSavePlanTests` |
 | 系统开关与开关键推送、退出时宏文档的保存/不保存/取消、公共宏新建/导入形状 | `SystemBridgeTests`、`ProjectSessionTests`、`LibraryBridgeTests` |
 | 编辑器快照跨文档 revision、新建宏真实默认名、宿主询问走网页对话框 | `EditorSessionRevisionTests`、`EditorLeavePromptTests`、webui `e2e/shell.spec.ts` |
@@ -377,6 +392,7 @@
 | 触发入口可加删与绑定，录制结果进当前文档 | `EditorGateTests` 与 webui e2e |
 | 主壳不显示编辑器状态条、标题栏项目自动保存括号、文件菜单导出 | webui `e2e/shell.spec.ts` 与 `e2e/editor.spec.ts` |
 | 设置窗口开在原页面上、标题栏拖动、上沿上下拉伸、关闭回原页面、四边发 `window.resize` | webui `e2e/settings.spec.ts` |
+| 全局按键替换、停用宏在悬浮按钮/菜单/轮盘保留并拒绝运行 | `ProjectKeyReplacementTests`、`KeyReplacementTests`、`PanelSurfaceTests`、`MenuSurfaceTests`、`WheelSurfaceTests`、webui `e2e/replacements.spec.ts` 与 `e2e/overlay-disabled.spec.ts` |
 | 设置项开关/快捷键格子/info 气泡、搜索过滤与空结果、分类高亮、窗口规则对话框的选中与 Esc | webui `e2e/settings.spec.ts` |
 | 后台问话的文本/选择卡片、三按钮与 `prompt.respond` 回传 | `PromptBridgeTests` 与 webui `e2e/prompt.spec.ts` |
 | 窗口拾取的原生框/洞、共享气泡与 F1 回传 | `WindowPickWindowTests`、`WindowPickHostHolderTests` 与 webui `e2e/picker-bubble.spec.ts` |
@@ -394,9 +410,10 @@
   主壳与工作台的标题栏和四边/四角缩放、设置窗口的拖动与上下拉伸都可用。
 - 深色与浅色、100% 与 150% DPI：标题栏、设置、编辑器、悬浮菜单、轮盘、窗口悬浮按钮、问话浮层与原生
   拾取器无裁字或重叠；焦点环在两种主题下可见。
-- 材质：Windows 11 上主壳/工作台的标题栏、页签和编辑器外围显示 DWM 云母；Windows 10 1803+ 回退
-  AcrylicBlur，三栏与所有表单仍为实色；更早系统或关闭系统透明效果时回到实色回退，桌面不能从可点击区域
-  透出。改变窗口外壳后两种系统都要检查，不能把 Windows 10 的实色或 Acrylic 结果当成 Mica 已生效。
+- 材质：Windows 11 上主壳/工作台的标题栏、页签、主活动栏、动作库和检视器侧栏显示 DWM 云母；
+  Windows 10 1803+ 回退 AcrylicBlur，中央文档区、运行面板与所有表单仍为实色；更早系统或关闭系统
+  透明效果时回到实色回退，桌面不能从可点击区域透出。改变窗口外壳后两种系统都要检查，不能把
+  Windows 10 的实色或 Acrylic 结果当成 Mica 已生效。
 - 问话浮层：无主壳页面时由后台运行/退出触发，固定卡片居中、文本输入可键入、Esc 取消、三按钮顺序正确；
   窗口拾取：真机让位后指针框住目标窗口、目标中间仍可点、F1 取走/ Esc 取消、读数卡随指针不压住标题；
   偏差点选：画面完整分辨率、按指针缩放/拖动平移、点偏移、颜色行新增/编辑/删除、Shift 备选色，取消不改草稿。

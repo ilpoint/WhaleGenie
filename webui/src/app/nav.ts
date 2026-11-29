@@ -28,7 +28,7 @@ export class WgNav extends LitElement {
       grid-template-columns: 64px;
       height: 100%;
       min-height: 0;
-      background: color-mix(in srgb, var(--colorNeutralBackground3) 78%, transparent);
+      background: var(--shell-sidebar-surface);
     }
 
     button {
@@ -125,38 +125,46 @@ export class WgNav extends LitElement {
     }
 
     .power {
-      position: relative;
-      display: grid;
-      place-items: center;
-      width: 100%;
-      height: 40px;
-      padding: 0;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      width: 44px;
+      height: 62px;
+      padding: 5px 2px 6px;
+      border: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
       border-radius: var(--borderRadiusMedium);
-      color: var(--colorNeutralForeground3);
+      background: var(--colorNeutralBackground1);
+      color: var(--colorNeutralForeground2);
     }
 
     .power:hover {
-      background: var(--colorSubtleBackgroundHover);
+      background: var(--colorNeutralBackground1Hover);
       color: var(--colorNeutralForeground1);
     }
 
+    .power .state {
+      font-size: var(--fontSizeBase100);
+      line-height: 1;
+      white-space: nowrap;
+    }
+
     .system[data-enabled='true'] .power {
+      border-color: var(--colorBrandStroke1);
+      background: var(--colorBrandBackground2);
       color: var(--colorBrandForeground1);
     }
 
-    .system[data-enabled='true'] .power::after {
-      content: '';
-      position: absolute;
-      bottom: 4px;
-      width: 4px;
-      height: 4px;
-      border-radius: 50%;
-      background: var(--colorBrandBackground);
+    .system[data-enabled='true'] .power:hover {
+      background: var(--colorBrandBackground2Hover);
+      color: var(--colorBrandForeground1);
     }
 
     .power svg {
-      width: 19px;
-      height: 19px;
+      width: 18px;
+      height: 18px;
     }
 
     .hotkey {
@@ -195,6 +203,7 @@ export class WgNav extends LitElement {
     editor: 'Shell.Editor',
     run: 'Shell.Run',
     library: 'Shell.Library',
+    replacements: 'Shell.Replacements',
     settings: 'Shell.Settings',
     about: 'Shell.About',
   };
@@ -210,7 +219,7 @@ export class WgNav extends LitElement {
 
   render() {
     const mainRoutes = routes.filter((route) =>
-      route === 'macros' || route === 'library');
+      route === 'macros' || route === 'library' || route === 'replacements');
     return html`
       <nav class="activity" aria-label=${t('Shell.Navigation')}>
         ${mainRoutes.map((route) => this.activityButton(route))}
@@ -243,10 +252,10 @@ export class WgNav extends LitElement {
 
   private systemBlock() {
     const enabled = this.system?.enabled ?? false;
-    const stateWord = t(enabled ? 'Main.SystemEnabled' : 'Main.SystemDisabled');
+    const actionWord = t(enabled ? 'Shell.SystemDisable' : 'Shell.SystemEnable');
     const key = this.system?.hotkeyDisplay ?? '';
     const label = t('Shell.SystemButton')
-      .replace('{0}', stateWord)
+      .replace('{0}', actionWord)
       .replace('{1}', key.length > 0 ? key : t('Common.None'));
     const title = t('Shell.SystemHotkeyTitle').replace('{0}', key.length > 0 ? key : t('Common.None'));
     return html`
@@ -254,11 +263,15 @@ export class WgNav extends LitElement {
         <button
           type="button"
           class="power"
+          data-icon=${enabled ? 'pause' : 'play'}
           aria-pressed=${String(enabled)}
           aria-label=${label}
           title=${label}
           @click=${() => void this.toggleSystem()}
-        >${icon('power')}</button>
+        >
+          ${icon(enabled ? 'pause' : 'play')}
+          <span class="state">${actionWord}</span>
+        </button>
         <button
           type="button"
           class="hotkey"
