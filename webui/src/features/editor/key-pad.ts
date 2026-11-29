@@ -1,7 +1,9 @@
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import type { EditorKeyPad } from '../../shared/bridge/protocol.js';
 import { t } from '../../shared/strings/strings.js';
+import { icon } from '../../shared/icons.js';
+import { PointerDrag } from '../../shared/input/pointer-drag.js';
 import { editorBase } from './editor-css.js';
 import { keyboardCss } from './keyboard-css.js';
 
@@ -21,11 +23,25 @@ export class WgKeyPad extends LitElement {
   @property()
   public label = '';
 
+  @state()
+  private dragX = 0;
+
+  @state()
+  private dragY = 0;
+
+  private readonly drag = new PointerDrag((x, y) => {
+    this.dragX = x;
+    this.dragY = y;
+  });
+
   static styles = [editorBase, keyboardCss, css`
     :host { display: contents; }
-    .overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: var(--shell-scrim); }
-    .card { width: min(1120px, 100%); max-height: 90vh; overflow: auto; display: grid; gap: var(--spacingVerticalS); padding: var(--spacingVerticalL); background: var(--colorNeutralBackground1); border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusLarge); box-shadow: var(--shadow64); }
-    .head { display: flex; align-items: center; gap: var(--spacingHorizontalS); }
+    .overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; pointer-events: none; }
+    .card { pointer-events: auto; width: min(1120px, 100%); max-height: 90vh; overflow: auto; display: grid; gap: var(--spacingVerticalS); padding: var(--spacingVerticalL); background: var(--colorNeutralBackground1); border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusLarge); box-shadow: var(--shadow64); }
+    .head { display: flex; align-items: center; gap: var(--spacingHorizontalS); cursor: grab; touch-action: none; user-select: none; }
+    .head:active { cursor: grabbing; }
+    .drag-grip { display: inline-grid; place-items: center; color: var(--colorNeutralForeground3); }
+    .drag-grip svg { width: 14px; height: 14px; }
     .head h3 { margin: 0; flex: 1; font-size: var(--fontSizeBase400); }
     .head .label { color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase100); }
     .dialog-button { min-height: var(--editor-control-height, 34px); padding: 0 var(--spacingHorizontalM); border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusMedium); background: var(--colorNeutralBackground1); color: var(--colorNeutralForeground1); font: inherit; font-size: var(--fontSizeBase200); cursor: pointer; }
@@ -43,8 +59,14 @@ export class WgKeyPad extends LitElement {
     const extra = pad.rows.slice(PHYSICAL_ROWS).flat();
     return html`
       <div class="overlay">
-        <div class="card" role="dialog" aria-modal="true" aria-label=${t('Editor.KeyPad')}>
-          <div class="head">
+        <div class="card" role="dialog" aria-modal="false" aria-label=${t('Editor.KeyPad')}
+          style=${'transform:translate(' + String(this.dragX) + 'px,' + String(this.dragY) + 'px)'}>
+          <div class="head" title=${t('KeyPad.DragHint')}
+            @pointerdown=${(event: PointerEvent) => this.drag.begin(event, this.dragX, this.dragY)}
+            @pointermove=${this.drag.move}
+            @pointerup=${this.drag.end}
+            @pointercancel=${this.drag.end}>
+            <span class="drag-grip" aria-hidden="true">${icon('grip-vertical')}</span>
             <h3>${t('Editor.KeyPad')}</h3>
             ${this.label ? html`<span class="label">${this.label}</span>` : nothing}
             <button class="dialog-button" type="button" @click=${() => this.dispatchEvent(new CustomEvent('wg-pad-close'))}>

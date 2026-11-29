@@ -1,12 +1,13 @@
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
-import { icon } from '../../shared/icons.js';
 import { t } from '../../shared/strings/strings.js';
 import { editor } from './editor-store.js';
 import { StoreController } from '../../shared/lit/store-controller.js';
 import { WindowEventController } from '../../shared/lit/window-event-controller.js';
+import { PointerDrag } from '../../shared/input/pointer-drag.js';
 import type { EditorActionField, EditorCallArgument } from '../../shared/bridge/protocol.js';
 import { editorBase } from './editor-css.js';
+import { renderActionDialogHeader, trialMarkStyle } from './action-dialog-header.js';
 import './action-page.js';
 import './value-field.js';
 import './action-exec.js';
@@ -31,7 +32,10 @@ export class WgActionEditor extends LitElement {
     .grip.left { left: 0; }
     .grip.right { right: 0; }
     .grip:hover { background: var(--editor-brand-soft); }
-    header { display: flex; align-items: center; gap: var(--spacingHorizontalM); flex: none; padding: var(--spacingVerticalM) var(--spacingHorizontalL); border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2); background: var(--colorNeutralBackground2); }
+    header { display: flex; align-items: center; gap: var(--spacingHorizontalM); flex: none; padding: var(--spacingVerticalM) var(--spacingHorizontalL); border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2); background: var(--colorNeutralBackground2); cursor: grab; touch-action: none; user-select: none; }
+    header:active { cursor: grabbing; }
+    header .drag-grip { display: inline-grid; place-items: center; color: var(--colorNeutralForeground3); }
+    header .drag-grip svg { width: 14px; height: 14px; }
     header .action-mark { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: var(--strokeWidthThin) solid var(--editor-brand-line); border-radius: var(--borderRadiusMedium); background: var(--editor-brand-soft); color: var(--editor-brand-ink); }
     header .action-mark svg { width: 18px; height: 18px; }
     header .heading { display: grid; gap: 1px; min-width: 0; }
@@ -79,7 +83,18 @@ export class WgActionEditor extends LitElement {
   @state()
   private dialogWidth = rememberedFormWidth;
 
+  @state()
+  private dialogX = 0;
+
+  @state()
+  private dialogY = 0;
+
   private resizeStart: { edge: 'left' | 'right'; x: number; width: number } | null = null;
+
+  private readonly drag = new PointerDrag((x, y) => {
+    this.dialogX = x;
+    this.dialogY = y;
+  });
 
   protected readonly editorController = new StoreController<void>(this, editor);
 
@@ -134,7 +149,7 @@ export class WgActionEditor extends LitElement {
                 ${trial.boxes.map((box, index) => html`
                   <span class="mark"
                     data-chosen=${index + 1 === trial.chosenIndex ? 'true' : 'false'}
-                    style=${this.markStyle(trial, box)}></span>`)}
+                    style=${trialMarkStyle(trial, box)}></span>`)}
               </div>`
             : nothing}
           <p>${trial.detail}</p>
@@ -145,19 +160,6 @@ export class WgActionEditor extends LitElement {
         </div>
       </div>
     `;
-  }
-
-  private markStyle(trial: NonNullable<ReturnType<typeof editor.get>['trial']>,
-    box: { x: number; y: number; width: number; height: number }): string {
-    if (trial.frameWidth <= 0 || trial.frameHeight <= 0) {
-      return 'display:none';
-    }
-
-    const left = ((box.x - trial.originX) / trial.frameWidth) * 100;
-    const top = ((box.y - trial.originY) / trial.frameHeight) * 100;
-    const width = (box.width / trial.frameWidth) * 100;
-    const height = (box.height / trial.frameHeight) * 100;
-    return 'left:' + left + '%;top:' + top + '%;width:' + width + '%;height:' + height + '%';
   }
 
   private onKeydown = (event: KeyboardEvent): void => {
@@ -225,21 +227,9 @@ export class WgActionEditor extends LitElement {
 
     return html`
       <div class="dialog" role="dialog" aria-modal="true" aria-label=${form.name}
-        style=${'--form-width:' + this.dialogWidth + 'px'}>
-        <header>
-          <span class="action-mark" aria-hidden="true">${icon(form.isEditing ? 'edit' : 'plus')}</span>
-          <div class="heading">
-            <span class="eyebrow">${form.isEditing ? t('Add.EditTitle') : t('Add.Title')}</span>
-            <div class="title-row">
-              <h2 title=${form.name}>${form.name}</h2>
-              ${form.description
-                ? html`<wg-info-hint .text=${form.description} .label=${form.name}></wg-info-hint>`
-                : nothing}
-            </div>
-          </div>
-          <button class="ghost close" type="button" title=${t('Common.Close')}
-            @click=${() => void editor.action.cancelAction()}>${icon('close')}</button>
-        </header>
+        style=${'--form-width:' + this.dialogWidth + 'px;left:' + this.dialogX
+          + 'px;top:' + this.dialogY + 'px'}>
+        ${renderActionDialogHeader(form, this.drag, this.dialogX, this.dialogY)}
         <div class="tabs" role="tablist">
           ${pages.map((candidate) => html`
             <button type="button" role="tab"

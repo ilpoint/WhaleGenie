@@ -17,6 +17,7 @@ import './value-field.js';
 import './action-rows.js';
 import './key-pad.js';
 import '../../shared/hints/info-hint.js';
+import '../../shared/input/hotkey-keys.js';
 import '../../shared/window-rule/window-rule-dialog.js';
 import '../../shared/window/window-list.js';
 
@@ -61,6 +62,11 @@ export class WgActionField extends LitElement {
     .inline { display: flex; gap: var(--spacingHorizontalXS); align-items: center; min-width: 0; }
     fluent-switch { justify-self: start; }
     .inline > input, .inline > select, .inline > wg-value-field { flex: 1; min-width: 0; }
+    .hotkey-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacingHorizontalS); }
+    .hotkey-binding { display: inline-flex; flex: 1; align-items: center; min-width: 0; min-height: var(--editor-control-height, 34px); padding: 2px var(--spacingHorizontalXS); border: var(--strokeWidthThin) solid transparent; border-radius: var(--borderRadiusSmall); background: transparent; color: var(--colorNeutralForeground1); font: inherit; cursor: pointer; }
+    .hotkey-binding:hover { background: var(--colorNeutralBackground1Hover); }
+    .hotkey-binding:focus-visible { outline: var(--strokeWidthThicker) solid var(--colorStrokeFocus2); outline-offset: -2px; }
+    .hotkey-binding.capture-target { border-color: var(--colorBrandStroke1); background: var(--colorBrandBackground2); color: var(--colorBrandForeground2); cursor: default; }
     input, select, textarea { min-width: 0; }
     textarea { min-height: 68px; resize: vertical; }
     .condition { display: grid; gap: var(--spacingVerticalXS); }
@@ -245,7 +251,18 @@ export class WgActionField extends LitElement {
   };
 
   captureKey(event: KeyboardEvent): void {
-    if (!this.capturing || ['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) {
+    if (!this.capturing) {
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.capturing = false;
+      window.removeEventListener('keydown', this.onWindowKey, true);
+      return;
+    }
+
+    if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) {
       return;
     }
 

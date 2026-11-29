@@ -1,6 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { EditorTrigger } from '../../../shared/bridge/protocol.js';
 import { t } from '../../../shared/strings/strings.js';
+import '../../../shared/input/hotkey-keys.js';
 import { editor } from '../editor-store.js';
 import type { TriggerFieldHost } from './trigger-field-host.js';
 import { renderIdleFields } from './trigger-idle.js';
@@ -11,13 +12,19 @@ export function renderTriggerFields(host: TriggerFieldHost, trigger: EditorTrigg
       fields.push(html`
         <div class="field">
           <span>${t('Editor.BindKey')}</span>
-          <div class="inline">
-            <input
-              data-trigger-capture=${trigger.id}
-              .value=${trigger.binding}
-              placeholder=${t('Editor.BindKey')}
+          <div class="hotkey-row">
+            <button type="button"
+              class="hotkey-binding ${host.capturingTrigger === trigger.id ? 'capture-target' : ''}"
+              data-trigger-capture=${trigger.id} aria-label=${t('Editor.BindKey')}
+              @click=${() => host.startTriggerCapture(trigger.id)}
               @keydown=${(event: KeyboardEvent) => {
                 if (host.capturingTrigger !== trigger.id) {
+                  return;
+                }
+
+                if (event.key === 'Escape') {
+                  event.preventDefault();
+                  host.capturingTrigger = '';
                   return;
                 }
 
@@ -29,13 +36,20 @@ export function renderTriggerFields(host: TriggerFieldHost, trigger: EditorTrigg
                 const key = host.keyName(event);
                 host.capturingTrigger = '';
                 void editor.triggers.setTriggerBinding(trigger.id, key);
-              }}
-              @change=${(event: Event) => void editor.triggers.setTriggerBinding(
-                trigger.id, (event.target as HTMLInputElement).value)}
-            />
+              }}>
+              ${host.capturingTrigger === trigger.id
+                ? html`<span>${t('Settings.HotkeyPress')}</span>`
+                : html`<wg-hotkey-keys .display=${trigger.binding}></wg-hotkey-keys>`}
+            </button>
+            ${host.capturingTrigger === trigger.id
+              ? nothing
+              : html`<button class="link-button" type="button"
+                  @click=${() => host.startTriggerCapture(trigger.id)}>
+                  ${t('Settings.HotkeySet')}
+                </button>`}
             <button class="link-button" type="button"
-              @click=${() => host.startTriggerCapture(trigger.id)}>
-              ${t('Add.SetCombination')}
+              @click=${() => void editor.triggers.setTriggerBinding(trigger.id, '')}>
+              ${t('Settings.HotkeyClear')}
             </button>
           </div>
         </div>
@@ -338,10 +352,14 @@ export function renderTriggerFields(host: TriggerFieldHost, trigger: EditorTrigg
 
     if (trigger.kind === 'Interface') {
       fields.push(html`
-        <label class="field">
+        <div class="field">
           <span>${t('Editor.InterfaceHotkey')}</span>
-          <div class="key-row">
-            <input .value=${trigger.interfaceHotkey} readonly placeholder=${t('Common.None')} />
+          <div class="hotkey-row">
+            <button class="hotkey-binding" type="button"
+              aria-label=${t('Editor.InterfaceHotkey')}
+              @click=${() => host.beginInterfaceCapture(trigger)}>
+              <wg-hotkey-keys .display=${trigger.interfaceHotkey}></wg-hotkey-keys>
+            </button>
             <button class="keycap" type="button" @click=${() => host.beginInterfaceCapture(trigger)}>
               ${t('Settings.HotkeySet')}</button>
             <button class="keycap" type="button"
@@ -356,7 +374,7 @@ export function renderTriggerFields(host: TriggerFieldHost, trigger: EditorTrigg
             ? html`<ul class="member-list">${trigger.interfaceGroupMembers.map((member) =>
               html`<li>${member}</li>`)}</ul>`
             : nothing}
-        </label>
+        </div>
       `);
     }
 

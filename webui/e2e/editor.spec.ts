@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { captureEmptyHotkeyFields } from './editor-hotkey-fields.js';
 
 async function openEditor(page: Page): Promise<void> {
   await page.goto('/?bridge=mock&window=workbench#editor');
@@ -42,6 +43,8 @@ async function completeActionForm(page: Page): Promise<void> {
     await row.locator('input').nth(0).fill('found');
     await row.locator('input').nth(1).fill('1');
   }
+
+  await captureEmptyHotkeyFields(page, form);
 
   const names = await form.locator('.param').evaluateAll((nodes) => nodes
     .map((node) => node.getAttribute('data-parameter') ?? '')
@@ -562,7 +565,7 @@ test('专属设置可改输入限制与启停键', async ({ page }) => {
   const limit = page.locator('wg-macro-settings [data-setting="inputLimit"]');
   await limit.fill('30');
   await limit.press('Tab');
-  const toggle = page.locator('wg-macro-settings [data-setting="toggleKey"]');
+  const toggle = page.locator('wg-macro-settings [data-toggle-key]');
   await toggle.click();
   await toggle.press('F8');
   await expect
@@ -589,13 +592,12 @@ test('宏可声明形参与返回值', async ({ page }) => {
 
 test('触发入口可添加并捕获按键', async ({ page }) => {
   await openEditor(page);
-  await page.locator('wg-macro-settings select[aria-label="添加入口"]').selectOption({ label: '按键' });
-  await page.locator('wg-macro-settings button.link-button', { hasText: '添加入口' }).click();
+  await page.locator('wg-macro-settings select[aria-label="添加入口"]').selectOption({ label: '按键' }); await page.locator('wg-macro-settings button.link-button', { hasText: '添加入口' }).click();
   const trigger = page.locator('wg-macro-settings .trigger').first();
   await expect(trigger).toBeVisible();
-  await page.locator('wg-macro-settings button.link-button', { hasText: '设置组合键' }).click();
+  await page.locator('wg-macro-settings button.link-button', { hasText: '设置快捷键' }).click();
   await page.keyboard.press('F8');
-  await expect(page.locator('wg-macro-settings [data-trigger-capture]')).toHaveValue('F8');
+  await expect(page.locator('wg-macro-settings [data-trigger-capture] wg-hotkey-keys .key')).toHaveText('F8');
   await trigger.locator('input[type="checkbox"]').uncheck();
   await expect
     .poll(() => called(page, 'editor.trigger', { kind: 'binding' }))
@@ -687,9 +689,8 @@ test('键位字段可捕获按键', async ({ page }) => {
   await openEditor(page);
   await addStep(page, '基础动作', '按键');
   await openStepEditor(page, '按键');
-  await page.locator('wg-action-editor .param[data-parameter="key"] button', { hasText: '设置组合键' }).click();
-  await page.keyboard.press('F8');
-  await expect(page.locator('wg-action-editor .param[data-parameter="key"] input')).toHaveValue('F8');
+  await page.locator('wg-action-editor .param[data-parameter="key"] button', { hasText: '设置快捷键' }).click(); await page.keyboard.press('F8');
+  await expect(page.locator('wg-action-editor .param[data-parameter="key"] wg-hotkey-keys .key')).toHaveText('F8');
   await closeStepEditor(page);
 });
 
@@ -699,8 +700,8 @@ test('键位字段打开完整虚拟键盘', async ({ page }) => {
   await openStepEditor(page, '按键');
   await page.locator('wg-action-editor .param[data-parameter="key"] button',
     { hasText: '⌨' }).click();
-  const pad = page.locator('wg-key-pad .card');
-  await expect(pad).toBeVisible();
+  const pad = page.locator('wg-key-pad .card'); await expect(pad).toBeVisible();
+  expect(await page.locator('wg-action-editor .dialog').evaluate((element) => getComputedStyle(element).transform)).toBe('none');
   await expect(pad.locator('.keycap', { hasText: 'F13' })).toBeVisible();
   await expect(pad.locator('.keycap', { hasText: 'Num 7' })).toBeVisible();
   await pad.locator('.dialog-button', { hasText: '关闭' }).click();

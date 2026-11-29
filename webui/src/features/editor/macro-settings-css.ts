@@ -206,6 +206,42 @@ export const macroSettingsCss = css`
       accent-color: var(--colorBrandBackground);
     }
 
+    .hotkey-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--spacingHorizontalS);
+    }
+
+    .hotkey-binding {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--editor-control-height, 34px);
+      padding: 2px var(--spacingHorizontalXS);
+      border: var(--strokeWidthThin) solid transparent;
+      border-radius: var(--borderRadiusSmall);
+      background: transparent;
+      color: var(--colorNeutralForeground1);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .hotkey-binding:hover {
+      background: var(--colorNeutralBackground1Hover);
+    }
+
+    .hotkey-binding:focus-visible {
+      outline: var(--strokeWidthThicker) solid var(--colorStrokeFocus2);
+      outline-offset: -2px;
+    }
+
+    .hotkey-binding.capture-target {
+      border-color: var(--colorBrandStroke1);
+      background: var(--colorBrandBackground2);
+      color: var(--colorBrandForeground2);
+      cursor: default;
+    }
+
     .hint {
       font-size: var(--fontSizeBase100);
     }

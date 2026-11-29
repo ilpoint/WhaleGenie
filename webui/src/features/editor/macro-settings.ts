@@ -16,6 +16,7 @@ import { renderTriggerFields, ruleHow } from './triggers/trigger-fields.js';
 import { renderSpecific } from './specific-render.js';
 import { StoreController } from '../../shared/lit/store-controller.js';
 import { editorBase } from './editor-css.js';
+import '../../shared/input/hotkey-keys.js';
 import './character-pad.js';
 import '../../shared/window-rule/window-rule-dialog.js';
 
@@ -212,7 +213,11 @@ export class WgMacroSettings extends LitElement {
                   trigger.id, (event.target as HTMLInputElement).checked)} />
               <span class="body">
                 <span class="kind">${trigger.kindLabel}</span>
-                <span class="summary">${trigger.summary}</span>
+                <span class="summary">
+                  ${trigger.kind === 'Key' && trigger.binding.length > 0
+                    ? html`<wg-hotkey-keys .display=${trigger.binding} size="compact"></wg-hotkey-keys>`
+                    : trigger.summary}
+                </span>
               </span>
               <button class="ghost" type="button" title=${t('Editor.RemoveTrigger')}
                 aria-label=${t('Editor.RemoveTrigger')}
@@ -397,10 +402,9 @@ export class WgMacroSettings extends LitElement {
     this.capturingTrigger = triggerId;
     this.requestUpdate();
     void this.updateComplete.then(() => {
-      const input = this.renderRoot.querySelector<HTMLInputElement>(
-        `input[data-trigger-capture="${CSS.escape(triggerId)}"]`);
+      const input = this.renderRoot.querySelector<HTMLElement>(
+        `[data-trigger-capture="${CSS.escape(triggerId)}"]`);
       input?.focus();
-      input?.select();
     });
   }
 

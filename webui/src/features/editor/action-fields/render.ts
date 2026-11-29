@@ -92,14 +92,17 @@ export function renderEditor(host: ActionFieldHost, field: EditorActionField): T
 
     if (field.isKey || field.isKeys) {
       return html`
-        <div class="inline">
-          <input .value=${field.value}
-            placeholder=${host.capturing ? t('Add.PressKey') : field.placeholder}
-            @keydown=${(event: KeyboardEvent) => host.captureKey(event)}
-            @change=${(event: Event) => host.write('key', (event.target as HTMLInputElement).value)} />
+        <div class="hotkey-row">
+          <button type="button"
+            class="hotkey-binding ${host.capturing ? 'capture-target' : ''}"
+            aria-label=${t('Editor.BindKey')} @click=${() => host.beginCapture()}>
+            ${host.capturing
+              ? html`<span>${t('Settings.HotkeyPress')}</span>`
+              : html`<wg-hotkey-keys .display=${field.display || field.value}></wg-hotkey-keys>`}
+          </button>
           <button class="chip" type="button"
             @click=${() => host.beginCapture()}>
-            ${t('Add.SetCombination')}
+            ${t('Settings.HotkeySet')}
           </button>
           <button class="chip" type="button" title=${t('Editor.KeyPad')}
             @click=${() => void host.openPad(field.name, -1, 'key')}>⌨</button>

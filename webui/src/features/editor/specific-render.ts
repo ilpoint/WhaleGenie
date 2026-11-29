@@ -1,6 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { t } from '../../shared/strings/strings.js';
 import { keyboardChord } from '../../shared/input/capture.js';
+import '../../shared/input/hotkey-keys.js';
 import { editor } from './editor-store.js';
 import { renderDeclarations } from './declarations/declarations.js';
 
@@ -34,10 +35,9 @@ export function renderSpecific(): TemplateResult {
             </div>
             <div class="group">
               <h3>${t('Editor.ToggleKey')}</h3>
-              <div class="inline">
-                <input .value=${snapshot.toggleKey} data-setting="toggleKey" readonly
-                  title=${t('Add.SetCombination')}
-                  placeholder=${t('Common.None')}
+              <div class="hotkey-row">
+                <button class="hotkey-binding" type="button" data-toggle-key
+                  title=${t('Settings.HotkeySet')} aria-label=${t('Editor.ToggleKey')}
                   @keydown=${(event: KeyboardEvent) => {
                     if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) {
                       return;
@@ -48,7 +48,14 @@ export function renderSpecific(): TemplateResult {
                       event.preventDefault();
                       void editor.session.setMacroSetting('toggleKey', binding);
                     }
-                  }} />
+                  }}>
+                  <wg-hotkey-keys .display=${snapshot.toggleKey}></wg-hotkey-keys>
+                </button>
+                <button class="link-button" type="button"
+                  @click=${(event: Event) => ((event.currentTarget as HTMLElement)
+                    .previousElementSibling as HTMLElement | null)?.focus()}>
+                  ${t('Settings.HotkeySet')}
+                </button>
                 <button class="link-button" type="button"
                   @click=${() => void editor.session.setMacroSetting('toggleKey', '')}>
                   ${t('Settings.HotkeyClear')}

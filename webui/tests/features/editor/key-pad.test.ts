@@ -63,6 +63,31 @@ describe('virtual keyboards', () => {
     expect(extra?.previousElementSibling?.classList.contains('keyboard-shell')).toBe(true);
   });
 
+  it('moves the floating keyboard by dragging its title bar', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    render(html`<wg-key-pad .pad=${keyPad()}></wg-key-pad>`, host);
+    const pad = host.querySelector('wg-key-pad') as WgKeyPad;
+    await pad.updateComplete;
+
+    const head = pad.shadowRoot?.querySelector<HTMLElement>('.head');
+    const card = pad.shadowRoot?.querySelector<HTMLElement>('.card');
+    expect(head).not.toBeNull();
+    expect(card).not.toBeNull();
+    Object.defineProperty(card!, 'offsetWidth', { value: 200 });
+    Object.defineProperty(card!, 'offsetHeight', { value: 100 });
+    head!.setPointerCapture = () => undefined;
+    head!.releasePointerCapture = () => undefined;
+
+    const pointer = (type: string, x: number, y: number) =>
+      new MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
+    head!.dispatchEvent(pointer('pointerdown', 20, 20));
+    head!.dispatchEvent(pointer('pointermove', 1640, 820));
+    await pad.updateComplete;
+
+    expect(card!.style.transform).toBe('translate(1620px, 800px)');
+  });
+
   it('reports the picked key from a keycap', async () => {
     const host = document.createElement('div');
     document.body.append(host);

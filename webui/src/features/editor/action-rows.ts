@@ -3,17 +3,14 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type {
   EditorActionField,
   EditorImageRow,
-  EditorKeyRow,
   EditorNarrowRow,
   EditorRegionRow,
-  EditorKeyPad,
 } from '../../shared/bridge/protocol.js';
-import { keyboardChord } from '../../shared/input/capture.js';
 import { t } from '../../shared/strings/strings.js';
 import { editor } from './editor-store.js';
 import { editorBase } from './editor-css.js';
 import './action-colour-rows.js';
-import './key-pad.js';
+import './action-key-rows.js';
 import './value-field.js';
 
 /** The row families of an action field: regions, pictures, colours, colour points, keys, narrowing. */
@@ -23,17 +20,9 @@ export class WgActionRows extends LitElement {
   public field!: EditorActionField;
 
   @state()
-  private pad: EditorKeyPad | null = null;
-
-  @state()
-  private padIndex = -1;
-
-  @state()
   private variableModeIndex = -1;
 
   private fieldName = '';
-
-  private captureIndex = -1;
 
   protected willUpdate(changed: PropertyValues<this>): void {
     if (!changed.has('field')) {
@@ -297,69 +286,8 @@ export class WgActionRows extends LitElement {
   }
 
   private renderKeys(field: EditorActionField): TemplateResult {
-    return html`
-      ${field.keys.length === 0
-        ? html`<p class="hint">${t('Add.KeyRunEmpty')}</p>`
-        : nothing}
-      ${field.keys.map((row, index) => this.renderKey(field, row, index))}
-      <button class="chip add" type="button"
-        @click=${() => void editor.action.addActionRow(field.name)}>${t('Add.KeyRunAdd')}</button>
-      ${this.pad
-        ? html`<wg-key-pad .pad=${this.pad} label=${t('Add.KeyRunPress').replace('{0}', String(this.padIndex + 1))}
-            @wg-pad-key=${(event: CustomEvent<{ value: string }>) => void editor.action.padKey(
-              field.name, event.detail.value, this.padIndex, 'keys')}
-            @wg-pad-close=${() => { this.pad = null; }}></wg-key-pad>`
-        : nothing}
-    `;
+    return html`<wg-key-run-rows .field=${field}></wg-key-run-rows>`;
   }
-
-  private renderKey(field: EditorActionField, row: EditorKeyRow, index: number): TemplateResult {
-    return html`
-      <div class="row" style="grid-template-columns: minmax(0, 1fr) 88px 88px 24px">
-        <div class="cell">
-          ${this.cell(field, index, 'keys', row.keys)}
-          <button class="chip" type="button" title=${t('Add.OpenKeyPadHint')}
-            @click=${() => void this.openPad(index)}>⌨</button>
-          <button class="chip" type="button" title=${t('Add.CaptureKeyHint')}
-            @click=${() => this.beginCapture(index)}>⌨+</button>
-        </div>
-        ${this.cell(field, index, 'hold', row.hold, 'number')}
-        ${this.cell(field, index, 'gap', row.gap, 'number')}
-        <button class="chip" type="button"
-          @click=${() => void editor.action.removeActionRow(field.name, index)}>×</button>
-      </div>
-    `;
-  }
-
-  private async openPad(index: number): Promise<void> {
-    const pad = await editor.action.keyPad('keys');
-    if (pad) {
-      this.padIndex = index;
-      this.pad = pad;
-    }
-  }
-
-  private beginCapture(index: number): void {
-    this.captureIndex = index;
-    window.addEventListener('keydown', this.onCaptureKey, true);
-  }
-
-  private onCaptureKey = (event: KeyboardEvent): void => {
-    if (this.captureIndex < 0) {
-      return;
-    }
-
-    const binding = keyboardChord(event);
-    if (!binding) {
-      return;
-    }
-
-    event.preventDefault();
-    const index = this.captureIndex;
-    this.captureIndex = -1;
-    window.removeEventListener('keydown', this.onCaptureKey, true);
-    void editor.action.padKey(this.field.name, binding, index, 'keys');
-  };
 
   private renderNarrow(field: EditorActionField): TemplateResult {
     return html`

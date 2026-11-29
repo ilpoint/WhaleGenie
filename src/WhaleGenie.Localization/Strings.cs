@@ -444,6 +444,7 @@ public sealed class Strings : INotifyPropertyChanged
         ["Add.KeyRunGap"] = "Gap",
         ["Add.KeyRunGapHint"] = "How long to wait after this press, or nothing for the run's own "
             + "gap.",
+        ["Add.KeyRunInherit"] = "default",
         ["Add.KeyRunMilliseconds"] = "ms",
         ["Add.KeyRunEmpty"] = "The run has no presses yet.",
         ["Add.KeyRunPress"] = "press {0} of the run",
@@ -591,16 +592,13 @@ public sealed class Strings : INotifyPropertyChanged
         ["Add.OpenKeyPadHint"] = "Click the key on a keyboard laid out on screen.",
         ["Add.ChooseKey"] = "Choose a key",
         ["Add.ChooseKeys"] = "Choose key combination",
-        ["Add.CaptureKeyHint"] = "Click, then press that key on the keyboard; it fills this field. Click again to cancel. A combination belongs in the Hotkey action.",
-        ["Add.CaptureComboHint"] = "Click, then press the keys of the combination one at a time; every key pressed is added. Keys meant to be held together are pressed together. Click the button again, or press Esc, to end it.",
-        ["Add.SetCombination"] = "Set combination",
-        ["Add.PressKey"] = "Press a key…",
         ["Add.StopKeyCapture"] = "Stop capture",
         ["Add.CaptureKeyRunHint"] =
             "Click to start, then press the keys of this press one at a time; every key pressed is added. Keys meant to be held together are pressed together. Click the button again, or press Esc, to end it.",
         ["Add.OpenGamepad"] = "Controller",
         ["Add.OpenGamepadHint"] = "Click the control on a controller laid out on screen.",
         ["KeyPad.Title"] = "Virtual keyboard",
+        ["KeyPad.DragHint"] = "Drag the title bar to move the keyboard",
         ["KeyPad.MoreKeys"] = "More keys",
         ["KeyPad.Hint"] = "Click a key to write its name into the step. The caps are named the "
             + "way the step stores them. Keep clicking to add the next key of a combination, and "
@@ -1521,6 +1519,7 @@ public sealed class Strings : INotifyPropertyChanged
 
         // ---------------------------------------------------------- add action
         ["Add.Title"] = "Add Action",
+        ["Add.DragHint"] = "Drag the title bar to move this window",
         ["Add.EditTitle"] = "Edit Action",
         ["Add.SharedPositionHint"] = "Press Alt + X to take the pointer's position for both fields.",
         ["Add.NoSelection"] = "No action selected",
@@ -3252,6 +3251,7 @@ public sealed class Strings : INotifyPropertyChanged
         ["Add.KeyRunHoldHint"] = "这一次按住多久，留空就用整个序列的按住时长。",
         ["Add.KeyRunGap"] = "间隔",
         ["Add.KeyRunGapHint"] = "这一次按完之后等多久，留空就用整个序列的间隔。",
+        ["Add.KeyRunInherit"] = "默认",
         ["Add.KeyRunMilliseconds"] = "毫秒",
         ["Add.KeyRunEmpty"] = "还没有任何一次按键。",
         ["Add.KeyRunPress"] = "序列的第 {0} 次按键",
@@ -3388,15 +3388,12 @@ public sealed class Strings : INotifyPropertyChanged
         ["Add.OpenKeyPadHint"] = "在屏幕上摆出来的键盘上点选按键。",
         ["Add.ChooseKey"] = "选择按键",
         ["Add.ChooseKeys"] = "选择按键组合",
-        ["Add.CaptureKeyHint"] = "单击此处，再按下键盘上的这个键，即填入此处；再次单击取消。组合键请使用「组合键」动作。",
-        ["Add.CaptureComboHint"] = "单击此处，然后依次按下组合中的每一个键，每按一次添加一个键；需要同时按住的键一起按下。再次单击此按钮或按 Esc 结束。",
-        ["Add.SetCombination"] = "设置组合键",
-        ["Add.PressKey"] = "请按一个键…",
         ["Add.StopKeyCapture"] = "停止捕获",
         ["Add.CaptureKeyRunHint"] = "单击开始，依次按下这一轮中的每一个键，每按一次添加一个键；需要同时按住的键一起按下。再次单击此按钮或按 Esc 结束。",
         ["Add.OpenGamepad"] = "虚拟手柄",
         ["Add.OpenGamepadHint"] = "在屏幕上摆出来的手柄上点选控件。",
         ["KeyPad.Title"] = "虚拟键盘",
+        ["KeyPad.DragHint"] = "拖动标题栏移动键盘",
         ["KeyPad.MoreKeys"] = "更多按键",
         ["KeyPad.Hint"] = "点一个键，把它的名字写进这一步；键上的名字就是这一步存下来的名字。"
             + "可以接着点下一个键拼组合键，写完关掉这个窗口。",
@@ -4269,6 +4266,7 @@ public sealed class Strings : INotifyPropertyChanged
 
         // ---------------------------------------------------------- add action
         ["Add.Title"] = "添加动作",
+        ["Add.DragHint"] = "拖动标题栏移动窗口",
         ["Add.EditTitle"] = "编辑动作",
         ["Add.SharedPositionHint"] = "按 Alt + X 可把鼠标当前位置同时填入这两项。",
         ["Add.NoSelection"] = "尚未选择动作",
