@@ -7890,6 +7890,7 @@
         "Unit": "Count",
         "EmptyMeans": "Unset",
         "Minimum": 1,
+        "Maximum": 200,
         "ValueForm": "Value",
         "Picker": "None",
         "Required": true,
@@ -17238,6 +17239,39 @@
         ],
         "ChildKeys": [],
         "OptionKey": "Run.BadMatchMode"
+      },
+      {
+        "Name": "caseSensitive",
+        "Group": "address",
+        "Shape": "Bool",
+        "ValueForm": "Text",
+        "Picker": "None",
+        "Required": false,
+        "DefaultValue": "false",
+        "Options": [],
+        "ChildKeys": []
+      },
+      {
+        "Name": "trim",
+        "Group": "address",
+        "Shape": "Bool",
+        "ValueForm": "Text",
+        "Picker": "None",
+        "Required": false,
+        "DefaultValue": "true",
+        "Options": [],
+        "ChildKeys": []
+      },
+      {
+        "Name": "multiline",
+        "Group": "address",
+        "Shape": "Bool",
+        "ValueForm": "Text",
+        "Picker": "None",
+        "Required": false,
+        "DefaultValue": "false",
+        "Options": [],
+        "ChildKeys": []
       }
     ],
     "Returns": []
@@ -17697,7 +17731,7 @@
         "Group": "tab",
         "Shape": "Number",
         "Unit": "Count",
-        "EmptyMeans": "Zero",
+        "EmptyMeans": "Unset",
         "Minimum": 1,
         "Maximum": 50,
         "ValueForm": "Value",
