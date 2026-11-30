@@ -80,7 +80,7 @@ internal static class EditorActionSnapshotFactory
             string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty,
             [], [], [], [], [], new EditorSteppingMetaSnapshot(false, string.Empty, Duration(0, null, []),
                 null, Duration(0, null, []), Duration(0, null, []), Duration(0, null, []), "fixed", "stop",
-                string.Empty, false), null, [], string.Empty, string.Empty, string.Empty, false, false,
+                string.Empty, false, false, 0), null, [], string.Empty, string.Empty, string.Empty, false, false,
             false, string.Empty, string.Empty, false, new EditorClipboardPreviewSnapshot(false, string.Empty));
 
     private static EditorActionRowSnapshot Row(ParameterRowViewModel row,
@@ -282,7 +282,8 @@ internal static class EditorActionSnapshotFactory
         => new(form.MetaEnabled, form.MetaComment, Duration(form.MetaTimeout),
             form.MetaRetryCount, Duration(form.MetaRetryDelay), Duration(form.MetaDelayBefore),
             Duration(form.MetaDelayAfter), form.MetaRetryBackoff?.Value ?? "fixed",
-            form.MetaOnError?.Value ?? "stop", form.RetryPlan, form.TunedStep);
+            form.MetaOnError?.Value ?? "stop", form.RetryPlan, form.TunedStep, form.TimeoutRequired,
+            form.TimeoutFallbackMs);
 
     private static EditorDurationSnapshot Duration(DurationSettingViewModel setting)
         => new(setting.Milliseconds,

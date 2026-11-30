@@ -116,7 +116,7 @@ public sealed record EditorSteppingMetaSnapshot(
     bool Enabled, string Comment, EditorDurationSnapshot Timeout, decimal? RetryCount,
     EditorDurationSnapshot RetryDelay, EditorDurationSnapshot DelayBefore,
     EditorDurationSnapshot DelayAfter, string RetryBackoff, string OnError, string RetryPlan,
-    bool Tuned);
+    bool Tuned, bool TimeoutRequired, int TimeoutFallbackMs);
 
 /// <summary>A duration and the units it may be written in.</summary>
 [BridgeContract]

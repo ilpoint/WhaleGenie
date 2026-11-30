@@ -167,6 +167,12 @@ public partial class AddActionViewModel
     /// <summary>How long the step may run before it counts as failed. Empty means no limit.</summary>
     public DurationSettingViewModel MetaTimeout { get; }
 
+    /// <summary>True when this action's device still applies a wait if the step timeout is empty.</summary>
+    public bool TimeoutRequired => TimeoutFallbackMs > 0;
+
+    /// <summary>The device fallback that makes clearing the timeout mean "use the fallback", not "no limit".</summary>
+    public int TimeoutFallbackMs => SelectedDefinition?.TimeoutFallbackMs ?? 0;
+
     /// <summary>How many extra attempts a failing step gets.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(JsonPreview))]

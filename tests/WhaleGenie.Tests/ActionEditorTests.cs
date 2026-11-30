@@ -1,6 +1,7 @@
 using System.Linq;
 using WhaleGenie.Contracts;
 using WhaleGenie.Editing;
+using WhaleGenie.Localization;
 using WhaleGenie.Models;
 using Xunit;
 
@@ -96,6 +97,23 @@ public class ActionEditorTests
 
         Assert.False(form.CanConfirm);
         Assert.Contains("图片", form.ValidationMessage);
+    }
+
+    [Fact]
+    public void A_browser_action_requires_a_timeout_because_the_device_has_a_fallback()
+    {
+        var session = Open(out _);
+        var form = session.OpenActionDraft("browser.goTo");
+        session.PatchParameter(form.StepId, "url", "https://example.com");
+        Assert.True(session.ActionFormState().CanConfirm);
+
+        session.ActionForm.PatchMeta("timeoutMs", string.Empty, "ms");
+        var after = session.ActionFormState();
+
+        Assert.True(after.Meta.TimeoutRequired);
+        Assert.Equal(30000, after.Meta.TimeoutFallbackMs);
+        Assert.False(after.CanConfirm);
+        Assert.Contains(Strings.Get("Add.StepTimeout"), after.ValidationMessage);
     }
 
     [Fact]

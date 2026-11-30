@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.IO.Enumeration;
+using System.Linq;
 using System.Security;
+using System.Threading;
 
 namespace WhaleGenie.Platform.Windows;
 
@@ -195,7 +197,11 @@ public sealed class LocalFileDevice : IFileDevice
     }
 
     public void Copy(string from, string to)
+        => Copy(from, to, CancellationToken.None);
+
+    public void Copy(string from, string to, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
         var source = Full(from);
         if (!File.Exists(source))
         {
@@ -211,13 +217,26 @@ public sealed class LocalFileDevice : IFileDevice
                 Directory.CreateDirectory(folder);
             }
 
-            File.Copy(source, target, overwrite: true);
+            using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var output = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None);
+            var buffer = new byte[81920];
+            int read;
+            while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                token.ThrowIfCancellationRequested();
+                output.Write(buffer, 0, read);
+            }
+
             return true;
         });
     }
 
     public void Unzip(string from, string folder, bool overwrite)
+        => Unzip(from, folder, overwrite, CancellationToken.None);
+
+    public void Unzip(string from, string folder, bool overwrite, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
         var source = Full(from);
         if (!File.Exists(source))
         {
@@ -230,7 +249,26 @@ public sealed class LocalFileDevice : IFileDevice
             Attempt(from, () =>
             {
                 Directory.CreateDirectory(target);
-                ZipFile.ExtractToDirectory(source, target, overwrite);
+                using var archive = ZipFile.OpenRead(source);
+                foreach (var entry in archive.Entries)
+                {
+                    token.ThrowIfCancellationRequested();
+                    var destination = SafeEntry(target, entry);
+                    if (entry.Name.Length == 0)
+                    {
+                        Directory.CreateDirectory(destination);
+                        continue;
+                    }
+
+                    if (!overwrite && File.Exists(destination))
+                    {
+                        throw new IOException("The file already exists: " + entry.FullName);
+                    }
+
+                    Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                    entry.ExtractToFile(destination, overwrite);
+                }
+
                 return true;
             });
         }
@@ -243,7 +281,11 @@ public sealed class LocalFileDevice : IFileDevice
     }
 
     public void Zip(string folder, string to, bool includeTopFolder)
+        => Zip(folder, to, includeTopFolder, CancellationToken.None);
+
+    public void Zip(string folder, string to, bool includeTopFolder, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
         var source = Full(folder);
         if (!Directory.Exists(source))
         {
@@ -259,10 +301,6 @@ public sealed class LocalFileDevice : IFileDevice
                 Directory.CreateDirectory(parent);
             }
 
-            // Whether the folder's own name goes in as a top entry is the step's call: off hands
-            // back what was inside the folder, on adds the folder as well, the way the archive
-            // readers a person knows about it write it.
-            //
             // CreateFromDirectory opens the file as "must not be there", so packing over a zip an
             // earlier run left behind would fail on a field whose own text promises a replace.
             if (File.Exists(target))
@@ -270,7 +308,17 @@ public sealed class LocalFileDevice : IFileDevice
                 File.Delete(target);
             }
 
-            ZipFile.CreateFromDirectory(source, target, CompressionLevel.Optimal, includeTopFolder);
+            using var archive = ZipFile.Open(target, ZipArchiveMode.Create);
+            foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+            {
+                token.ThrowIfCancellationRequested();
+                var relative = Path.GetRelativePath(source, file).Replace('\\', '/');
+                var entry = includeTopFolder
+                    ? Path.GetFileName(source) + "/" + relative
+                    : relative;
+                archive.CreateEntryFromFile(file, entry, CompressionLevel.Optimal);
+            }
+
             return true;
         });
     }
@@ -402,6 +450,23 @@ public sealed class LocalFileDevice : IFileDevice
     }
 
     /// <summary>Turns whatever the file system refused into something the step can report.</summary>
+    /// <summary>
+    /// Resolves an archive entry under the target folder and refuses one that would leave it.
+    /// The framework's extractor had this guard; the cancellable path has to carry it too.
+    /// </summary>
+    private static string SafeEntry(string root, ZipArchiveEntry entry)
+    {
+        var full = Path.GetFullPath(Path.Combine(root, entry.FullName));
+        var prefix = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar)
+            + Path.DirectorySeparatorChar;
+        if (!full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new IOException("The archive entry leaves its folder: " + entry.FullName);
+        }
+
+        return full;
+    }
+
     private static T Attempt<T>(string path, Func<T> action)
     {
         try

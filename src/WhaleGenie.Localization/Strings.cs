@@ -1762,6 +1762,8 @@ public sealed class Strings : INotifyPropertyChanged
             + "including the waits between retries; 0 means no limit. A block's timeout covers the "
             + "whole block, including the waiting its sub-steps do. A device call that has already "
             + "started cannot be interrupted and is judged when it returns.",
+        ["Add.StepTimeoutFallback"] = "This action keeps a built-in wait limit when the timeout is "
+            + "empty; set a timeout and add retries to wait longer.",
         ["Add.StepRetry"] = "Retries",
         ["Add.StepRetryDelay"] = "Retry delay",
         ["Add.StepOnError"] = "When it fails",
@@ -4554,6 +4556,7 @@ public sealed class Strings : INotifyPropertyChanged
         ["Add.StepTimeoutHint"] = "从第一次尝试开始计时，所有尝试共用这段时间，包含重试之间的"
             + "等待；0 表示不限。块上的超时覆盖整段，因此包含子步骤的等待。已经开始、无法中途取消的"
             + "设备调用在返回后判定。",
+        ["Add.StepTimeoutFallback"] = "这个动作在超时留空时仍会使用内置等待上限；要等更久请设置超时并增加重试次数。",
         ["Add.StepRetry"] = "重试次数",
         ["Add.StepRetryDelay"] = "重试间隔",
         ["Add.StepOnError"] = "失败后",

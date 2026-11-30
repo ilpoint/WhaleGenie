@@ -45,14 +45,28 @@ public static partial class MacroCheck
             foreach (var parameter in definition.Parameters)
             {
                 // A condition and the macro a call names each have a check of their own; saying it
-                // twice would teach the user to ignore one of the two.
-                if (parameter.Semantics.MissingValue(step.Text(parameter.Name))
+                // twice would teach the user to ignore one of the two. A field that only applies
+                // under another answer is asked only when that answer was written.
+                if (Applies(parameter.Semantics, step)
+                    && parameter.Semantics.MissingValue(step.Text(parameter.Name))
                     && parameter.Semantics.MissingKey is not RunKeys.MissingCondition
                     && !(CallsMacro(step) && parameter.Name == FieldNames.Macro))
                 {
                     Add(step, MacroProblemCode.MissingField, Strings.Format("Editor.Problem.MissingField", parameter.LocalLabel));
                 }
             }
+        }
+
+        private static bool Applies(ActionParameterSemantics semantics, MacroStep step)
+        {
+            if (!semantics.Conditional || semantics.AppliesWhen.Length == 0)
+            {
+                return true;
+            }
+
+            var answer = step.Text(semantics.AppliesWhen).Trim();
+            return semantics.AppliesWhenValues.Count == 0
+                || semantics.AppliesWhenValues.Contains(answer, StringComparer.OrdinalIgnoreCase);
         }
 
         /// <summary>
