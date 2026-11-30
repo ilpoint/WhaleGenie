@@ -250,6 +250,16 @@ public sealed class ActionParameterSemantics
     public bool Conditional { get; init; }
 
     /// <summary>
+    /// The field whose answer decides whether a conditional field applies, or empty when the
+    /// catalogue has not named one. A conditional field is required only while its controlling
+    /// field holds one of <see cref="AppliesWhenValues"/>.
+    /// </summary>
+    public string AppliesWhen { get; init; } = string.Empty;
+
+    /// <summary>The answers of <see cref="AppliesWhen"/> that make this field apply; empty means any answer.</summary>
+    public IReadOnlyList<string> AppliesWhenValues { get; init; } = [];
+
+    /// <summary>
     /// The failure key an unanswered field reports. Most fields report
     /// <see cref="RunKeys.MissingField"/>; a field whose action already has a word for its absence
     /// (a path, a program, a run handle) keeps that word.
@@ -279,7 +289,6 @@ public sealed class ActionParameterSemantics
     /// </summary>
     public bool MissingValue(string? written)
         => Required
-           && !Conditional
            && (written ?? string.Empty).Trim().Length == 0
            && DefaultValue.Length == 0
            && EmptyMeans is null
@@ -405,6 +414,13 @@ public sealed class ActionSemantics
     public int StepTimeoutMs { get; init; }
 
     /// <summary>
+    /// The device-side wait used when the step's timeout is zero, or zero when the device has no
+    /// fallback of its own. An editor must not offer an unlimited timeout for such an action: the
+    /// device will still stop at this limit, and retrying is how a macro waits longer.
+    /// </summary>
+    public int TimeoutFallbackMs { get; init; }
+
+    /// <summary>
     /// Whether this action's form and result page use its own catalogue entry or the declaration
     /// of another macro. The editor and engine both read this fact instead of recognising action
     /// keys themselves.
@@ -474,6 +490,21 @@ public static class ActionSemanticsCatalog
             {
                 throw new InvalidOperationException(
                     $"{action.Key}: a called-macro signature needs a macro field and a returns list.");
+            }
+
+            foreach (var parameter in action.Parameters.Where(parameter => parameter.Conditional))
+            {
+                if (parameter.AppliesWhen.Length == 0)
+                {
+                    throw new InvalidOperationException(
+                        $"{action.Key}.{parameter.Name}: a conditional field needs a controlling field.");
+                }
+
+                if (action.Parameter(parameter.AppliesWhen) is null)
+                {
+                    throw new InvalidOperationException(
+                        $"{action.Key}.{parameter.Name}: controlling field {parameter.AppliesWhen} is not a parameter.");
+                }
             }
 
             // The fields of a block stand together. A catalogue that put two of them on either

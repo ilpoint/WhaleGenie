@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using WhaleGenie.Core.Recording;
 
 namespace WhaleGenie.Core.Devices;
@@ -75,6 +76,9 @@ public interface IFileDevice
     /// </summary>
     void Copy(string from, string to);
 
+    /// <summary>Copies a file with cancellation for a large or slow transfer.</summary>
+    void Copy(string from, string to, CancellationToken token) => Copy(from, to);
+
     /// <summary>Makes a folder, along with any folders above it that are not there yet.</summary>
     void CreateFolder(string path);
 
@@ -90,6 +94,10 @@ public interface IFileDevice
     /// </summary>
     void Unzip(string from, string folder, bool overwrite);
 
+    /// <summary>Unpacks a zip with cancellation while its entries are written.</summary>
+    void Unzip(string from, string folder, bool overwrite, CancellationToken token)
+        => Unzip(from, folder, overwrite);
+
     /// <summary>
     /// Packs a folder into a zip file, making the folders above the zip when they are missing.
     /// The entries are stored relative to the folder itself, so unpacking this zip gives back
@@ -97,6 +105,10 @@ public interface IFileDevice
     /// <paramref name="includeTopFolder"/> asks for that second copy on purpose.
     /// </summary>
     void Zip(string folder, string to, bool includeTopFolder);
+
+    /// <summary>Packs a folder with cancellation while its entries are written.</summary>
+    void Zip(string folder, string to, bool includeTopFolder, CancellationToken token)
+        => Zip(folder, to, includeTopFolder);
 
     /// <summary>
     /// Moves a file to another place, renaming it when the new name is in the same folder. A

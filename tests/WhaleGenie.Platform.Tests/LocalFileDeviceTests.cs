@@ -1,4 +1,5 @@
 using System.IO;
+using System.Threading;
 
 using WhaleGenie.Platform.Windows;
 
@@ -10,6 +11,30 @@ namespace WhaleGenie.Platform.Tests;
 /// </summary>
 public class LocalFileDeviceTests
 {
+    [Fact]
+    public void A_cancelled_transfer_does_not_start()
+    {
+        var folder = Directory.CreateTempSubdirectory("whalegenie-cancel-");
+        try
+        {
+            var source = Path.Combine(folder.FullName, "one.txt");
+            File.WriteAllText(source, "one");
+            var target = Path.Combine(folder.FullName, "two.txt");
+            var files = new LocalFileDevice(folder.FullName);
+            using var cancelled = new CancellationTokenSource();
+            cancelled.Cancel();
+
+            Assert.Throws<OperationCanceledException>(() => files.Copy("one.txt", "two.txt", cancelled.Token));
+            Assert.Throws<OperationCanceledException>(() => files.Zip(".", "all.zip", false, cancelled.Token));
+            Assert.False(File.Exists(target));
+            Assert.False(File.Exists(Path.Combine(folder.FullName, "all.zip")));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
     /// <summary>
     /// The two answers to "does the folder go in as well" have to differ on disk, not only in the
     /// call that was made. This packs the same folder both ways, unpacks both, and writes over an

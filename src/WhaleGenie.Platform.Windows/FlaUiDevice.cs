@@ -25,7 +25,18 @@ public sealed partial class FlaUiDevice : IUiDevice, IDisposable
     /// </summary>
     private const int WindowHops = 40;
 
-    private readonly Lazy<UIA3Automation> _automation = new(() => new UIA3Automation());
+    /// <summary>
+    /// A provider that has stopped answering must not keep a macro's step alive forever. FlaUI's
+    /// connection and transaction clocks bound the synchronous UI Automation calls the engine
+    /// cannot cancel once they have started.
+    /// </summary>
+    private static readonly TimeSpan AutomationLimit = TimeSpan.FromSeconds(10);
+
+    private readonly Lazy<UIA3Automation> _automation = new(() => new UIA3Automation
+    {
+        ConnectionTimeout = AutomationLimit,
+        TransactionTimeout = AutomationLimit,
+    });
 
     /// <summary>
     /// Used for the button UI Automation has no click of its own for, by clicking the

@@ -70,7 +70,7 @@ internal sealed class FakeBrowser(FakeDesk desk) : IBrowserDevice
     /// <summary>The address the tab a switch moves to is showing, as though it had a page of its own.</summary>
     public string TabAddress { get; set; } = string.Empty;
 
-    public void SwitchTab(TabChoice choice, int index, string match)
+    public void SwitchTab(TabChoice choice, int index, string match, int timeoutMs)
     {
         desk.Note($"browserSwitchTab {choice} {index} {match}");
         if (TabAddress.Length > 0)

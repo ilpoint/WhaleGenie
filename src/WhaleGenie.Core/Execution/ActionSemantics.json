@@ -1907,10 +1907,10 @@
     "Hidden": false,
     "SendsInput": false,
     "LooksAtScreen": false,
-    "Waits": false,
-    "TimeoutSource": "None",
+    "Waits": true,
+    "TimeoutSource": "Step",
     "TimeoutField": "",
-    "StepTimeoutMs": 0,
+    "StepTimeoutMs": 600000,
     "Parameters": [
       {
         "Name": "from",
@@ -2130,7 +2130,16 @@
         "Options": [],
         "ChildKeys": [],
         "MissingKey": "Run.MissingPath",
-        "Conditional": true
+        "Conditional": true,
+        "AppliesWhen": "operation",
+        "AppliesWhenValues": [
+          "combine",
+          "folder",
+          "name",
+          "baseName",
+          "extension",
+          "full"
+        ]
       },
       {
         "Name": "fileName",
@@ -2180,10 +2189,10 @@
     "Hidden": false,
     "SendsInput": false,
     "LooksAtScreen": false,
-    "Waits": false,
-    "TimeoutSource": "None",
+    "Waits": true,
+    "TimeoutSource": "Step",
     "TimeoutField": "",
-    "StepTimeoutMs": 0,
+    "StepTimeoutMs": 600000,
     "Parameters": [
       {
         "Name": "from",
@@ -2229,10 +2238,10 @@
     "Hidden": false,
     "SendsInput": false,
     "LooksAtScreen": false,
-    "Waits": false,
-    "TimeoutSource": "None",
+    "Waits": true,
+    "TimeoutSource": "Step",
     "TimeoutField": "",
-    "StepTimeoutMs": 0,
+    "StepTimeoutMs": 600000,
     "Parameters": [
       {
         "Name": "folder",
@@ -3224,7 +3233,11 @@
         "DefaultValue": "",
         "Options": [],
         "ChildKeys": [],
-        "Conditional": true
+        "Conditional": true,
+        "AppliesWhen": "hashSource",
+        "AppliesWhenValues": [
+          "text"
+        ]
       },
       {
         "Name": "path",
@@ -3236,7 +3249,11 @@
         "DefaultValue": "",
         "Options": [],
         "ChildKeys": [],
-        "Conditional": true
+        "Conditional": true,
+        "AppliesWhen": "hashSource",
+        "AppliesWhenValues": [
+          "file"
+        ]
       },
       {
         "Name": "returns",
@@ -3762,7 +3779,7 @@
     "Waits": true,
     "TimeoutSource": "Step",
     "TimeoutField": "",
-    "StepTimeoutMs": 10000,
+    "StepTimeoutMs": 30000,
     "Parameters": [
       {
         "Name": "window",
@@ -4983,6 +5000,10 @@
         "Options": [],
         "ChildKeys": [],
         "Conditional": true,
+        "AppliesWhen": "soundSource",
+        "AppliesWhenValues": [
+          "file"
+        ],
         "MissingKey": "Run.MissingPath"
       }
     ],
@@ -5073,6 +5094,10 @@
         "Options": [],
         "ChildKeys": [],
         "Conditional": true,
+        "AppliesWhen": "imeAction",
+        "AppliesWhenValues": [
+          "switch"
+        ],
         "MissingKey": "Run.MissingName"
       },
       {
@@ -5255,7 +5280,7 @@
     "Waits": true,
     "TimeoutSource": "Step",
     "TimeoutField": "",
-    "StepTimeoutMs": 10000,
+    "StepTimeoutMs": 30000,
     "Parameters": [
       {
         "Name": "window",
@@ -5886,6 +5911,10 @@
         "Options": [],
         "ChildKeys": [],
         "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "background"
+        ],
         "MissingKey": "Run.MissingTargetWindow"
       },
       {
@@ -6062,6 +6091,10 @@
         "Options": [],
         "ChildKeys": [],
         "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "background"
+        ],
         "MissingKey": "Run.MissingTargetWindow"
       },
       {
@@ -6115,6 +6148,10 @@
         "Options": [],
         "ChildKeys": [],
         "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "background"
+        ],
         "MissingKey": "Run.MissingTargetWindow"
       },
       {
@@ -6168,6 +6205,10 @@
         "Options": [],
         "ChildKeys": [],
         "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "background"
+        ],
         "MissingKey": "Run.MissingTargetWindow"
       },
       {
@@ -6261,6 +6302,10 @@
         "Options": [],
         "ChildKeys": [],
         "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "background"
+        ],
         "MissingKey": "Run.MissingTargetWindow"
       },
       {
@@ -6397,6 +6442,10 @@
         "Options": [],
         "ChildKeys": [],
         "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "background"
+        ],
         "MissingKey": "Run.MissingTargetWindow"
       },
       {
@@ -6463,6 +6512,10 @@
         "Options": [],
         "ChildKeys": [],
         "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "background"
+        ],
         "MissingKey": "Run.MissingTargetWindow"
       },
       {
@@ -6755,6 +6808,10 @@
         "Options": [],
         "ChildKeys": [],
         "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "background"
+        ],
         "MissingKey": "Run.MissingTargetWindow"
       },
       {
@@ -6987,6 +7044,10 @@
         "Options": [],
         "ChildKeys": [],
         "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "background"
+        ],
         "MissingKey": "Run.MissingTargetWindow"
       },
       {
@@ -7206,6 +7267,10 @@
         "Options": [],
         "ChildKeys": [],
         "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "background"
+        ],
         "MissingKey": "Run.MissingTargetWindow"
       },
       {
@@ -7374,6 +7439,10 @@
         "Options": [],
         "ChildKeys": [],
         "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "background"
+        ],
         "MissingKey": "Run.MissingTargetWindow"
       },
       {
@@ -7542,6 +7611,10 @@
         "Options": [],
         "ChildKeys": [],
         "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "background"
+        ],
         "MissingKey": "Run.MissingTargetWindow"
       },
       {
@@ -7777,6 +7850,10 @@
         "Options": [],
         "ChildKeys": [],
         "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "background"
+        ],
         "MissingKey": "Run.MissingTargetWindow"
       },
       {
@@ -7890,6 +7967,7 @@
         "Unit": "Count",
         "EmptyMeans": "Unset",
         "Minimum": 1,
+        "Maximum": 200,
         "ValueForm": "Value",
         "Picker": "None",
         "Required": true,
@@ -8100,7 +8178,8 @@
         "Group": "pacing",
         "Shape": "Number",
         "Unit": "Milliseconds",
-        "EmptyMeans": "Zero",
+        "Minimum": 50,
+        "EmptyMeans": "Unset",
         "ValueForm": "Value",
         "Picker": "None",
         "Required": true,
@@ -16195,7 +16274,8 @@
     "Waits": true,
     "TimeoutSource": "Step",
     "TimeoutField": "",
-    "StepTimeoutMs": 10000,
+    "StepTimeoutMs": 30000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "url",
@@ -16220,6 +16300,7 @@
     "TimeoutSource": "Step",
     "TimeoutField": "",
     "StepTimeoutMs": 10000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "pageSelector",
@@ -16311,6 +16392,7 @@
     "TimeoutSource": "Step",
     "TimeoutField": "",
     "StepTimeoutMs": 10000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "pageSelector",
@@ -16415,6 +16497,7 @@
     "TimeoutSource": "Step",
     "TimeoutField": "",
     "StepTimeoutMs": 10000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "pageSelector",
@@ -16533,6 +16616,7 @@
     "TimeoutSource": "Step",
     "TimeoutField": "",
     "StepTimeoutMs": 10000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "pageSelector",
@@ -16667,6 +16751,7 @@
     "TimeoutSource": "Step",
     "TimeoutField": "",
     "StepTimeoutMs": 10000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "pageSelector",
@@ -16775,6 +16860,7 @@
     "TimeoutSource": "Step",
     "TimeoutField": "",
     "StepTimeoutMs": 10000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "returns",
@@ -16822,6 +16908,7 @@
     "TimeoutSource": "Step",
     "TimeoutField": "",
     "StepTimeoutMs": 10000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "pageSelector",
@@ -16912,6 +16999,7 @@
     "TimeoutSource": "Step",
     "TimeoutField": "",
     "StepTimeoutMs": 10000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "pageSelector",
@@ -16988,6 +17076,7 @@
     "TimeoutSource": "Step",
     "TimeoutField": "",
     "StepTimeoutMs": 10000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "pageSelector",
@@ -17053,6 +17142,7 @@
     "TimeoutSource": "Step",
     "TimeoutField": "",
     "StepTimeoutMs": 10000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "pageSelector",
@@ -17128,6 +17218,7 @@
     "TimeoutSource": "Step",
     "TimeoutField": "",
     "StepTimeoutMs": 10000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "pageSelector",
@@ -17209,6 +17300,7 @@
     "TimeoutSource": "Step",
     "TimeoutField": "",
     "StepTimeoutMs": 10000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "urlMatch",
@@ -17238,6 +17330,39 @@
         ],
         "ChildKeys": [],
         "OptionKey": "Run.BadMatchMode"
+      },
+      {
+        "Name": "caseSensitive",
+        "Group": "address",
+        "Shape": "Bool",
+        "ValueForm": "Text",
+        "Picker": "None",
+        "Required": false,
+        "DefaultValue": "false",
+        "Options": [],
+        "ChildKeys": []
+      },
+      {
+        "Name": "trim",
+        "Group": "address",
+        "Shape": "Bool",
+        "ValueForm": "Text",
+        "Picker": "None",
+        "Required": false,
+        "DefaultValue": "true",
+        "Options": [],
+        "ChildKeys": []
+      },
+      {
+        "Name": "multiline",
+        "Group": "address",
+        "Shape": "Bool",
+        "ValueForm": "Text",
+        "Picker": "None",
+        "Required": false,
+        "DefaultValue": "false",
+        "Options": [],
+        "ChildKeys": []
       }
     ],
     "Returns": []
@@ -17251,7 +17376,8 @@
     "Waits": true,
     "TimeoutSource": "Step",
     "TimeoutField": "",
-    "StepTimeoutMs": 10000,
+    "StepTimeoutMs": 30000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "loadState",
@@ -17280,6 +17406,7 @@
     "TimeoutSource": "Step",
     "TimeoutField": "",
     "StepTimeoutMs": 10000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "pageSelector",
@@ -17360,6 +17487,7 @@
     "TimeoutSource": "Step",
     "TimeoutField": "",
     "StepTimeoutMs": 600000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "pageSelector",
@@ -17545,6 +17673,7 @@
     "TimeoutSource": "Step",
     "TimeoutField": "",
     "StepTimeoutMs": 10000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "script",
@@ -17597,6 +17726,7 @@
     "TimeoutSource": "Step",
     "TimeoutField": "",
     "StepTimeoutMs": 10000,
+    "TimeoutFallbackMs": 30000,
     "Parameters": [
       {
         "Name": "pageSelector",
@@ -17670,10 +17800,11 @@
     "Hidden": false,
     "SendsInput": false,
     "LooksAtScreen": false,
-    "Waits": false,
-    "TimeoutSource": "None",
+    "Waits": true,
+    "TimeoutSource": "Step",
     "TimeoutField": "",
-    "StepTimeoutMs": 0,
+    "StepTimeoutMs": 5000,
+    "TimeoutFallbackMs": 5000,
     "Parameters": [
       {
         "Name": "tabHow",
@@ -17697,7 +17828,7 @@
         "Group": "tab",
         "Shape": "Number",
         "Unit": "Count",
-        "EmptyMeans": "Zero",
+        "EmptyMeans": "Unset",
         "Minimum": 1,
         "Maximum": 50,
         "ValueForm": "Value",
@@ -17803,7 +17934,12 @@
         "DefaultValue": "",
         "Options": [],
         "ChildKeys": [],
-        "Conditional": true
+        "Conditional": true,
+        "AppliesWhen": "scriptSource",
+        "MissingKey": "Run.MissingScript",
+        "AppliesWhenValues": [
+          "text"
+        ]
       },
       {
         "Name": "scriptFile",
@@ -17815,7 +17951,12 @@
         "DefaultValue": "",
         "Options": [],
         "ChildKeys": [],
-        "Conditional": true
+        "Conditional": true,
+        "AppliesWhen": "scriptSource",
+        "MissingKey": "Run.MissingScript",
+        "AppliesWhenValues": [
+          "file"
+        ]
       },
       {
         "Name": "encoding",
@@ -18053,10 +18194,10 @@
     "Hidden": false,
     "SendsInput": false,
     "LooksAtScreen": false,
-    "Waits": false,
-    "TimeoutSource": "None",
+    "Waits": true,
+    "TimeoutSource": "Step",
     "TimeoutField": "",
-    "StepTimeoutMs": 0,
+    "StepTimeoutMs": 600000,
     "Parameters": [
       {
         "Name": "packages",
@@ -18343,10 +18484,10 @@
     "Hidden": false,
     "SendsInput": false,
     "LooksAtScreen": false,
-    "Waits": false,
-    "TimeoutSource": "None",
+    "Waits": true,
+    "TimeoutSource": "Step",
     "TimeoutField": "",
-    "StepTimeoutMs": 0,
+    "StepTimeoutMs": 600000,
     "Parameters": [
       {
         "Name": "packages",

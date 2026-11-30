@@ -230,7 +230,7 @@ public sealed class NullDeviceLayer : IDeviceLayer
 
         public string Evaluate(string script, int timeoutMs) => throw Missing("a browser");
 
-        public void SwitchTab(TabChoice choice, int index, string match) => throw Missing("a browser");
+        public void SwitchTab(TabChoice choice, int index, string match, int timeoutMs) => throw Missing("a browser");
 
         public void CloseTab() => throw Missing("a browser");
 

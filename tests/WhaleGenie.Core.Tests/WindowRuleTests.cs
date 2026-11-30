@@ -8,7 +8,7 @@ namespace WhaleGenie.Core.Tests;
 
 /// <summary>
 /// The rule a step writes to name a window: the JSON it is saved as, the default a missing field
-/// takes, and the ten ways it may say which part of a window is compared and how.
+/// takes, and the sixteen ways it may say which part of a window is compared and how.
 /// </summary>
 public class WindowRuleTests
 {
@@ -72,9 +72,15 @@ public class WindowRuleTests
     [InlineData(WindowHow.TitleEquals, WindowMatch.Title, TextCompare.Exactly)]
     [InlineData(WindowHow.TitleRegex, WindowMatch.Title, TextCompare.Regex)]
     [InlineData(WindowHow.Process, WindowMatch.Process, TextCompare.Contains)]
+    [InlineData(WindowHow.ProcessStartsWith, WindowMatch.Process, TextCompare.StartsWith)]
+    [InlineData(WindowHow.ProcessEndsWith, WindowMatch.Process, TextCompare.EndsWith)]
     [InlineData(WindowHow.ProcessEquals, WindowMatch.Process, TextCompare.Exactly)]
+    [InlineData(WindowHow.ProcessRegex, WindowMatch.Process, TextCompare.Regex)]
     [InlineData(WindowHow.Class, WindowMatch.ClassName, TextCompare.Contains)]
+    [InlineData(WindowHow.ClassStartsWith, WindowMatch.ClassName, TextCompare.StartsWith)]
+    [InlineData(WindowHow.ClassEndsWith, WindowMatch.ClassName, TextCompare.EndsWith)]
     [InlineData(WindowHow.ClassEquals, WindowMatch.ClassName, TextCompare.Exactly)]
+    [InlineData(WindowHow.ClassRegex, WindowMatch.ClassName, TextCompare.Regex)]
     [InlineData(WindowHow.Handle, WindowMatch.Handle, TextCompare.Exactly)]
     [InlineData("nobody-writes-this", WindowMatch.Title, TextCompare.Contains)]
     public void Each_way_names_the_part_and_the_comparison(string how, WindowMatch match,
@@ -122,7 +128,7 @@ public class WindowRuleTests
     [Fact]
     public void The_words_and_their_labels_are_kept_in_one_order()
     {
-        Assert.Equal(10, WindowHow.Values.Count);
+        Assert.Equal(16, WindowHow.Values.Count);
         Assert.Equal(WindowHow.Values.Count, WindowHow.Labels.Count);
 
         for (var at = 0; at < WindowHow.Values.Count; at++)
@@ -150,6 +156,17 @@ public class WindowRuleTests
         Assert.Equal("notepad", new WindowRule(Process: "notepad", How: WindowHow.Process).MatchValue);
         Assert.Equal("Notepad", new WindowRule(ClassName: "Notepad", How: WindowHow.Class).MatchValue);
         Assert.Equal("4660", new WindowRule(How: WindowHow.Handle, Handle: 0x1234).MatchValue);
+    }
+
+    [Fact]
+    public void A_process_or_class_can_be_compared_by_its_edges_or_by_a_pattern()
+    {
+        Assert.True(WindowHow.Matches("notepad", "note", WindowHow.Read(WindowHow.ProcessStartsWith).Compare));
+        Assert.True(WindowHow.Matches("notepad", "pad", WindowHow.Read(WindowHow.ProcessEndsWith).Compare));
+        Assert.True(WindowHow.Matches("notepad", "^note", WindowHow.Read(WindowHow.ProcessRegex).Compare));
+        Assert.True(WindowHow.Matches("Notepad", "Note", WindowHow.Read(WindowHow.ClassStartsWith).Compare));
+        Assert.True(WindowHow.Matches("Notepad", "pad", WindowHow.Read(WindowHow.ClassEndsWith).Compare));
+        Assert.True(WindowHow.Matches("Notepad", "^Note", WindowHow.Read(WindowHow.ClassRegex).Compare));
     }
 
     [Fact]

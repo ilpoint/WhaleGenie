@@ -19,3 +19,19 @@ WhaleGenie.Core.Expressions.IExpressionNotes
 const WhaleGenie.Core.Execution.RunKeys.Cancelled = "Run.Cancelled" -> string!
 static WhaleGenie.Core.Devices.KeyNames.ResolveChord(string? chord, out string? unknown) -> System.Collections.Generic.IReadOnlyList<WhaleGenie.Core.Devices.HookKey>!
 static WhaleGenie.Core.Devices.KeyNames.ResolveChordCodes(string? chord, out string? unknown) -> System.Collections.Generic.IReadOnlyList<WhaleGenie.Core.Devices.HookCode>!
+const WhaleGenie.Core.Devices.WindowHow.ClassEndsWith = "classEndsWith" -> string!
+const WhaleGenie.Core.Devices.WindowHow.ClassRegex = "classRegex" -> string!
+const WhaleGenie.Core.Devices.WindowHow.ClassStartsWith = "classStartsWith" -> string!
+const WhaleGenie.Core.Devices.WindowHow.ProcessEndsWith = "processEndsWith" -> string!
+const WhaleGenie.Core.Devices.WindowHow.ProcessRegex = "processRegex" -> string!
+const WhaleGenie.Core.Devices.WindowHow.ProcessStartsWith = "processStartsWith" -> string!
+WhaleGenie.Core.Devices.IBrowserDevice.SwitchTab(WhaleGenie.Core.Devices.TabChoice choice, int index, string! match, int timeoutMs) -> void
+WhaleGenie.Core.Execution.ActionParameterSemantics.AppliesWhen.get -> string!
+WhaleGenie.Core.Execution.ActionParameterSemantics.AppliesWhenValues.get -> System.Collections.Generic.IReadOnlyList<string!>!
+WhaleGenie.Core.Execution.ActionParameterSemantics.AppliesWhen.init -> void
+WhaleGenie.Core.Execution.ActionParameterSemantics.AppliesWhenValues.init -> void
+WhaleGenie.Core.Execution.ActionSemantics.TimeoutFallbackMs.get -> int
+WhaleGenie.Core.Execution.ActionSemantics.TimeoutFallbackMs.init -> void
+WhaleGenie.Core.Devices.IFileDevice.Copy(string! from, string! to, System.Threading.CancellationToken token) -> void
+WhaleGenie.Core.Devices.IFileDevice.Unzip(string! from, string! folder, bool overwrite, System.Threading.CancellationToken token) -> void
+WhaleGenie.Core.Devices.IFileDevice.Zip(string! folder, string! to, bool includeTopFolder, System.Threading.CancellationToken token) -> void

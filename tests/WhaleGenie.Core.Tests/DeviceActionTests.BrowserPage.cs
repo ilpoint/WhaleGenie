@@ -258,8 +258,8 @@ public partial class DeviceActionTests
 
         Assert.True(result.Succeeded);
         Assert.Contains("browserSwitchTab Index 3 ", devices.Calls);
-        Assert.Contains("browserSwitchTab Title 0 收据", devices.Calls);
-        Assert.Contains("browserSwitchTab Address 0 example.com/receipt", devices.Calls);
+        Assert.Contains("browserSwitchTab Title 1 收据", devices.Calls);
+        Assert.Contains("browserSwitchTab Address 1 example.com/receipt", devices.Calls);
         Assert.Contains("browserSwitchTab Newest 1 ", devices.Calls);
     }
 

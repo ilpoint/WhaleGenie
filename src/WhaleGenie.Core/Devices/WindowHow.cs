@@ -6,9 +6,8 @@ namespace WhaleGenie.Core.Devices;
 /// instance by its handle. The two questions the window device takes — which part of a window, and
 /// how it is compared — are one question to whoever writes the step, so they are written as one.
 /// Text is compared by the same five ways as everywhere else in the program
-/// (<see cref="TextCompare"/>): a title may also be held up to its end, or told to be exactly the
-/// text, and a process name or a window class — an identifier read whole — may be told to be
-/// exactly it, which "notepad" contained in the name would not do.
+/// (<see cref="TextCompare"/>): a title, process name or window class may also be held up to its
+/// edge, told to be exactly the text, or matched as a pattern.
 /// </summary>
 public static class WindowHow
 {
@@ -30,14 +29,32 @@ public static class WindowHow
     /// <summary>The name of the program that owns the window holds the text, without the ".exe".</summary>
     public const string Process = "process";
 
-    /// <summary>The name of the program that owns the window is the text, without the ".exe".</summary>
+    /// <summary>The name of the program starts with the text, without the ".exe".</summary>
+    public const string ProcessStartsWith = "processStartsWith";
+
+    /// <summary>The name of the program ends with the text, without the ".exe".</summary>
+    public const string ProcessEndsWith = "processEndsWith";
+
+    /// <summary>The name of the program is the text, without the ".exe".</summary>
     public const string ProcessEquals = "processEquals";
+
+    /// <summary>The name of the program matches the text as a regular expression.</summary>
+    public const string ProcessRegex = "processRegex";
 
     /// <summary>The class the program registered holds the text, such as "Notepad".</summary>
     public const string Class = "class";
 
+    /// <summary>The class the program registered starts with the text, such as "Notepad".</summary>
+    public const string ClassStartsWith = "classStartsWith";
+
+    /// <summary>The class the program registered ends with the text, such as "Notepad".</summary>
+    public const string ClassEndsWith = "classEndsWith";
+
     /// <summary>The class the program registered is the text, such as "Notepad".</summary>
     public const string ClassEquals = "classEquals";
+
+    /// <summary>The class the program registered matches the text as a regular expression.</summary>
+    public const string ClassRegex = "classRegex";
 
     /// <summary>The system handle of this exact window instance, for telling two identical windows apart.</summary>
     public const string Handle = "handle";
@@ -45,10 +62,12 @@ public static class WindowHow
     private static readonly string[] Ways =
     [
         TitleContains, TitleStartsWith, TitleEndsWith, TitleEquals, TitleRegex,
-        Process, ProcessEquals, Class, ClassEquals, Handle,
+        Process, ProcessStartsWith, ProcessEndsWith, ProcessEquals, ProcessRegex,
+        Class, ClassStartsWith, ClassEndsWith, ClassEquals, ClassRegex,
+        Handle,
     ];
 
-    /// <summary>Every way of the ten, in the order the field offers them.</summary>
+    /// <summary>Every way of the sixteen, in the order the field offers them.</summary>
     public static IReadOnlyList<string> Values => Ways;
 
     /// <summary>English fallback text for <see cref="Ways"/>, in the same order; the UI translates it.</summary>
@@ -60,15 +79,21 @@ public static class WindowHow
         "Title is exactly",
         "Title matches a pattern",
         "Process name contains",
+        "Process name starts with",
+        "Process name ends with",
         "Process name is exactly",
+        "Process name matches a pattern",
         "Window class contains",
+        "Window class starts with",
+        "Window class ends with",
         "Window class is exactly",
+        "Window class matches a pattern",
         "Window handle (this instance)",
     ];
 
     /// <summary>
-    /// Where one of the ten sits in that order, which is how a list of them is kept in step with
-    /// the values behind it. Anything the ten do not name sits at the front, where the way that
+    /// Where one of the sixteen sits in that order, which is how a list of them is kept in step with
+    /// the values behind it. Anything the sixteen do not name sits at the front, where the way that
     /// reads as "the title holds the text" already is.
     /// </summary>
     public static int IndexOf(string? written)
@@ -79,7 +104,7 @@ public static class WindowHow
 
     /// <summary>
     /// Reads what a step wrote back into the two parts the window device works with. Anything the
-    /// ten do not name reads as the title holding the text, which is what a macro written before
+    /// sixteen do not name reads as the title holding the text, which is what a macro written before
     /// this choice existed meant. It is a fallback rather than a refusal because this field is read
     /// wherever a window is recognised — the trigger that watches windows, the list of windows a step
     /// would pick out — and a word nobody recognises has always meant the oldest reading here.
@@ -92,9 +117,15 @@ public static class WindowHow
             TitleEquals => (WindowMatch.Title, TextCompare.Exactly),
             TitleRegex => (WindowMatch.Title, TextCompare.Regex),
             Process => (WindowMatch.Process, TextCompare.Contains),
+            ProcessStartsWith => (WindowMatch.Process, TextCompare.StartsWith),
+            ProcessEndsWith => (WindowMatch.Process, TextCompare.EndsWith),
             ProcessEquals => (WindowMatch.Process, TextCompare.Exactly),
+            ProcessRegex => (WindowMatch.Process, TextCompare.Regex),
             Class => (WindowMatch.ClassName, TextCompare.Contains),
+            ClassStartsWith => (WindowMatch.ClassName, TextCompare.StartsWith),
+            ClassEndsWith => (WindowMatch.ClassName, TextCompare.EndsWith),
             ClassEquals => (WindowMatch.ClassName, TextCompare.Exactly),
+            ClassRegex => (WindowMatch.ClassName, TextCompare.Regex),
             Handle => (WindowMatch.Handle, TextCompare.Exactly),
             _ => (WindowMatch.Title, TextCompare.Contains),
         };
