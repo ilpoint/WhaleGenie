@@ -15,6 +15,9 @@ export class SettingsNavigationController implements ReactiveController {
 
   noMatch = false;
 
+  /** A jump owns the rail until its smooth scroll has had time to move the cards. */
+  private jumpUntil = 0;
+
   private scrollQueued = false;
 
   constructor(private readonly host: SettingsNavigationHost) {
@@ -27,6 +30,7 @@ export class SettingsNavigationController implements ReactiveController {
 
   jump(key: string): void {
     this.activeSection = key;
+    this.jumpUntil = Date.now() + 600;
     this.host.requestUpdate();
     this.node(key)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
@@ -79,6 +83,10 @@ export class SettingsNavigationController implements ReactiveController {
 
   /** 卡片滚到搜索栏下方就算正在看：左侧分类跟着亮，长页面里知道自己在哪一段。 */
   private updateActiveSection(): void {
+    if (Date.now() < this.jumpUntil) {
+      return;
+    }
+
     const content = this.host.renderRoot.querySelector<HTMLElement>('.content');
     if (!content) {
       return;
