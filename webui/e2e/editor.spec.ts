@@ -782,19 +782,43 @@ test('返回值表的重名提示可换一个名字', async ({ page }) => {
   await closeStepEditor(page);
 });
 
-test('开始与停止录制会把捕获的步骤写回', async ({ page }) => {
+test('录制动作先向上展开选项，再由面板开始与停止录制', async ({ page }) => {
   await openEditor(page);
   const record = page.locator('wg-editor-palette .record');
+  const panel = page.locator('wg-editor-palette .record-panel');
   await record.click();
+  await expect(panel).toBeVisible();
+  await expect(record).toHaveAttribute('aria-expanded', 'true');
+  await page.waitForTimeout(250);
+
+  const panelBox = await panel.boundingBox();
+  const footerBox = await page.locator('wg-editor-palette .footer').boundingBox();
+  expect(panelBox).not.toBeNull();
+  expect(footerBox).not.toBeNull();
+  expect(panelBox!.y + panelBox!.height).toBeLessThanOrEqual(footerBox!.y + 3);
+  await expect(panel.locator('[data-record-option]')).toHaveCount(7);
+  await panel.locator('[data-record-option="mouseMovement"]').click();
+  await expect
+    .poll(() => called(page, 'editor.record', {
+      kind: 'option',
+      field: 'mouseMovement',
+      value: 'false',
+    }))
+    .toBe(true);
+
+  await panel.locator('.record-action').click();
   await expect(record).toHaveAttribute('data-recording', 'true');
   await expect
     .poll(() => called(page, 'editor.record', { kind: 'start' }))
     .toBe(true);
-  await record.click();
+  await panel.locator('.record-action').click();
   await expect
     .poll(() => called(page, 'editor.record', { kind: 'stop' }))
     .toBe(true);
   await expect(page.locator('wg-step-tree .row')).toHaveCount(2);
+  await panel.locator('.record-close').click();
+  await expect(panel).toBeHidden();
+  await expect(record).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('运行调试在宏设置底部并进入运行页', async ({ page }) => {

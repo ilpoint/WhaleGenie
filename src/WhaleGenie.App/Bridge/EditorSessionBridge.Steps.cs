@@ -324,7 +324,7 @@ internal sealed partial class EditorSessionBridge
         _recording ??= new RecordingSession(_settings);
         _stopRecordingRequested = false;
         var model = Required();
-        if (!_recording.Start(_devices, model.RecordIgnoreInjected, model.RecordGamepadButtons,
+        if (!_recording.Start(_devices, WhaleGenieInputGate.IgnoreOwnInput, model.RecordGamepadButtons,
             () => _stopRecordingRequested = true))
         {
             _recording = null;

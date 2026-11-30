@@ -216,7 +216,6 @@
       "gamepadButtons": true,
       "delays": true,
       "ignoreDelaysBelowMs": 50,
-      "ignoreInjected": true,
       "delayScale": 1,
       "delayScaleDisplay": "×1",
       "hasDelayScale": false

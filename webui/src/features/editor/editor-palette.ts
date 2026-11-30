@@ -10,6 +10,7 @@ import { actionSections, paletteActions } from './editor-model.js';
 import { editor } from './editor-store.js';
 import { StoreController } from '../../shared/lit/store-controller.js';
 import { editorBase } from './editor-css.js';
+import { renderRecordingPanel } from './recording-panel.js';
 import './editor-submacro-dialogs.js';
 
 /**
@@ -29,6 +30,9 @@ export class WgEditorPalette extends LitElement {
 
   @state()
   private deleteName = '';
+
+  @state()
+  private recordOpen = false;
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -125,23 +129,42 @@ export class WgEditorPalette extends LitElement {
           </div>
         </div>
       </div>
+      ${this.recordOpen && state.snapshot
+        ? renderRecordingPanel(() => { this.recordOpen = false; })
+        : nothing}
+      ${this.renderFooter(state)}
+    `;
+  }
+
+  private renderFooter(state: ReturnType<typeof editor.get>) {
+    return html`
       <div class="footer">
         <p class="hint">${t('Editor.DragActionHint')}</p>
         <button
           type="button"
           class="record"
           data-recording=${state.recording ? 'true' : 'false'}
+          data-open=${this.recordOpen ? 'true' : 'false'}
           ?disabled=${state.snapshot === null}
-          title=${state.recording ? t('Editor.StopRecording') : t('Editor.Record')}
-          @click=${() => void editor.recording.toggleRecording()}
+          aria-expanded=${this.recordOpen ? 'true' : 'false'}
+          aria-controls="record-options"
+          title=${state.recording ? t('Editor.StopRecording') : t('Editor.RecordActions')}
+          @click=${() => {
+            if (state.recording) {
+              void editor.recording.stopRecording();
+              return;
+            }
+
+            this.recordOpen = !this.recordOpen;
+          }}
         >
           ${state.recording
             ? html`<span class="record-stop"></span>`
             : html`<span class="record-dot"></span>`}
-          <span>${state.recording ? t('Editor.StopRecording') : t('Editor.Record')}</span>
+          <span>${state.recording ? t('Editor.StopRecording') : t('Editor.RecordActions')}</span>
           ${state.recording
             ? html`<span class="record-count">${state.captured}</span>`
-            : nothing}
+            : html`<span class="record-chevron" aria-hidden="true">${icon('arrow-up')}</span>`}
         </button>
       </div>
     `;

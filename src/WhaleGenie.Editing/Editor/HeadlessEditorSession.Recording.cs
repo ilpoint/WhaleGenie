@@ -27,7 +27,6 @@ internal sealed partial class HeadlessEditorSession
         _model.RecordGamepadButtons,
         _model.RecordDelays,
         (int)(_model.IgnoreDelaysBelowMs ?? 0),
-        _model.RecordIgnoreInjected,
         _model.DelayScale,
         _model.DelayScaleDisplay,
         _model.HasDelayScale);
@@ -59,9 +58,6 @@ internal sealed partial class HeadlessEditorSession
                     System.Globalization.NumberStyles.Integer, CultureInfo.InvariantCulture,
                     out var milliseconds) ? milliseconds : 0;
                 break;
-            case "ignoreInjected":
-                _model.RecordIgnoreInjected = Flag(value);
-                break;
             default:
                 throw new InvalidOperationException("unknown recording option " + field);
         }
@@ -70,8 +66,6 @@ internal sealed partial class HeadlessEditorSession
     }
 
     public void SetDelayScale(double factor) => _model.SetDelayScale(factor);
-
-    public bool RecordIgnoreInjected => _model.RecordIgnoreInjected;
 
     public bool RecordGamepadButtons => _model.RecordGamepadButtons;
 

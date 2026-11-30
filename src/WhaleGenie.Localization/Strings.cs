@@ -824,12 +824,6 @@ public sealed class Strings : INotifyPropertyChanged
         ["Editor.KeyboardKeys"] = "Keyboard Keys",
         ["Editor.GamepadButtons"] = "Controller Buttons",
         ["Editor.Delays"] = "Wait Time/Delays",
-        ["Editor.IgnoreInjected"] = "Ignore Input Programs Send",
-        ["Editor.Tip.IgnoreInjected"] = "For this recording only: leave out input the system marks "
-                                        + "as injected, which is what another program's macro looks "
-                                        + "like. It starts at the answer in Settings → Input and "
-                                        + "capture, and turning it off here records through a "
-                                        + "remote session or a virtual machine.",
         ["Editor.IgnoreDelays"] = "Ignore delays less than:",
         ["Editor.Milliseconds"] = "Milliseconds",
         ["Editor.Record"] = "Record",
@@ -842,6 +836,10 @@ public sealed class Strings : INotifyPropertyChanged
         ["Editor.PlaceIntoItself"] = "A block cannot be moved inside itself.",
         ["Editor.RecordActive"] = "Recording: {0} captured, Escape is recorded like any other "
                                   + "key. Press {1} to stop",
+        ["Editor.RecordPanelHint"] = "Choose what this recording keeps, then press Record. The "
+                                    + "editor steps aside while it runs.",
+        ["Editor.RecordActiveHint"] = "Recording now. Press Stop Recording to write the captured "
+                                     + "steps back.",
         ["Editor.RecordFailed"] = "Recording could not start. Another program may be holding the "
                                   + "keyboard or mouse hook.",
         ["Editor.RecordEmpty"] = "The recording caught nothing, which usually means nothing was done "
@@ -3635,10 +3633,6 @@ public sealed class Strings : INotifyPropertyChanged
         ["Editor.KeyboardKeys"] = "键盘按键",
         ["Editor.GamepadButtons"] = "手柄按键",
         ["Editor.Delays"] = "等待时间 / 延迟",
-        ["Editor.IgnoreInjected"] = "忽略程序发出的输入",
-        ["Editor.Tip.IgnoreInjected"] = "只影响这一次录制：被系统标记为程序注入的输入不收，别的程序"
-                                        + "发出的键鼠就属于这一类。开始时的值是设置里「忽略自身输入」"
-                                        + "的答案；在远程桌面或虚拟机里录制时关掉它。",
         ["Editor.IgnoreDelays"] = "忽略小于以下值的延迟：",
         ["Editor.Milliseconds"] = "毫秒",
         ["Editor.Record"] = "开始录制",
@@ -3651,6 +3645,8 @@ public sealed class Strings : INotifyPropertyChanged
         ["Editor.PlaceIntoItself"] = "不能把块放进它自己的内部。",
         ["Editor.RecordActive"] = "录制中：已捕获 {0} 个事件（Esc 会被正常录下来），"
                                   + "按 {1} 停止",
+        ["Editor.RecordPanelHint"] = "选择这次录制要保留的输入，然后点“开始录制”；录制期间编辑器会暂时让开。",
+        ["Editor.RecordActiveHint"] = "正在录制，点“停止录制”把捕获的操作写回步骤。",
         ["Editor.RecordFailed"] = "无法开始录制。可能有其他程序占用了键盘或鼠标钩子。",
         ["Editor.RecordEmpty"] = "这次录制没有捕获到任何操作，通常是录制期间没有产生任何输入。"
                                  + "此外，远程桌面、虚拟机或自动化工具发送的输入会被系统标记为"

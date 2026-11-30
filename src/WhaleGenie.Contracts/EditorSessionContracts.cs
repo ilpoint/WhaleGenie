@@ -73,7 +73,7 @@ public sealed record EditorTriggerKindSnapshot(string Value, string Label);
 public sealed record EditorRecordingSnapshot(
     int PositionIndex, IReadOnlyList<string> PositionOptions, bool MouseMovement, bool MouseButtons,
     bool KeyboardKeys, bool GamepadButtons, bool Delays, int IgnoreDelaysBelowMs,
-    bool IgnoreInjected, double DelayScale, string DelayScaleDisplay, bool HasDelayScale);
+    double DelayScale, string DelayScaleDisplay, bool HasDelayScale);
 
 /// <summary>One local variable declaration.</summary>
 [BridgeContract]

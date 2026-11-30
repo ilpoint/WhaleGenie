@@ -393,6 +393,167 @@ export const editorPaletteCss = css`
       text-align: center;
     }
 
+    .record-panel {
+      flex: none;
+      display: grid;
+      gap: var(--spacingVerticalS);
+      max-height: min(380px, 55vh);
+      overflow-y: auto;
+      padding: var(--spacingVerticalS) var(--spacingHorizontalS);
+      border-top: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
+      background: var(--colorNeutralBackground2);
+      animation: record-panel-rise var(--editor-motion-normal) cubic-bezier(.2, .8, .2, 1);
+      transform-origin: bottom;
+    }
+
+    .record-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--spacingHorizontalS);
+      min-width: 0;
+    }
+
+    .record-panel-head h3 {
+      margin: 0;
+      overflow: hidden;
+      color: var(--colorNeutralForeground2);
+      font-size: var(--fontSizeBase200);
+      font-weight: var(--fontWeightSemibold);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .record-close {
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      flex: none;
+      padding: 0;
+      border: none;
+      border-radius: var(--borderRadiusMedium);
+      background: transparent;
+      color: var(--colorNeutralForeground2);
+      cursor: pointer;
+    }
+
+    .record-close:hover {
+      background: var(--colorSubtleBackgroundHover);
+      color: var(--colorNeutralForeground1);
+    }
+
+    .record-close:focus-visible {
+      outline: var(--strokeWidthThicker) solid var(--colorStrokeFocus2);
+      outline-offset: -1px;
+    }
+
+    .record-close svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .record-panel .two {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--spacingVerticalXS) var(--spacingHorizontalS);
+    }
+
+    .record-panel .record-toggle {
+      align-items: flex-start;
+      min-width: 0;
+      color: var(--colorNeutralForeground2);
+      font-size: var(--fontSizeBase100);
+      line-height: 1.3;
+    }
+
+    .record-panel .record-toggle input {
+      flex: none;
+      margin: 1px 0 0;
+    }
+
+    .record-panel .record-toggle span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .record-panel :disabled {
+      color: var(--colorNeutralForegroundDisabled);
+    }
+
+    .record-error {
+      margin: 0;
+      color: var(--colorStatusDangerForeground1);
+      font-size: var(--fontSizeBase100);
+      line-height: 1.35;
+    }
+
+    .record-action {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--spacingHorizontalS);
+      min-height: 34px;
+      padding: 0 var(--spacingHorizontalM);
+      border: var(--strokeWidthThin) solid var(--colorBrandStroke1);
+      border-radius: var(--borderRadiusMedium);
+      background: var(--colorBrandBackground);
+      color: var(--colorNeutralForegroundOnBrand);
+      font-size: var(--fontSizeBase200);
+      font-weight: var(--fontWeightSemibold);
+      cursor: pointer;
+    }
+
+    .record-action:hover {
+      background: var(--colorBrandBackgroundHover);
+    }
+
+    .record-action:focus-visible {
+      outline: var(--strokeWidthThicker) solid var(--colorStrokeFocus2);
+      outline-offset: 1px;
+    }
+
+    .record-action[data-recording='true'] {
+      border-color: var(--colorPaletteRedBorder2);
+      background: var(--colorPaletteRedBackground3);
+    }
+
+    .record-action[data-recording='true'] .record-stop {
+      animation: record-pulse 1.2s ease-in-out infinite alternate;
+    }
+
+    .record-chevron {
+      display: grid;
+      place-items: center;
+      width: 14px;
+      height: 14px;
+      transform: rotate(0deg);
+      transition: transform var(--editor-motion-fast) ease;
+    }
+
+    .record-chevron svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .record[data-open='true'] .record-chevron {
+      transform: rotate(180deg);
+    }
+
+    @keyframes record-panel-rise {
+      from {
+        max-height: 0;
+        opacity: 0;
+        transform: translateY(10px) scaleY(.92);
+      }
+
+      to {
+        max-height: min(380px, 55vh);
+        opacity: 1;
+        transform: translateY(0) scaleY(1);
+      }
+    }
+
     .footer {
       flex: none;
       display: grid;
@@ -471,7 +632,16 @@ export const editorPaletteCss = css`
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .record[data-recording='true'] .record-stop {
+      .record-panel {
+        animation: none;
+      }
+
+      .record-chevron {
+        transition: none;
+      }
+
+      .record[data-recording='true'] .record-stop,
+      .record-action[data-recording='true'] .record-stop {
         animation: none;
       }
     }

@@ -240,13 +240,11 @@ public class HeadlessActionSessionTests
     {
         var session = Open(out _);
         session.SetRecordOption("mouseMovement", "false");
-        session.SetRecordOption("ignoreInjected", "false");
         session.SetRecordOption("positionCapture", "1");
         session.SetRecordOption("ignoreDelaysBelowMs", "120");
 
         var recording = session.Snapshot().Recording;
         Assert.False(recording.MouseMovement);
-        Assert.False(recording.IgnoreInjected);
         Assert.Equal(1, recording.PositionIndex);
         Assert.Equal(120, recording.IgnoreDelaysBelowMs);
         Assert.True(session.IsDirty);

@@ -584,7 +584,6 @@ export interface EditorRecordingSnapshot {
   gamepadButtons: boolean;
   delays: boolean;
   ignoreDelaysBelowMs: number;
-  ignoreInjected: boolean;
   delayScale: number;
   delayScaleDisplay: string;
   hasDelayScale: boolean;

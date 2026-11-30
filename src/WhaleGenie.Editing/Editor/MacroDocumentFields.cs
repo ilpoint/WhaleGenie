@@ -57,7 +57,6 @@ internal static class MacroDocumentFields
         nameof(MacroEditorViewModel.RecordGamepadButtons),
         nameof(MacroEditorViewModel.RecordDelays),
         nameof(MacroEditorViewModel.IgnoreDelaysBelowMs),
-        nameof(MacroEditorViewModel.RecordIgnoreInjected),
         nameof(MacroEditorViewModel.DelayScale),
         nameof(MacroEditorViewModel.InterfaceToggleHotkey));
 

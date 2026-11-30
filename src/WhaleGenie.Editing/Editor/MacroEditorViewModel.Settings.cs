@@ -658,14 +658,6 @@ public partial class MacroEditorViewModel
     public partial decimal? IgnoreDelaysBelowMs { get; set; } = 50;
 
     /// <summary>
-    /// When set, input another program sends is left out of the recording. It is not part of the
-    /// macro: the panel starts from the program's own answer for ignoring its input, and what is
-    /// changed here applies to the next recording made in this window.
-    /// </summary>
-    [ObservableProperty]
-    public partial bool RecordIgnoreInjected { get; set; } = true;
-
-    /// <summary>
     /// How much longer or shorter this macro's waits are made when it runs. 1 leaves everything
     /// as written; it bends the timings only while running, so the steps keep their own numbers.
     /// </summary>

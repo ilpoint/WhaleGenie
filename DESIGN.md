@@ -336,7 +336,10 @@
   “添加分支”加一个 `control.case`。公共宏卡片把该宏复制成当前文档的子宏，并在根列表里留一个
   `control.runMacro` 调用（声明的形参/返回值生成对应的行）；子宏 dock 顶部的“新建”只开草稿页签、
   保存后才进父宏列表，“导入”从公共宏库/当前工程/配置文件取一份；公共宏 dock 上写明“公共宏没有触发
-  方式”，并提供打开公共宏库的入口。录制按钮的捕获数显示在按钮内。
+  方式”，并提供打开公共宏库的入口。底部是提示与「录制动作」按钮：点它从底部向上展开录制面板，面板
+  从底部接触按钮、压缩上方动作列表并以短促的上移/拉伸动画出现；面板内是录制选项、关闭与开始/停止；
+  捕获数显示在面板的开始/停止按钮内，录制期间选项禁用。是否忽略程序自己发出的输入属于设置，不放进
+  录制面板。
 - **保存模型**：设置里的“自动保存项目”只管工程包——宏提交进工程后，工程改动自动写回当前
   `.wgmacro`。单个宏的编辑不自动提交：离开编辑器或关闭脏页签仍问“保存 / 不保存 / 取消”，保存后才
   进入工程，再随项目自动保存落盘。没有文件的项目（自动保存关闭且从未另存）仍在退出时询问位置。
@@ -422,7 +425,7 @@
 | 编辑器快照跨文档 revision、新建宏真实默认名、宿主询问走网页对话框 | `EditorSessionRevisionTests`、`EditorLeavePromptTests`、webui `e2e/shell.spec.ts` |
 | 取值窗口 Token 插入/删除/确认、框内取值按钮、数字字段 | webui `e2e/editor.spec.ts` 与 `ValueEditorTests` |
 | 动作表单分组/行表/返回值/执行与容错/其它设置、取消不改树 | `HeadlessActionSessionTests`、`ActionEditorTests` 与 webui `e2e/editor.spec.ts` |
-| 触发入口可加删与绑定，录制结果进当前文档 | `EditorGateTests` 与 webui e2e |
+| 触发入口可加删与绑定，录制面板从动作库底部向上展开，录制结果进当前文档 | `EditorGateTests` 与 webui e2e |
 | 主壳不显示编辑器状态条、标题栏项目自动保存括号、文件菜单导出 | webui `e2e/shell.spec.ts` 与 `e2e/editor.spec.ts` |
 | 设置窗口开在原页面上、标题栏拖动、上沿上下拉伸、关闭回原页面、四边发 `window.resize` | webui `e2e/settings.spec.ts` |
 | 全局按键替换、停用宏在悬浮按钮/菜单/轮盘保留并拒绝运行 | `ProjectKeyReplacementTests`、`KeyReplacementTests`、`PanelSurfaceTests`、`MenuSurfaceTests`、`WheelSurfaceTests`、webui `e2e/replacements.spec.ts` 与 `e2e/overlay-disabled.spec.ts` |

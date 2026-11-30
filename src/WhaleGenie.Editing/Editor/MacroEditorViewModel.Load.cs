@@ -81,7 +81,6 @@ public partial class MacroEditorViewModel
             RecordGamepadButtons = macro.RecordGamepadButtons;
             RecordDelays = macro.RecordDelays;
             IgnoreDelaysBelowMs = macro.IgnoreDelaysBelowMs;
-            RecordIgnoreInjected = WhaleGenieInputGate.IgnoreOwnInput;
             DelayScale = macro.DelayScale;
 
             // The box shows the program's value while this macro is following it, so turning the
