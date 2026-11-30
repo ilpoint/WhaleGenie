@@ -19,3 +19,9 @@ WhaleGenie.Core.Expressions.IExpressionNotes
 const WhaleGenie.Core.Execution.RunKeys.Cancelled = "Run.Cancelled" -> string!
 static WhaleGenie.Core.Devices.KeyNames.ResolveChord(string? chord, out string? unknown) -> System.Collections.Generic.IReadOnlyList<WhaleGenie.Core.Devices.HookKey>!
 static WhaleGenie.Core.Devices.KeyNames.ResolveChordCodes(string? chord, out string? unknown) -> System.Collections.Generic.IReadOnlyList<WhaleGenie.Core.Devices.HookCode>!
+const WhaleGenie.Core.Devices.WindowHow.ClassEndsWith = "classEndsWith" -> string!
+const WhaleGenie.Core.Devices.WindowHow.ClassRegex = "classRegex" -> string!
+const WhaleGenie.Core.Devices.WindowHow.ClassStartsWith = "classStartsWith" -> string!
+const WhaleGenie.Core.Devices.WindowHow.ProcessEndsWith = "processEndsWith" -> string!
+const WhaleGenie.Core.Devices.WindowHow.ProcessRegex = "processRegex" -> string!
+const WhaleGenie.Core.Devices.WindowHow.ProcessStartsWith = "processStartsWith" -> string!
