@@ -60,6 +60,11 @@ public partial class AddActionViewModel
                 return globalProblem;
             }
 
+            if (TimeoutRequired && MetaTimeout.Milliseconds <= 0)
+            {
+                return Strings.Format("Add.StillNeeded", Strings.Get("Add.StepTimeout"));
+            }
+
             if (AwaitsAnUntouchedCondition)
             {
                 return Strings.Get("Add.NeedCondition");
@@ -95,6 +100,7 @@ public partial class AddActionViewModel
     public bool CanSave => SelectedDefinition is not null
         && ScopeError() is null
         && GlobalVariableProblem.Length == 0
+        && !(TimeoutRequired && MetaTimeout.Milliseconds <= 0)
         && MissingParameters().Count == 0;
 
     /// <summary>True when this step can be run on its own from the dialog.</summary>
@@ -156,6 +162,8 @@ public partial class AddActionViewModel
         MetaTimeout.Load(value?.StepTimeoutMs ?? 0);
         BuildParameters(value);
         SyncGlobalVariable();
+        OnPropertyChanged(nameof(TimeoutRequired));
+        OnPropertyChanged(nameof(TimeoutFallbackMs));
         // Choosing an action is what turns "pick one first" into a real answer, so whether the line
         // is a problem changes here as well as when a parameter is filled in.
         OnPropertyChanged(nameof(ValidationMessage));

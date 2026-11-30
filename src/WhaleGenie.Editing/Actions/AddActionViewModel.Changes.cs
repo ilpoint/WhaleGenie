@@ -212,6 +212,13 @@ public partial class AddActionViewModel
         OnPropertyChanged(nameof(JsonPreview));
         OnPropertyChanged(nameof(RetryPlan));
         OnPropertyChanged(nameof(TunedStep));
+        OnPropertyChanged(nameof(TimeoutRequired));
+        OnPropertyChanged(nameof(TimeoutFallbackMs));
+        OnPropertyChanged(nameof(ValidationMessage));
+        OnPropertyChanged(nameof(ValidationIsProblem));
+        OnPropertyChanged(nameof(CanSave));
+        OnPropertyChanged(nameof(CanRun));
+        SaveCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Whether one of the failure rules is the one in force.</summary>

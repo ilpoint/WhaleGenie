@@ -162,6 +162,16 @@ export function refreshActionForm(host: MockEditor): void {
       onError: step.onError,
       retryPlan: '',
       tuned: step.retryCount > 0 || step.timeoutMs > 0 || step.onError !== 'Stop',
+      timeoutRequired: step.type.startsWith('browser.')
+        && !['browser.open', 'browser.dialog', 'browser.closeTab', 'browser.close', 'browser.exists']
+          .includes(step.type),
+      timeoutFallbackMs: step.type === 'browser.switchTab'
+        ? 5000
+        : step.type.startsWith('browser.')
+          && !['browser.open', 'browser.dialog', 'browser.closeTab', 'browser.close', 'browser.exists']
+            .includes(step.type)
+          ? 30000
+          : 0,
     },
     isBlock: step.acceptsSteps,
     showsBranches: step.type === 'control.switch',

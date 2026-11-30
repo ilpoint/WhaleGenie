@@ -600,4 +600,11 @@ public class ActionDefinition
     /// change it or clear it like any other step setting.
     /// </summary>
     public int StepTimeoutMs => Semantics.StepTimeoutMs;
+
+    /// <summary>
+    /// The device-side wait that still applies when the step timeout is empty, or zero when the
+    /// action has no such fallback. The form must not let this timeout be cleared to mean
+    /// "unlimited"; retries are the way to wait longer.
+    /// </summary>
+    public int TimeoutFallbackMs => Semantics.TimeoutFallbackMs;
 }

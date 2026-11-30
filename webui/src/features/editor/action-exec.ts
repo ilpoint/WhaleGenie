@@ -26,6 +26,7 @@ export class WgActionExec extends LitElement {
     .inline input { flex: 1; min-width: 0; }
     .inline.duration select { flex: none; width: 92px; min-width: 0; }
     .plan { color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase100); }
+    .hint { color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase100); }
     .warn { color: var(--colorStatusWarningForeground1); font-size: var(--fontSizeBase100); }
     .rule { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
     .rule label { display: flex; gap: var(--spacingHorizontalXS); align-items: center; padding: var(--spacingVerticalS); border: var(--strokeWidthThin) solid var(--colorNeutralStroke2); border-radius: var(--borderRadiusMedium); background: var(--colorNeutralBackground2); font-size: var(--fontSizeBase200); }
@@ -39,7 +40,8 @@ export class WgActionExec extends LitElement {
         <div class="grid">
           ${this.duration('delayBeforeMs', t('Add.StepDelayBefore'), meta.delayBefore)}
           ${this.duration('delayAfterMs', t('Add.StepDelayAfter'), meta.delayAfter)}
-          ${this.duration('timeoutMs', t('Add.StepTimeout'), meta.timeout)}
+          ${this.duration('timeoutMs', t('Add.StepTimeout'), meta.timeout, meta.timeoutRequired,
+            meta.timeoutFallbackMs > 0)}
           <label class="field">
             <span>${t('Add.StepRetry')}</span>
             <input type="number" min="0" max="20" .value=${meta.retryCount === null ? '' : String(meta.retryCount)}
@@ -73,12 +75,14 @@ export class WgActionExec extends LitElement {
     `;
   }
 
-  private duration(field: string, label: string, duration: EditorDuration) {
+  private duration(field: string, label: string, duration: EditorDuration,
+    required = false, hasFallback = false) {
     return html`
       <label class="field">
         <span>${label}</span>
         <div class="inline duration">
-          <input type="number" min="0" .value=${duration.written || String(duration.milliseconds)}
+          <input type="number" min="0" ?required=${required}
+            .value=${duration.written || String(duration.milliseconds)}
             @change=${(event: Event) => this.metaFromDuration(field, event)} />
           <select .value=${duration.unit} aria-label=${t('Editor.Milliseconds')}
             @change=${(event: Event) => this.metaFromDuration(field, event)}>
@@ -86,6 +90,7 @@ export class WgActionExec extends LitElement {
               <option value=${unit.value}>${unit.label}</option>`)}
           </select>
         </div>
+        ${hasFallback ? html`<small class="hint">${t('Add.StepTimeoutFallback')}</small>` : ''}
       </label>
     `;
   }

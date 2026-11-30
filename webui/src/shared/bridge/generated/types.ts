@@ -813,6 +813,8 @@ export interface EditorSteppingMetaSnapshot {
   onError: string;
   retryPlan: string;
   tuned: boolean;
+  timeoutRequired: boolean;
+  timeoutFallbackMs: number;
 }
 
 export interface EditorStepsCommand {

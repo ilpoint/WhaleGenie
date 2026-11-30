@@ -26,6 +26,11 @@ public partial class AddActionViewModel
             .Select(parameter => parameter.Definition.LocalLabel)
             .ToList();
 
+        if (TimeoutRequired && MetaTimeout.Milliseconds <= 0)
+        {
+            missing.Add(Strings.Get("Add.StepTimeout"));
+        }
+
         // A call's arguments are its own list rather than fields of the form, so a required one
         // with no value and no "pass an empty value" tick is missing the same way an ordinary
         // required field is — and has to be counted here or the dialog would let it be saved.
