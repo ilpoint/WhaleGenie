@@ -51,6 +51,7 @@ public partial class MacroEditorViewModel
         OnPropertyChanged(nameof(IsInterfaceTrigger));
         OnPropertyChanged(nameof(IsHotstringTrigger));
         OnPropertyChanged(nameof(IsMenuTrigger));
+        OnPropertyChanged(nameof(IsWheelTrigger));
         OnPropertyChanged(nameof(IsTimerTrigger));
         OnPropertyChanged(nameof(IsFileTrigger));
         OnPropertyChanged(nameof(IsProcessTrigger));

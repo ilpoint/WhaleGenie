@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json.Nodes;
 using WhaleGenie.Models;
 using WhaleGenie.ViewModels;
@@ -84,7 +85,12 @@ internal sealed class ProjectMacroCommit(
         {
             StoreTriggerSettings(draft.Layouts);
             var added = project.AddMacro(draft.Macro, draft.Entries);
-            PlaceNewMacro(newView, added, project);
+            SyncWheel(draft.Macro.Name, draft.Entries, project);
+            if (!draft.Entries.Any(entry => entry.Kind is TriggerKind.Menu or TriggerKind.Wheel))
+            {
+                PlaceNewMacro(newView, added, project);
+            }
+
             Target = added;
             followRecovery();
             return new MacroCommitResult(MacroCommitOutcome.Added, added);
@@ -106,6 +112,7 @@ internal sealed class ProjectMacroCommit(
         }
 
         Target = draft.Macro;
+        SyncWheel(draft.Macro.Name, draft.Entries, project);
         refreshRunning();
 
         // The editor has just let its draft go, so the list is the only copy of this macro: it
@@ -113,6 +120,15 @@ internal sealed class ProjectMacroCommit(
         followRecovery();
         return new MacroCommitResult(MacroCommitOutcome.Replaced, draft.Macro);
     }
+
+    /// <summary>
+    /// The wheel keeps positions rather than trigger entries; the editor's wheel placements are
+    /// written back here so the surface and the trigger drawer never disagree.
+    /// </summary>
+    private static void SyncWheel(string macroName, IReadOnlyList<TriggerEntry> entries,
+        ProjectWorkspace project)
+        => project.Triggers.Wheel.ApplyPlacements(macroName,
+            entries.Select(entry => entry.Spec).OfType<WheelSpec>());
 
     /// <summary>
     /// Puts a macro that was created from the menu or the wheel view where that view keeps things.
@@ -123,7 +139,7 @@ internal sealed class ProjectMacroCommit(
     {
         switch (view)
         {
-            case MacroView.Menu when project.Triggers.FirstFreeMenuCell() is { } cell:
+            case MacroView.Menu when project.Triggers.NextFreeMenuCell() is { } cell:
                 project.Triggers.Entries.Add(new TriggerEntry
                 {
                     Spec = new MenuSpec(cell.PageId, cell.Row, cell.Column),

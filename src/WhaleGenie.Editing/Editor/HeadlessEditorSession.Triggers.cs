@@ -27,7 +27,9 @@ internal sealed partial class HeadlessEditorSession
             entry.IsEnabled,
             entry.Spec is KeySpec key ? key.Binding : string.Empty,
             entry.Spec is KeySpec pressed ? pressed.Loop.ToString()
-                : entry.Spec is ColorSpec colourLoop ? colourLoop.Loop.ToString() : string.Empty,
+                : entry.Spec is ColorSpec colourLoop ? colourLoop.Loop.ToString()
+                : entry.Spec is WindowSpec windowLoop ? windowLoop.Loop.ToString()
+                : string.Empty,
             WhaleGenie.Models.TriggerKinds.RunsOnce(entry.Spec),
             entry.Spec is TimerSpec timer ? timer.Mode.ToString() : string.Empty,
             entry.Spec is TimerSpec timed ? timed.Time : string.Empty,
@@ -86,7 +88,8 @@ internal sealed partial class HeadlessEditorSession
                 ? _model.InterfaceToggleHotkey
                 : string.Empty,
             _model.SelectedTrigger?.Id == entry.Id ? _model.InterfaceHotkeyProblem : string.Empty,
-            _model.SelectedTrigger?.Id == entry.Id ? [.. _model.InterfaceGroupMembers] : []))];
+            _model.SelectedTrigger?.Id == entry.Id ? [.. _model.InterfaceGroupMembers] : [],
+            TriggerKinds.SupportsLoop(entry.Kind)))];
 
     /// <summary>
     /// The rule a window-shaped entry recognises its window by: the trigger that watches a window
@@ -107,11 +110,65 @@ internal sealed partial class HeadlessEditorSession
             throw new InvalidOperationException("unknown trigger kind " + kind);
         }
 
+        if (parsed == TriggerKind.Wheel)
+        {
+            AddWheelPlacement();
+            return;
+        }
+
         _model.AddTriggerCommand.Execute(parsed);
+        if (parsed == TriggerKind.Menu)
+        {
+            PlaceMenuEntry();
+        }
+
         _model.IsDirty = true;
     }
 
     public void AddKeyTrigger() => AddTrigger(nameof(TriggerKind.Key));
+
+    private void PlaceMenuEntry()
+    {
+        if (_model.SelectedTrigger is not { } entry)
+        {
+            return;
+        }
+
+        if (_workspace.Triggers.NextFreeMenuCell(_model.TriggerEntries
+            .Select(entry => entry.Spec)
+            .OfType<MenuSpec>()
+            .ToList()) is not { } cell)
+        {
+            _model.TriggerEntries.Remove(entry);
+            _model.SelectedTrigger = null;
+            return;
+        }
+
+        entry.Spec = new MenuSpec(cell.PageId, cell.Row, cell.Column);
+    }
+
+    private void AddWheelPlacement()
+    {
+        var reserved = _model.TriggerEntries
+            .Select(entry => entry.Spec)
+            .OfType<WheelSpec>()
+            .ToList();
+        if (_workspace.Triggers.Wheel.FirstEmptyPlacement(reserved) is not { } placement)
+        {
+            return;
+        }
+
+        var entry = new TriggerEntry
+        {
+            Id = placement.TriggerId,
+            Spec = placement,
+            MacroName = Name.Trim(),
+            IsEnabled = true,
+        };
+        _model.AddLoadedTrigger(entry);
+        _model.SelectedTrigger = entry;
+        _model.IsDirty = true;
+    }
 
     public void RemoveTrigger(string triggerId)
     {
@@ -135,7 +192,7 @@ internal sealed partial class HeadlessEditorSession
     public void SetTriggerLoop(string triggerId, string loop)
     {
         var trigger = AnyTrigger(triggerId);
-        if (trigger.Spec is not (KeySpec or ColorSpec))
+        if (!TriggerKinds.SupportsLoop(trigger.Kind))
         {
             throw new InvalidOperationException("trigger " + triggerId + " has no loop mode");
         }

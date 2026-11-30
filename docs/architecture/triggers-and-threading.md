@@ -5,7 +5,8 @@
 ## 10. 触发器与录制
 
 `MacroTriggerService` 分派热键、颜色、热字串、计划、文件、进程、窗口和空闲触发；界面与菜单由各自
-浮层直接发起运行。后台服务只读取 `TriggerRuntimeSnapshot`、`GlobalHotkeyPlan` 与
+浮层直接发起运行。按键、颜色和窗口有持续状态，因此这三类入口带循环模式；计划、文件、程序、字串
+等一次性事件只有单次执行。后台服务只读取 `TriggerRuntimeSnapshot`、`GlobalHotkeyPlan` 与
 `SystemState`，并通过异常隔离与节流日志避免重复故障刷屏。系统开关是页面、热键与窗口共写的
 `WhaleGenie.App` 对象，触发宿主跟随它启停；页面不保存自己的副本，也不自行发声。
 
@@ -34,6 +35,9 @@ Core 的录制层将原始输入翻译为去抖、合并后的 `RecordedAction`�
 `Models/WheelMenu.cs` 负责场景、槽位、几何与选项，`WheelCanvas` 同时服务实时轮盘和设置页编辑器。
 槽位只包含一个宏、一条备注和一个图标；动作编辑以副本进出，程序场景保存为对全局槽位的覆盖。项目内容
 写入 `ProjectTriggers.Wheel` 并随 `triggers.json` 保存，本机面板选项写入 `wheel-menu.json`。设置页与预览都在网页侧，不再有原生轮盘设置窗。
+编辑器把当前宏在轮盘上的槽位投影成触发入口中的“轮盘菜单”条目；保存文档时
+`WheelMenuRules.ApplyPlacements` 把该宏的槽位一次写回，删除条目后对应位置清空。菜单入口直接写在
+`ProjectTriggers.Entries`，新入口使用下一个空格而不是回填空缺。
 
 按键替换属于项目，列表写在 `triggers.json` 的 `keyReplacements` 行里，并随 `ProjectTriggers` 复制、保存和
 导入/导出。`TriggerPlan` 发布时把这份表一并交给 `MacroTriggerService`；物理键钩子先于菜单、热字串和普通触发

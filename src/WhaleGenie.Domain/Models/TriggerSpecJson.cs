@@ -78,6 +78,7 @@ public static class TriggerSpecJson
             case WindowSpec window:
                 node[FieldNames.Window] = window.Target.ToJson();
                 node[FieldNames.WindowChange] = window.Change.ToString();
+                node[FieldNames.LoopMode] = window.Loop.ToString();
                 node[FieldNames.TriggerOnce] = window.Once;
                 break;
 
@@ -109,6 +110,15 @@ public static class TriggerSpecJson
                     node[FieldNames.Icon] = icon.ToJson();
                 }
 
+                break;
+
+            case WheelSpec wheel:
+                node[FieldNames.Wheel] = new JsonObject
+                {
+                    ["scene"] = wheel.SceneKey,
+                    ["ring"] = wheel.Ring.ToString(),
+                    ["index"] = wheel.Index,
+                };
                 break;
         }
 
@@ -155,7 +165,8 @@ public static class TriggerSpecJson
         TriggerKind.Window => new WindowSpec(
             Rule(node, id),
             Choice<WindowChangeKind>(node, FieldNames.WindowChange, id),
-            Flag(node, FieldNames.TriggerOnce, id)),
+            Flag(node, FieldNames.TriggerOnce, id),
+            Choice<MacroLoop>(node, FieldNames.LoopMode, id)),
 
         TriggerKind.Idle => new IdleSpec(
             Number(node, FieldNames.IdleSeconds, id),
@@ -171,6 +182,11 @@ public static class TriggerSpecJson
             Flag(node, FieldNames.KeepEndChar, id)),
 
         TriggerKind.Interface => new InterfaceSpec(Rule(node, id)),
+
+        TriggerKind.Wheel => new WheelSpec(
+            Text(Record(node, FieldNames.Wheel, id), "scene", id),
+            Choice<WheelRing>(Record(node, FieldNames.Wheel, id), "ring", id),
+            Number(Record(node, FieldNames.Wheel, id), "index", id)),
 
         _ => new MenuSpec(
             Text(node, FieldNames.Page, id),

@@ -207,6 +207,7 @@ export class WgMacroSettings extends LitElement {
                 }
               }}>
               <input type="checkbox" .checked=${trigger.enabled}
+                ?disabled=${trigger.kind === 'Wheel'}
                 title=${t('Editor.TriggerEnabled')} aria-label=${t('Editor.TriggerEnabled')}
                 @click=${(event: Event) => event.stopPropagation()}
                 @change=${(event: Event) => void editor.triggers.setTriggerEnabled(

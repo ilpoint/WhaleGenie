@@ -152,6 +152,21 @@ public sealed partial class ProjectTriggers
         {
             entry.MacroName = newName;
         }
+
+        foreach (var scene in new[] { Wheel.Global }.Concat(Wheel.Scenes))
+        {
+            foreach (var ring in new[] { WheelRing.Inner, WheelRing.Outer,
+                         WheelRing.Third, WheelRing.Extended })
+            {
+                foreach (var slot in scene.Of(ring))
+                {
+                    if (string.Equals(slot.Macro.Trim(), oldName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        slot.Macro = newName;
+                    }
+                }
+            }
+        }
     }
 
     public void RemoveMacro(string macroName)

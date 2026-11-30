@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using WhaleGenie.Core.Devices;
 using WhaleGenie.Models;
 
@@ -13,6 +14,7 @@ namespace WhaleGenie.Runtime;
 internal sealed class WindowTrigger : ITriggerPoll
 {
     private readonly object _gate = new();
+    private readonly HashSet<string> _held = new(StringComparer.OrdinalIgnoreCase);
     private readonly IWindowDevice _windows;
     private readonly IWindowEvents _events;
     private DateTime _dueAt;
@@ -30,6 +32,17 @@ internal sealed class WindowTrigger : ITriggerPoll
     public bool Told => _events.Available;
 
     public void Poll(TriggerRound round) => Read(round, straightAway: false);
+
+    /// <summary>Drops state for entries the published plan no longer contains.</summary>
+    public void Retain(TriggerPlan plan)
+    {
+        var known = plan.OfKind(TriggerKind.Window).Select(trigger => trigger.Id)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        lock (_gate)
+        {
+            _held.RemoveWhere(id => !known.Contains(id));
+        }
+    }
 
     /// <summary>
     /// Reads the window list because the machine said something changed, rather than on the clock.
@@ -91,16 +104,46 @@ internal sealed class WindowTrigger : ITriggerPoll
                     continue;
                 }
 
-                var wanted = spec.Change switch
+                if (there)
                 {
-                    WindowChangeKind.Appeared => there,
-                    WindowChangeKind.Disappeared => !there,
-                    _ => true,
-                };
+                    if (spec.Change == WindowChangeKind.Disappeared || spec.Loop == MacroLoop.Release)
+                    {
+                        continue;
+                    }
 
-                if (wanted)
+                    TriggerLoop.Pressed(round, trigger, spec.Loop);
+                    if (round.IsRunning(trigger) && spec.Loop is MacroLoop.Hold or MacroLoop.Toggle)
+                    {
+                        lock (_gate)
+                        {
+                            _held.Add(trigger.Id);
+                        }
+                    }
+                }
+                else
                 {
-                    round.Start(trigger, repeating: false);
+                    bool held;
+                    lock (_gate)
+                    {
+                        held = _held.Remove(trigger.Id);
+                    }
+
+                    if (held)
+                    {
+                        round.Stop(trigger);
+                    }
+                    else if (spec.Change != WindowChangeKind.Appeared
+                             && spec.Loop is MacroLoop.Press or MacroLoop.Release)
+                    {
+                        if (spec.Loop == MacroLoop.Press)
+                        {
+                            round.Start(trigger, repeating: false);
+                        }
+                        else
+                        {
+                            TriggerLoop.Released(round, trigger, spec.Loop);
+                        }
+                    }
                 }
             }
         }

@@ -267,7 +267,7 @@ export function renderTriggerFields(host: TriggerFieldHost, trigger: EditorTrigg
       fields.push(html`<p class="hint">${trigger.summary}</p>`);
     }
 
-    if (trigger.kind === 'Key' || trigger.kind === 'Color') {
+    if (trigger.hasLoop) {
       fields.push(html`
         <label class="field">
           <span>${t('Editor.Loop')}</span>

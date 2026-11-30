@@ -1,20 +1,23 @@
 {
   "triggerKinds": {
     "Key": "按键",
-    "Timer": "定时",
     "Color": "颜色",
+    "Interface": "窗口内接口",
+    "Hotstring": "字串",
+    "Timer": "定时",
     "File": "文件",
     "Process": "程序",
-    "Hotstring": "字串",
-    "Idle": "空闲",
     "Window": "窗口",
-    "Interface": "窗口内接口"
+    "Idle": "空闲",
+    "Menu": "悬浮菜单",
+    "Wheel": "轮盘菜单"
   },
   "triggerDefaults": {
     "summary": "",
     "enabled": true,
     "binding": "",
     "loop": "Press",
+    "hasLoop": true,
     "once": false,
     "timerMode": "Interval",
     "time": "08:00",

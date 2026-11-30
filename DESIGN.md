@@ -282,7 +282,9 @@
 - **右侧栏**：360px 宽，上下两块同时在视野里：上方变量中心（搜索、五档过滤、变量片），
   下方宏设置（标题、常规/专属页签、独立滚动区、底部保存/运行）。两块之间有 6px 可拖分隔条；
   窗口窄于 1000px 时默认收起，工具条可再开。宏设置再分“常规”（名称/描述/分组/触发入口）与
-  “专属设置”（输入限制、启停键、形参与返回值）；子宏文档不显示触发入口与输入限制。颜色入口的十六进制
+  “专属设置”（输入限制、启停键、形参与返回值）；子宏文档不显示触发入口与输入限制。触发入口除按键、颜色、
+  定时、文件、程序、字串、空闲、窗口和窗口内接口外，还列悬浮菜单与轮盘菜单；菜单、轮盘入口把宏放到
+  下一个空格/扇区，按添加顺序追加。按键、颜色和窗口入口有循环选择，一次性事件入口不显示循环。颜色入口的十六进制
 框旁放屏幕取色按钮，取色返回颜色和像素坐标；「使用光标当前所在位置」用 Fluent 开关，不用勾选框或网页
 原生颜色对话框。
 - **动作编辑器**：双击动作卡、拖动作卡到步骤接缝、工具条“添加步骤”或双击步骤行，打开同一表单。
@@ -425,7 +427,7 @@
 | 编辑器快照跨文档 revision、新建宏真实默认名、宿主询问走网页对话框 | `EditorSessionRevisionTests`、`EditorLeavePromptTests`、webui `e2e/shell.spec.ts` |
 | 取值窗口 Token 插入/删除/确认、框内取值按钮、数字字段 | webui `e2e/editor.spec.ts` 与 `ValueEditorTests` |
 | 动作表单分组/行表/返回值/执行与容错/其它设置、取消不改树 | `HeadlessActionSessionTests`、`ActionEditorTests` 与 webui `e2e/editor.spec.ts` |
-| 触发入口可加删与绑定，录制面板从动作库底部向上展开，录制结果进当前文档 | `EditorGateTests` 与 webui e2e |
+| 触发入口可加删与绑定、菜单/轮盘放置、状态型入口的循环、录制面板从动作库底部向上展开，录制结果进当前文档 | `TriggerKindTests`、`TriggerPlacementTests`、`EditorGateTests` 与 webui `e2e/editor-triggers.spec.ts` |
 | 主壳不显示编辑器状态条、标题栏项目自动保存括号、文件菜单导出 | webui `e2e/shell.spec.ts` 与 `e2e/editor.spec.ts` |
 | 设置窗口开在原页面上、标题栏拖动、上沿上下拉伸、关闭回原页面、四边发 `window.resize` | webui `e2e/settings.spec.ts` |
 | 全局按键替换、停用宏在悬浮按钮/菜单/轮盘保留并拒绝运行 | `ProjectKeyReplacementTests`、`KeyReplacementTests`、`PanelSurfaceTests`、`MenuSurfaceTests`、`WheelSurfaceTests`、webui `e2e/replacements.spec.ts` 与 `e2e/overlay-disabled.spec.ts` |

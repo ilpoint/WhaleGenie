@@ -101,7 +101,7 @@ public sealed record EditorTriggerSnapshot(
     bool HotstringKeepEnd, int HotstringMaximumLength,
     IReadOnlyList<EditorHotstringEndKeySnapshot> HotstringEndKeys,
     string HotstringEndCaptureProblem, string InterfaceHotkey, string InterfaceHotkeyProblem,
-    IReadOnlyList<string> InterfaceGroupMembers);
+    IReadOnlyList<string> InterfaceGroupMembers, bool HasLoop = false);
 
 /// <summary>One end key of a hotstring trigger.</summary>
 [BridgeContract]

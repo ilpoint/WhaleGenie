@@ -108,6 +108,7 @@ public partial class MacroEditorViewModel
     [NotifyPropertyChangedFor(nameof(IsInterfaceTrigger))]
     [NotifyPropertyChangedFor(nameof(IsHotstringTrigger))]
     [NotifyPropertyChangedFor(nameof(IsMenuTrigger))]
+    [NotifyPropertyChangedFor(nameof(IsWheelTrigger))]
     [NotifyPropertyChangedFor(nameof(IsTimerTrigger))]
     [NotifyPropertyChangedFor(nameof(IsFileTrigger))]
     [NotifyPropertyChangedFor(nameof(IsProcessTrigger))]
@@ -139,6 +140,8 @@ public partial class MacroEditorViewModel
     public bool IsHotstringTrigger => TriggerMode == TriggerKind.Hotstring;
 
     public bool IsMenuTrigger => TriggerMode == TriggerKind.Menu;
+
+    public bool IsWheelTrigger => TriggerMode == TriggerKind.Wheel;
 
     /// <summary>True when the macro is started by the clock.</summary>
     public bool IsTimerTrigger => TriggerMode == TriggerKind.Timer;

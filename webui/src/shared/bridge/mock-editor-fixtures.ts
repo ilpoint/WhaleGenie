@@ -42,6 +42,7 @@ export function newTrigger(id: string, kind: string): EditorTrigger {
     kind,
     kindLabel: DATA.triggerKinds[kind] ?? kind,
     ...structuredClone(DATA.triggerDefaults),
+    hasLoop: kind === 'Key' || kind === 'Color' || kind === 'Window',
     hotstringEndKeys: kind === 'Hotstring' ? structuredClone(DATA.hotstringEndKeys) : [],
   };
 }

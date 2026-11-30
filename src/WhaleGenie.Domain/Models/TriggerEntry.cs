@@ -41,10 +41,10 @@ public sealed partial class TriggerEntry : ObservableObject
     public string Summary => Spec.Describe();
 
     /// <summary>
-    /// Menu entries are managed on the project's menu pages rather than removed here. An interface
-    /// group is a placement too, but the trigger drawer adds it and must be able to take it away.
+    /// Every entry can be removed from the trigger drawer; a menu or wheel placement also frees the
+    /// surface position it named.
     /// </summary>
-    public bool IsRemovable => Kind != TriggerKind.Menu;
+    public bool IsRemovable => true;
 
     /// <summary>
     /// Puts this entry in a menu cell. The cell is a field of the menu settings, so it moves with

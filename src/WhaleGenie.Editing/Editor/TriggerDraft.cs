@@ -31,7 +31,8 @@ internal static class TriggerDraft
             TriggerKind.Process => new ProcessSpec(form.ProcessName.Trim(), form.ProcessChange,
                 form.TriggerOnce),
 
-            TriggerKind.Window => new WindowSpec(form.WindowTarget, form.WindowChange, form.TriggerOnce),
+            TriggerKind.Window => new WindowSpec(form.WindowTarget, form.WindowChange, form.TriggerOnce,
+                form.LoopMode),
 
             TriggerKind.Interface => new InterfaceSpec(form.WindowTarget),
 
@@ -41,9 +42,10 @@ internal static class TriggerDraft
 
             TriggerKind.Idle => new IdleSpec(Math.Max(1, form.IdleSeconds ?? 60), form.TriggerOnce),
 
-            // A menu entry is placed on the menu pages; the drawer never edits it, so its cell and
-            // icon are left exactly as they were.
-            _ => entry.Spec is MenuSpec menu ? menu : new MenuSpec(),
+            // Menu and wheel entries are placed on their surfaces; the drawer never edits them.
+            _ => entry.Spec is MenuSpec menu ? menu
+                : entry.Spec is WheelSpec wheel ? wheel
+                : new MenuSpec(),
         };
 
     /// <summary>Brings the form onto the settings of the selected entry, or onto a fresh key entry.</summary>
@@ -57,6 +59,7 @@ internal static class TriggerDraft
         {
             KeySpec pressed => pressed.Loop,
             ColorSpec colour => colour.Loop,
+            WindowSpec window => window.Loop,
             _ => MacroLoop.Press,
         };
         form.TriggerOnce = TriggerKinds.RunsOnce(spec);

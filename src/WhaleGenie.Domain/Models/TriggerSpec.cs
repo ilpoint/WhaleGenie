@@ -71,7 +71,7 @@ public sealed record ProcessSpec(string Name = "", ProcessChangeKind Change = Pr
 
 /// <summary>A window matching a rule appearing or going away.</summary>
 public sealed record WindowSpec(WindowRule Target, WindowChangeKind Change = WindowChangeKind.Appeared,
-    bool Once = false) : TriggerSpec
+    bool Once = false, MacroLoop Loop = MacroLoop.Press) : TriggerSpec
 {
     public override TriggerKind Kind => TriggerKind.Window;
 
@@ -121,4 +121,16 @@ public sealed record MenuSpec(string PageId = "", int Row = -1, int Column = -1,
     public override TriggerKind Kind => TriggerKind.Menu;
 
     public override string Describe() => Strings.Get("Trigger.MenuMember");
+}
+
+/// <summary>One position on the wheel, named by its scene, circle and place.</summary>
+public sealed record WheelSpec(string SceneKey = WheelScene.GlobalKey, WheelRing Ring = WheelRing.Inner,
+    int Index = 0) : TriggerSpec
+{
+    public override TriggerKind Kind => TriggerKind.Wheel;
+
+    public override string Describe()
+        => Strings.Format("Trigger.WheelMember", Strings.Get($"Wheel.Ring{Ring}"), Index + 1);
+
+    public string TriggerId => $"wheel:{SceneKey}:{Ring}:{Index}";
 }

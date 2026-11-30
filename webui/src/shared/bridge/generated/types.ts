@@ -1031,6 +1031,7 @@ export interface EditorTriggerSnapshot {
   interfaceHotkey: string;
   interfaceHotkeyProblem: string;
   interfaceGroupMembers: string[];
+  hasLoop: boolean;
 }
 
 export interface EditorUnsavedDocumentsSnapshot {

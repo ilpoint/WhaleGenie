@@ -69,6 +69,13 @@ public partial class MacroEditorViewModel
         return entry;
     }
 
+    /// <summary>Adds an entry read from a surface (the wheel) without counting as an edit.</summary>
+    internal void AddLoadedTrigger(TriggerEntry entry)
+    {
+        WatchTriggerEntry(entry);
+        TriggerEntries.Add(entry);
+    }
+
     public VariableCenterViewModel VariableCenter { get; } = new();
 
     public ObservableCollection<TriggerEntry> TriggerEntries { get; } = [];
@@ -287,9 +294,10 @@ public partial class MacroEditorViewModel
 
     public bool HasSelectedTrigger => SelectedTrigger is not null;
 
-    public bool ShowsTriggerSettings => HasSelectedTrigger && TriggerMode != TriggerKind.Menu;
+    public bool ShowsTriggerSettings => HasSelectedTrigger
+        && TriggerMode is not (TriggerKind.Menu or TriggerKind.Wheel);
 
-    public bool ShowsLoopMode => HasSelectedTrigger && TriggerMode == TriggerKind.Key;
+    public bool ShowsLoopMode => HasSelectedTrigger && TriggerKinds.SupportsLoop(TriggerMode);
 
     public bool ShowsTriggerOnce => HasSelectedTrigger && TriggerMode
         is TriggerKind.Key or TriggerKind.Color or TriggerKind.Timer or TriggerKind.File

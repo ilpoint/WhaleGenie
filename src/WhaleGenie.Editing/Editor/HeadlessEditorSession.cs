@@ -75,6 +75,8 @@ internal sealed partial class HeadlessEditorSession
             _model.UseDefaultName(takenNames ?? workspace.Macros.Select(macro => macro.Name));
         }
 
+        LoadWheelPlacements(existing);
+
         // A submacro document has no triggers and no arm key of its own; the editor form and the
         // tab strip read this flag.
         _model.IsSubMacro = owner is not null;
@@ -89,6 +91,35 @@ internal sealed partial class HeadlessEditorSession
         // paths above write observable properties the dirty check hears; opening a macro and
         // closing it again is the one thing a person should never be asked to save.
         _model.IsDirty = false;
+    }
+
+    /// <summary>
+    /// The wheel is a placement surface, not a stored trigger kind. Its positions are read into the
+    /// drawer as wheel entries, and the next save writes the drawer's placements back through
+    /// <see cref="WheelMenuRules.ApplyPlacements"/>.
+    /// </summary>
+    private void LoadWheelPlacements(MacroItem? existing)
+    {
+        if (_owner is not null || existing is null)
+        {
+            return;
+        }
+
+        foreach (var stale in _model.TriggerEntries.Where(entry => entry.Spec is WheelSpec).ToList())
+        {
+            _model.TriggerEntries.Remove(stale);
+        }
+
+        foreach (var placement in _workspace.Triggers.Wheel.PlacementsOf(existing.Name))
+        {
+            _model.AddLoadedTrigger(new TriggerEntry
+            {
+                Id = placement.TriggerId,
+                Spec = placement,
+                MacroName = existing.Name,
+                IsEnabled = true,
+            });
+        }
     }
 
     /// <summary>

@@ -13,6 +13,7 @@ public enum TriggerKind
     Process,
     Window,
     Idle,
+    Wheel,
 }
 
 /// <summary>
