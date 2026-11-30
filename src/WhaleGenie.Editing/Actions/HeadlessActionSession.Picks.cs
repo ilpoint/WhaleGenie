@@ -106,7 +106,8 @@ internal sealed partial class HeadlessActionSession
             case EditorPickKind.Region:
                 if (field.IsRegion && request.Index >= 0 && request.Index < field.Regions.Count)
                 {
-                    field.Regions[request.Index].Put(result.X, result.Y, result.Width, result.Height);
+                    _form.ApplyRegionToRow(field.Regions[request.Index],
+                        result.X, result.Y, result.Width, result.Height);
                 }
                 else if (!_form.ApplyRegion(result.X, result.Y, result.Width, result.Height))
                 {

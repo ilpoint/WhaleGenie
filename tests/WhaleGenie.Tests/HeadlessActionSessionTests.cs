@@ -5,6 +5,7 @@ using WhaleGenie.Core.Execution;
 using WhaleGenie.Core.Expressions;
 using WhaleGenie.Editing;
 using WhaleGenie.Models;
+using WhaleGenie.Tests.Support;
 using Xunit;
 
 namespace WhaleGenie.Tests;
@@ -262,6 +263,37 @@ public class HeadlessActionSessionTests
         var after = Field(session.ActionFormState(), field.Name);
         Assert.False(string.IsNullOrEmpty(after.WindowRuleSummary));
         Assert.False(after.IsFollowingWindow);
+    }
+
+    [Fact]
+    public void A_picked_region_row_is_counted_from_the_window_it_is_anchored_to()
+    {
+        var session = Open(out _);
+        session.OpenActionDraft("ocr.findText");
+        var form = session.ActionForm.Form;
+        form.Windows = new WindowsForChecks()
+            .Add(7, "Notepad - notes.txt", "notepad", "Notepad")
+            .Place(7, 250, 120, 800, 600)
+            .ClientAt(7, 255, 123);
+        form.Parameters.First(parameter => parameter.Definition.Name == "anchorMode").Option =
+            form.Parameters.First(parameter => parameter.Definition.Name == "anchorMode")
+                .Choices.First(choice => choice.Value == "window");
+        form.Parameters.First(parameter => parameter.Definition.Name == "window")
+            .ApplyWindowRule(new WindowRule(Title: "Notepad"));
+        session.ActionForm.AddRow("region");
+
+        var request = session.ActionForm.PreparePick("region", 0, "region");
+        Assert.NotNull(request);
+        session.ActionForm.ApplyPick(request!, new EditorPickResult(true, 255, 123, 200, 100,
+            0, 0, string.Empty, string.Empty, string.Empty, "Notepad", string.Empty, [], [],
+            string.Empty, false));
+
+        var region = Field(session.ActionFormState(), "region");
+        var row = Assert.Single(region.Regions);
+        Assert.Equal("0", row.X.Text);
+        Assert.Equal("0", row.Y.Text);
+        Assert.Equal("200", row.Width.Text);
+        Assert.Equal("100", row.Height.Text);
     }
 
     [Fact]
