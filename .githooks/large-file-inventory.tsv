@@ -118,6 +118,7 @@
 519	src/WhaleGenie.Domain/Models/VariableChoices.cs	keep: 变量候选模型与其来源、用途、字段，单一职责
 302	src/WhaleGenie.Domain/Models/MacroStep.Detail.cs	keep: 步骤行摘要的唯一投影——动作、参数、条件与流程各自的读法按动作键集中在一处
 436	src/WhaleGenie.Domain/Models/ProjectWorkspace.cs	keep: 工程文档状态（宏、触发、变量、路径、修订号）在一处更新
+314	src/WhaleGenie.Domain/Models/WheelRules.cs	keep: 轮盘场景、槽位与放置写回同属一份规则，和手势/UI 分开
 314	src/WhaleGenie/Runtime/AppTray.cs	keep: 一段运行期职责
 376	src/WhaleGenie.Domain/Storage/RecoveryStore.cs	keep: 一种存储的读写与恢复
 48651	DESIGN.md	keep: 界面视觉契约的唯一一份：网页壳与原生残留的令牌、窗口、浮层和验收互相引用，拆开会让同一规则出现两处说法
