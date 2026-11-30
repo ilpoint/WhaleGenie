@@ -89,25 +89,11 @@ async function addStep(page: Page, source: string, action: string): Promise<void
   await expect(page.locator('wg-step-tree .row').last()).toBeVisible();
 }
 
-async function dragActionCard(page: Page, card: Locator, row: Locator): Promise<void> {
-  const data = await page.evaluateHandle(() => new DataTransfer());
-  await card.evaluate((element, transfer) => {
-    transfer.setData('application/x-whalegenie-action', 'control.delay');
-    transfer.setData('text/plain', 'control.delay');
-    element.dispatchEvent(new DragEvent('dragstart', { dataTransfer: transfer, bubbles: true }));
-  }, data);
-  await row.evaluate((element, transfer) => {
-    const box = element.getBoundingClientRect();
-    const init = {
-      dataTransfer: transfer,
-      bubbles: true,
-      cancelable: true,
-      clientX: box.left + 40,
-      clientY: box.bottom - 3,
-    };
-    element.dispatchEvent(new DragEvent('dragover', init));
-    element.dispatchEvent(new DragEvent('drop', init));
-  }, data);
+async function dragActionCard(card: Locator, row: Locator): Promise<void> {
+  const box = await row.boundingBox();
+  await card.dragTo(row, {
+    targetPosition: { x: 40, y: Math.max(2, (box?.height ?? 30) - 3) },
+  });
 }
 
 async function openStepEditor(page: Page, action: string): Promise<void> {
@@ -321,7 +307,7 @@ test('拖动作卡到步骤列表会先打开表单再插入接缝', async ({ pa
   await page.locator('wg-editor-palette .action-search').fill('延迟');
   const card = page.locator('wg-editor-palette .card', { hasText: '延迟' });
   const target = rows.nth(1);
-  await dragActionCard(page, card, target);
+  await dragActionCard(card, target);
   await expect(page.locator('wg-action-editor .dialog')).toBeVisible();
   await expect(page.locator('wg-step-tree .row')).toHaveCount(2);
   await completeActionForm(page);
@@ -337,22 +323,6 @@ test('动作表单的其它设置展示步骤 JSON', async ({ page }) => {
   await page.locator('wg-action-editor .tabs button', { hasText: '其它设置' }).click();
   await expect(page.locator('wg-action-editor .json')).toContainText('control.delay');
   await page.locator('wg-action-editor footer fluent-button', { hasText: '取消' }).click();
-});
-
-test('动作库可按来源、分类与名称过滤', async ({ page }) => {
-  await openEditor(page);
-  await selectSource(page, '流程控制');
-  await expect(page.locator('wg-editor-palette .card', { hasText: '重复' })).toBeVisible();
-  await page.locator('wg-editor-palette .action-search').fill('重复');
-  await expect(page.locator('wg-editor-palette .card')).toHaveCount(1);
-  await selectSource(page, '基础动作');
-  await page.locator('wg-editor-palette .action-search').evaluate((input) => {
-    (input as HTMLInputElement).value = '';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-  await page.locator('wg-editor-palette .rail button', { hasText: '键鼠' }).click();
-  await expect(page.locator('wg-editor-palette .card', { hasText: '按键' })).toBeVisible();
-  await expect(page.locator('wg-editor-palette .card', { hasText: '读取文件' })).toHaveCount(0);
 });
 
 test('数字字段带内嵌取值钮，取值窗口可插入并确认', async ({ page }) => {

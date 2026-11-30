@@ -5,7 +5,8 @@ using WhaleGenie.Localization;
 namespace WhaleGenie.Web;
 
 /// <summary>The theme palette and resource application the bridge's port needs.</summary>
-public sealed class ThemeCommands(AppSettings settings) : IThemeCommands
+public sealed class ThemeCommands(AppSettings settings, ShellWindowRegistry? windows = null)
+    : IThemeCommands
 {
     public ThemeState Current()
     {
@@ -30,10 +31,11 @@ public sealed class ThemeCommands(AppSettings settings) : IThemeCommands
             ThemePalette.ToHex(tokens.Fill),
             ThemePalette.ToHex(tokens.Surface),
             ThemePalette.ToHex(tokens.Text),
-            ThemePalette.DefaultAccent);
+            ThemePalette.DefaultAccent,
+            selection.Material);
     }
 
-    public ThemeState? Save(string mode, bool? baseLight, string? accentHex)
+    public ThemeState? Save(string mode, bool? baseLight, string? accentHex, bool? material)
     {
         var selected = mode.ToLowerInvariant() switch
         {
@@ -50,10 +52,13 @@ public sealed class ThemeCommands(AppSettings settings) : IThemeCommands
         // WithMode pairs the built-in modes with their variant, the same pairing the settings
         // window makes: a choice that says light on a dark base would paint light colours on dark
         // controls.
+        var current = ThemeController.Load(settings);
         var selection = new ThemeSelection(themeMode,
-            baseLight ?? themeMode == ThemeMode.Light, accentHex).WithMode(themeMode);
+            baseLight ?? themeMode == ThemeMode.Light, accentHex,
+            material ?? current.Material).WithMode(themeMode);
         ThemeController.Apply(selection);
         ThemeController.Save(settings, selection);
+        windows?.ApplyMaterial(selection.Material);
         return Current();
     }
 }

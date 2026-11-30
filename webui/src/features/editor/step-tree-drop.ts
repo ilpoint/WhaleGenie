@@ -141,7 +141,7 @@ export class StepTreeDrop {
   private accept(event: DragEvent): void {
     event.preventDefault();
     if (event.dataTransfer) {
-      event.dataTransfer.dropEffect = 'move';
+      event.dataTransfer.dropEffect = this.external(event) ? 'copy' : 'move';
     }
   }
 
@@ -158,6 +158,11 @@ export class StepTreeDrop {
     const ids = this.ids;
     this.end();
     if (!target) {
+      // An empty root list has no row to land beside: the action still belongs at its end.
+      if (actionKey.length > 0) {
+        void editor.action.openAction(actionKey);
+      }
+
       return;
     }
 

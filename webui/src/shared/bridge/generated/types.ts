@@ -1892,6 +1892,7 @@ export interface ThemeState {
   surface: string;
   text: string;
   defaultAccent: string;
+  material: boolean;
 }
 
 export interface TransferGlobal {

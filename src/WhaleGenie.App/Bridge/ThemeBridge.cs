@@ -46,7 +46,14 @@ public sealed class ThemeBridge(IThemeCommands theme) : IBridgeHandler
             ? accent.GetString()
             : null;
 
-        var state = theme.Save(mode, baseGiven, accentHex)
+        bool? materialGiven = null;
+        if (parameters.TryGetProperty("material", out var material)
+            && material.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            materialGiven = material.GetBoolean();
+        }
+
+        var state = theme.Save(mode, baseGiven, accentHex, materialGiven)
             ?? throw new BridgeFailureException(BridgeErrors.BadArgument,
                 Strings.Get("Bridge.ThemeMode"));
 

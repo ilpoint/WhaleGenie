@@ -72,6 +72,7 @@ export const editorPaletteCss = css`
     }
 
     .rail button {
+      --edge: var(--colorBrandStroke1);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -95,9 +96,13 @@ export const editorPaletteCss = css`
     }
 
     .rail button[aria-pressed='true'] {
-      background: var(--colorBrandBackground2);
-      border-color: var(--colorBrandStroke1);
-      color: var(--colorBrandForeground2);
+      background: color-mix(in srgb, var(--edge) 16%, var(--colorNeutralBackground1));
+      border-color: var(--edge);
+      color: var(--colorNeutralForeground1);
+    }
+
+    .rail button[data-category] svg {
+      color: var(--edge);
     }
 
     .rail button:focus-visible {
@@ -161,24 +166,99 @@ export const editorPaletteCss = css`
 
     .cards {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px;
     }
 
     .card {
+      --edge: var(--colorNeutralStrokeAccessible);
+      box-sizing: border-box;
       align-items: center;
       justify-content: center;
-      min-height: 30px;
-      padding: 4px 6px;
-      font-size: var(--fontSizeBase200);
-      line-height: 1.3;
+      gap: 4px;
+      width: 100%;
+      height: 34px;
+      min-height: 34px;
+      padding: 0 var(--spacingHorizontalS);
+      border-color: var(--edge);
+      border-radius: var(--borderRadiusLarge);
+      text-align: center;
+      white-space: nowrap;
     }
 
-    .card svg {
-      width: 13px;
-      height: 13px;
-      flex: none;
-      opacity: .85;
+    .card > span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card:hover {
+      background: color-mix(in srgb, var(--edge) 9%, var(--colorNeutralBackground1));
+      border-color: var(--edge);
+    }
+
+    .card:active {
+      background: color-mix(in srgb, var(--edge) 14%, var(--colorNeutralBackground1));
+      border-color: var(--edge);
+    }
+
+    .card[aria-pressed='true'] {
+      background: color-mix(in srgb, var(--edge) 17%, var(--colorNeutralBackground1));
+      border-color: var(--edge);
+      color: var(--colorNeutralForeground1);
+    }
+
+    :is(.card, .rail button)[data-category='Control'] {
+      --edge: var(--colorPaletteBlueBorderActive);
+    }
+
+    :is(.card, .rail button)[data-category='Input'] {
+      --edge: var(--colorPaletteLightTealBorderActive);
+    }
+
+    :is(.card, .rail button)[data-category='Vision'] {
+      --edge: var(--colorPaletteGreenBorderActive);
+    }
+
+    :is(.card, .rail button)[data-category='Ocr'] {
+      --edge: var(--colorPalettePurpleBorderActive);
+    }
+
+    :is(.card, .rail button)[data-category='Uia'] {
+      --edge: var(--colorPaletteCornflowerBorderActive);
+    }
+
+    :is(.card, .rail button)[data-category='Browser'] {
+      --edge: var(--colorPaletteGoldBorderActive);
+    }
+
+    :is(.card, .rail button)[data-category='Script'] {
+      --edge: var(--colorPaletteDarkOrangeBorderActive);
+    }
+
+    :is(.card, .rail button)[data-category='Process'] {
+      --edge: var(--colorPaletteCranberryBorderActive);
+    }
+
+    :is(.card, .rail button)[data-category='Window'] {
+      --edge: var(--colorPaletteNavyBorderActive);
+    }
+
+    :is(.card, .rail button)[data-category='Data'] {
+      --edge: var(--colorPaletteLavenderBorderActive);
+    }
+
+    :is(.card, .rail button)[data-category='File'] {
+      --edge: var(--colorPaletteMarigoldBorderActive);
+    }
+
+    :is(.card, .rail button)[data-category='Clipboard'] {
+      --edge: var(--colorPalettePinkBorderActive);
+    }
+
+    :is(.card, .rail button)[data-category='System'] {
+      --edge: var(--colorPalettePlatinumBorderActive);
     }
 
     .sub-card {

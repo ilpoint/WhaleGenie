@@ -25,7 +25,8 @@ public sealed class WorkbenchWindowHost(
     IEditorDocuments editor,
     EditorLeavePrompt prompt,
     ShellWindowRegistry registry,
-    IUserPrompt prompts) : IWorkbenchHost, IWindowCommands, IDisposable
+    IUserPrompt prompts,
+    AppSettings settings) : IWorkbenchHost, IWindowCommands, IDisposable
 {
     private WebShellWindow? _window;
     private bool _allowClose;
@@ -44,7 +45,8 @@ public sealed class WorkbenchWindowHost(
         if (_window is null)
         {
             _window = new WebShellWindow(bridge, hosts: null, surface: BridgeSurface.Workbench,
-                registry: registry, workbenchWindow: true)
+                registry: registry, workbenchWindow: true,
+                material: ThemeController.Load(settings).Material)
             {
                 Width = 1400,
                 Height = 900,

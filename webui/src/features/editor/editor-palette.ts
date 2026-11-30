@@ -63,6 +63,7 @@ export class WgEditorPalette extends LitElement {
                 <button
                   type="button"
                   title=${category.label}
+                  data-category=${category.value ?? 'All'}
                   aria-pressed=${state.category === category.value ? 'true' : 'false'}
                   @click=${() => editor.ui.setPaletteCategory(category.value)}
                 >
@@ -100,7 +101,11 @@ export class WgEditorPalette extends LitElement {
                         type="button"
                         class="chip card"
                         draggable="true"
-                        title=${action.description || action.name}
+                        data-category=${action.category}
+                        title=${action.description
+                          ? `${action.name} — ${action.description}`
+                          : action.name}
+                        aria-label=${action.name}
                         aria-pressed=${state.selectedActionKey === action.key ? 'true' : 'false'}
                         @click=${() => editor.ui.selectAction(action.key)}
                         @dblclick=${() => void editor.action.openAction(action.key)}
@@ -112,7 +117,6 @@ export class WgEditorPalette extends LitElement {
                           }
                         }}
                       >
-                        ${icon(iconForCategory(action.category))}
                         <span>${action.name}</span>
                       </button>
                     `)}

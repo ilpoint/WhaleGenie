@@ -43,6 +43,14 @@ public sealed class ShellWindowRegistry : ITriggerFocusProbe
         }
     }
 
+    internal void ApplyMaterial(bool enabled)
+    {
+        foreach (var window in _windows)
+        {
+            window.ApplyMaterial(enabled);
+        }
+    }
+
     internal void Unregister(WebShellWindow window)
     {
         _windows.Remove(window);

@@ -9,5 +9,5 @@ public interface IThemeCommands
     ThemeState Current();
 
     /// <summary>Validates, applies and stores one choice; null means the choice was refused.</summary>
-    ThemeState? Save(string mode, bool? baseLight, string? accentHex);
+    ThemeState? Save(string mode, bool? baseLight, string? accentHex, bool? material);
 }

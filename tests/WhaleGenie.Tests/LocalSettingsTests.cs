@@ -386,6 +386,19 @@ public class LocalSettingsTests
     }
 
     [Fact]
+    public void The_window_material_choice_defaults_off_and_round_trips()
+    {
+        InOwnFile(_ =>
+        {
+            Assert.False(LocalSettings.LoadTheme().Material);
+
+            LocalSettings.StoreTheme(new ThemeSelection(ThemeMode.Dark, false, null, Material: true));
+
+            Assert.True(LocalSettings.LoadTheme().Material);
+        });
+    }
+
+    [Fact]
     public void The_main_window_size_is_remembered_only_when_it_is_usable()
     {
         InOwnFile(path =>

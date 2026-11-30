@@ -263,7 +263,8 @@ public sealed class AppSettings
         return new ThemeSelection(
             mode,
             baseLight,
-            string.IsNullOrWhiteSpace(accent) ? null : accent);
+            string.IsNullOrWhiteSpace(accent) ? null : accent,
+            model.Material);
     }
 
     /// <summary>Stores the whole theme choice; the old flag is kept for older copies of the program.</summary>
@@ -272,6 +273,7 @@ public sealed class AppSettings
         {
             model.Theme = selection.Mode.ToString().ToLowerInvariant();
             model.CustomThemeLight = selection.BaseLight;
+            model.Material = selection.Material;
             model.Accent = selection.AccentHex ?? string.Empty;
             model.LightTheme = selection.Mode is ThemeMode.Light;
 

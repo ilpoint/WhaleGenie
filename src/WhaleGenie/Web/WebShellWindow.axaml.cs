@@ -46,6 +46,7 @@ public partial class WebShellWindow : Window, ITriggerFocusProbe
 
     private ShellHost? _host;
     private AppTray? _pendingTray;
+    private IBrush? _solidBackground;
 
     /// <summary>Whether a text field in the page last held the keyboard.</summary>
     private int _textInputFocused;
@@ -77,7 +78,8 @@ public partial class WebShellWindow : Window, ITriggerFocusProbe
 
     internal WebShellWindow(BridgeServer bridge, ShellHostFactory? hosts = null,
         ShellWindowRegistry? registry = null, IWorkbenchHost? workbench = null,
-        BridgeSurface surface = BridgeSurface.Main, bool workbenchWindow = false)
+        BridgeSurface surface = BridgeSurface.Main, bool workbenchWindow = false,
+        bool material = false)
         : this()
     {
         _bridge = bridge;
@@ -87,7 +89,8 @@ public partial class WebShellWindow : Window, ITriggerFocusProbe
         _surface = surface;
         _workbenchWindow = workbenchWindow;
 
-        ApplyBackdrop();
+        _solidBackground = Background;
+        ApplyMaterial(material);
 
         WebView.EnvironmentRequested += OnEnvironmentRequested;
         WebView.NavigationStarted += OnNavigationStarted;
@@ -109,18 +112,18 @@ public partial class WebShellWindow : Window, ITriggerFocusProbe
     }
 
     /// <summary>
-    /// The hint asks for Mica first and AcrylicBlur on Windows 10. Both need a transparent
-    /// background; older Windows keeps its solid background token so the desktop cannot show
-    /// through a window that has no working material.
+    /// Turns the Windows material on or off for this window. On asks for Mica first and AcrylicBlur
+    /// on Windows 10, both of which need a transparent background; off keeps the solid surface and
+    /// removes the transparency hint, so nothing of the desktop can show through.
     /// </summary>
-    private void ApplyBackdrop()
+    internal void ApplyMaterial(bool enabled)
     {
-        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17134))
-        {
-            return;
-        }
-
-        Background = Brushes.Transparent;
+        var supported = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17134);
+        var on = enabled && supported;
+        TransparencyLevelHint = on
+            ? [WindowTransparencyLevel.Mica, WindowTransparencyLevel.AcrylicBlur]
+            : [WindowTransparencyLevel.None];
+        Background = on ? Brushes.Transparent : _solidBackground;
     }
 
     /// <summary>

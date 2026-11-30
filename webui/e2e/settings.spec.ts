@@ -308,6 +308,10 @@ test('设置页可改语言与主题', async ({ page }) => {
   const theme = page.locator('wg-settings .card')
     .filter({ has: page.getByRole('heading', { name: 'Theme', exact: true }) }).first();
   await theme.locator('select').selectOption('light');
+  const material = theme.locator('fluent-switch').first();
+  await expect(material).toHaveJSProperty('checked', false);
+  await material.click();
+  await expect(material).toHaveJSProperty('checked', true);
   await expect(page.locator('wg-settings-window .name')).toHaveText('Settings');
 
   await expect

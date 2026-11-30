@@ -22,6 +22,7 @@ class ThemeStore {
     baseLight: false,
     accentHex: null,
     accentUsable: true,
+    material: false,
     fill: PROJECT_ACCENT,
     surface: '#f5e6e2',
     text: PROJECT_ACCENT,

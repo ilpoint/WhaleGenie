@@ -149,7 +149,8 @@ internal static class WindowedServices
             new ShellCommands(), () => sp.GetService<WorkbenchWindowHost>()));
             server.Register(new StringsBridge());
             server.Register(new IconBridge());
-            server.Register(new ThemeBridge(new ThemeCommands(sp.GetRequiredService<AppSettings>())));
+            server.Register(new ThemeBridge(new ThemeCommands(
+                sp.GetRequiredService<AppSettings>(), sp.GetRequiredService<ShellWindowRegistry>())));
             server.Register(new WindowBridge(
                 () => sp.GetService<WebShellWindow>() is { } window
                     ? new ShellWindowCommands(window)
@@ -212,10 +213,12 @@ internal static class WindowedServices
             sp.GetRequiredService<IEditorDocuments>(),
             sp.GetRequiredService<EditorLeavePrompt>(),
             sp.GetRequiredService<ShellWindowRegistry>(),
-            sp.GetRequiredService<IUserPrompt>()))
+            sp.GetRequiredService<IUserPrompt>(),
+            sp.GetRequiredService<AppSettings>()))
         .AddSingleton<IWorkbenchHost>(sp => sp.GetRequiredService<WorkbenchWindowHost>())
         .AddSingleton(sp => new WebShellWindow(sp.GetRequiredService<BridgeServer>(),
             sp.GetRequiredService<ShellHostFactory>(),
             sp.GetRequiredService<ShellWindowRegistry>(),
-            sp.GetRequiredService<IWorkbenchHost>()));
+            sp.GetRequiredService<IWorkbenchHost>(),
+            material: ThemeController.Load(sp.GetRequiredService<AppSettings>()).Material));
 }

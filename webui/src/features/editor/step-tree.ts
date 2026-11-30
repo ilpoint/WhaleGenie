@@ -103,7 +103,9 @@ export class WgStepTree extends LitElement {
       >
         ${snapshot.steps.length === 0
           ? html`
-            <div class="empty">
+            <div class="empty"
+              @dragover=${(event: DragEvent) => this.onRootEndDragOver(event)}
+              @drop=${(event: DragEvent) => this.onRootEndDrop(event)}>
               <span>${t('Editor.NoSteps')}</span>
               <span class="hint">${t('Editor.NoStepsHint')}</span>
             </div>
@@ -293,6 +295,14 @@ export class WgStepTree extends LitElement {
     if (event.target === event.currentTarget) {
       this.drop.dropListEnd(event, this.rootRowBoxes());
     }
+  }
+
+  private onRootEndDragOver(event: DragEvent): void {
+    this.drop.overListEnd(event, this.rootRowBoxes());
+  }
+
+  private onRootEndDrop(event: DragEvent): void {
+    this.drop.dropListEnd(event, this.rootRowBoxes());
   }
 
   private rootRowBoxes(): StepRowBox[] {

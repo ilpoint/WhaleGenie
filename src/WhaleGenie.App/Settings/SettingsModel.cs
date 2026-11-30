@@ -163,6 +163,9 @@ internal sealed class SettingsModel
 
     public bool CustomThemeLight { get; set; }
 
+    /// <summary>Whether the shell windows show the Windows Mica/Acrylic material.</summary>
+    public bool Material { get; set; }
+
     /// <summary>The one colour a custom theme paints with; empty means the built-in accent.</summary>
     public string Accent { get; set; } = string.Empty;
 

@@ -22,5 +22,6 @@ public static class ThemeController
     /// starts on the one both variants are drawn with.
     /// </summary>
     public static ThemeSelection StartCustom(ThemeSelection current)
-        => new(ThemeMode.Custom, current.BaseLight, current.AccentHex ?? ThemePalette.DefaultAccent);
+        => new(ThemeMode.Custom, current.BaseLight, current.AccentHex ?? ThemePalette.DefaultAccent,
+            current.Material);
 }

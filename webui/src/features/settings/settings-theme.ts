@@ -8,6 +8,7 @@ export interface ThemeActions {
   setMode(mode: string): void;
   setBaseLight(value: boolean): void;
   setAccent(value: string): void;
+  setMaterial(value: boolean): void;
   resetAccent(): void;
 }
 
@@ -31,6 +32,8 @@ export function renderTheme(theme: ThemeState, actions: ThemeActions) {
           <option value="custom" ?selected=${theme.mode === 'custom'}>${t('Theme.Mode.Custom')}</option>
         </select>
       `)}
+      ${switchRow('Settings.Material', theme.material,
+        (value) => actions.setMaterial(value), { hint: 'Settings.MaterialHint' })}
       ${custom
         ? html`
           ${switchRow('Theme.Base.Light', theme.baseLight,

@@ -41,6 +41,7 @@
 | 失败键、函数表和中英文文案 | `FailureKeyTests`、`FunctionTableTests`、`LocalizationTests` |
 | 字段命名与步骤落点 | `FieldNameTests`、`StepEditingTests`、`EditorGateTests` |
 | 依赖方向与主题资源 | `LayeringTests`、`ControlsRegistryTests`、`StyleVocabularyTests` |
+| 主题材质开关与持久化 | `LocalSettingsTests`、webui `e2e/settings.spec.ts`（默认关闭、打开后回传） |
 | 引擎的公共面与自足 | `core/src/WhaleGenie.Core/PublicAPI.Shipped.txt`（RS0016/RS0017）、`LayeringTests` 的五条守卫 |
 | 中键菜单宏回归、按住/移动/松开手势、方向命中、第三圈几何、场景覆盖来源、图标绘制、选项往返、设置页与轮盘预览 | `WheelGestureTests`、`WheelSurfaceTests`、`WheelPlacementTests` |
 

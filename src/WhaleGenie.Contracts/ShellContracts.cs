@@ -10,7 +10,8 @@ public sealed record ThemeState(
     string Fill,
     string Surface,
     string Text,
-    string DefaultAccent);
+    string DefaultAccent,
+    bool Material = false);
 
 /// <summary>The window's own state, as the title bar mirrors it.</summary>
 [BridgeContract]

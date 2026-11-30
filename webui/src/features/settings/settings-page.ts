@@ -32,6 +32,7 @@ const emptyTheme: ThemeState = {
   baseLight: false,
   accentHex: null,
   accentUsable: true,
+  material: false,
   fill: '#c8401c',
   surface: '#f5e6e2',
   text: '#c8401c',
@@ -194,6 +195,7 @@ export class WgSettings extends LitElement {
       setMode: (mode) => void this.applyTheme(mode),
       setBaseLight: (baseLight) => void this.applyTheme('custom', baseLight),
       setAccent: (accentHex) => void this.applyTheme('custom', undefined, accentHex),
+      setMaterial: (material) => void this.applyTheme(this.theme.mode, undefined, undefined, material),
       resetAccent: () => void this.applyTheme('custom', undefined,
         this.theme.defaultAccent ?? '#c8401c'),
     };
@@ -307,9 +309,13 @@ export class WgSettings extends LitElement {
     await this.wheelState('settings.wheel.scene.select', { key });
   }
 
-  private async applyTheme(mode: string, baseLight?: boolean, accentHex?: string): Promise<void> {
+  private async applyTheme(mode: string, baseLight?: boolean, accentHex?: string,
+    material?: boolean): Promise<void> {
     const current = this.theme;
-    const params: Record<string, unknown> = { mode };
+    const params: Record<string, unknown> = {
+      mode,
+      material: material ?? current.material,
+    };
     if (mode === 'custom') {
       params['baseLight'] = baseLight ?? current.baseLight;
       params['accentHex'] = accentHex ?? current.accentHex ?? current.defaultAccent;

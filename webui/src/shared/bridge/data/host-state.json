@@ -10,6 +10,7 @@
     "baseLight": false,
     "accentHex": null,
     "accentUsable": true,
+    "material": false,
     "fill": "#c8401c",
     "surface": "#f5e6e2",
     "text": "#c8401c",

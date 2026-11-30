@@ -14,23 +14,9 @@ export function handleShell(host: MockShellContext, method: string, params: Reco
         case 'theme.get':
           result = host.theme;
           break;
-        case 'theme.set': {
-          const mode = String(params['mode'] ?? 'dark') as ThemeState['mode'];
-          const accentHex = (params['accentHex'] as string | null) ?? null;
-          host.theme = {
-            mode,
-            baseLight: mode === 'custom' ? params['baseLight'] === true : mode === 'light',
-            accentHex,
-            accentUsable: true,
-            fill: accentHex ?? '#c8401c',
-            surface: accentHex ?? '#f5e6e2',
-            text: accentHex ?? '#c8401c',
-            defaultAccent: '#c8401c',
-          };
-          host.push('theme.changed', host.theme);
-          result = host.theme;
+        case 'theme.set':
+          result = setTheme(host, params);
           break;
-        }
         case 'window.minimize':
           host.windowState = { ...host.windowState, state: 'minimized' };
           host.push('window.changed', host.windowState);
@@ -82,4 +68,22 @@ export function handleShell(host: MockShellContext, method: string, params: Reco
   }
 
   return result;
+}
+
+function setTheme(host: MockShellContext, params: Record<string, unknown>): ThemeState {
+  const mode = String(params['mode'] ?? 'dark') as ThemeState['mode'];
+  const accentHex = (params['accentHex'] as string | null) ?? null;
+  host.theme = {
+    mode,
+    baseLight: mode === 'custom' ? params['baseLight'] === true : mode === 'light',
+    accentHex,
+    accentUsable: true,
+    material: params['material'] === true,
+    fill: accentHex ?? '#c8401c',
+    surface: accentHex ?? '#f5e6e2',
+    text: accentHex ?? '#c8401c',
+    defaultAccent: '#c8401c',
+  };
+  host.push('theme.changed', host.theme);
+  return host.theme;
 }
