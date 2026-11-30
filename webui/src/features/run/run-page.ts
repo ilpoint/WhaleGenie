@@ -39,20 +39,17 @@ import { LOOKS_KEPT, type LookViewerState } from './run-look.js';
 import { keepRunLook } from './run-look-history.js';
 import { saveRunLook } from './run-look-save.js';
 import { runPageCss } from './run-page-css.js';
+import { projectChanges } from './run-project.js';
 import { renderSteps, type StepActions } from './run-steps.js';
 import { logText, shortcutCommand, type LogFilter } from './run-view-model.js';
-
 /**
  * 运行面板的装配：装一个宏、经桥驱动程序里那一个 RunViewModel，再把状态交给各区块画。
  * 页面只做视图——草稿、校验与历史都在程序里；这里记的只是推来的快照与命令的回复。
  */
 @customElement('wg-run')
 export class WgRun extends LitElement {
-  @state()
-  private project: ProjectState | null = null;
-
-  @state()
-  private run: RunState | null = null;
+  @state() private project: ProjectState | null = null;
+  @state() private run: RunState | null = null;
 
   @state()
   private error = '';
@@ -99,6 +96,10 @@ export class WgRun extends LitElement {
   private lastLogCount = 0;
 
   protected readonly stringsController = new StoreController(this, strings);
+
+  protected readonly projectController = projectChanges(this, (project) => {
+    this.project = project;
+  });
 
   /** 推送来的整份状态。行、日志与取景走各自的差量，所以带着上一次的副本合并。 */
   protected readonly runController = new SubscriptionController(this, () =>

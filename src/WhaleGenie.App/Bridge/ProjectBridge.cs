@@ -182,7 +182,7 @@ public sealed partial class ProjectBridge : IBridgeHandler, IDisposable
             macro.Group,
             macro.Description,
             macro.IsEnabled,
-            macro.IsRunning,
+            _runtime.Triggers.IsRunning(macro.Name),
             macro.CardTriggerSummary,
             macro.CardTriggerActions,
             macro.CardTriggerPreview,

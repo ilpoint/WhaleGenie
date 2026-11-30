@@ -83,9 +83,6 @@ public partial class RunViewModel
         finally
         {
             _cancellation = null;
-            _ended = null;
-            ended.TrySetResult();
-            IsBusy = false;
             _stopAtNextStep = false;
             CurrentId = null;
 
@@ -99,6 +96,13 @@ public partial class RunViewModel
             StatusKindValue = result is { Succeeded: false } ? RunStatusKind.Failed : RunStatusKind.Done;
             _capture?.Finish(result, result?.Status.ToString() ?? Status);
             _capture = null;
+
+            // Last, so a push that starts when this flag falls already sees the finished status.
+            // The window clock stops itself as soon as a snapshot says it is not busy; if that
+            // snapshot could see the old Running kind, the page would keep the old status forever.
+            IsBusy = false;
+            _ended = null;
+            ended.TrySetResult();
         }
     }
 
