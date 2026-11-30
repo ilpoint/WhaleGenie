@@ -129,7 +129,15 @@ const actionCommands: Record<string, ActionHandler> = {
   global: (host) => host.actionForm,
   branch: (host) => host.actionForm,
   window: (host) => host.actionForm,
-  windowRule: (host) => host.actionForm,
+  windowRule: (host, params) => {
+    const name = host.text(params, 'name');
+    const rule = host.text(params, 'rule');
+    if (host.actionStep) {
+      host.actionStep = setParameter([host.actionStep!], host.actionStep.id, name, rule)[0]!;
+      host.refreshActionForm();
+    }
+    return host.actionForm;
+  },
   padKey: (host) => host.actionForm,
   meta: (host, params) => {
     const field = host.text(params, 'field');

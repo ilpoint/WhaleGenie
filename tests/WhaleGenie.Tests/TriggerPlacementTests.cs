@@ -9,6 +9,25 @@ namespace WhaleGenie.Tests;
 public class TriggerPlacementTests
 {
     [Fact]
+    public void Setting_a_window_rule_to_process_survives_the_other_rule_fields()
+    {
+        var workspace = new ProjectWorkspace();
+        workspace.AddMacro(new MacroItem { Name = "window" });
+        var session = HeadlessEditorSession.Open(workspace, "window");
+        session.AddTrigger("Window");
+        var trigger = Assert.Single(session.Snapshot().Triggers);
+
+        session.SetTriggerWindow(trigger.Id, "how", "process");
+        session.SetTriggerWindow(trigger.Id, "process", "notepad");
+        session.SetTriggerWindow(trigger.Id, "title", "Notepad");
+
+        var changed = Assert.Single(session.Snapshot().Triggers);
+        Assert.Equal("process", changed.WindowHow);
+        Assert.Equal("notepad", changed.WindowProcess);
+        Assert.Equal("Notepad", changed.WindowTitle);
+    }
+
+    [Fact]
     public void Wheel_and_window_loop_settings_round_trip_through_trigger_json()
     {
         var wheel = new WheelSpec(WheelScene.GlobalKey, WheelRing.Outer, 3);

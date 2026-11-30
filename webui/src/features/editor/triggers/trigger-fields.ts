@@ -6,6 +6,8 @@ import '../../../shared/input/hotkey-keys.js';
 import { editor } from '../editor-store.js';
 import type { TriggerFieldHost } from './trigger-field-host.js';
 import { renderIdleFields } from './trigger-idle.js';
+import { renderHotstringFields } from './trigger-hotstring.js';
+import { howLabel } from './how-labels.js';
 
 export function renderTriggerFields(host: TriggerFieldHost, trigger: EditorTrigger): TemplateResult {
     const fields: TemplateResult[] = [];
@@ -182,20 +184,7 @@ export function renderTriggerFields(host: TriggerFieldHost, trigger: EditorTrigg
           : nothing}
       `);
     } else if (trigger.kind === 'Hotstring') {
-      fields.push(html`
-        <label class="field">
-          <span>${t('Editor.Hotstring')}</span>
-          <div class="inline">
-            <input .value=${trigger.hotstringText} placeholder=${t('Editor.HotstringHint')}
-              maxlength=${trigger.hotstringMaximumLength}
-              @change=${(event: Event) => void editor.triggers.setTriggerHotstring(trigger.id,
-                (event.target as HTMLInputElement).value)} />
-            <button class="keycap" type="button" @click=${() => void host.openCharacterPad(trigger)}>
-              ${t('HotstringKeyboard.Choose')}</button>
-          </div>
-          <span class="hint">${trigger.hotstringText.length}/${trigger.hotstringMaximumLength}</span>
-        </label>
-      `);
+      fields.push(renderHotstringFields(host, trigger));
     } else if (trigger.kind === 'Color') {
       const colour = /^#[0-9a-f]{6}$/i.test(trigger.colorHex) ? trigger.colorHex : '#000000';
       fields.push(html`
@@ -294,70 +283,6 @@ export function renderTriggerFields(host: TriggerFieldHost, trigger: EditorTrigg
       `);
     }
 
-    if (trigger.kind === 'Hotstring') {
-      fields.push(html`
-        <label class="field">
-          <span>${t('Editor.HotstringEndChars')}</span>
-          <div class="end-grid">
-            ${trigger.hotstringEndKeys.map((key) => html`
-              <button class="keycap ${key.checked ? 'on' : ''} ${key.isCustom ? 'custom' : ''}"
-                type="button" aria-pressed=${key.checked ? 'true' : 'false'}
-                @click=${() => void editor.triggers.setTriggerHotstringEndKey(trigger.id, key.value, !key.checked)}>
-                ${key.label}
-              </button>
-            `)}
-          </div>
-          <div class="key-row">
-            <button class="keycap" type="button" @click=${() => host.beginEndCapture(trigger)}>
-              ${t('Editor.HotstringEndCapture')}
-            </button>
-            <button class="keycap" type="button"
-              @click=${() => void editor.triggers.resetTriggerHotstringEndKeys(trigger.id)}>
-              ${t('Editor.HotstringEndCharsReset')}
-            </button>
-          </div>
-          ${trigger.hotstringEndCaptureProblem
-            ? html`<span class="problem">${trigger.hotstringEndCaptureProblem}</span>`
-            : nothing}
-          <span class="hint">${t('Editor.HotstringEndCharsHint')}</span>
-        </label>
-        <div class="two">
-          <label class="inline">
-            <input type="checkbox" .checked=${trigger.hotstringCaseSensitive}
-              @change=${(event: Event) => void editor.triggers.setTriggerHotstringOption(trigger.id,
-                'caseSensitive', String((event.target as HTMLInputElement).checked))} />
-            <span>${t('Editor.HotstringCase')}</span>
-          </label>
-          <label class="inline">
-            <input type="checkbox" .checked=${trigger.hotstringInsideWord}
-              @change=${(event: Event) => void editor.triggers.setTriggerHotstringOption(trigger.id,
-                'insideWord', String((event.target as HTMLInputElement).checked))} />
-            <span>${t('Editor.HotstringInsideWord')}</span>
-          </label>
-        </div>
-        <div class="two">
-          <label class="inline">
-            <input type="checkbox" .checked=${trigger.hotstringRequireEnd}
-              @change=${(event: Event) => void editor.triggers.setTriggerHotstringOption(trigger.id,
-                'requireEnd', String((event.target as HTMLInputElement).checked))} />
-            <span>${t('Editor.HotstringRequireEnd')}</span>
-          </label>
-          <label class="inline">
-            <input type="checkbox" .checked=${trigger.hotstringEraseTyped}
-              @change=${(event: Event) => void editor.triggers.setTriggerHotstringOption(trigger.id,
-                'eraseTyped', String((event.target as HTMLInputElement).checked))} />
-            <span>${t('Editor.HotstringErase')}</span>
-          </label>
-        </div>
-        <label class="inline">
-          <input type="checkbox" .checked=${trigger.hotstringKeepEnd}
-            @change=${(event: Event) => void editor.triggers.setTriggerHotstringOption(trigger.id,
-              'keepEnd', String((event.target as HTMLInputElement).checked))} />
-          <span>${t('Editor.HotstringKeepEnd')}</span>
-        </label>
-      `);
-    }
-
     if (trigger.kind === 'Interface') {
       fields.push(html`
         <div class="field">
@@ -390,28 +315,7 @@ export function renderTriggerFields(host: TriggerFieldHost, trigger: EditorTrigg
   }
 
 /**
- * The short name of a comparison. Written out one by one rather than glued together from the value:
- * the page's word list is collected from the names it mentions, so a name built at run time would
- * not be in it and would show as the key itself.
- */
-function howLabel(how: string): string {
-  switch (how) {
-    case 'titleContains': return t('WindowRule.Short.titleContains');
-    case 'titleStartsWith': return t('WindowRule.Short.titleStartsWith');
-    case 'titleEndsWith': return t('WindowRule.Short.titleEndsWith');
-    case 'titleEquals': return t('WindowRule.Short.titleEquals');
-    case 'titleRegex': return t('WindowRule.Short.titleRegex');
-    case 'process': return t('WindowRule.Short.process');
-    case 'processEquals': return t('WindowRule.Short.processEquals');
-    case 'class': return t('WindowRule.Short.class');
-    case 'classEquals': return t('WindowRule.Short.classEquals');
-    case 'handle': return t('WindowRule.Short.handle');
-    default: return how;
-  }
-}
-
-/**
- * The stored comparison as the ten values are written. Rows written by the older form carry the
+ * The stored comparison as the values are written. Rows written by the older form carry the
  * capitalised spelling, which the C# side reads as the oldest fallback — the title holding the
  * text — so a rule that said "process" compared a title instead.
  */

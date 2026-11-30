@@ -4,7 +4,6 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { bridge } from '../bridge/bridge.js';
 import type {
   EditorWindowPreview,
-  SettingsChoice,
   WindowEntryState,
   WindowRulePickerState,
   WindowRuleState,
@@ -12,6 +11,15 @@ import type {
 import { icon } from '../icons.js';
 import { WindowEventController } from '../lit/window-event-controller.js';
 import { t } from '../strings/strings.js';
+import {
+  comparesFor,
+  compareOfHow,
+  fieldOfHow,
+  howOf,
+  windowFields,
+  type WindowCompare,
+  type WindowField,
+} from './window-rule-mode.js';
 
 export function emptyRule(): WindowRuleState {
   return {
@@ -45,9 +53,6 @@ export class WgWindowRule extends LitElement {
 
   @state()
   private windows: WindowEntryState[] = [];
-
-  @state()
-  private hows: SettingsChoice[] = [];
 
   @state()
   private filter = '';
@@ -155,20 +160,28 @@ export class WgWindowRule extends LitElement {
                 </div>
               </div>
               <label class="field">
-                <span>${t('WindowRule.How')}</span>
-                <select
-                  @change=${(event: Event) => { this.rule = {
-                    ...this.rule, how: (event.target as HTMLSelectElement).value }; }}>
-                  ${this.offeredHows().map((how) => html`
-                    <option value=${how.value} ?selected=${how.value === this.rule.how}>
-                      ${how.label}
-                    </option>
+                <span>${t('WindowRule.Field')}</span>
+                <select .value=${this.field()}
+                  @change=${(event: Event) => this.setField(
+                    (event.target as HTMLSelectElement).value as WindowField)}>
+                  ${this.fieldChoices().map((field) => html`
+                    <option value=${field}>${this.fieldLabel(field)}</option>
+                  `)}
+                </select>
+              </label>
+              <label class="field">
+                <span>${t('WindowRule.Compare')}</span>
+                <select .value=${this.compare()} ?disabled=${this.field() === 'handle'}
+                  @change=${(event: Event) => this.setCompare(
+                    (event.target as HTMLSelectElement).value as WindowCompare)}>
+                  ${comparesFor(this.field()).map((compare) => html`
+                    <option value=${compare}>${this.compareLabel(compare)}</option>
                   `)}
                 </select>
               </label>
               <label class="field">
                 <span>${t('WindowRule.MatchText')}</span>
-                ${this.rule.how === 'handle'
+                ${this.field() === 'handle'
                   ? html`<input type="number" min="1" .value=${String(this.rule.handle || '')}
                       @input=${(event: Event) => { this.rule = {
                         ...this.rule,
@@ -177,23 +190,27 @@ export class WgWindowRule extends LitElement {
                       @input=${(event: Event) => this.setMatchValue(
                         (event.target as HTMLInputElement).value)} />`}
               </label>
-              <div class="checks">
-                <label><input type="checkbox" .checked=${this.rule.caseSensitive}
-                  @change=${(event: Event) => { this.rule = {
-                    ...this.rule, caseSensitive: (event.target as HTMLInputElement).checked }; }} />
-                  ${t('WindowRule.CaseSensitive')}</label>
-                <label><input type="checkbox" .checked=${this.rule.trim}
-                  @change=${(event: Event) => { this.rule = {
-                    ...this.rule, trim: (event.target as HTMLInputElement).checked }; }} />
-                  ${t('WindowRule.Trim')}</label>
-                <label><input type="checkbox" .checked=${this.rule.multiline}
-                  @change=${(event: Event) => { this.rule = {
-                    ...this.rule, multiline: (event.target as HTMLInputElement).checked }; }} />
-                  ${t('WindowRule.Multiline')}</label>
-              </div>
-              <p class="hint">${t(this.rule.how === 'handle'
+              ${this.field() === 'handle'
+                ? nothing
+                : html`<div class="checks">
+                    <label><input type="checkbox" .checked=${this.rule.caseSensitive}
+                      @change=${(event: Event) => { this.rule = {
+                        ...this.rule, caseSensitive: (event.target as HTMLInputElement).checked }; }} />
+                      ${t('WindowRule.CaseSensitive')}</label>
+                    <label><input type="checkbox" .checked=${this.rule.trim}
+                      @change=${(event: Event) => { this.rule = {
+                        ...this.rule, trim: (event.target as HTMLInputElement).checked }; }} />
+                      ${t('WindowRule.Trim')}</label>
+                    <label><input type="checkbox" .checked=${this.rule.multiline}
+                      @change=${(event: Event) => { this.rule = {
+                        ...this.rule, multiline: (event.target as HTMLInputElement).checked }; }} />
+                      ${t('WindowRule.Multiline')}</label>
+                  </div>`}
+              <p class="hint">${t(this.field() === 'handle'
                 ? 'WindowRule.HandleHint'
-                : 'WindowRule.FieldHint')}</p>
+                : this.compare() === 'regex'
+                  ? 'WindowRule.RegexHint'
+                  : 'WindowRule.FieldHint')}</p>
               ${this.preview
                 ? html`<div class="preview">
                     <strong>${this.preview.summary}</strong>
@@ -237,29 +254,66 @@ export class WgWindowRule extends LitElement {
     return this.windows.find((window) => window.handle === this.selectedHandle) ?? null;
   }
 
+  private field(): WindowField {
+    return fieldOfHow(this.rule.how);
+  }
+
+  private compare(): WindowCompare {
+    return compareOfHow(this.rule.how);
+  }
+
+  private fieldChoices(): WindowField[] {
+    return this.allowHandle ? windowFields : windowFields.filter((field) => field !== 'handle');
+  }
+
+  private fieldLabel(field: WindowField): string {
+    switch (field) {
+      case 'title': return t('WindowRule.FieldTitle');
+      case 'process': return t('WindowRule.FieldProcess');
+      case 'class': return t('WindowRule.FieldClass');
+      case 'handle': return t('WindowRule.FieldHandle');
+    }
+  }
+
+  private compareLabel(compare: WindowCompare): string {
+    switch (compare) {
+      case 'contains': return t('WindowRule.CompareContains');
+      case 'startsWith': return t('WindowRule.CompareStartsWith');
+      case 'endsWith': return t('WindowRule.CompareEndsWith');
+      case 'equals': return t('WindowRule.CompareEquals');
+      case 'regex': return t('WindowRule.CompareRegex');
+    }
+  }
+
+  private setField(field: WindowField): void {
+    const current = this.compare();
+    this.rule = {
+      ...this.rule,
+      how: howOf(field, comparesFor(field).includes(current) ? current : 'contains'),
+    };
+    this.emitChange();
+  }
+
+  private setCompare(compare: WindowCompare): void {
+    this.rule = { ...this.rule, how: howOf(this.field(), compare) };
+    this.emitChange();
+  }
+
   private matchValue(): string {
-    switch (this.rule.how) {
-      case 'process':
-      case 'processEquals':
-        return this.rule.process;
-      case 'class':
-      case 'classEquals':
-        return this.rule.className;
-      case 'handle':
-        return String(this.rule.handle);
-      default:
-        return this.rule.title;
+    switch (this.field()) {
+      case 'process': return this.rule.process;
+      case 'class': return this.rule.className;
+      case 'handle': return String(this.rule.handle);
+      default: return this.rule.title;
     }
   }
 
   private setMatchValue(value: string): void {
-    switch (this.rule.how) {
+    switch (this.field()) {
       case 'process':
-      case 'processEquals':
         this.rule = { ...this.rule, process: value };
         break;
       case 'class':
-      case 'classEquals':
         this.rule = { ...this.rule, className: value };
         break;
       case 'handle':
@@ -280,6 +334,7 @@ export class WgWindowRule extends LitElement {
       className: window.className,
       handle: window.handle,
     };
+    this.emitChange();
   }
 
   private async loadWindows(): Promise<void> {
@@ -287,7 +342,6 @@ export class WgWindowRule extends LitElement {
     try {
       const state = await bridge.value.call<WindowRulePickerState>('window.list');
       this.windows = state.windows;
-      this.hows = state.hows;
       this.error = '';
     } catch (error) {
       this.error = String(error);
@@ -329,11 +383,6 @@ export class WgWindowRule extends LitElement {
       composed: true,
     }));
   };
-
-  /** The comparisons this form offers: every one, unless the caller may not name an instance. */
-  private offeredHows(): SettingsChoice[] {
-    return this.hows.filter((how) => this.allowHandle || how.value !== 'handle');
-  }
 
   private cancel = (): void => {
     this.dispatchEvent(new CustomEvent('wg-rule-close', { bubbles: true, composed: true }));

@@ -30,7 +30,12 @@ export function handleActionRun(host: MockEditor, method: string, params: Record
     case 'editor.actionLook':
       return host.actionForm;
     case 'editor.actionWindowPreview':
-      return null;
+      return {
+        summary: '匹配到一个窗口',
+        note: '',
+        more: '',
+        rows: [{ title: 'Calculator', partLabel: '标题', part: 'Calculator' }],
+      };
     case 'editor.actionTestBrowser':
     case 'editor.actionTestElement':
     case 'editor.actionTestNarrow':
@@ -47,7 +52,20 @@ export function handleActionRun(host: MockEditor, method: string, params: Record
         ],
       };
     case 'editor.actionWindowPick':
-      return { chosen: false, rule: '', title: '' };
+      return {
+        chosen: true,
+        rule: JSON.stringify({
+          title: 'Untitled - Notepad',
+          process: 'notepad',
+          class: 'Notepad',
+          handle: 1,
+          how: 'titleContains',
+          caseSensitive: false,
+          trim: true,
+          multiline: false,
+        }),
+        title: 'Untitled - Notepad',
+      };
     case 'editor.actionRun':
       return {
         needsConfirm: false,

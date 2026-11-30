@@ -165,7 +165,7 @@ public class PackageKindTests
     [Fact]
     public void The_outer_version_did_not_change_for_the_library_section()
     {
-        Assert.Equal(34, MacroPackage.FormatVersion);
+        Assert.Equal(35, MacroPackage.FormatVersion);
         Assert.Equal(1, MacroPackage.LibraryEntriesVersion);
         Assert.Equal(".wgmacro", MacroPackage.Extension);
     }

@@ -186,6 +186,10 @@ export class WgActionField extends LitElement {
 
     window.clearTimeout(this.previewTimer);
     const rule = event.detail;
+    // Keep the parent's copy current as the form changes. A preview reply re-renders this
+    // component; without this line it would hand the dialog the rule it opened with and reset
+    // the newly chosen match method.
+    this.windowRule = rule;
     this.previewTimer = window.setTimeout(() => {
       if (!this.windowRuleField) {
         return;
@@ -236,7 +240,41 @@ export class WgActionField extends LitElement {
   async windowPick(name: string): Promise<void> {
     const picked = await editor.action.pickWindowForAction();
     if (picked?.chosen && picked.rule.length > 0) {
-      await editor.action.applyActionWindowRule(name, picked.rule);
+      const pickedRule = this.parseWindowRule(picked.rule);
+      const current = this.parseWindowRule(this.field?.value ?? '');
+      if (pickedRule && current) {
+        // Picking a window fills in its title, process, class and handle. The comparison is the
+        // person's choice and must survive that: a rule set to compare processes would otherwise
+        // silently become a title rule every time the window is taken again.
+        pickedRule.how = current.how;
+        pickedRule.caseSensitive = current.caseSensitive;
+        pickedRule.trim = current.trim;
+        pickedRule.multiline = current.multiline;
+      }
+      await editor.action.applyActionWindowRule(name,
+        pickedRule ? JSON.stringify(pickedRule) : picked.rule);
+    }
+  }
+
+  private parseWindowRule(value: string): WindowRuleState | null {
+    if (!value.trim().startsWith('{')) {
+      return null;
+    }
+
+    try {
+      const parsed = JSON.parse(value) as Partial<WindowRuleState> & { class?: unknown };
+      return {
+        title: String(parsed.title ?? ''),
+        process: String(parsed.process ?? ''),
+        className: String(parsed.className ?? parsed.class ?? ''),
+        handle: Number(parsed.handle ?? 0) || 0,
+        how: String(parsed.how ?? 'titleContains'),
+        caseSensitive: parsed.caseSensitive === true,
+        trim: parsed.trim !== false,
+        multiline: parsed.multiline === true,
+      };
+    } catch {
+      return null;
     }
   }
 
