@@ -90,6 +90,7 @@
 401	core/src/WhaleGenie.GraphicsCapture/ScreenGrabber.cs	keep: 一条采集路径，像素从这里进来
 304	core/src/WhaleGenie.GraphicsCapture/WindowsDesktop.cs	keep: 一条采集路径，像素从这里进来
 308	tests/WhaleGenie.Actions.Tests/FieldNameTests.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
+340	tests/WhaleGenie.Tests/HeadlessActionSessionTests.cs	keep: 无头编辑会话的步骤与动作表单用例，共用同一个 Open 宿主与快照契约
 498	tests/WhaleGenie.Tests/LocalSettingsTests.cs	keep: 本机设置的单一测试
 662	tests/WhaleGenie.Tests/LocalizationTests.cs	keep: 语言切换的单一测试
 593	tests/WhaleGenie.Tests/McpControlTests.cs	keep: MCP 控制工具的单一测试
