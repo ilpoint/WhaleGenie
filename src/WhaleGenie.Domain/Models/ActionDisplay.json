@@ -4056,6 +4056,23 @@
           "Exactly",
           "Regex"
         ]
+      },
+      "caseSensitive": {
+        "Advanced": true
+      },
+      "trim": {
+        "AppliesWhen": "urlHow",
+        "AppliesWhenValues": [
+          "equals"
+        ],
+        "Advanced": true
+      },
+      "multiline": {
+        "AppliesWhen": "urlHow",
+        "AppliesWhenValues": [
+          "regex"
+        ],
+        "Advanced": true
       }
     }
   },
