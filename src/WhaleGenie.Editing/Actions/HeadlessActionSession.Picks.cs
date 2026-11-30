@@ -61,6 +61,8 @@ internal sealed partial class HeadlessActionSession
                 }
             case "color":
                 return Request(EditorPickKind.Color, name, index, mode, field);
+            case "window":
+                return Request(EditorPickKind.Window, name, index, mode, field);
             case "element":
                 return Request(EditorPickKind.Element, name, index, mode, field);
             case "browser":
@@ -136,6 +138,19 @@ internal sealed partial class HeadlessActionSession
             case EditorPickKind.Window:
                 if (WindowRule.TryParse(result.WindowRuleJson, out var windowRule))
                 {
+                    // The picker returns a whole rule with the default title comparison. Keep the
+                    // comparison the field already chose; only the window parts come from the pick.
+                    if (WindowRule.TryParse(field.CurrentText, out var current))
+                    {
+                        windowRule = windowRule with
+                        {
+                            How = current.How,
+                            CaseSensitive = current.CaseSensitive,
+                            Trim = current.Trim,
+                            Multiline = current.Multiline,
+                        };
+                    }
+
                     field.ApplyWindowRule(windowRule);
                 }
 

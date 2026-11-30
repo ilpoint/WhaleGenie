@@ -265,6 +265,30 @@ public class HeadlessActionSessionTests
     }
 
     [Fact]
+    public void A_picked_window_keeps_the_comparison_already_chosen()
+    {
+        var session = Open(out _);
+        var form = session.OpenActionDraft("window.activate");
+        var field = form.Rows.SelectMany(row => row.Cells).First(cell => cell.IsWindowRule);
+        session.ActionForm.PatchWindow(field.Name, "rule",
+            "{\"title\":\"Calculator\",\"process\":\"calc\",\"class\":\"CalcFrame\",\"handle\":2," +
+            "\"how\":\"process\",\"caseSensitive\":false,\"trim\":true,\"multiline\":false}");
+
+        var request = session.ActionForm.PreparePick(field.Name, -1, "window");
+        Assert.NotNull(request);
+        session.ActionForm.ApplyPick(request!, new EditorPickResult(true, 0, 0, 0, 0, 0, 0,
+            string.Empty, string.Empty, string.Empty, "Notepad",
+            "{\"title\":\"Untitled - Notepad\",\"process\":\"notepad\",\"class\":\"Notepad\"," +
+            "\"handle\":1,\"how\":\"titleContains\",\"caseSensitive\":false,\"trim\":true," +
+            "\"multiline\":false}", [], [], string.Empty, false));
+
+        var after = Field(session.ActionFormState(), field.Name);
+        Assert.True(WindowRule.TryParse(after.Value, out var rule));
+        Assert.Equal(WindowHow.Process, rule.How);
+        Assert.Equal("notepad", rule.Process);
+    }
+
+    [Fact]
     public void A_row_cell_keeps_a_variable_when_the_page_sends_its_parts()
     {
         // The page sends the shape a cell is made of, not the line it is drawn as. A name that went
