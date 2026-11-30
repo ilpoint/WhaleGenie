@@ -56,6 +56,49 @@ public class StepChecksTests
     }
 
     [Fact]
+    public void A_conditional_field_is_required_only_while_its_control_says_so()
+    {
+        var filePath = ActionSemanticsCatalog.Find("file.path")!;
+        var missing = Assert.Throws<StepFailure>(() => StepChecks.ValidateAnswers(
+            Step(filePath.Key, Fields.Text("operation", "combine"))));
+        Assert.Equal(RunKeys.MissingPath, missing.Key);
+
+        StepChecks.ValidateAnswers(Step(filePath.Key, Fields.Text("operation", "temp")));
+
+        var hash = ActionSemanticsCatalog.Find("data.hash")!;
+        var missingText = Assert.Throws<StepFailure>(() => StepChecks.ValidateAnswers(
+            Step(hash.Key, Fields.Text("hashSource", "text"))));
+        Assert.Equal(RunKeys.MissingField, missingText.Key);
+
+        StepChecks.ValidateAnswers(Step(hash.Key,
+            Fields.Text("hashSource", "text"), Fields.Text("dataText", "hello")));
+    }
+
+    [Fact]
+    public void A_background_input_field_does_not_require_a_window_in_front_mode()
+    {
+        StepChecks.ValidateAnswers(Step("input.keyPress",
+            Fields.Text("inputMode", "foreground"), Fields.Text("key", "F5")));
+
+        var failure = Assert.Throws<StepFailure>(() => StepChecks.ValidateAnswers(
+            Step("input.keyPress", Fields.Text("inputMode", "background"), Fields.Text("key", "F5"))));
+        Assert.Equal(RunKeys.MissingTargetWindow, failure.Key);
+    }
+
+    [Fact]
+    public void A_script_source_makes_its_own_field_required()
+    {
+        StepChecks.ValidateAnswers(Step("script.run",
+            Fields.Text("scriptSource", "text"), Fields.Text("script", "echo")));
+        StepChecks.ValidateAnswers(Step("script.run",
+            Fields.Text("scriptSource", "file"), Fields.Text("scriptFile", "run.ps1")));
+
+        var failure = Assert.Throws<StepFailure>(() => StepChecks.ValidateAnswers(
+            Step("script.run", Fields.Text("scriptSource", "file"), Fields.Text("script", "echo"))));
+        Assert.Equal(RunKeys.MissingScript, failure.Key);
+    }
+
+    [Fact]
     public void A_step_whose_fields_are_filled_is_accepted()
         => StepChecks.ValidateAnswers(Step("control.delay", Fields.Text("ms", "100")));
 

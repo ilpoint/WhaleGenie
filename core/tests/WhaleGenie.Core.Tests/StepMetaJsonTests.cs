@@ -118,6 +118,18 @@ public class StepMetaJsonTests
             StepMeta.FromJson(new JsonObject { ["timeoutMs"] = 1500.5 }).TimeoutMs);
 
     [Fact]
+    public void A_timeout_the_file_cannot_mean_is_held_to_the_step_limits()
+    {
+        Assert.Equal(0, StepMeta.FromJson(new JsonObject { ["timeoutMs"] = -1 }).TimeoutMs);
+        Assert.Equal(StepMeta.LongestPauseMs,
+            StepMeta.FromJson(new JsonObject { ["timeoutMs"] = StepMeta.LongestPauseMs + 1 }).TimeoutMs);
+        Assert.Equal(0, StepMeta.FromJson(new JsonObject { ["delayBeforeMs"] = -1 }).DelayBeforeMs);
+        Assert.Equal(StepMeta.LongestPauseMs,
+            StepMeta.FromJson(new JsonObject { ["delayAfterMs"] = StepMeta.LongestPauseMs + 1 })
+                .DelayAfterMs);
+    }
+
+    [Fact]
     public void Turning_a_step_off_keeps_every_other_setting()
     {
         var meta = new StepMeta

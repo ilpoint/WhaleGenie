@@ -53,17 +53,17 @@ public class BrowserTabTests : IDisposable
         // The tab the click opened is what the steps after it mean to work on, and reading from it
         // is what says the macro really got there: the same site's other page has an element of
         // the very same name.
-        device.SwitchTab(TabChoice.Newest, 0, string.Empty);
+        device.SwitchTab(TabChoice.Newest, 0, string.Empty, 5000);
         Assert.Contains("thank-you.html", device.Url, StringComparison.Ordinal);
         Assert.Contains("42.00", device.Text(At("#total"), PagePart.Text, string.Empty, 5000), StringComparison.Ordinal);
 
         // The page it was on first is still open: asking for it by its title brings it back, which
         // is how a macro reads from one tab and fills in another.
-        device.SwitchTab(TabChoice.Title, 0, "receipt");
+        device.SwitchTab(TabChoice.Title, 0, "receipt", 5000);
         Assert.Contains("receipt.html", device.Url, StringComparison.Ordinal);
 
         // And what a macro does with the tab a click opened once it has read what it came for.
-        device.SwitchTab(TabChoice.Newest, 0, string.Empty);
+        device.SwitchTab(TabChoice.Newest, 0, string.Empty, 5000);
         device.CloseTab();
         Assert.True(device.IsOpen);
         Assert.Contains("receipt.html", device.Url, StringComparison.Ordinal);
@@ -79,11 +79,11 @@ public class BrowserTabTests : IDisposable
         device.Open("edge", Address("receipt"), headless: true, profile: string.Empty);
 
         var missing = Assert.Throws<DeviceActionException>(
-            () => device.SwitchTab(TabChoice.Index, 7, string.Empty));
+            () => device.SwitchTab(TabChoice.Index, 7, string.Empty, 5000));
         Assert.Equal("Run.BrowserNoTab", missing.Key);
 
         var unsaid = Assert.Throws<DeviceActionException>(
-            () => device.SwitchTab(TabChoice.Title, 0, "   "));
+            () => device.SwitchTab(TabChoice.Title, 0, "   ", 5000));
         Assert.Equal("Run.BrowserTabNeedsText", unsaid.Key);
 
         // And the one that would go unnoticed: a step waiting for a tab that never opens would
@@ -94,7 +94,7 @@ public class BrowserTabTests : IDisposable
         {
             PlaywrightBrowserDevice.NewTabWait = TimeSpan.FromMilliseconds(200);
             var none = Assert.Throws<DeviceActionException>(
-                () => device.SwitchTab(TabChoice.Newest, 0, string.Empty));
+                () => device.SwitchTab(TabChoice.Newest, 0, string.Empty, 5000));
             Assert.Equal("Run.BrowserNoNewTab", none.Key);
         }
         finally

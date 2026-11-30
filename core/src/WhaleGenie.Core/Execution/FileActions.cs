@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading;
 using System.Threading.Tasks;
 using WhaleGenie.Core.Devices;
 using WhaleGenie.Core.Expressions;
@@ -45,11 +46,12 @@ internal static class FileActions
                 return Task.FromResult(Signal.Normal);
             },
 
-            ["file.zip"] = (run, step, depth, _) =>
-            {
-                ZipFolder(run, step, depth);
-                return Task.FromResult(Signal.Normal);
-            },
+            ["file.zip"] = (run, step, depth, token) =>
+                Task.Run(() =>
+                {
+                    ZipFolder(run, step, depth, token);
+                    return Signal.Normal;
+                }, token),
 
             ["file.exists"] = (run, step, depth, _) =>
             {
@@ -63,11 +65,12 @@ internal static class FileActions
                 return Task.FromResult(Signal.Normal);
             },
 
-            ["file.copy"] = (run, step, depth, _) =>
-            {
-                CopyFile(run, step, depth);
-                return Task.FromResult(Signal.Normal);
-            },
+            ["file.copy"] = (run, step, depth, token) =>
+                Task.Run(() =>
+                {
+                    CopyFile(run, step, depth, token);
+                    return Signal.Normal;
+                }, token),
 
             ["file.move"] = (run, step, depth, _) =>
             {
@@ -93,11 +96,12 @@ internal static class FileActions
                 return Task.FromResult(Signal.Normal);
             },
 
-            ["file.unzip"] = (run, step, depth, _) =>
-            {
-                UnzipFile(run, step, depth);
-                return Task.FromResult(Signal.Normal);
-            },
+            ["file.unzip"] = (run, step, depth, token) =>
+                Task.Run(() =>
+                {
+                    UnzipFile(run, step, depth, token);
+                    return Signal.Normal;
+                }, token),
 
             ["file.listFiles"] = (run, step, depth, _) =>
             {
@@ -254,7 +258,8 @@ internal static class FileActions
             recycle ? LogKeys.RecycledFile : LogKeys.DeletedFile, path);
     }
 
-    private static void CopyFile(IRunContext run, ExecutableStep step, int depth)
+    private static void CopyFile(IRunContext run, ExecutableStep step, int depth,
+        CancellationToken token)
     {
         var from = run.PathOf(step, "from");
         var (to, go) = Landing(run, step, run.PathOf(step, "to"));
@@ -265,7 +270,7 @@ internal static class FileActions
             return;
         }
 
-        run.Devices.Files.Copy(from, to);
+        run.Devices.Files.Copy(from, to, token);
         run.Give(step, "path", Value.FromText(run.Devices.Files.Resolve(to)));
         run.Log(LogLevel.Info, depth, step.Type, LogKeys.CopiedFile, from, to);
     }
@@ -371,23 +376,25 @@ internal static class FileActions
         run.Store(step, "path", Value.FromText(answer), depth);
     }
 
-    private static void UnzipFile(IRunContext run, ExecutableStep step, int depth)
+    private static void UnzipFile(IRunContext run, ExecutableStep step, int depth,
+        CancellationToken token)
     {
         var from = run.PathOf(step, "from");
         var folder = run.PathOf(step, "folder");
         var overwrite = run.Flag(step, "overwrite", true);
 
-        run.Devices.Files.Unzip(from, folder, overwrite);
+        run.Devices.Files.Unzip(from, folder, overwrite, token);
         run.Log(LogLevel.Info, depth, step.Type, LogKeys.Unzipped, from, folder);
     }
 
-    private static void ZipFolder(IRunContext run, ExecutableStep step, int depth)
+    private static void ZipFolder(IRunContext run, ExecutableStep step, int depth,
+        CancellationToken token)
     {
         var folder = run.PathOf(step, "folder");
         var to = run.PathOf(step, "to");
         var includeTopFolder = run.Flag(step, "includeTopFolder", false);
 
-        run.Devices.Files.Zip(folder, to, includeTopFolder);
+        run.Devices.Files.Zip(folder, to, includeTopFolder, token);
         run.Log(LogLevel.Info, depth, step.Type, LogKeys.Zipped, folder, to);
     }
 

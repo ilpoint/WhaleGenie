@@ -192,12 +192,12 @@ public class StepMeta
         {
             Comment = Text(node, "comment"),
             IsEnabled = node["enabled"]?.GetValue<bool>() ?? true,
-            TimeoutMs = Number(node, "timeoutMs"),
+            TimeoutMs = Limit(Number(node, "timeoutMs")),
             RetryCount = Number(node, "retryCount"),
-            RetryDelayMs = retryDelay > 0 ? retryDelay : 500,
+            RetryDelayMs = retryDelay > 0 ? Limit(retryDelay) : 500,
             RetryBackoff = Backoff(Text(node, "retryBackoff")),
-            DelayBeforeMs = Number(node, "delayBeforeMs"),
-            DelayAfterMs = Number(node, "delayAfterMs"),
+            DelayBeforeMs = Limit(Number(node, "delayBeforeMs")),
+            DelayAfterMs = Limit(Number(node, "delayAfterMs")),
             OnError = Action(Text(node, "onError")),
         };
     }
@@ -238,6 +238,8 @@ public class StepMeta
 
     private static string Text(JsonObject node, string name)
         => node[name] is JsonValue value && value.TryGetValue<string>(out var text) ? text : string.Empty;
+
+    private static int Limit(int value) => Math.Clamp(value, 0, LongestPauseMs);
 
     private static int Number(JsonObject node, string name)
     {

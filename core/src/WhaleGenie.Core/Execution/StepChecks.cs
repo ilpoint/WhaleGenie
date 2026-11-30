@@ -31,7 +31,7 @@ internal static class StepChecks
         foreach (var facts in definition.Parameters)
         {
             var written = step.Text(facts.Name).Trim();
-            if (facts.MissingValue(written))
+            if (facts.MissingValue(written) && Applies(facts, step))
             {
                 throw new StepFailure(facts.MissingKey, facts.Name);
             }
@@ -51,6 +51,23 @@ internal static class StepChecks
         }
 
         ValidateReturnRequests(step, definition);
+    }
+
+    /// <summary>
+    /// A conditional field is asked for only while the setting it depends on says it applies.
+    /// The controlling field is read from the same step, so the engine follows the form rather than
+    /// guessing from the field's own empty value.
+    /// </summary>
+    private static bool Applies(ActionParameterSemantics facts, ExecutableStep step)
+    {
+        if (!facts.Conditional || facts.AppliesWhen.Length == 0)
+        {
+            return true;
+        }
+
+        var answer = step.Text(facts.AppliesWhen).Trim();
+        return facts.AppliesWhenValues.Count == 0
+            || facts.AppliesWhenValues.Contains(answer, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>

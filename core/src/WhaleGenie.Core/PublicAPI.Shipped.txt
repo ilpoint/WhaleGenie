@@ -1515,7 +1515,6 @@ WhaleGenie.Core.Devices.IBrowserDevice.ReadTable(WhaleGenie.Core.Devices.PageTar
 WhaleGenie.Core.Devices.IBrowserDevice.Ready(string! browser) -> bool
 WhaleGenie.Core.Devices.IBrowserDevice.Scroll(WhaleGenie.Core.Devices.PageTarget? target, WhaleGenie.Core.Devices.ScrollWay how, int timeoutMs) -> void
 WhaleGenie.Core.Devices.IBrowserDevice.Select(WhaleGenie.Core.Devices.PageTarget! target, string! value, bool byIndex, int timeoutMs) -> string!
-WhaleGenie.Core.Devices.IBrowserDevice.SwitchTab(WhaleGenie.Core.Devices.TabChoice choice, int index, string! match) -> void
 WhaleGenie.Core.Devices.IBrowserDevice.TakeDialog() -> string?
 WhaleGenie.Core.Devices.IBrowserDevice.Text(WhaleGenie.Core.Devices.PageTarget? target, WhaleGenie.Core.Devices.PagePart part, string! attribute, int timeoutMs) -> string!
 WhaleGenie.Core.Devices.IBrowserDevice.Upload(WhaleGenie.Core.Devices.PageTarget! target, System.Collections.Generic.IReadOnlyList<string!>! paths, int timeoutMs) -> string!

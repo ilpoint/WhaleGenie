@@ -190,9 +190,10 @@ public interface IBrowserDevice
     /// opened one: the site hands the interesting page to a new tab, and the macro would otherwise
     /// go on aiming its steps at the tab it was already on — where the same site often has an
     /// element that looks just like the one it wants. A tab that cannot be found is refused rather
-    /// than passed over, because every step after it would then act on the wrong page.
+    /// than passed over, because every step after it would then act on the wrong page. The timeout
+    /// bounds waiting for a tab a click has just opened.
     /// </summary>
-    void SwitchTab(TabChoice choice, int index, string match);
+    void SwitchTab(TabChoice choice, int index, string match, int timeoutMs);
 
     /// <summary>
     /// Closes the tab the browser is on and moves to another one, which is what a macro does with

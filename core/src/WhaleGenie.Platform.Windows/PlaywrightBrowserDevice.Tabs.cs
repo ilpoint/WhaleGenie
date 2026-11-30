@@ -8,7 +8,7 @@ namespace WhaleGenie.Platform.Windows;
 // The tab a macro works in: switching by number, title or address, and closing one.
 public sealed partial class PlaywrightBrowserDevice
 {
-    public void SwitchTab(TabChoice choice, int index, string match)
+    public void SwitchTab(TabChoice choice, int index, string match, int timeoutMs)
         => OnPage(async () =>
         {
             // Looking a tab up by title or address is a question, and a step that forgot to say
@@ -21,7 +21,7 @@ public sealed partial class PlaywrightBrowserDevice
             var tabs = Tabs();
             var wanted = choice switch
             {
-                TabChoice.Newest => await NewestTabAsync(),
+                TabChoice.Newest => await NewestTabAsync(timeoutMs),
                 TabChoice.Index => index >= 1 && index <= tabs.Count ? tabs[index - 1] : null,
                 TabChoice.Title => await FirstTabAsync(tabs, match, byTitle: true),
                 _ => await FirstTabAsync(tabs, match, byTitle: false),
@@ -51,10 +51,11 @@ public sealed partial class PlaywrightBrowserDevice
     /// passed over: the step asked for a tab that is not there, and quietly staying put is the one
     /// answer nobody can see.
     /// </remarks>
-    private async Task<IPage?> NewestTabAsync()
+    private async Task<IPage?> NewestTabAsync(int timeoutMs)
     {
         var current = Page();
-        var deadline = DateTime.UtcNow + NewTabWait;
+        var patience = timeoutMs > 0 ? TimeSpan.FromMilliseconds(timeoutMs) : NewTabWait;
+        var deadline = DateTime.UtcNow + patience;
         while (true)
         {
             var newest = Tabs().LastOrDefault();

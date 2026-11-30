@@ -25,3 +25,13 @@ const WhaleGenie.Core.Devices.WindowHow.ClassStartsWith = "classStartsWith" -> s
 const WhaleGenie.Core.Devices.WindowHow.ProcessEndsWith = "processEndsWith" -> string!
 const WhaleGenie.Core.Devices.WindowHow.ProcessRegex = "processRegex" -> string!
 const WhaleGenie.Core.Devices.WindowHow.ProcessStartsWith = "processStartsWith" -> string!
+WhaleGenie.Core.Devices.IBrowserDevice.SwitchTab(WhaleGenie.Core.Devices.TabChoice choice, int index, string! match, int timeoutMs) -> void
+WhaleGenie.Core.Execution.ActionParameterSemantics.AppliesWhen.get -> string!
+WhaleGenie.Core.Execution.ActionParameterSemantics.AppliesWhenValues.get -> System.Collections.Generic.IReadOnlyList<string!>!
+WhaleGenie.Core.Execution.ActionParameterSemantics.AppliesWhen.init -> void
+WhaleGenie.Core.Execution.ActionParameterSemantics.AppliesWhenValues.init -> void
+WhaleGenie.Core.Execution.ActionSemantics.TimeoutFallbackMs.get -> int
+WhaleGenie.Core.Execution.ActionSemantics.TimeoutFallbackMs.init -> void
+WhaleGenie.Core.Devices.IFileDevice.Copy(string! from, string! to, System.Threading.CancellationToken token) -> void
+WhaleGenie.Core.Devices.IFileDevice.Unzip(string! from, string! folder, bool overwrite, System.Threading.CancellationToken token) -> void
+WhaleGenie.Core.Devices.IFileDevice.Zip(string! folder, string! to, bool includeTopFolder, System.Threading.CancellationToken token) -> void

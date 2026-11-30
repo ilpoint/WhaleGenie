@@ -626,7 +626,7 @@ internal static class BrowserActions
         };
 
         run.Devices.Browser.SwitchTab(choice, run.Args(step).Number("tabIndex"),
-            run.Args(step).ValueOf("tabMatch").AsText());
+            run.Args(step).ValueOf("tabMatch").AsText(), step.Meta.TimeoutMs);
         run.Log(LogLevel.Info, depth, step.Type, LogKeys.BrowserTab, run.Devices.Browser.Url);
     }
 
