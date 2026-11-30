@@ -12,51 +12,8 @@ namespace WhaleGenie.Core.Expressions;
 /// </summary>
 public static class Expression
 {
-    /// <summary>One row an expression left out, said as a log key and its arguments.</summary>
-    internal sealed record Diagnostic(string Key, IReadOnlyList<object> Arguments);
-
-    private static readonly AsyncLocal<Stack<List<Diagnostic>>?> Notes = new();
-
     /// <summary>Every built-in function, in the order the editor should list them.</summary>
     public static IReadOnlyList<ExpressionFunction> Functions => FunctionLibrary.Metadata;
-
-    /// <summary>
-    /// Starts a fresh place for a step to leave notes about rows it skipped. A step begins one
-    /// before it runs and takes what it collected when it is over, so a note lands in the log of
-    /// the step whose expression made it.
-    /// </summary>
-    internal static void BeginDiagnostics()
-        => (Notes.Value ??= new Stack<List<Diagnostic>>()).Push([]);
-
-    /// <summary>Takes the notes collected since the last beginning, and leaves the place empty.</summary>
-    internal static IReadOnlyList<Diagnostic> TakeDiagnostics()
-    {
-        if (Notes.Value is not { Count: > 0 } stack)
-        {
-            return [];
-        }
-
-        var notes = stack.Pop();
-        if (stack.Count == 0)
-        {
-            Notes.Value = null;
-        }
-
-        return notes;
-    }
-
-    /// <summary>Records one thing an expression skipped rather than silently dropping it.</summary>
-    internal static void Report(string key, params object[] arguments)
-    {
-        if (Notes.Value is not { Count: > 0 } stack)
-        {
-            // Nothing is listening: an expression the editor evaluates on its own has no step
-            // whose log could carry the note.
-            return;
-        }
-
-        stack.Peek().Add(new Diagnostic(key, arguments));
-    }
 
     /// <summary>
     /// The variable names a tree reads, in the order they appear and without duplicates. A name
@@ -151,16 +108,36 @@ public static class Expression
     /// the shape the engine runs, which is what leaves a run of text with a name in it and a
     /// formula with no way of being confused for one another.
     /// </summary>
+    // The two-argument form keeps the optional shape the shipped baseline records. The
+    // wider overload takes the clock and dice, so it is the one with more parameters — RS0027
+    // asks for exactly that and cannot see it through the overload pair written here.
+#pragma warning disable RS0027
     public static Value Evaluate(ExpressionNode tree, IVariableResolver? variables = null)
-        => ExpressionCompiler.Compile(tree, variables ?? EmptyVariableResolver.Instance)();
+        => Evaluate(tree, variables, EvaluationContext.System);
+#pragma warning restore RS0027
+
+    /// <summary>
+    /// The same, against the clock and dice the caller hands in. A check that reads "now" twice has
+    /// to get one answer, and an editor preview of a date formula has to be the day the person is
+    /// looking at rather than whichever moment the evaluation happened to run.
+    /// </summary>
+    public static Value Evaluate(ExpressionNode tree, IVariableResolver? variables,
+        EvaluationContext context)
+        => ExpressionCompiler.Compile(tree, variables ?? EmptyVariableResolver.Instance,
+            context ?? EvaluationContext.System)();
 
     /// <summary>Works out a tree, reporting failure instead of throwing.</summary>
     public static bool TryEvaluate(ExpressionNode tree, IVariableResolver? variables,
         out Value value, out ExpressionException? error)
+        => TryEvaluate(tree, variables, EvaluationContext.System, out value, out error);
+
+    /// <summary>The same, against the clock and dice the caller hands in.</summary>
+    public static bool TryEvaluate(ExpressionNode tree, IVariableResolver? variables,
+        EvaluationContext context, out Value value, out ExpressionException? error)
     {
         try
         {
-            value = Evaluate(tree, variables);
+            value = Evaluate(tree, variables, context);
             error = null;
             return true;
         }

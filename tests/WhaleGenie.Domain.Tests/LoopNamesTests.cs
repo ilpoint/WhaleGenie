@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using WhaleGenie.Core.Expressions;
@@ -77,6 +78,29 @@ public class LoopNamesTests
         Assert.Equal("i3", LoopNames.Free(["I", "I2"], "i"));
     }
 
+    [Fact]
+    public void The_names_used_anywhere_in_the_macro_are_reserved_together()
+    {
+        var outer = Counter("i", Counter("row"));
+        var sibling = Step("control.forEach",
+            Name("itemVariable", "item"), Name("indexVariable", "index"), Body());
+
+        Assert.Equal(["i", "index", "item", "row"],
+            LoopNames.In([outer, sibling]).OrderBy(name => name, StringComparer.Ordinal));
+        Assert.Equal(["I", "item"],
+            LoopNames.In([Counter("I"), Step("control.forEach")])
+                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void A_loop_variable_field_starts_from_the_name_the_catalogue_gives_it()
+    {
+        Assert.Equal("i", LoopNames.DefaultVariable("control.for", "name"));
+        Assert.Equal("item", LoopNames.DefaultVariable("control.forEach", "itemVariable"));
+        Assert.Null(LoopNames.DefaultVariable("control.forEach", "indexVariable"));
+        Assert.Null(LoopNames.DefaultVariable("control.setVariable", "name"));
+    }
+
     /// <summary>
     /// The two answers meet here: a loop written on the name the others are using is reported, and
     /// the name this class hands the dialog is not — which is what the dialog is for.
@@ -92,6 +116,21 @@ public class LoopNamesTests
         // The same two loops, with the inner one on the name the first is not using.
         var named = Counter("i", Counter(LoopNames.Free(LoopNames.Of(borrowed), "i")));
         Assert.Empty(Shadowed(named));
+    }
+
+    /// <summary>
+    /// A loop named when the form opens uses the whole macro, not the place it starts in. Moving
+    /// that step from the root into an outer loop therefore finds its name already taken nowhere.
+    /// </summary>
+    [Fact]
+    public void A_name_reserved_when_the_form_opens_does_not_collide_after_a_move()
+    {
+        var outer = Counter("i");
+        var moved = Counter(LoopNames.Free(LoopNames.In([outer]), "i"));
+        Assert.Equal("i2", moved.Text("name"));
+
+        var afterMove = Counter("i", moved);
+        Assert.Empty(Shadowed(afterMove));
     }
 
     private static IEnumerable<MacroProblem> Shadowed(MacroStep step)

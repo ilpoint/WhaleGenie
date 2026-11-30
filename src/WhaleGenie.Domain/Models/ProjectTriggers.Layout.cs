@@ -32,7 +32,7 @@ public sealed partial class ProjectTriggers
                     && item.Menu.Column is >= 0 and < MenuColumns)
                 .Select(item => (item.Entry, Menu: item.Menu!,
                     Macro: byName.GetValueOrDefault(item.Entry.MacroName)))
-                .Where(item => item.Macro is { IsEnabled: true })
+                .Where(item => item.Macro is not null)
                 .GroupBy(item => (item.Menu.Row, item.Menu.Column))
                 .Select(group =>
                 {

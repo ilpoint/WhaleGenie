@@ -64,6 +64,7 @@
 | `Run.BrowserNotOpen` | 还没有打开浏览器；用页面前先打开一个。 |
 | `Run.BrowserTabNeedsText` | 这一步要写明标签页的标题或网址里包含什么。 |
 | `Run.BrowserTooFew` | 页面上的元素没有「第几个命中」要的那么多，等于没找到。试过：{0} |
+| `Run.Cancelled` | 这一步正在用的东西自己停下了，不是用户按了停止：{0} |
 | `Run.CaptureFailed` | 这块屏幕区域无法复制：{0} |
 | `Run.ClipboardBusy` | 另一个程序正占用剪贴板。 |
 | `Run.ClipboardTimeout` | 剪贴板一直没有变化。 |
@@ -123,7 +124,7 @@
 | `Run.MissingWindow` | 没有填写窗口标题：{0} |
 | `Run.NoAutoHotkey` | 这台机器上没有 AutoHotkey，无法运行这段脚本。请先安装 AutoHotkey（版本 2），或换一种脚本类型。 |
 | `Run.NoDevice` | 这台机器暂不支持该操作：{0} 尚未接入。 |
-| `Run.NoDriver` | 驱动级输入需要先装好 usbip-win2 驱动，设置窗口里有下载入口。 |
+| `Run.NoDriver` | 驱动级输入需要先装好 usbip-win2 驱动，设置页的驱动区显示状态。 |
 | `Run.NoDriverAttached` | 驱动级输入没有送达这台机器：送它的是虚拟键鼠，机器没有认领它们。确认 usbip-win2 驱动装好了，并关掉其它正在使用虚拟设备的程序。 |
 | `Run.NoDriverKey` | 虚拟键盘没有这个键：{0} |
 | `Run.NoDriverLibrary` | 驱动级输入找不到自带虚拟 USB 设备的库（libVIIPER.dll）：重新完整解压一次发布包。 |

@@ -1,15 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.IO.Compression;
-using System.Linq;
-using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Nodes;
-using WhaleGenie.Core.Expressions;
-using WhaleGenie.Localization;
 using WhaleGenie.Models;
 
 
@@ -20,146 +13,26 @@ public static partial class MacroPackage
 {
     private static void SaveInto(ZipArchive archive, string packagePath,
         IReadOnlyList<MacroItem> macros, ProjectTriggers triggers,
-        IReadOnlyList<VariableDefinition> globals, string appVersion, string? assetFolder)
+        IReadOnlyList<VariableDefinition> globals, string appVersion, string? assetFolder,
+        bool projectSection, IReadOnlyList<PublicMacroEntry>? library = null)
     {
-        var assets = new AssetCollector(archive,
+        var resolver = new AssetSourceResolver(
             [AssetFolderFor(packagePath), Path.GetDirectoryName(packagePath), assetFolder]);
-        var manifestMacros = new JsonArray();
-        var files = new List<(string Name, string Trigger, string Loop, int Steps)>();
-        var index = 0;
+        var plan = BuildPlan(appVersion, DateTime.UtcNow, DateTime.Now,
+            macros, triggers, globals, projectSection, library, resolver.Resolve);
 
-        foreach (var macro in macros)
+        foreach (var asset in plan.Assets)
         {
-            index++;
-            var entryName = $"{NodesFolder}{index:00}-{Slug(macro.Name)}.json";
-            var document = macro.ToJson();
-            RewriteAssets(document, assets.Import);
-            WriteEntry(archive, entryName, document.ToJsonString(Indented));
-
-            manifestMacros.Add(new JsonObject
-            {
-                ["name"] = macro.Name,
-                ["enabled"] = macro.IsEnabled,
-                ["document"] = entryName,
-                ["steps"] = macro.Steps.Count,
-            });
-
-            var entries = triggers.ForMacro(macro.Name);
-            files.Add((macro.Name, string.Join(" / ", entries.Select(entry => entry.KindLabel)),
-                entries.Count.ToString(CultureInfo.InvariantCulture), macro.Steps.Count));
+            var entry = archive.CreateEntry(asset.EntryName, CompressionLevel.Optimal);
+            using var target = entry.Open();
+            using var origin = File.OpenRead(asset.SourcePath);
+            origin.CopyTo(target);
         }
 
-        var manifestVariables = new JsonArray();
-        foreach (var variable in globals)
+        foreach (var entry in plan.Entries)
         {
-            manifestVariables.Add(new JsonObject
-            {
-                ["name"] = variable.Name,
-                ["type"] = variable.Type.ToString(),
-                ["default"] = FormulaJson.Write(variable.Default),
-                ["description"] = variable.Description,
-            });
+            WriteEntry(archive, entry.Name, entry.Content);
         }
-
-        var triggersNode = triggers.ToJson();
-        RewriteMenuIcons(triggersNode, assets.Import);
-        var manifest = new JsonObject
-        {
-            ["format"] = FormatId,
-            ["version"] = FormatVersion,
-            ["app"] = "WhaleGenie",
-            ["appVersion"] = appVersion,
-            ["savedUtc"] = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
-            ["macros"] = manifestMacros,
-            ["variables"] = manifestVariables,
-            ["assets"] = new JsonArray([.. assets.Stored.Select(name => JsonValue.Create(name))]),
-        };
-
-        WriteEntry(archive, ManifestEntry, manifest.ToJsonString(Indented));
-        WriteEntry(archive, TriggersEntry, triggersNode.ToJsonString(Indented));
-        WriteEntry(archive, ReadmeEntry, BuildReadme(appVersion, files, globals, assets.Stored));
-    }
-
-    /// <summary>Human readable summary stored next to the JSON, for people opening the zip.</summary>
-    private static string BuildReadme(string appVersion,
-        IReadOnlyList<(string Name, string Trigger, string Loop, int Steps)> macros,
-        IReadOnlyList<VariableDefinition> globals, IReadOnlyList<string> assets)
-    {
-        var text = new StringBuilder();
-        text.AppendLine("# WhaleGenie macro package");
-        text.AppendLine();
-        text.AppendLine("This file is a WhaleGenie macro project. It is a zip archive; rename it to")
-            .AppendLine("`.zip` if you want to look inside without WhaleGenie.");
-        text.AppendLine();
-        text.AppendLine(CultureInfo.InvariantCulture,
-            $"- Format: `{FormatId}` version {FormatVersion}");
-        text.AppendLine(CultureInfo.InvariantCulture, $"- Written by WhaleGenie {appVersion}");
-        text.AppendLine(CultureInfo.InvariantCulture,
-            $"- Saved: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-        text.AppendLine();
-
-        text.AppendLine("## Contents");
-        text.AppendLine();
-        text.AppendLine("| Entry | What it holds |");
-        text.AppendLine("| --- | --- |");
-        text.AppendLine("| `manifest.json` | Format version and the list of everything in the package. |");
-        text.AppendLine("| `README.md` | This file. |");
-        text.AppendLine("| `triggers.json` | Trigger entries, floating-group positions, menu pages, blocked programs and the menu launcher. |");
-        text.AppendLine("| `nodes/` | One JSON document per macro, holding its steps. |");
-        text.AppendLine("| `assets/` | Images the macros use, referenced as `assets/<file>`. |");
-        text.AppendLine();
-
-        text.AppendLine("## Macros");
-        text.AppendLine();
-        if (macros.Count == 0)
-        {
-            text.AppendLine("_None._");
-        }
-        else
-        {
-            text.AppendLine("| Macro | Trigger | Loop | Steps |");
-            text.AppendLine("| --- | --- | --- | --- |");
-            foreach (var (name, trigger, loop, steps) in macros)
-            {
-                text.AppendLine(CultureInfo.InvariantCulture,
-                    $"| {name} | {trigger} | {loop} | {steps} |");
-            }
-        }
-
-        text.AppendLine();
-        text.AppendLine("## Global variables");
-        text.AppendLine();
-        if (globals.Count == 0)
-        {
-            text.AppendLine("_None._");
-        }
-        else
-        {
-            text.AppendLine("| Name | Type | Default | Description |");
-            text.AppendLine("| --- | --- | --- | --- |");
-            foreach (var variable in globals)
-            {
-                text.AppendLine(CultureInfo.InvariantCulture,
-                    $"| {variable.Name} | {variable.Type} | {variable.DefaultValue} | {variable.Description} |");
-            }
-        }
-
-        text.AppendLine();
-        text.AppendLine("## Images");
-        text.AppendLine();
-        if (assets.Count == 0)
-        {
-            text.AppendLine("_None._");
-        }
-        else
-        {
-            foreach (var asset in assets)
-            {
-                text.AppendLine(CultureInfo.InvariantCulture, $"- `{asset}`");
-            }
-        }
-
-        return text.ToString();
     }
 
     /// <summary>Turns a macro name into something safe to use as a file name.</summary>

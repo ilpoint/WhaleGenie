@@ -1,0 +1,130 @@
+{
+  "src/features/editor/action-fields/render.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/editor/declarations/declarations.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/editor/editor-page.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/features/editor/editor-palette.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/editor/specific-render.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/editor/step-tree-keyboard.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/editor/step-tree.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/editor/triggers/trigger-fields.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/editor/value-editor.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/settings/settings-menu.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/settings/settings-sections.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/settings/settings-wheel.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/shared/bridge/mock-editor-action-form.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/shared/bridge/mock-editor-value.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/shared/bridge/mock-settings.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/shared/bridge/mock-shell.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/shared/bridge/mock-value-editor.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/shared/bridge/mock.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/shared/window-rule/window-rule-dialog.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  }
+}

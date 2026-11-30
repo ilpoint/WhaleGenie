@@ -7,17 +7,41 @@
 ```powershell
 dotnet build WhaleGenie.slnx -c Release
 dotnet test WhaleGenie.slnx -c Release
-dotnet format WhaleGenie.slnx --verify-no-changes --no-restore
+dotnet format WhaleGenie.slnx --verify-no-changes   # 格式检查；让它先还原（诊断包只在 Debug 还原）
 dotnet build core/WhaleGenie.Core.slnx -c Release
 dotnet run --project src/WhaleGenie
 pwsh build/site.ps1
 ```
 
+网页壳（`webui/`）用 npm 构建，构建界面工程时会自动执行：网页源变了只重新构建；只有
+`package.json` / `package-lock.json` 变了才先 `npm ci`。`npm ci` 会重装 `node_modules`，开着
+`npm run dev` 时先停掉开发服务器，否则正在使用的 esbuild 可执行文件会被占用。
+
+```powershell
+cd webui
+npm install          # 首次或 package.json 变化后
+npm run dev          # 带 mock 宿主的热重载开发，浏览器直接打开
+npm run test         # Vitest 单测
+npm run lint         # ESLint；新增违规按错误失败，旧违规在 eslint-suppressions.json
+npm run check        # lint + 单测 + 类型检查 + 构建
+npm run build        # 类型检查 + 单文件构建，产物 dist/index.html
+npm run e2e          # 端到端冒烟（系统 Edge，走构建产物的 preview；CI 在构建之后跑同一条）
+```
+
+网页壳是默认窗口；装不上 WebView2 Runtime 的机器回退原生窗口。VS Code 的 `launch.json` 起的是
+程序自己的 apphost（`WhaleGenie.exe`），不是 `dotnet WhaleGenie.dll`：托盘图标、自身进程与
+“以管理员身份重启”都取自进程的可执行文件，交给 `dotnet` 起出来的是 .NET 图标；调试托管代码两种
+写法都能下断点。浮层窗口的 WebView2 环境由 `Web/WebViewEnvironment.Configure` 与壳共用，窗口列表
+按进程号认“自己人”，所以即使换宿主也不影响浮层加载或列表内容。DEBUG 下
+`--webui-dev[=http://localhost:5173]` 让壳加载 Vite 开发服务器而不是打包页面。只想跑引擎测试
+而本机没有 Node 时，用 `-p:WhaleGenieSkipWebUi=true` 跳过网页构建目标。
+
 `core/` 是库（引擎、画面获取、Windows 适配器与它们的三套用例）的独立仓库，以 `git subtree`
 引入到这里：**它不在这里改**，改动去 [ilpoint/WhaleGenie.Core](https://github.com/ilpoint/WhaleGenie.Core)，
 再 `git subtree pull --prefix=core core main --squash`。库的构建设置与包版本跟着它自己走
 （`core/Directory.Build.props`、`core/Directory.Packages.props`），打包与发布也在那边的 CI。
-分发关系见 [core-api.md 的分发一节](../architecture/core-api.md)。
+分发关系见 [core-api.md 的分发一节](../architecture/core-api.md)。顺序是先合并库仓改动，再由
+`sync-core`（每日）或上面的 `git subtree pull` 取回；主仓里的 `core/` 目录不要提交改动。
 
 解决方案只提供 `x64` 平台。根目录 `Directory.Build.props` 统一设置目标平台并将警告视为错误，
 因此构建通过也意味着没有编译警告。分析器只对产品工程启用 Recommended 集，测试工程除外；
@@ -36,6 +60,19 @@ Remove-Item Env:ACTION_MATRIX_REPORT
 
 dotnet run --project src/WhaleGenie -c Release -- --mcp-doctor --report TestResults/mcp-after.md
 dotnet run --project src/WhaleGenie -c Release -- --mcp
+```
+
+变异测试用本地工具，先还原再按范围跑：
+
+```powershell
+dotnet tool restore
+pwsh tools/stryker.ps1 -Target domain   # 或 editing / all
+```
+
+项目包里的行单元格可以用扫描器只读检查。它列出被压成文本的区域名字、公式和调用参数，不写回文件：
+
+```powershell
+dotnet run --project tools/WhaleGenie.ProjectScan -- "D:\projects\example.wgmacro"
 ```
 
 报告属于本机验证产物，不提交到仓库。MCP 服务使用标准输入输出，不监听网络端口；权限来自
@@ -64,15 +101,17 @@ GitHub Copilot 的 Agent 工具列表里应出现它。`.vscode/` 按 `.gitignor
 ## 工程结构
 
 仓库根只放仓库级文件：解决方案、`Directory.Build.props`、`Directory.Packages.props`、
-`global.json`、`.editorconfig`、脚本与文档。8 个产品工程在 `src/`，8 个测试工程与两个支持库在
-`tests/`。目录只决定文件放在哪：工程名、程序集名、根命名空间与 `avares://` 地址都不随目录变化。
+`global.json`、`.editorconfig`、脚本与文档。7 个应用工程在 `src/`，库的 3 个工程在 `core/src/`；
+8 个测试工程与两个支持库分别住在 `tests/` 与 `core/tests/`（其中 3 个测试工程随库走）。
+目录只决定文件放在哪：工程名、程序集名、根命名空间与 `avares://` 地址都不随目录变化。
 所有 NuGet 包版本集中在根上的 `Directory.Packages.props`（中央包管理）；工程文件里的
 `PackageReference` 只写 `Include` 和它真正的条件（仅在 Debug 还原、`IncludeAssets`/`PrivateAssets`），
 不写 `Version`。
 
 | 项目 | 职责 |
 | --- | --- |
-| `WhaleGenie` | Avalonia 与 FluentAvalonia 界面、窗口与 ViewModel、窗口化组合根、界面与设备适配 |
+| `WhaleGenie` | Avalonia 与 FluentAvalonia 界面、窗口与 ViewModel、窗口化组合根、界面与设备适配；`Web/` 是网页壳宿主（WebView 装载与传输适配），`Bridge/` 是桥协议与处理器 |
+| `webui/` | 网页壳前端（Lit + Fluent UI Web Components），npm 工作区；产物是内联的单个 `index.html` |
 | `WhaleGenie.Core` | 执行引擎、动作语义目录、表达式、变量、设备契约与键词汇表；`net10.0`，只依赖 BCL 与 `CsvHelper`，是唯一可打包的工程 |
 | `WhaleGenie.Platform.Windows` | SharpHook、FlaUI、OpenCV、PaddleOCR、Playwright、Roslyn/NuGet、VIIPER 等 Windows 适配器与脚本宿主 |
 | `WhaleGenie.App` | 触发器、运行编排、录制翻译、项目服务、MCP 宿主与工具、应用层组合根；不引用 Avalonia |
@@ -143,17 +182,12 @@ act 的宿主工作区里运行，因此 `%TEMP%` 与进程创建不受本机命
 | `System.Security.Cryptography.Pkcs` | Platform.Windows：固定安全修复版本，避免 NuGet 审计警告阻断还原 |
 | `Vortice.Direct3D11`、`Vortice.DXGI` | GraphicsCapture：Windows Graphics Capture 与桌面复制 |
 | `Avalonia`、`Avalonia.Desktop`、`Avalonia.Fonts.Inter` | 界面：桌面应用、输入、渲染和统一字体 |
+| `Avalonia.Controls.WebView`（传递依赖 `Microsoft.Web.WebView2`） | 界面 `Web/`：网页壳的 WebView 装载、消息与导航管控；运行时需要系统的 WebView2 Evergreen Runtime |
 | `FluentAvaloniaUI` | 界面：`FluentAvaloniaTheme`、控件模板和 `FAAppWindow` 标题栏 |
-| `Avalonia.Controls.DataGrid` | 界面：表格展示与编辑 |
-| `Avalonia.Controls.ColorPicker`、`Avalonia.Themes.Fluent` | 界面：自定义强调色及相关 Fluent 资源；应用主主题由 FluentAvalonia 提供，ColorPicker 样式文件来自 ColorPicker 包 |
+| `Avalonia.Themes.Fluent` | 界面：Avalonia 自带的 Fluent 主题资源；应用主主题由 FluentAvalonia 提供 |
 | `CommunityToolkit.Mvvm` | Domain 与界面：可观察属性和源生成命令 |
 | `Lucide.Avalonia` | 界面：动作、工具栏和菜单图标 |
 | `ModelContextProtocol`、`Microsoft.Extensions.Hosting` | Mcp：stdio 协议服务、草稿与工具；界面：MCP 宿主与工具发现 |
 | `AvaloniaUI.DiagnosticsSupport` | 仅 Debug：界面诊断支持 |
-| `Declarative.Avalonia.AgentTools` | 仅 Debug：进程内的 MCP 检查器，让 agent 自己调试正在运行的界面 |
-
-### Debug 构建与分部窗口
-
-`Declarative.Avalonia.AgentTools` 顺带引入一个声明式视图注册生成器。它按类声明逐个生成，窗口拆成
-分部类后会重复写出同名 hintName 并报 CS8785。本项目界面全部是 XAML，不需要这份注册；
-`WhaleGenie.csproj` 在 `CoreCompile` 前移除该分析器，自省通道与 Release 构建都不受影响。
+| `lit`、`@fluentui/web-components`、`@fluentui/tokens`（npm） | webui：网页壳的组件与设计令牌；以脚本形式内嵌进 `index.html` 随包分发 |
+| `vite`、`typescript`、`eslint`、`vitest`、`jsdom`、`@playwright/test`（npm，dev） | webui：构建、类型检查、静态检查、单测与端到端冒烟；只在开发与 CI 使用，不随包分发 |

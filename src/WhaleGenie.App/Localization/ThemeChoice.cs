@@ -15,9 +15,11 @@ public enum ThemeMode
 /// </summary>
 /// <remarks>
 /// The choice is a value in the settings file, so it is written down without a colour library
-/// behind it: the window turns it into brushes, and this file only says what was picked.
+/// behind it: the window turns it into brushes, and this file only says what was picked. Material
+/// is part of the same choice because it decides how the shell window itself is framed.
 /// </remarks>
-public sealed record ThemeSelection(ThemeMode Mode, bool BaseLight, string? AccentHex)
+public sealed record ThemeSelection(ThemeMode Mode, bool BaseLight, string? AccentHex,
+    bool Material = false)
 {
     /// <summary>
     /// The same choice under another mode. Picking a built-in mode also picks its variant: a choice

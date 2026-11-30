@@ -1,16 +1,20 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using WhaleGenie.Core.Devices;
+using WhaleGenie.Localization;
 using WhaleGenie.Mcp;
 using WhaleGenie.Models;
+using WhaleGenie.Projects;
 using WhaleGenie.Runtime;
+using WhaleGenie.Storage;
 
 namespace WhaleGenie;
 
 /// <summary>
 /// What every kind of run wires up, whether or not a window is ever shown: the project, the shared
-/// variables, the draft store, the tools the MCP server is handed, and the triggers. It is one place
+/// variables, the draft store, what the MCP tools are built from, and the triggers. It is one place
 /// because a run that had to carry one more thing had to be changed in three, and the one that got
 /// missed failed in a way that read like the macro's own fault.
 /// </summary>
@@ -36,7 +40,7 @@ internal static class AppServices
         var document = new ProjectWorkspace(persisted, variables, AppVersion.Text);
         workspace = document;
         return Wiring(_ => document, persisted, variables, DirectUiDispatcher.Instance,
-            NoWindowAside.Instance).BuildServiceProvider();
+            NoWindowAside.Instance, AppSettings.Shared).BuildServiceProvider();
     }
 
     /// <summary>
@@ -46,22 +50,30 @@ internal static class AppServices
     /// </summary>
     internal static ServiceProvider Minimal(ProjectWorkspace project)
         => Wiring(_ => project, project.Persisted, project.Variables, DirectUiDispatcher.Instance,
-            NoWindowAside.Instance).BuildServiceProvider();
+            NoWindowAside.Instance, AppSettings.Shared).BuildServiceProvider();
 
     /// <summary>
-    /// The server over this run's container. The tool owners are named here rather than inside the
-    /// server, so adding a tool is one registration beside the others instead of an edit in a
-    /// second project.
+    /// The server over this run's container. The two assemblies the tools live in are named here
+    /// because the composition root is what knows both halves; the tools themselves are not, so a
+    /// new one is a method with a declaration rather than an entry in a second list.
     /// </summary>
     internal static McpServerHost Host(IServiceProvider services)
-        => new(services, Owners(services));
+        => new(services, ToolAssemblies);
 
     /// <summary>The same graph a check builds when it has a project and no window.</summary>
     internal static McpServerHost HostFor(ProjectWorkspace project)
     {
         var services = Minimal(project);
-        return new McpServerHost(services, Owners(services), ownsServices: true);
+        return new McpServerHost(services, ToolAssemblies, ownsServices: true);
     }
+
+    /// <summary>
+    /// Where the server looks for tools: this server's own project editing tools, and the machine,
+    /// run, run log and project tools the application adds. Both are scanned, so adding a tool on
+    /// either side needs no change here.
+    /// </summary>
+    private static readonly IReadOnlyList<Assembly> ToolAssemblies =
+        [typeof(McpTools).Assembly, typeof(McpRunTools).Assembly];
 
     /// <summary>
     /// Everything a run needs, with the two pieces that differ between a window and no window left
@@ -69,13 +81,18 @@ internal static class AppServices
     /// its window shows.
     /// </summary>
     internal static ServiceCollection Wiring(Func<IServiceProvider, ProjectWorkspace> project,
-        PersistedVariables persisted, VariableSession variables, IUiDispatcher ui, IWindowAside aside)
+        PersistedVariables persisted, VariableSession variables, IUiDispatcher ui, IWindowAside aside,
+        AppSettings settings)
     {
         var services = new ServiceCollection();
 
         services.AddSingleton(sp => project(sp));
         services.AddSingleton(persisted);
         services.AddSingleton(variables);
+
+        // The system switch is machine state, not window state: the page, a hotkey and the native
+        // window all flip the same object, and the trigger host is the one that follows it.
+        services.AddSingleton(_ => new SystemState(settings));
 
         // One device layer for the whole run: a window, a trigger and an MCP call all work on this
         // machine, and the models it loads are loaded once.
@@ -84,7 +101,14 @@ internal static class AppServices
         services.AddSingleton(ui);
         services.AddSingleton(aside);
 
+        // One settings object for the whole run: a window, the page and a check all read and write
+        // the same file through this instance rather than through a static of its own.
+        services.AddSingleton(settings);
+
         services.AddSingleton<McpDraftStore>();
+        services.AddSingleton<IPackageStore, FilePackageStore>();
+        services.AddSingleton<IPublicLibraryStore>(_ => new FilePublicLibraryStore());
+        services.AddSingleton<ProjectFileService>();
         services.AddSingleton<McpLiveProject>();
         services.AddSingleton<IProjectGateway>(sp => sp.GetRequiredService<McpLiveProject>());
         services.AddSingleton<McpTools>();
@@ -111,13 +135,4 @@ internal static class AppServices
 
         return services;
     }
-
-    private static IReadOnlyList<object> Owners(IServiceProvider services)
-        =>
-        [
-            services.GetRequiredService<McpTools>(),
-            services.GetRequiredService<McpControlTools>(),
-            services.GetRequiredService<McpRunTools>(),
-            services.GetRequiredService<McpRunLogTools>(),
-        ];
 }

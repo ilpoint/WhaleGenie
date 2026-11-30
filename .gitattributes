@@ -9,6 +9,10 @@
 .githooks/pre-commit text eol=lf
 .githooks/large-file-inventory.tsv text eol=lf
 
+# Playwright text snapshots are compared byte-for-byte; a Windows checkout must not turn them
+# into CRLF and make the keyboard baseline fail only on the runner.
+webui/e2e/*-snapshots/*.txt text eol=lf
+
 ###############################################################################
 # Set default behavior for command prompt diff.
 #

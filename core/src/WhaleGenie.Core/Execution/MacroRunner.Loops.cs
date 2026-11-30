@@ -47,16 +47,14 @@ public sealed partial class MacroRunner
     /// run that reports success after skipping the rest of a macro is a lie the user cannot see.
     /// </summary>
     private Signal LeaveLoop(Signal signal, ExecutableStep step)
-    {
-        // A break also has somewhere to go inside a switch; a continue only ever means a loop.
-        var reachable = signal is Signal.Break ? _run.Loops > 0 || _run.Switches > 0 : _run.Loops > 0;
-        return reachable ? signal : throw new StepFailure(LoopControlKey(signal), step.Type);
-    }
+        => LoopControl.HasSomethingToLeave(signal, _run.Loops, _run.Switches)
+            ? signal
+            : throw new StepFailure(LoopControl.FailureKey(signal), step.Type);
 
     private async Task<Signal> RunForEach(ExecutableStep step, int depth, CancellationToken token)
     {
         var writtenItems = step.Written("items");
-        if (!ListText.TryRead(writtenItems, Variables, out var items, out var error))
+        if (!ListText.TryRead(writtenItems, Variables, Evaluation, out var items, out var error))
         {
             throw new StepFailure(RunKeys.BadList, error?.Detail ?? Formula.Speak(writtenItems));
         }
@@ -115,15 +113,10 @@ public sealed partial class MacroRunner
     /// </summary>
     private async Task<Signal> RunFor(ExecutableStep step, int depth, CancellationToken token)
     {
-        var from = Args(step).Number("rangeFrom");
-        var to = Args(step).Number("rangeTo");
-        var stride = Args(step).Number("stepSize");
-        if (stride == 0)
-        {
-            // A step is what the counter moves by, so a zero would never move it at all. Taking the
-            // direction from where it starts and where it ends is what that can only have meant.
-            stride = to >= from ? 1 : -1;
-        }
+        // A step is what the counter moves by, so a zero would never move it at all. Taking the
+        // direction from where it starts and where it ends is what that can only have meant.
+        var range = CountPlan.Of(
+            Args(step).Number("rangeFrom"), Args(step).Number("rangeTo"), Args(step).Number("stepSize"));
 
         // The counter is a variable the step itself names, and a loop with no counter has nothing
         // to run its body against, so an empty field falls back to the name every for-loop uses.
@@ -138,7 +131,7 @@ public sealed partial class MacroRunner
         using var indexScope = LoopScope.Round(Variables.Local);
         using var nameScope = LoopScope.Named(Variables.Local, true, counter);
 
-        for (var value = from; stride > 0 ? value <= to : value >= to; value += stride)
+        for (var value = range.From; CountPlan.Covers(range, value); value += range.Stride)
         {
             token.ThrowIfCancellationRequested();
             indexScope.Set(VariableStore.LoopIndexName, Value.FromNumber(round));
@@ -243,30 +236,30 @@ public sealed partial class MacroRunner
     /// <summary>Compares the switch's value against one case value the way the step chose.</summary>
     private bool CaseMatches(ExecutableStep step, Value value, string wanted, string mode)
     {
-        switch (mode.Trim().ToLowerInvariant())
+        switch (SwitchModes.Of(mode))
         {
-            case "notequals":
+            case SwitchComparison.NotEquals:
                 return !CaseEquals(step, value, wanted);
-            case "contains":
-            case "startswith":
-            case "endswith":
+            case SwitchComparison.Contains:
+            case SwitchComparison.StartsWith:
+            case SwitchComparison.EndsWith:
                 // The ways of comparing text are the ones the whole program shares.
                 return TextCompare.Matches(value.AsText(), wanted, mode, OptionsOf(step, mode));
-            case "notcontains":
+            case SwitchComparison.NotContains:
                 // Said as the denial of "contains" rather than as a comparison of its own: the
                 // spacing and case switches then mean here exactly what they mean there, and there
                 // is one place where "what counts as holding this text" is decided.
                 return !TextCompare.Matches(value.AsText(), wanted, TextCompare.Contains,
                     OptionsOf(step, TextCompare.Contains));
-            case "greaterthan":
+            case SwitchComparison.GreaterThan:
                 return Order(step, value.AsText(), wanted) > 0;
-            case "greaterorequal":
+            case SwitchComparison.GreaterOrEqual:
                 return Order(step, value.AsText(), wanted) >= 0;
-            case "lessthan":
+            case SwitchComparison.LessThan:
                 return Order(step, value.AsText(), wanted) < 0;
-            case "lessorequal":
+            case SwitchComparison.LessOrEqual:
                 return Order(step, value.AsText(), wanted) <= 0;
-            case "regex":
+            case SwitchComparison.Regex:
                 try
                 {
                     return TextCompare.Matches(value.AsText(), wanted, TextCompare.Regex,

@@ -58,6 +58,98 @@ public sealed class WheelMenuRules
         return InScene(Global) || Scenes.Any(InScene);
     }
 
+    /// <summary>The visible positions that carry a macro, in ring order.</summary>
+    public IReadOnlyList<WheelSpec> PlacementsOf(string macroName)
+    {
+        var wanted = macroName.Trim();
+        var placements = new List<WheelSpec>();
+        foreach (var scene in new[] { Global }.Concat(Scenes))
+        {
+            foreach (var ring in new[] { WheelRing.Inner, WheelRing.Outer,
+                         WheelRing.Third, WheelRing.Extended })
+            {
+                var slots = scene.Of(ring);
+                for (var index = 0; index < slots.Length; index++)
+                {
+                    if (!slots[index].IsEmpty
+                        && string.Equals(slots[index].Macro.Trim(), wanted,
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        placements.Add(new WheelSpec(scene.Key, ring, index));
+                    }
+                }
+            }
+        }
+
+        return placements;
+    }
+
+    /// <summary>The first empty visible wheel position, or null when both circles are full.</summary>
+    public WheelSpec? FirstEmptyPlacement(IReadOnlyCollection<WheelSpec>? reserved = null)
+    {
+        reserved ??= [];
+        foreach (var ring in new[] { WheelRing.Inner, WheelRing.Outer })
+        {
+            var slots = Global.Of(ring);
+            for (var index = 0; index < slots.Length; index++)
+            {
+                var candidate = new WheelSpec(WheelScene.GlobalKey, ring, index);
+                if (slots[index].IsEmpty
+                    && !reserved.Any(spec => spec.SceneKey == candidate.SceneKey
+                        && spec.Ring == candidate.Ring && spec.Index == candidate.Index))
+                {
+                    return candidate;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Makes the project's wheel positions agree with the placements the editor saved: every
+    /// position of this macro is cleared first, then the named positions are filled again.
+    /// </summary>
+    public void ApplyPlacements(string macroName, IEnumerable<WheelSpec> placements)
+    {
+        var name = macroName.Trim();
+        if (name.Length == 0)
+        {
+            return;
+        }
+
+        foreach (var scene in new[] { Global }.Concat(Scenes))
+        {
+            foreach (var ring in new[] { WheelRing.Inner, WheelRing.Outer,
+                         WheelRing.Third, WheelRing.Extended })
+            {
+                foreach (var slot in scene.Of(ring))
+                {
+                    if (string.Equals(slot.Macro.Trim(), name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        slot.Macro = string.Empty;
+                    }
+                }
+            }
+        }
+
+        foreach (var placement in placements)
+        {
+            var scene = Find(placement.SceneKey);
+            if (scene is null)
+            {
+                continue;
+            }
+
+            var slots = scene.Of(placement.Ring);
+            if (placement.Index >= 0 && placement.Index < slots.Length
+                && slots[placement.Index].IsEmpty)
+            {
+                slots[placement.Index].Macro = name;
+            }
+        }
+    }
+
     public WheelScene AddScene(WindowRule rule)
     {
         var scene = new WheelScene
@@ -103,8 +195,8 @@ public sealed class WheelMenuRules
         MacroItem? FindMacro(string? name)
             => name is null
                 ? null
-                : macros.FirstOrDefault(candidate => candidate.IsEnabled
-                    && string.Equals(candidate.Name.Trim(), name.Trim(),
+                : macros.FirstOrDefault(candidate =>
+                    string.Equals(candidate.Name.Trim(), name.Trim(),
                         StringComparison.OrdinalIgnoreCase));
 
         WheelRuntimeSlot Make(WheelSlotRef reference, WheelSlot picked, bool fromProgram)

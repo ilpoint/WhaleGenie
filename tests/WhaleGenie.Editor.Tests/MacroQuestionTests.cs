@@ -107,18 +107,4 @@ public class MacroQuestionTests
 
         Assert.False(confirmed);
     }
-
-    [Fact]
-    public void The_prompt_dialog_hands_back_what_is_in_the_box()
-    {
-        var viewModel = new TextPromptViewModel { Header = "WhaleGenie", Question = "Order?", Answer = "A1" };
-        string? handed = "not asked";
-        viewModel.CloseRequested += answer => handed = answer;
-
-        viewModel.OkCommand.Execute(null);
-        Assert.Equal("A1", handed);
-
-        viewModel.CancelCommand.Execute(null);
-        Assert.Null(handed);
-    }
 }

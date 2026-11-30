@@ -5,8 +5,10 @@
 ## 10. 触发器与录制
 
 `MacroTriggerService` 分派热键、颜色、热字串、计划、文件、进程、窗口和空闲触发；界面与菜单由各自
-浮层直接发起运行。后台服务只读取 `TriggerRuntimeSnapshot` 和 `GlobalHotkeyPlan`，并通过异常隔离与
-节流日志避免重复故障刷屏。
+浮层直接发起运行。按键、颜色和窗口有持续状态，因此这三类入口带循环模式；计划、文件、程序、字串
+等一次性事件只有单次执行。后台服务只读取 `TriggerRuntimeSnapshot`、`GlobalHotkeyPlan` 与
+`SystemState`，并通过异常隔离与节流日志避免重复故障刷屏。系统开关是页面、热键与窗口共写的
+`WhaleGenie.App` 对象，触发宿主跟随它启停；页面不保存自己的副本，也不自行发声。
 
 程序自己发出的输入是否算数由一处全局设置决定：`WhaleGenieInputGate` 记住刚发出去的键名，触发器与
 录制器都问它同一个答案，各自不再保留副本。开关为关时两边照收，用于让本程序驱动自家快捷键。
@@ -16,10 +18,10 @@ Core 的录制层将原始输入翻译为去抖、合并后的 `RecordedAction`�
 
 ### 轮盘触发
 
-轮盘由 `MainWindow.AttachSystemHotkey` 额外订阅全局鼠标与键盘事件，不进入 `MacroTriggerService`。
+轮盘由 `NativeSurfaceHost` 额外订阅全局鼠标与键盘事件，不进入 `MacroTriggerService`。
 `Runtime/WheelGesture.cs` 是不接触控件的手势状态机；命中呼出键后同时吞掉按下与松开，未形成手势的
 短按通过 `WheelGestureAction.Replay` 补发普通点击，注入标记防止补发事件再次触发手势。呼出键只允许
-右键、中键和 4/5 侧键，并与菜单呼出键、系统热键保持互斥。
+右键、中键和 4/5 侧键，并与悬浮菜单、系统热键保持互斥。
 
 `OnlyInPrograms` 启用时，钩子线程用项目 `WheelMenuRules` 的不可变副本匹配前台窗口；未命中场景就不
 吞键。按下时命中的场景、来源和宏快照冻结到本次轮盘，滚动只切换叠加、全局与当前程序来源，不因前台
@@ -32,8 +34,16 @@ Core 的录制层将原始输入翻译为去抖、合并后的 `RecordedAction`�
 
 `Models/WheelMenu.cs` 负责场景、槽位、几何与选项，`WheelCanvas` 同时服务实时轮盘和设置页编辑器。
 槽位只包含一个宏、一条备注和一个图标；动作编辑以副本进出，程序场景保存为对全局槽位的覆盖。项目内容
-写入 `ProjectTriggers.Wheel` 并随 `triggers.json` 保存，本机面板选项写入 `wheel-menu.json`。设置页以
-`ShowAsPeer` 保持单实例，预览模式复用同一窗口但只走 Avalonia 指针事件。
+写入 `ProjectTriggers.Wheel` 并随 `triggers.json` 保存，本机面板选项写入 `wheel-menu.json`。设置页与预览都在网页侧，不再有原生轮盘设置窗。
+编辑器把当前宏在轮盘上的槽位投影成触发入口中的“轮盘菜单”条目；保存文档时
+`WheelMenuRules.ApplyPlacements` 把该宏的槽位一次写回，删除条目后对应位置清空。菜单入口直接写在
+`ProjectTriggers.Entries`，新入口使用下一个空格而不是回填空缺。
+
+按键替换属于项目，列表写在 `triggers.json` 的 `keyReplacements` 行里，并随 `ProjectTriggers` 复制、保存和
+导入/导出。`TriggerPlan` 发布时把这份表一并交给 `MacroTriggerService`；物理键钩子先于菜单、热字串和普通触发
+匹配，命中后用 `IInputDevice` 注入目标并把原键标记为 `Suppress`。单键目标跟随按下和松开，原键的每次自动重复
+也转发成一次目标按下，因此长按能像物理按键一样持续输入；组合键只触发一次。注入目标带 `Injected` 标记，不会再次进入替换
+或触发另一条宏；系统停用时释放仍按住的目标。主界面的“按键替换”页只读写这份项目表，不写本机设置文件。
 
 ## 11. 线程与退出
 
@@ -44,7 +54,11 @@ Core 的录制层将原始输入翻译为去抖、合并后的 `RecordedAction`�
 - **互斥原语**：`SharedDoors.Input`、`SharedDoors.Browser` 和 MCP 单运行控制分别保护不同资源，不合并为全局大锁。
 
 退出时不得在界面线程同步等待 MCP 停止，因为 MCP 请求可能正在等待界面线程。窗口隐藏与进程退出
-必须区分；真正的退出流程统一处理未保存内容、触发器、MCP、共享设备和虚拟输入设备。
+必须区分；真正的退出流程统一处理未保存内容、触发器、MCP、共享设备和虚拟输入设备。未保存内容分两层：
+`ProjectSession` 先对打开着的宏问「保存 / 不保存 / 取消」，保存的宏进入工程后再由
+`ProjectSaver.FlushAsync` 把工程包写盘；自动保存开启时项目那一问通常不会再出现，关闭时则照旧。
+关窗口和退出询问的是同一个网页对话框（`editor.leaveAsked` / `editor.leaveAnswered`）；页面未 ready 或
+重载时由 `PromptBridge`/`overlay/prompt` 的网页问话浮层接住，不再回退原生 `ConfirmDialog`。
 
 ## 12. 当前设计取舍与限制
 
@@ -56,8 +70,8 @@ Core 的录制层将原始输入翻译为去抖、合并后的 `RecordedAction`�
 3. **界面保留交互后置代码。** 拖放、焦点和窗口行为留在窗口中，不为形式上的完整 MVVM 引入消息总线或
    逐控件 ViewModel。
 4. **文案采用手写字典。** 文案可逐条审阅并由测试对账，不引入生成器复制另一份定义。
-5. **部分运行路径仍依赖手写分派。** 动作目录与 `SeeOnce`、MCP 工具发现和审计调用点需要同步维护，
-   相关改动必须增加可失败的检查，不能依赖人工记忆。
+5. **部分运行路径仍依赖手写分派。** 动作目录与 `SeeOnce` 需要同步维护，相关改动必须增加可失败的
+   检查，不能依赖人工记忆；MCP 工具已改为扫描发现并由声明决定审计，不再有手工登记点。
 6. **进程级共享状态仍然存在。** 文案、本地设置和部分设备入口采用静态共享；测试须恢复这些状态，
    新代码不得借此绕过组合根管理有状态服务。全局变量已经不在其列：声明与值都归 `VariableSession`，
    由组合根建一个并注入，窗口、触发器和 MCP 读的是同一个对象。

@@ -35,17 +35,19 @@ public sealed record ArmedTrigger(string Id, TriggerSpec Spec, MacroRef Macro, s
 /// </remarks>
 public sealed class TriggerPlan
 {
-    public static TriggerPlan Empty { get; } = new([], [], [], string.Empty);
+    public static TriggerPlan Empty { get; } = new([], [], [], string.Empty, []);
 
     private readonly Dictionary<TriggerKind, IReadOnlyList<ArmedTrigger>> _byKind;
 
     private TriggerPlan(IReadOnlyList<ArmedTrigger> entries, IReadOnlyList<MacroRef> macros,
-        IReadOnlyList<string> known, string menuLauncher)
+        IReadOnlyList<string> known, string menuLauncher,
+        IReadOnlyList<ProjectKeyReplacement> keyReplacements)
     {
         Entries = entries;
         Macros = macros;
         Known = known;
         MenuLauncher = menuLauncher;
+        KeyReplacements = keyReplacements;
         _byKind = entries
             .GroupBy(entry => entry.Spec.Kind)
             .ToDictionary(group => group.Key, group => (IReadOnlyList<ArmedTrigger>)[.. group]);
@@ -63,6 +65,9 @@ public sealed class TriggerPlan
     public IReadOnlyList<MacroRef> Macros { get; }
 
     public string MenuLauncher { get; }
+
+    /// <summary>The project's global key replacements, copied as the hook thread reads them.</summary>
+    public IReadOnlyList<ProjectKeyReplacement> KeyReplacements { get; }
 
     public IReadOnlyList<ArmedTrigger> OfKind(TriggerKind kind)
         => _byKind.TryGetValue(kind, out var armed) ? armed : [];
@@ -113,6 +118,7 @@ public sealed class TriggerPlan
         }
 
         return new TriggerPlan(entries, [.. carried.Values],
-            [.. triggers.Entries.Select(entry => entry.Id)], menuLauncher);
+            [.. triggers.Entries.Select(entry => entry.Id)], menuLauncher,
+            [.. triggers.KeyReplacements]);
     }
 }

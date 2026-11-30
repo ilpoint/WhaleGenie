@@ -70,6 +70,7 @@ internal sealed class TriggerHub : IDisposable
         _plan = plan;
         _state.Reconcile(plan);
         _watches.Reconcile([.. plan.OfKind(TriggerKind.File).Select(trigger => trigger.Id)]);
+        _windows.Retain(plan);
     }
 
     /// <summary>One pass of the shared clock: the pixels, the schedules, the files and the quiet.</summary>

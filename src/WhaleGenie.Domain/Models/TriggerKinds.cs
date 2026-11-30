@@ -27,6 +27,7 @@ public static class TriggerKinds
         TriggerKind.Process,
         TriggerKind.Window,
         TriggerKind.Idle,
+        TriggerKind.Wheel,
     ];
 
     /// <summary>The kinds the runtime watches. The other two only say where a macro is shown.</summary>
@@ -47,6 +48,7 @@ public static class TriggerKinds
     [
         TriggerKind.Interface,
         TriggerKind.Menu,
+        TriggerKind.Wheel,
     ];
 
     /// <summary>The kinds the trigger drawer offers. A menu cell is placed on the menu page itself.</summary>
@@ -61,11 +63,18 @@ public static class TriggerKinds
         TriggerKind.Process,
         TriggerKind.Window,
         TriggerKind.Idle,
+        TriggerKind.Menu,
+        TriggerKind.Wheel,
     ];
 
-    public static bool IsPlacement(TriggerKind kind) => kind is TriggerKind.Interface or TriggerKind.Menu;
+    public static bool IsPlacement(TriggerKind kind)
+        => kind is TriggerKind.Interface or TriggerKind.Menu or TriggerKind.Wheel;
 
     public static bool IsMonitored(TriggerKind kind) => !IsPlacement(kind);
+
+    /// <summary>The kinds with a state that can be held, toggled or released.</summary>
+    public static bool SupportsLoop(TriggerKind kind)
+        => kind is TriggerKind.Key or TriggerKind.Color or TriggerKind.Window;
 
     /// <summary>Whether this kind can be spent after one run. A typed abbreviation cannot.</summary>
     public static bool RunsOnce(TriggerSpec spec) => spec switch
@@ -92,6 +101,7 @@ public static class TriggerKinds
         TriggerKind.File => "Trigger.File",
         TriggerKind.Process => "Trigger.Process",
         TriggerKind.Window => "Trigger.Window",
+        TriggerKind.Wheel => "Trigger.Wheel",
         _ => "Trigger.Idle",
     };
 
@@ -109,6 +119,7 @@ public static class TriggerKinds
         TriggerKind.File => new FileSpec(),
         TriggerKind.Process => new ProcessSpec(),
         TriggerKind.Window => new WindowSpec(WindowRule.Empty),
+        TriggerKind.Wheel => new WheelSpec(),
         _ => new IdleSpec(),
     };
 }

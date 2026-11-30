@@ -30,7 +30,8 @@ public class TriggerKindTests
                 Assert.Equal(kind == TriggerKind.Color, editor.IsColorTrigger);
                 Assert.Equal(kind == TriggerKind.Interface, editor.IsInterfaceTrigger);
                 Assert.Equal(kind == TriggerKind.Hotstring, editor.IsHotstringTrigger);
-                Assert.False(editor.IsMenuTrigger);
+                Assert.Equal(kind == TriggerKind.Menu, editor.IsMenuTrigger);
+                Assert.Equal(kind == TriggerKind.Wheel, editor.IsWheelTrigger);
                 Assert.Equal(kind == TriggerKind.Timer, editor.IsTimerTrigger);
                 Assert.Equal(kind == TriggerKind.File, editor.IsFileTrigger);
                 Assert.Equal(kind == TriggerKind.Process, editor.IsProcessTrigger);
@@ -68,13 +69,19 @@ public class TriggerKindTests
             Assert.DoesNotContain(firstColor, editor.TriggerEntries);
             Assert.Same(secondColor, editor.SelectedTrigger);
 
+            editor.AddTriggerCommand.Execute(TriggerKind.Interface);
+            var face = editor.SelectedTrigger!;
+            editor.RemoveTriggerCommand.Execute(face);
+
+            Assert.DoesNotContain(face, editor.TriggerEntries);
+
             var menu = new TriggerEntry { Spec = new MenuSpec() };
             editor.TriggerEntries.Add(menu);
             editor.SelectedTrigger = menu;
             editor.RemoveTriggerCommand.Execute(menu);
 
-            Assert.Contains(menu, editor.TriggerEntries);
-            Assert.False(menu.IsRemovable);
+            Assert.DoesNotContain(menu, editor.TriggerEntries);
+            Assert.True(menu.IsRemovable);
         });
     }
 
@@ -89,8 +96,10 @@ public class TriggerKindTests
             {
                 editor.AddTriggerCommand.Execute(kind);
 
-                Assert.True(editor.ShowsTriggerSettings);
-                Assert.Equal(kind == TriggerKind.Key, editor.ShowsLoopMode);
+                Assert.True(editor.ShowsTriggerSettings
+                    == (kind is not (TriggerKind.Menu or TriggerKind.Wheel)));
+                Assert.Equal(kind is TriggerKind.Key or TriggerKind.Color or TriggerKind.Window,
+                    editor.ShowsLoopMode);
                 Assert.Equal(kind is TriggerKind.Key or TriggerKind.Color or TriggerKind.Timer
                     or TriggerKind.File or TriggerKind.Process or TriggerKind.Window or TriggerKind.Idle,
                     editor.ShowsTriggerOnce);

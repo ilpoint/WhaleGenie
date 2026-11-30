@@ -297,8 +297,12 @@ public class TrayTests
             var left = 0;
             tray.Walk([hidden], () => left++);
 
+            // It refused, so the question it is asking has to be on screen: the hidden window
+            // comes back before the program waits for the answer.
+            Assert.True(hidden.IsVisible);
             Assert.Equal(0, left);
 
+            hidden.Hide();
             tray.Dispose();
             host.Close();
         });
@@ -420,51 +424,23 @@ public class TrayTests
     }
 
     [Fact]
-    public void The_icons_menu_asks_the_main_window_about_its_project()
+    public void A_close_another_question_already_cancelled_is_not_hidden()
     {
         Ui.Run(() =>
         {
-            // The real thing, as far as it can be built here: the icon's menu, the walk it runs,
-            // and the main window that answers by putting up its own question.
-            var asked = 0;
-            var answer = ConfirmChoice.Cancel;
-            var window = new MainWindow
-            {
-                DataContext = new MainViewModel(),
-                AskToSaveProject = () =>
-                {
-                    asked++;
-                    return Task.FromResult(answer);
-                },
-            };
+            // The project session sets e.Cancel before the tray sees the close when it is about to
+            // show an unsaved-work question. Hiding then would take the question off the screen
+            // with the window it belongs to.
+            var window = new AskingWindow();
             window.Show();
+            var tray = new AppTray(window, new FakeArea(), () => { });
 
-            ((MainViewModel)window.DataContext!).AddMacro(new MacroItem { Name = "login" });
-
-            var area = new FakeArea();
-            var left = 0;
-            AppTray? tray = null;
-            tray = new AppTray(window, area, () => tray!.Walk([window], () => left++));
-
-            area.RaiseExitRequested();
-            Dispatcher.UIThread.RunJobs();
-
-            // It asked, and the program is still here with the window and the macro: nothing was
-            // thrown away on the way out.
-            Assert.Equal(1, asked);
-            Assert.True(window.IsVisible);
-            Assert.Equal(0, left);
-
-            // Answering "do not save" lets the window go, and the way out with it.
-            answer = ConfirmChoice.Secondary;
             window.Close();
-            Dispatcher.UIThread.RunJobs();
 
-            Assert.Equal(2, asked);
-            Assert.False(window.IsVisible);
-            Assert.Equal(1, left);
+            Assert.True(window.IsVisible);
 
             tray.Dispose();
+            window.Close();
         });
     }
 

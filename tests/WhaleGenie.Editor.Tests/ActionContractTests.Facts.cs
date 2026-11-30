@@ -23,6 +23,25 @@ public partial class ActionContractTests
     /// become one more keypress on the way to the work.
     /// </summary>
     [Fact]
+    public void A_waited_url_declares_the_three_text_matching_switches()
+    {
+        var wait = ActionSemanticsCatalog.Find("browser.waitForUrl")!;
+        Assert.Equal("false", wait.Parameter("caseSensitive")!.DefaultValue);
+        Assert.Equal("true", wait.Parameter("trim")!.DefaultValue);
+        Assert.Equal("false", wait.Parameter("multiline")!.DefaultValue);
+    }
+
+    [Fact]
+    public void A_tab_index_left_empty_starts_from_its_first_tab()
+        => Assert.Equal(ActionEmptyMeans.Unset,
+            ActionSemanticsCatalog.Find("browser.switchTab")!.Parameter("tabIndex")!.EmptyMeans);
+
+    [Fact]
+    public void A_drag_cannot_ask_for_more_steps_than_the_device_runs()
+        => Assert.Equal(200m,
+            ActionSemanticsCatalog.Find("input.mouseDrag")!.Parameter("dragSteps")!.Maximum);
+
+    [Fact]
     public void The_catalogue_says_which_steps_cannot_be_undone()
     {
         Assert.True(ActionSemanticsCatalog.Find("file.delete")!.Irreversible);

@@ -13,11 +13,11 @@ namespace WhaleGenie.Core.Execution;
 /// is worked out and handed back.
 /// </summary>
 internal sealed class ScreenPoints(IDeviceLayer devices, VariableStore variables,
-    WindowFacts windows)
+    WindowFacts windows, EvaluationContext evaluation)
 {
     /// <summary>The fields of one step, read the way the catalogue says they are written.</summary>
     private StepArguments Args(ExecutableStep step)
-        => new(step, variables, devices.Screen.RefreshMilliseconds);
+        => new(step, variables, devices.Screen.RefreshMilliseconds, evaluation);
 
     /// <summary>A yes/no field, with the answer a blank cell means.</summary>
     private static bool Flag(ExecutableStep step, string name, bool fallback)
@@ -334,10 +334,10 @@ internal sealed class ScreenPoints(IDeviceLayer devices, VariableStore variables
     /// A point with the drift the step asked for on it, so a run of clicks is spread over a button
     /// rather than landing on one pixel. A drift of nothing is the point itself, to the pixel.
     /// </summary>
-    private static ScreenPoint Scattered(ScreenPoint point, int spread)
+    private ScreenPoint Scattered(ScreenPoint point, int spread)
         => spread <= 0
             ? point
             : new ScreenPoint(
-                point.X + Random.Shared.Next(-spread, spread + 1),
-                point.Y + Random.Shared.Next(-spread, spread + 1));
+                point.X + evaluation.Random.Next(-spread, spread + 1),
+                point.Y + evaluation.Random.Next(-spread, spread + 1));
 }

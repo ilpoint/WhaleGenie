@@ -3,9 +3,11 @@ using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 using WhaleGenie.Core.Expressions;
+using WhaleGenie.Editor;
 using WhaleGenie.Localization;
 using WhaleGenie.Mcp;
 using WhaleGenie.Models;
+using WhaleGenie.Projects;
 using WhaleGenie.Storage;
 using WhaleGenie.ViewModels;
 
@@ -30,9 +32,9 @@ public class McpDraftTests
                 var project = new MainViewModel();
                 project.AddMacro(new MacroItem { Name = "原宏" });
                 project.CurrentPath = path;
-                project.SavePackage(path);
+                TestProjectFiles.Service.Save(project.Workspace, path);
 
-                var live = new McpLiveProject(project.Workspace, DirectUiDispatcher.Instance);
+                var live = new McpLiveProject(project.Workspace, DirectUiDispatcher.Instance, new FilePackageStore());
                 var basis = await live.SnapshotAsync();
                 var drafts = new McpDraftStore();
                 var draft = drafts.Create(basis).Draft;
@@ -68,7 +70,7 @@ public class McpDraftTests
         Ui.RunAsync(async () =>
         {
             var project = new MainViewModel();
-            var live = new McpLiveProject(project.Workspace, DirectUiDispatcher.Instance);
+            var live = new McpLiveProject(project.Workspace, DirectUiDispatcher.Instance, new FilePackageStore());
             var draft = new McpDraftStore().Create(await live.SnapshotAsync()).Draft;
 
             // A run reports every step as step.<id>.outcome, so a macro written through MCP has to
@@ -130,14 +132,14 @@ public class McpDraftTests
         Ui.RunAsync(async () =>
         {
             var store = new McpDraftStore();
-            var basis = await new McpLiveProject(new MainViewModel().Workspace, DirectUiDispatcher.Instance).SnapshotAsync();
+            var basis = await new McpLiveProject(new MainViewModel().Workspace, DirectUiDispatcher.Instance, new FilePackageStore()).SnapshotAsync();
 
             for (var index = 0; index < McpDraftStore.MaxDrafts; index++)
             {
                 store.Create(basis);
             }
 
-            var refusal = Assert.Throws<McpFailure>(() => store.Create(basis));
+            var refusal = Assert.Throws<McpFailure>((Action)(() => store.Create(basis)));
             Assert.Equal(McpErrors.TooManyDrafts, refusal.Code);
             Assert.Equal(McpDraftStore.MaxDrafts, store.Open);
             return true;
@@ -155,7 +157,7 @@ public class McpDraftTests
         Ui.RunAsync(async () =>
         {
             var store = new McpDraftStore();
-            var basis = await new McpLiveProject(new MainViewModel().Workspace, DirectUiDispatcher.Instance).SnapshotAsync();
+            var basis = await new McpLiveProject(new MainViewModel().Workspace, DirectUiDispatcher.Instance, new FilePackageStore()).SnapshotAsync();
 
             var first = store.Create(basis).Draft;
             for (var index = 1; index < McpDraftStore.MaxDrafts; index++)
@@ -182,7 +184,7 @@ public class McpDraftTests
         {
             var project = new MainViewModel();
             project.AddMacro(new MacroItem { Name = "原宏" });
-            var live = new McpLiveProject(project.Workspace, DirectUiDispatcher.Instance);
+            var live = new McpLiveProject(project.Workspace, DirectUiDispatcher.Instance, new FilePackageStore());
             var basis = await live.SnapshotAsync();
             var draft = new McpDraftStore().Create(basis).Draft;
 
@@ -199,7 +201,7 @@ public class McpDraftTests
     {
         Ui.RunAsync(async () =>
         {
-            var live = new McpLiveProject(new MainViewModel().Workspace, DirectUiDispatcher.Instance);
+            var live = new McpLiveProject(new MainViewModel().Workspace, DirectUiDispatcher.Instance, new FilePackageStore());
             await Assert.ThrowsAsync<McpFailure>(() => live.SaveAsync());
             return true;
         });
@@ -212,7 +214,7 @@ public class McpDraftTests
         {
             var project = new MainViewModel();
             project.AddMacro(new MacroItem { Name = "原宏" });
-            var live = new McpLiveProject(project.Workspace, DirectUiDispatcher.Instance);
+            var live = new McpLiveProject(project.Workspace, DirectUiDispatcher.Instance, new FilePackageStore());
             var draft = new McpDraftStore().Create(await live.SnapshotAsync()).Draft;
             var bad = new MacroItem { Name = "非法分支" };
             bad.Steps.Add(new MacroStep
@@ -243,5 +245,40 @@ public class McpDraftTests
                     StringComparison.Ordinal));
             return true;
         });
+    }
+
+    [Fact]
+    public async Task Applying_a_draft_with_editor_documents_open_is_refused()
+    {
+        var project = new MainViewModel();
+        project.AddMacro(new MacroItem { Name = "open" });
+        var live = new McpLiveProject(project.Workspace, DirectUiDispatcher.Instance, new FilePackageStore(),
+            editor: new OpenDocuments());
+        var basis = await live.SnapshotAsync();
+
+        var failure = await Assert.ThrowsAsync<McpFailure>(() =>
+            live.ApplyAsync(basis, [new MacroItem { Name = "changed" }], []));
+
+        Assert.Equal(McpErrors.RevisionConflict, failure.Code);
+        Assert.Contains("open macro documents", failure.Message, StringComparison.Ordinal);
+        Assert.Equal("open", project.Workspace.Macros.Single().Name);
+    }
+
+    private sealed class OpenDocuments : IEditorDocuments
+    {
+        public bool HasUnsavedWork => false;
+
+        public bool HasOpenDocuments => true;
+
+        public System.Collections.Generic.IReadOnlyList<string> UnsavedDocuments => [];
+
+        public System.Threading.Tasks.Task<EditorSaveAllResult> SaveAllAsync()
+            => System.Threading.Tasks.Task.FromResult(new EditorSaveAllResult(true, []));
+
+        public System.Threading.Tasks.Task DiscardAllAsync()
+            => System.Threading.Tasks.Task.CompletedTask;
+
+        public System.Threading.Tasks.Task CloseAllAsync()
+            => System.Threading.Tasks.Task.CompletedTask;
     }
 }

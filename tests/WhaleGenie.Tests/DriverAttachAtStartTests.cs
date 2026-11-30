@@ -52,7 +52,8 @@ public class DriverAttachAtStartTests
         var app = File.ReadAllText(RepoPaths.Source("WhaleGenie", "App.axaml.cs"));
 
         Assert.Contains(
-            "Driver.AttachAtStart = LocalSettings.LoadDriverAttachAtStart()", app, StringComparison.Ordinal);
+            "Driver.AttachAtStart = AppSettings.Shared.LoadDriverAttachAtStart()", app,
+            StringComparison.Ordinal);
         Assert.Contains("Driver.WarmUp()", app, StringComparison.Ordinal);
     }
 
@@ -65,20 +66,6 @@ public class DriverAttachAtStartTests
         var program = File.ReadAllText(RepoPaths.Source("WhaleGenie", "Program.cs"));
 
         Assert.Contains(".Driver.Stop()", program, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void The_settings_window_offers_the_switch_and_says_what_it_does()
-    {
-        var xaml = ViewSource.MarkupAnd("SettingsWindow.axaml", "SettingsSystemView.axaml",
-            "SettingsTriggersView.axaml", "SettingsAppearanceView.axaml");
-
-        // A switch that looks like it does something and does nothing is exactly the kind of thing a
-        // settings window collects.
-        var start = xaml.IndexOf("Name=\"DriverAttachCheck\"", StringComparison.Ordinal);
-        Assert.True(start >= 0, "the settings window stopped offering the switch");
-        Assert.Contains("IsChecked=\"{Binding AttachDriverAtStart}\"", xaml[start..], StringComparison.Ordinal);
-        Assert.Contains("Settings.DriverAttachAtStartHint", xaml[start..], StringComparison.Ordinal);
     }
 
     /// <summary>

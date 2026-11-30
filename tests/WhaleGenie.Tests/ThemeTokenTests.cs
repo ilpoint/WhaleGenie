@@ -33,14 +33,15 @@ public class ThemeTokenTests
         "AccentFill", "AccentFillHover", "AccentFillPressed", "AccentText", "AccentSurface",
         "Success", "SuccessSurface", "Warning", "WarningSurface",
         "Danger", "DangerSurface", "Info", "InfoSurface",
-        "OverlayHover", "OverlayPressed", "CaptionCloseHover",
+        "OverlayHover", "OverlayPressed",
 
     ];
 
-    /// <summary>The five picker colours, which are deliberately the same in both variants.</summary>
+    /// <summary>The six picker colours, which are deliberately the same in both variants.</summary>
     private static readonly string[] PickerTokens =
     [
         "PickerScrim", "PickerTargetScrim", "PickerReadout", "PickerEdgeDark", "PickerEdgeLight",
+        "PickerEdgePicked",
     ];
 
     [Fact]
@@ -111,7 +112,6 @@ public class ThemeTokenTests
             var keys = DeclaredKeys(tokens);
 
             Assert.Contains("UiCodeFont", keys, StringComparer.Ordinal);
-            Assert.Contains("PadSection", keys, StringComparer.Ordinal);
             Assert.Contains("GapSection", keys, StringComparer.Ordinal);
 
             foreach (var key in keys)

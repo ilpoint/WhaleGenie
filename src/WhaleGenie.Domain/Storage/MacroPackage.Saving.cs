@@ -61,7 +61,7 @@ public static partial class MacroPackage
     /// </param>
     public static void Save(string path, IReadOnlyList<MacroItem> macros,
         ProjectTriggers triggers, IReadOnlyList<VariableDefinition> globals, string appVersion,
-        string? assetFolder = null)
+        string? assetFolder = null, IReadOnlyList<PublicMacroEntry>? library = null)
     {
         // A macro the editor has just built has names but no identities yet. Settling here is
         // idempotent: a macro that came from a file keeps every id it has, and a new declaration
@@ -100,13 +100,72 @@ public static partial class MacroPackage
             using (var stream = File.Create(temporary))
             using (var archive = new ZipArchive(stream, ZipArchiveMode.Create))
             {
-                SaveInto(archive, fullPath, macros, triggers, globals, appVersion, assetFolder);
+                SaveInto(archive, fullPath, macros, triggers, globals, appVersion, assetFolder,
+                    projectSection: true, library: library);
             }
 
             // The package being replaced is kept as a copy under the program's data folder. A save
             // that turns out to be wrong is the one mistake nobody can undo from inside the program,
             // and the copy costs a single file write. Every path that saves — the window's own Ctrl+S
             // and the MCP tool alike — comes through here, so none of them can forget it.
+            if (File.Exists(fullPath))
+            {
+                var backup = BackupPathFor(fullPath);
+                Directory.CreateDirectory(Path.GetDirectoryName(backup) ?? ".");
+                File.Copy(fullPath, backup, true);
+            }
+
+            File.Move(temporary, fullPath, true);
+        }
+        catch
+        {
+            if (File.Exists(temporary))
+            {
+                File.Delete(temporary);
+            }
+
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Writes a public library as the same package with <c>library/entries.json</c>. It carries no
+    /// triggers or project variables: a library entry is a callable macro, not a project.
+    /// </summary>
+    public static void SaveLibrary(string path, IReadOnlyList<PublicMacroEntry> entries,
+        string appVersion, string? assetFolder = null)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in entries)
+        {
+            var name = entry.Macro.Name.Trim();
+            var id = entry.Id.Trim();
+            if (name.Length == 0 || id.Length == 0 || !names.Add(name) || !ids.Add(id))
+            {
+                throw new InvalidDataException(Strings.Get("PublicMacroManager.DuplicateName"));
+            }
+
+            var problems = entry.Macro.Callable.Problems();
+            if (problems.Count > 0)
+            {
+                throw new InvalidDataException(Strings.Format(
+                    "PublicMacroManager.BadDeclaration", name, problems[0].Name));
+            }
+        }
+
+        var fullPath = Path.GetFullPath(path);
+        Directory.CreateDirectory(Path.GetDirectoryName(fullPath) ?? ".");
+        var temporary = fullPath + ".tmp";
+        try
+        {
+            using (var stream = File.Create(temporary))
+            using (var archive = new ZipArchive(stream, ZipArchiveMode.Create))
+            {
+                SaveInto(archive, fullPath, [], new ProjectTriggers(), [], appVersion,
+                    assetFolder, projectSection: false, library: entries);
+            }
+
             if (File.Exists(fullPath))
             {
                 var backup = BackupPathFor(fullPath);

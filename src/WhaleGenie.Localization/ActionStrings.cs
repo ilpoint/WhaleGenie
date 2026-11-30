@@ -189,8 +189,8 @@ internal static class ActionStrings
     /// <summary>The hint the fields naming the colours left out of a comparison share.</summary>
     private const string TransparentColoursHint =
         "参考图里这些颜色的像素不参与比对：图标自带的纯色底，或者会变化的部分，例如按钮上的数字、"
-        + "会走动的进度条。一行一个颜色，下面的色块按顺序把它们摊开，每块下面那格是它自己的容差，"
-        + "留空就用下面那格「容差 %」；吸管每取一次添一行。一行都没有就是整张图都参与比对。";
+        + "会走动的进度条。用吸管从桌面取色，取到的颜色按顺序排在单行下方；每个色块下面的小格是它"
+        + "自己的容差，留空就用字段下方的默认「容差 %」。没有颜色时整张图都参与比对。";
 
     /// <summary>The hint of the switch that finds the colour of the corners by itself.</summary>
     private const string AutoTransparentHint =
@@ -200,7 +200,7 @@ internal static class ActionStrings
 
     /// <summary>The hint the "how near is still that colour" fields of the picture actions share.</summary>
     private const string TransparentToleranceHint =
-        "透明色的默认容差：某一行没写自己的容差时用它，0–100%，默认 0，即要求颜色完全相同；"
+        "透明色的默认容差：某个颜色没写自己的容差时用它，0–100%，默认 0，即要求颜色完全相同；"
         + "上面那档「自动识别透明色」比较四个角也用它。从截图上取色、或底色带轻微渐变时，"
         + "给到 5–10 更容易认出来。";
 
@@ -457,7 +457,7 @@ internal static class ActionStrings
         ["control.repeat.times.label"] = "次数",
         ["control.repeat.times.hint"] = "重复执行的次数，从 1 起，默认 10。",
         ["control.repeat.intervalMs.label"] = "间隔",
-        ["control.repeat.intervalMs.hint"] = "每轮之间等多久，单位是毫秒，默认 0。",
+        ["control.repeat.intervalMs.hint"] = "每轮之间等多久，单位是毫秒，默认 10；填 0 表示紧循环。",
         ["control.repeat.body.label"] = "循环体步骤",
         ["control.repeat.body.hint"] = "每轮执行一次的子步骤。",
 
@@ -1468,7 +1468,7 @@ internal static class ActionStrings
         ["input.keyPress.repeat.hint"] = "这个键一共按几下，从 1 起，默认 1。连着按几下时，两次之间停多久由"
             + "「重复间隔」说。",
         ["input.keyPress.intervalMs.label"] = "间隔",
-        ["input.keyPress.intervalMs.hint"] = "两下之间停多久，单位是毫秒，默认 0，即连续按下。",
+        ["input.keyPress.intervalMs.hint"] = "两下之间停多久，单位是毫秒，默认 100；填 0 表示连续按下。",
 
         ["input.keyDown.name"] = "按下按键",
         ["input.keyDown.desc"] = "保持按下某个键，直到对应的“松开按键”步骤。",
@@ -1507,7 +1507,7 @@ internal static class ActionStrings
         ["input.hotkey.repeat.label"] = "重复次数",
         ["input.hotkey.repeat.hint"] = "这一组一共发几次，从 1 起，默认 1。",
         ["input.hotkey.intervalMs.label"] = "间隔",
-        ["input.hotkey.intervalMs.hint"] = "两次之间停多久，单位是毫秒，默认 0。",
+        ["input.hotkey.intervalMs.hint"] = "两次之间停多久，单位是毫秒，默认 100。",
 
         ["input.typeText.name"] = "输入文本",
         ["input.typeText.desc"] = "输入一段文字。",
@@ -1589,9 +1589,9 @@ internal static class ActionStrings
         ["input.mouseClick.repeat.label"] = "重复次数",
         ["input.mouseClick.repeat.hint"] = "一共点几下，从 1 起，默认 1。点几下时两次之间停多久由「间隔」说。",
         ["input.mouseClick.intervalMs.label"] = "间隔",
-        ["input.mouseClick.intervalMs.hint"] = "两下之间停多久，单位是毫秒，默认 0，即连续点击。",
+        ["input.mouseClick.intervalMs.hint"] = "两下之间停多久，单位是毫秒，默认 100，即连续点击。",
         ["input.mouseClick.holdMs.label"] = "按住时长",
-        ["input.mouseClick.holdMs.hint"] = "按下之后保持多久才松开，单位是毫秒，默认 0，即普通的快速按下。对需要"
+        ["input.mouseClick.holdMs.hint"] = "按下之后保持多久才松开，单位是毫秒，默认 50；填 0 表示最快的普通点击。对需要"
             + "长按才响应的按钮调大。",
         ["input.mouseClick.variance.label"] = "落点随机范围",
         ["input.mouseClick.variance.hint"] =
@@ -1619,7 +1619,7 @@ internal static class ActionStrings
         ["input.mouseDoubleClick.repeat.label"] = "重复次数",
         ["input.mouseDoubleClick.repeat.hint"] = "连着双击几次，从 1 起，默认 1，即一次双击。",
         ["input.mouseDoubleClick.intervalMs.label"] = "间隔",
-        ["input.mouseDoubleClick.intervalMs.hint"] = "两次双击之间停多久，单位是毫秒，默认 0。",
+        ["input.mouseDoubleClick.intervalMs.hint"] = "两次双击之间停多久，单位是毫秒，默认 200。",
         ["input.mouseDoubleClick.variance.label"] = "落点随机范围",
         ["input.mouseDoubleClick.variance.hint"] =
             "实际落点与上面写的坐标最多相差多少个像素，默认 0，即正好点在写的位置上。填了数就"
@@ -1669,7 +1669,7 @@ internal static class ActionStrings
         ["input.mouseScroll.amount.label"] = "数量",
         ["input.mouseScroll.amount.hint"] = "滚多远，按上面的单位计算，从 1 起，默认 3。",
         ["input.mouseScroll.smoothMs.label"] = "平滑时长",
-        ["input.mouseScroll.smoothMs.hint"] = "把这次滚动分摊到这段时间里分小段发送，单位是毫秒，默认 0，即一次"
+        ["input.mouseScroll.smoothMs.hint"] = "把这次滚动分摊到这段时间里分小段发送，单位是毫秒，默认 200；填 0 表示一次"
             + "滚完。程序自己带动画时用它。",
         ["input.mouseScroll.x.label"] = "X",
         ["input.mouseScroll.x.hint"] = "滚动位置的横坐标，按这一步的输入方式量起，单位是像素，默认 0。勾上「就在指针"
@@ -1683,7 +1683,7 @@ internal static class ActionStrings
         ["input.mouseScroll.repeat.label"] = "重复次数",
         ["input.mouseScroll.repeat.hint"] = "这么大的滚动量发几次，从 1 起，默认 1。",
         ["input.mouseScroll.intervalMs.label"] = "间隔",
-        ["input.mouseScroll.intervalMs.hint"] = "两次之间停多久，单位是毫秒，默认 0。",
+        ["input.mouseScroll.intervalMs.hint"] = "两次之间停多久，单位是毫秒，默认 120。",
 
         ["input.mouseDrag.name"] = "鼠标拖拽",
         ["input.mouseDrag.desc"] = "在起点按下，拖至终点后松开。",
@@ -1708,7 +1708,7 @@ internal static class ActionStrings
             + "里走完的。",
         ["input.mouseDrag.settleMs.label"] = "到终点先停",
         ["input.mouseDrag.settleMs.hint"] =
-            "拖到终点后、松开鼠标键之前先按住不动这么多毫秒，默认 0，即一到就松。要拖进格子里的"
+            "拖到终点后、松开鼠标键之前先按住不动这么多毫秒，默认 100；填 0 表示一到就松。要拖进格子里的"
             + "对象；只有指针在格子上停留过才会被放入；到达后立即松开会被视为从上方滑过。",
         ["input.mouseDrag.dragSteps.label"] = "移动步数",
         ["input.mouseDrag.dragSteps.hint"] = "拖拽过程中发出的中间移动事件数量，从 1 起，默认 20。步数越多，指针"
@@ -1758,7 +1758,7 @@ internal static class ActionStrings
         ["gamepad.button.repeat.label"] = "连按次数",
         ["gamepad.button.repeat.hint"] = "点按几下，从 1 起，默认 1；两次之间停多久由「连按间隔」说。",
         ["gamepad.button.intervalMs.label"] = "间隔",
-        ["gamepad.button.intervalMs.hint"] = "两次之间停多久，单位是毫秒，默认 0。",
+        ["gamepad.button.intervalMs.hint"] = "两次之间停多久，单位是毫秒，默认 100。",
 
         ["gamepad.stick.name"] = "手柄摇杆",
         ["gamepad.stick.desc"] = "把虚拟手柄的一根摇杆拨开，写的是偏离中心百分之多少。",
@@ -2971,8 +2971,8 @@ internal static class ActionStrings
         ["browser.fill.fillHow.option.fill"] = "一次填好",
         ["browser.fill.fillHow.option.type"] = "逐键输入",
         ["browser.fill.keyIntervalMs.label"] = "按键间隔",
-        ["browser.fill.keyIntervalMs.hint"] = "两个键之间停多久，0 到 10000 毫秒。默认 0，也就是不停，"
-            + "按页面能跟上的最快速度发；只有在「逐键输入」时才读它，页面嫌来得太快而漏掉按键时可以调大。",
+        ["browser.fill.keyIntervalMs.hint"] = "两个键之间停多久，0 到 10000 毫秒。默认 30，让页面有时间跟上；"
+            + "只有在「逐键输入」时才读它，页面仍嫌太快而漏掉按键时可以调大。",
         ["browser.fill.matchIndex.label"] = "第几个命中",
         ["browser.fill.narrow.label"] = "条件",
         ["browser.fill.narrow.hint"] = "要填写的那个元素" + NarrowHint,

@@ -19,9 +19,16 @@ WhaleGenie（鲸灵）是 Windows 上的通用宏与自动化工具，游戏与�
   `git subtree` 引入的一份，**不在这里改**：引擎、画面获取、Windows 适配器和它们的三套用例在那边
   提交，再用 `git subtree pull --prefix=core core main --squash` 取回来。
 - `WhaleGenie.Domain` 不依赖 Avalonia、窗口、ViewModel 或 MCP；`WhaleGenie.Mcp` 不依赖 Avalonia、
-  Views 或 Runtime，机器控制、运行宏与运行日志工具由 `WhaleGenie.App` 作为 tool owner 注入。
-- `WhaleGenie.App` 不依赖 Avalonia 或任何窗口类型：触发器、运行编排、MCP 宿主与工具、两种启动形态
-  共用的组合根都在这里，界面工程只在它上面补窗口与主 ViewModel。
+  Views 或 Runtime，机器控制、运行宏与运行日志工具留在 `WhaleGenie.App`，由 MCP 宿主扫描两个程序集发现。
+- `WhaleGenie.App` 不依赖 Avalonia 或任何窗口类型：触发器、运行编排、系统开关（`SystemState`）、
+  MCP 宿主与工具、两种启动形态共用的组合根都在这里，界面工程只在它上面补窗口与主 ViewModel。
+- 系统开关只有一个写者：`SystemState` 在 `WhaleGenie.App`，页面、热键与窗口写同一个对象；触发宿主
+  跟随它启停触发器，声音由宿主播，页面不保存副本也不自行发声。
+- 网页壳是界面层的一部分：桥处理器（`src/WhaleGenie/Bridge/`）不引用 WebView 控件类型，传输细节由
+  `src/WhaleGenie/Web/` 的适配器独占；页面用户可见文案只经桥取词表，两条由 `WebUiBoundaryTests`
+  核对。网页源与构建在仓库根的 `webui/`，产物是一个内联的 `index.html`。页面只做视图：编辑、
+  设置、运行与全局变量的草稿、校验和历史留在 C#，桥只传快照与命令。
+- 网页源必须是严格 UTF-8；页面不写用户可见的中英文字面量，桥错误消息也走 `Strings` 双语表。
 - 除 `App.axaml.cs`、`Program.cs` 与 `SharedDevices.cs` 承担的组合、入口分派和生命周期职责外，
   界面与应用两层不直接引用第三方设备库或 `WhaleGenie.Platform.Windows`；设备能力通过 Core 契约取得。
 - `WhaleGenie.GraphicsCapture` 只取得屏幕像素：读哪里、用哪种抓法由 Core 的设备契约说明，它实现
@@ -31,14 +38,15 @@ WhaleGenie（鲸灵）是 Windows 上的通用宏与自动化工具，游戏与�
 
 ## 视觉契约
 
-- 界面改动先读 [DESIGN.md](DESIGN.md)，再检索现有令牌与样式；不以 FluentAvalonia 的默认外观
-  作为设计依据。
-- 颜色、字号、间距、圆角、状态与窗口框架只从契约声明的角色和 `Themes/` 令牌取值；不在窗口中
-  新建颜色体系、第二套主题或未登记的样式类。
+- 界面改动先读 [DESIGN.md](DESIGN.md)，再检索现有令牌与样式。原生残留只按第 5 节，网页壳按第 6 节：
+  网页壳以 Fluent UI 默认令牌为底，原生只用于必须先于网页存在或直接操作桌面的面，项目覆盖见该节。
+- 颜色、字号、间距、圆角、状态与窗口框架：原生窗口只从契约声明的角色和 `Themes/` 令牌取值，
+  网页壳只从 Fluent 的 CSS 自定义属性取值；不在窗口或页面中新建颜色体系、第二套主题或未登记的
+  样式类。
 - 仓库存放的 `.mcp.json` 提供 `avalonia-docs` 文档服务。它用于查 Avalonia/FluentAvalonia 的
   API、控件与属性，不覆盖 `DESIGN.md` 或项目令牌。
 - 视觉规则、令牌、控件样式、视图与对应测试同轮修改；只改 XAML 或只改文档都算未完成。改完按
-  `DESIGN.md` 第 11 节做无头与真机检查。
+  `DESIGN.md` 第 7 节做无头与真机检查。
 
 ## 必须遵守的开发规则
 
@@ -50,15 +58,16 @@ WhaleGenie（鲸灵）是 Windows 上的通用宏与自动化工具，游戏与�
 4. **每个动作必须有引擎用例。** 新增动作至少有一条用例执行到它；目录、引擎、检查、文案、页面、
    返回值、失败键、测试和手册在同一轮对齐，新增目录事实须有可失败的对账用例。
 5. **用户可见文字统一进入文案表。** 英文与中文分别写入 `Strings`，动作中文写入 `ActionStrings`，
-   不在代码或 XAML 中写死；新增键补齐各语言并通过 `LocalizationTests`。
+   不在代码、XAML 或网页中写死；桥错误消息同样走文案表；新增键补齐各语言并通过
+   `LocalizationTests` 与网页键对账。
 6. **字段名属于文件格式。** 一个概念使用一个名字，同一字段不得表示不同含义；记录字段统一使用
    `FieldNames`。同名字段的保留例外登记在开发文档，由 `FieldNameTests` 核对。
 7. **当前阶段不保留旧宏格式兼容。** 不增加字段别名、双读或迁移分支；被取代的参数、返回值、开关、
    文案、测试和文档同版删除。不兼容的文件形状变化须升级包格式并拒绝旧包，退役动作报
    `Run.Unsupported`。
 8. **有状态依赖由组合根组装。** `AppServices` 负责对象图，`SharedDevices` 负责共享设备，
-   `App.axaml.cs` 负责生命周期；窗口和 ViewModel 通过构造函数取得依赖。新增 MCP 工具还须纳入宿主
-   发现列表并验证注册。
+   `App.axaml.cs` 负责生命周期；窗口和 ViewModel 通过构造函数取得依赖。新增 MCP 工具只写方法与
+   审计声明：宿主扫描两个程序集发现它，对账用例核对 `tools.list` 与声明。
 9. **失败键与日志键分离。** `Run.*` 供宏分支处理并同步 `RunKeys` 与手册，用户失败键使用 `User.*`，
    日志使用 `Log.*`。步骤结果只属于本次尝试，未写入即为空，不得沿用重试、循环或子宏的旧值。
 10. **自动化可行的行为必须进入测试。** 无头测试验证引擎请求、界面逻辑和可读取的样式状态；真实输入、

@@ -225,7 +225,7 @@ internal static class FileActions
         var line = run.Args(step).ValueOf("logLine").AsText();
         if (run.Flag(step, "timestamp", true))
         {
-            line = DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
+            line = run.Evaluation.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
                 + " " + line;
         }
 
@@ -450,7 +450,7 @@ internal static class FileActions
             _ => TimeSpan.FromDays(count),
         };
 
-        return DateTimeOffset.Now - back;
+        return run.Evaluation.Now - back;
     }
 
     /// <summary>
@@ -459,20 +459,7 @@ internal static class FileActions
     /// </summary>
     private static IEnumerable<FileEntry> InOrder(IEnumerable<FileEntry> files, string key,
         bool descending)
-    {
-        var ordered = key.ToLowerInvariant() switch
-        {
-            "size" => files.OrderBy(entry => entry.Size),
-            "modified" => files.OrderBy(entry => entry.Modified),
-            "created" => files.OrderBy(entry => entry.Created),
-            "extension" => files.OrderBy(entry => Path.GetExtension(entry.Name),
-                StringComparer.OrdinalIgnoreCase),
-            _ => files.OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase),
-        };
-
-        var byName = ordered.ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase);
-        return descending ? byName.Reverse() : byName;
-    }
+        => FileOrder.Of(files, key, descending);
 
     // ------------------------------------------------------------------ variables
 

@@ -84,6 +84,44 @@ public sealed partial class ProjectTriggers
         return null;
     }
 
+    /// <summary>
+    /// The next menu cell after the one placed last, rather than the first hole. Adding to the
+    /// menu should put the new cell after the existing ones, so deleting a cell does not make the
+    /// next add jump back into the gap.
+    /// </summary>
+    public (string PageId, int Row, int Column)? NextFreeMenuCell(
+        IReadOnlyCollection<MenuSpec>? reserved = null)
+    {
+        var additional = reserved ?? [];
+        var pages = CommonMenuPages();
+        foreach (var page in pages)
+        {
+            var used = Entries
+                .Where(entry => entry.Spec is MenuSpec menu && menu.PageId == page.Id)
+                .Select(entry => (MenuSpec)entry.Spec)
+                .Concat(additional.Where(menu => menu.PageId == page.Id))
+                .Select(menu => menu.Row * MenuColumns + menu.Column)
+                .Where(index => index >= 0)
+                .ToHashSet();
+            var last = used.Count == 0 ? -1 : used.Max();
+            for (var index = last + 1; index < MenuRegionRows * MenuColumns; index++)
+            {
+                if (!used.Contains(index))
+                {
+                    return (page.Id, index / MenuColumns, index % MenuColumns);
+                }
+            }
+        }
+
+        if (pages.Count < MaxCommonMenuPages)
+        {
+            var page = AddCommonMenuPage();
+            return (page.Id, 0, 0);
+        }
+
+        return null;
+    }
+
     public IReadOnlyList<MenuPage> CommonMenuPages()
         => [.. MenuPages.Where(page => page.Region == MenuPageRegion.Common)];
 

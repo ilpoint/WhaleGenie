@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using WhaleGenie.Models;
-using WhaleGenie.ViewModels;
 
 namespace WhaleGenie.Runtime;
 
@@ -37,7 +36,8 @@ public sealed record GlobalHotkeyPlan(
     bool AutomationEnabled,
     IReadOnlyList<string> ClaimedBindings,
     IReadOnlyList<InterfaceHotkeyGroup> InterfaceGroups,
-    string MenuLauncher = "")
+    string MenuLauncher = "",
+    bool MenuOnlyInPrograms = false)
 {
     public static GlobalHotkeyPlan Empty { get; } =
         new(string.Empty, false, [], [], string.Empty);
@@ -50,14 +50,16 @@ public sealed record GlobalHotkeyPlan(
 
     /// <param name="systemHotkey">The program's own on/off key, read by the caller.</param>
     /// <param name="menuLauncher">The key that opens the project menu, read by the caller.</param>
-    public static GlobalHotkeyPlan From(MainViewModel viewModel, string systemHotkey, string menuLauncher)
+    /// <param name="menuOnlyInPrograms">Whether that key opens the menu only in programs with a rule.</param>
+    public static GlobalHotkeyPlan From(ProjectWorkspace workspace, SystemState system,
+        string systemHotkey, string menuLauncher, bool menuOnlyInPrograms = false)
     {
         var claimed = new List<string>();
         var groups = new List<InterfaceHotkeyGroup>();
         var toggles = new List<MacroToggleHotkey>();
-        if (viewModel.IsRunning)
+        if (system.IsEnabled)
         {
-            foreach (var entry in viewModel.Triggers.Entries)
+            foreach (var entry in workspace.Triggers.Entries)
             {
                 if (entry.IsEnabled && entry.Spec is KeySpec key && key.Binding.Trim().Length > 0)
                 {
@@ -69,19 +71,21 @@ public sealed record GlobalHotkeyPlan(
             {
                 claimed.Add(menuLauncher);
             }
-            var liveGroups = viewModel.Triggers.InterfaceGroups()
-                .Select(group => group.Key)
-                .ToHashSet(StringComparer.Ordinal);
-            foreach (var layout in viewModel.Triggers.InterfaceLayouts
-                         .Where(layout => layout.ToggleHotkey.Trim().Length > 0
-                             && liveGroups.Contains(layout.GroupKey)))
+            // One key per live group, read the same way the editor and the panels read it: a file
+            // may still hold the same rule under the older comparison spelling, and only one of
+            // those rows decides the place and the toggle key.
+            foreach (var group in workspace.Triggers.InterfaceGroups())
             {
-                groups.Add(new InterfaceHotkeyGroup(layout.GroupKey, layout.ToggleHotkey.Trim()));
+                var hotkey = workspace.Triggers.LayoutFor(group.Rule).ToggleHotkey.Trim();
+                if (hotkey.Length > 0)
+                {
+                    groups.Add(new InterfaceHotkeyGroup(group.Key, hotkey));
+                }
             }
 
             // A disarmed macro keeps its key in the plan on purpose: the key is how somebody arms it
             // again, so dropping it while it is off would leave the switch one-way.
-            foreach (var macro in viewModel.Macros)
+            foreach (var macro in workspace.Macros)
             {
                 var key = macro.ToggleKey.Trim();
                 var name = macro.Name.Trim();
@@ -94,10 +98,11 @@ public sealed record GlobalHotkeyPlan(
 
         return new GlobalHotkeyPlan(
             systemHotkey,
-            viewModel.IsRunning,
+            system.IsEnabled,
             [.. claimed],
             [.. groups],
-            menuLauncher)
+            menuLauncher,
+            menuOnlyInPrograms)
         {
             MacroToggles = [.. toggles],
         };

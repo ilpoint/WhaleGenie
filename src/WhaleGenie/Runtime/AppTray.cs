@@ -16,7 +16,7 @@ namespace WhaleGenie.Runtime;
 /// leaves the user with nothing listening and no sign of why. So the window goes out of the way
 /// instead, the icon is where it comes back from, and stopping on purpose is the icon's menu.
 /// </summary>
-public sealed class AppTray : IDisposable
+public sealed class AppTray : IDisposable, WhaleGenie.Contracts.IAppExit
 {
     /// <summary>
     /// The tray this program has, or null when it has none. A window that asks about work which is
@@ -113,6 +113,17 @@ public sealed class AppTray : IDisposable
         {
             if (Refused(window))
             {
+                // The window only refused because it has a question to ask. A question drawn into
+                // a window that is hidden away or minimized is not a question the person can see,
+                // and the close would look as if it did nothing at all.
+                if (!window.IsVisible)
+                {
+                    window.Show();
+                }
+
+                window.WindowState = WindowState.Normal;
+                window.Activate();
+
                 _waiting = windows;
                 _whenGone = finish;
                 window.Closed += OnAnswered;
@@ -219,8 +230,10 @@ public sealed class AppTray : IDisposable
     /// </summary>
     private void OnClosing(object? sender, WindowClosingEventArgs e)
     {
-        if (_exiting)
+        if (_exiting || e.Cancel)
         {
+            // A question from the project session already said the window is staying; hiding it
+            // under the dialog would take the question away with the window.
             return;
         }
 

@@ -87,28 +87,15 @@ internal static class PointerActions
                 await Pacing.Pause(interval, token);
             }
 
-            if (smooth <= 0)
-            {
-                run.Input(step).Scroll(direction, total, point.Device.X, point.Device.Y);
-                continue;
-            }
-
-            // One event per 15 ms is about 66 a second: roughly the fastest an application would
-            // draw its scrolling at, and never more events than there are units to send.
-            var events = Math.Clamp(smooth / 15, 1, total);
-            var share = total / events;
-            var extra = total % events;
-
-            for (var index = 0; index < events; index++)
+            foreach (var turn in WheelPlan.Of(total, smooth))
             {
                 token.ThrowIfCancellationRequested();
-                if (index > 0)
+                if (turn.PauseBeforeMs > 0)
                 {
-                    await Pacing.Pause(smooth / events, token);
+                    await Pacing.Pause(turn.PauseBeforeMs, token);
                 }
 
-                run.Input(step).Scroll(direction, share + (index < extra ? 1 : 0),
-                    point.Device.X, point.Device.Y);
+                run.Input(step).Scroll(direction, turn.Units, point.Device.X, point.Device.Y);
             }
         }
 
@@ -280,7 +267,8 @@ internal static class PointerActions
         }
 
         run.Input(step).MoveMouseAlong(
-            MousePath.Plan(route, from, to, MousePath.StepsFor(route, duration)), duration);
+            MousePath.Plan(route, from, to, MousePath.StepsFor(route, duration),
+                run.Evaluation.Random), duration);
     }
 
     /// <summary>Presses, travels, and lets go: the same shape of path as a plain move.</summary>
@@ -313,7 +301,8 @@ internal static class PointerActions
             else
             {
                 run.Input(step).DragAlong(run.Button(step),
-                    MousePath.Plan(route, from.Device, to.Device, steps), duration);
+                    MousePath.Plan(route, from.Device, to.Device, steps, run.Evaluation.Random),
+                    duration);
             }
 
             run.Points.GivePoints(step, from.Screen, from.Window, "screenStartPoint",
@@ -327,8 +316,8 @@ internal static class PointerActions
         // how a drag onto something turns into a drag past it. That is three calls rather than the
         // one the devices offer, because the one they offer lets go before it comes back.
         run.Input(step).MouseDown(run.Button(step), from.Device.X, from.Device.Y);
-        run.Input(step).MoveMouseAlong(MousePath.Plan(route, from.Device, to.Device, steps),
-            duration);
+        run.Input(step).MoveMouseAlong(
+            MousePath.Plan(route, from.Device, to.Device, steps, run.Evaluation.Random), duration);
         await Pacing.Pause(settle, token);
         run.Input(step).MouseUp(run.Button(step), to.Device.X, to.Device.Y);
         run.Points.GivePoints(step, from.Screen, from.Window, "screenStartPoint",

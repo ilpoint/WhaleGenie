@@ -59,6 +59,7 @@ public sealed partial class MacroTriggerService
         _windowEvents.ForegroundChanged -= OnForegroundChanged;
 
         ReleaseHook();
+        ClearReplacements();
 
         _poll.Change(Timeout.Infinite, Timeout.Infinite);
         _programs.Change(Timeout.Infinite, Timeout.Infinite);

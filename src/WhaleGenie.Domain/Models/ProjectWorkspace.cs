@@ -18,9 +18,10 @@ namespace WhaleGenie.Models;
 /// window. The split is what lets the MCP tools talk to the document instead of to the window: a
 /// draft is applied to this object, and the window hears about it through <see cref="Changed"/>.
 /// </remarks>
-public sealed class ProjectWorkspace : ObservableObject
+public sealed partial class ProjectWorkspace : ObservableObject
 {
     private readonly string _appVersion;
+    private readonly List<PublicMacroEntry> _library = [];
     private string? _currentPath;
     private bool _isDirty;
     private int _revision;
@@ -54,6 +55,13 @@ public sealed class ProjectWorkspace : ObservableObject
 
     /// <summary>Every trigger entry in the project, including the one the list is filtered by.</summary>
     public ProjectTriggers Triggers { get; } = new();
+
+    /// <summary>
+    /// Public macros that travel inside this project package. They are a project-local shelf, not
+    /// the machine-wide library: opening another project's package cannot change this machine's
+    /// public macros.
+    /// </summary>
+    public IReadOnlyList<PublicMacroEntry> Library => _library;
 
     /// <summary>Package file the macros are saved to, or <c>null</c> before the first save.</summary>
     public string? CurrentPath
@@ -90,12 +98,22 @@ public sealed class ProjectWorkspace : ObservableObject
     /// </summary>
     public event EventHandler? Changed;
 
+    /// <summary>Raised when the embedded public macro shelf changes, without every macro edit.</summary>
+    public event EventHandler? LibraryChanged;
+
+    /// <summary>
+    /// Raised when the whole document is replaced by another one (a package opened, a draft
+    /// applied, a recovery restored). Unlike <see cref="Changed"/> this is raised even when the
+    /// arriving document is already clean, because every instance the window was holding is gone.
+    /// </summary>
+    public event EventHandler? Replaced;
+
     /// <summary>
     /// Adds a macro created in the macro editor and assigns it a display name. The entries the
     /// editor made for it come in the same write, so the project never holds a macro whose triggers
     /// have not arrived yet.
     /// </summary>
-    public void AddMacro(MacroItem macro, IReadOnlyList<TriggerEntry>? entries = null)
+    public MacroItem AddMacro(MacroItem macro, IReadOnlyList<TriggerEntry>? entries = null)
     {
         if (string.IsNullOrWhiteSpace(macro.Name))
         {
@@ -130,6 +148,7 @@ public sealed class ProjectWorkspace : ObservableObject
 
         Triggers.Project([macro]);
         MarkDirty();
+        return macro;
     }
 
     /// <summary>
@@ -186,9 +205,11 @@ public sealed class ProjectWorkspace : ObservableObject
     public void ClearMacros()
     {
         Macros.Clear();
+        _library.Clear();
         Triggers.Entries.Clear();
         Triggers.InterfaceLayouts.Clear();
         Triggers.ResetMenu();
+        LibraryChanged?.Invoke(this, EventArgs.Empty);
         MarkDirty();
     }
 
@@ -197,6 +218,60 @@ public sealed class ProjectWorkspace : ObservableObject
     {
         macro.IsEnabled = !macro.IsEnabled;
         MarkDirty();
+    }
+
+    /// <summary>
+    /// Puts the macros in the order the list shows them and writes that order into the project.
+    /// The page sends the complete order, not a pair of neighbours, so a drop that crosses a filter
+    /// or a hidden row cannot lose a macro on the way back.
+    /// </summary>
+    public bool ReorderMacros(IReadOnlyList<string> orderedNames)
+    {
+        if (orderedNames.Count != Macros.Count)
+        {
+            return false;
+        }
+
+        var byName = new Dictionary<string, MacroItem>(StringComparer.OrdinalIgnoreCase);
+        foreach (var macro in Macros)
+        {
+            if (!byName.TryAdd(macro.Name, macro))
+            {
+                return false;
+            }
+        }
+
+        var desired = new List<MacroItem>(Macros.Count);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in orderedNames)
+        {
+            if (string.IsNullOrWhiteSpace(name)
+                || !byName.TryGetValue(name, out var macro)
+                || !seen.Add(name))
+            {
+                return false;
+            }
+
+            desired.Add(macro);
+        }
+
+        if (desired.SequenceEqual(Macros))
+        {
+            return false;
+        }
+
+        for (var index = 0; index < desired.Count; index++)
+        {
+            var wanted = desired[index];
+            if (!ReferenceEquals(Macros[index], wanted))
+            {
+                Macros.Move(Macros.IndexOf(wanted), index);
+            }
+        }
+
+        Triggers.Project([.. Macros]);
+        MarkDirty();
+        return true;
     }
 
     /// <summary>
@@ -220,23 +295,23 @@ public sealed class ProjectWorkspace : ObservableObject
         MarkDirty();
     }
 
-    /// <summary>Writes the macro list and the shared variables to a package file.</summary>
-    public void SavePackage(string path)
+    /// <summary>
+    /// Adds entries from another package to this project's embedded library. The caller already
+    /// resolved names and ids; the project only owns the shelf and its dirty flag.
+    /// </summary>
+    public void MergeLibrary(IReadOnlyList<PublicMacroEntry> entries)
     {
-        // The pictures are in the folder of the project as it stands now, which is not the folder of
-        // the file being written when this is a save-as: without saying so, a package written
-        // somewhere else silently loses the pictures it refers to.
-        MacroPackage.Save(path, [.. Macros], Triggers, [.. Variables.Globals], _appVersion,
-            ImageAssets.FolderFor(CurrentPath));
-        CurrentPath = path;
-        IsDirty = false;
+        _library.AddRange(entries);
+        LibraryChanged?.Invoke(this, EventArgs.Empty);
+        MarkDirty();
     }
 
-    /// <summary>Replaces everything with the contents of a package file.</summary>
-    public void OpenPackage(string path)
+    /// <summary>
+    /// Replaces everything with a package already read on some other thread. The reader owns the
+    /// file; this part owns the lists.
+    /// </summary>
+    public void ApplyPackage(string path, PackageContents contents)
     {
-        var contents = MacroPackage.Load(path);
-
         Macros.Clear();
         foreach (var macro in contents.Macros)
         {
@@ -244,11 +319,15 @@ public sealed class ProjectWorkspace : ObservableObject
         }
         Triggers.ReplaceAll(contents.Triggers);
         Triggers.Project([.. Macros]);
+        _library.Clear();
+        _library.AddRange(contents.Library);
         LoadSharedVariables(contents.Globals, replace: true, Persisted);
 
         CurrentPath = path;
         IsDirty = false;
         Revision++;
+        LibraryChanged?.Invoke(this, EventArgs.Empty);
+        Replaced?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>

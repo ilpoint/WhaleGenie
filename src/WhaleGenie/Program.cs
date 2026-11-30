@@ -7,13 +7,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using WhaleGenie.Core.Devices;
-using WhaleGenie.Platform.Windows;
 using WhaleGenie.Localization;
 using WhaleGenie.Mcp;
+using WhaleGenie.Platform.Windows;
 using WhaleGenie.Runtime;
-#if DEBUG
-using Declarative.Avalonia.AgentTools;
-#endif
 
 namespace WhaleGenie;
 
@@ -34,8 +31,8 @@ sealed class Program
     {
         // The model layer remembers what language the person chose through these two, so it can stay
         // free of the interface's settings file. Set before anything is drawn or said.
-        Strings.LoadLanguage = LocalSettings.Load;
-        Strings.SaveLanguage = LocalSettings.Store;
+        Strings.LoadLanguage = AppSettings.Shared.Load;
+        Strings.SaveLanguage = AppSettings.Shared.Store;
 
         AppDomain.CurrentDomain.UnhandledException += (_, error) =>
             AppDiagnostics.Record("process.unhandled",
@@ -107,6 +104,38 @@ sealed class Program
             App.ThemeProbe = true;
             Run(args);
             return 0;
+        }
+
+        // The S0 gate of the Lit overlay plan: one transparent page over the desktop, with no
+        // project, no devices and no bridge, so the machine's own answer can be looked at.
+        if (args.Contains("--overlay-probe", System.StringComparer.Ordinal))
+        {
+            App.OverlayProbe = true;
+            Run(args);
+            return 0;
+        }
+
+        // Opens the Lit menu overlay beside the ordinary shell: the bridge, the project and the
+        // page are real, so the host can be judged before the native menu is taken away.
+        if (args.Contains("--menu-overlay", System.StringComparer.Ordinal))
+        {
+            App.MenuOverlay = true;
+        }
+
+        if (args.Contains("--wheel-overlay", System.StringComparer.Ordinal))
+        {
+            App.WheelOverlay = true;
+        }
+
+
+        // The web shell is the ordinary window; --webui-dev points it at a Vite dev server so page
+        // edits hot-reload while the program runs. Debug only: Release loads the packed page.
+        foreach (var argument in args)
+        {
+            if (argument.StartsWith("--webui-dev", System.StringComparison.Ordinal))
+            {
+                App.WebUiDev = WebUiDevUrl(argument);
+            }
         }
 #endif
 
@@ -195,16 +224,21 @@ sealed class Program
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr AddDllDirectory(string newDirectory);
 
+#if DEBUG
+    /// <summary>The address after <c>--webui-dev</c>, or the dev server's default port.</summary>
+    private static string WebUiDevUrl(string argument)
+    {
+        var separator = argument.IndexOf('=');
+        return separator >= 0 ? argument[(separator + 1)..] : "http://localhost:5173";
+    }
+#endif
+
     // Avalonia configuration, don't remove; also used by visual designer.
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()
 #if DEBUG
             .WithDeveloperTools()
-            // 给 agent 的界面自省：loopback 的 MCP，只在调试版里开，随进程一起结束。
-            // 只读那一层默认就在；EnableInteraction 打开后才有 tap / click_at / invoke 这些
-            // 真正驱动界面的工具，它们也才登记上来。不加这一项，连接器里只会有 22 个只读工具。
-            .UseAgentInspector(options => options.EnableInteraction = true)
 #endif
             .WithInterFont()
             .LogToTrace();

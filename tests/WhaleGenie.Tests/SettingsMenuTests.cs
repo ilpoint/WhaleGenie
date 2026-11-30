@@ -1,11 +1,11 @@
 using System;
 using System.IO;
-using Avalonia.Controls;
 using WhaleGenie.Core.Devices;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
+using WhaleGenie.Runtime;
+using WhaleGenie.Tests.Support;
 using WhaleGenie.ViewModels;
-using WhaleGenie.Views;
 
 namespace WhaleGenie.Tests;
 
@@ -34,7 +34,7 @@ public class SettingsMenuTests
     {
         var project = new MainViewModel();
         var viewModel = new SettingsViewModel(() => DriverInputState.Ready,
-            project: project);
+            project: project.Workspace, markMenuChanged: project.MarkMenuChanged, system: project.SystemSwitch);
 
         viewModel.AddMenuRule(new WindowRule(Title: "Notepad"));
         var row = viewModel.MenuRules.Single(candidate => !candidate.IsDefault);
@@ -51,7 +51,7 @@ public class SettingsMenuTests
     {
         var project = new MainViewModel();
         var viewModel = new SettingsViewModel(() => DriverInputState.Ready,
-            project: project);
+            project: project.Workspace, markMenuChanged: project.MarkMenuChanged, system: project.SystemSwitch);
         var rule = new WindowRule(Process: "game", How: WindowHow.ProcessEquals);
         project.Triggers.BlockedMenuRules.Add(rule);
         viewModel.RefreshMenuRules();
@@ -68,13 +68,49 @@ public class SettingsMenuTests
     }
 
     [Fact]
+    public void The_menu_can_be_limited_to_programs_with_their_own_rule()
+    {
+        InOwnSettings(() =>
+        {
+            var desktop = new WindowsForChecks()
+                .Add(1, "Untitled - Notepad", "notepad", "Notepad")
+                .Add(2, "Calculator", "calc", "CalcFrame");
+            var project = new MainViewModel();
+            var viewModel = new SettingsViewModel(() => DriverInputState.Ready,
+                project: project.Workspace, markMenuChanged: project.MarkMenuChanged,
+                system: project.SystemSwitch);
+            project.IsRunning = true;
+            viewModel.CaptureMenuLauncher("F11");
+
+            Assert.False(project.Triggers.HasContextMenuRule(desktop.Open[0], desktop));
+            viewModel.SetMenuOnlyInPrograms(true);
+            Assert.True(LocalSettings.LoadMenuOnlyInPrograms());
+            Assert.True(GlobalHotkeyPlan.From(project.Workspace, project.SystemSwitch,
+                "Home", "F11", true).MenuOnlyInPrograms);
+            Assert.Equal(Strings.Get("Settings.MenuOnlyInProgramsNoRule"),
+                viewModel.MenuLauncherStatus);
+
+            project.Triggers.EnsureProcessMenuRule(desktop.Open[0], "notepad", "Notepad");
+            Assert.True(project.Triggers.HasContextMenuRule(desktop.Open[0], desktop));
+            Assert.False(project.Triggers.HasContextMenuRule(desktop.Open[1], desktop));
+            var empty = project.Triggers.AddContextMenuPage(WindowRule.Empty);
+            Assert.False(project.Triggers.HasContextMenuRule(desktop.Open[1], desktop));
+            project.Triggers.RemoveMenuPage(empty.Id);
+            Assert.Equal(Strings.Get("Settings.MenuEmpty"), viewModel.MenuLauncherStatus);
+
+            viewModel.SetMenuOnlyInPrograms(false);
+            Assert.False(LocalSettings.LoadMenuOnlyInPrograms());
+        });
+    }
+
+    [Fact]
     public void The_launcher_status_explains_system_empty_and_ready_states()
     {
         InOwnSettings(() =>
         {
             var project = new MainViewModel();
             var viewModel = new SettingsViewModel(() => DriverInputState.Ready,
-                project: project);
+                project: project.Workspace, markMenuChanged: project.MarkMenuChanged, system: project.SystemSwitch);
             viewModel.CaptureMenuLauncher("F11");
 
             Assert.Equal(Strings.Get("Settings.MenuSystemOff"), viewModel.MenuLauncherStatus);
@@ -98,7 +134,7 @@ public class SettingsMenuTests
     {
         var project = new MainViewModel();
         var viewModel = new SettingsViewModel(() => DriverInputState.Ready,
-            project: project);
+            project: project.Workspace, markMenuChanged: project.MarkMenuChanged, system: project.SystemSwitch);
         viewModel.AddMenuRule(new WindowRule(Title: "Notepad"));
         viewModel.AddMenuRule(new WindowRule(Title: "Browser"));
         viewModel.AddMenuRule(new WindowRule(Title: "Office"));
@@ -110,24 +146,6 @@ public class SettingsMenuTests
         Assert.Equal(["Browser", "Notepad", "Office"],
             viewModel.MenuRules.Where(row => !row.IsDefault)
                 .Select(row => row.Rule.MatchValue));
-    }
-
-    [Fact]
-    public void Settings_opens_on_the_requested_trigger_page()
-    {
-        Ui.Run(() =>
-        {
-            var project = new MainViewModel();
-            var window = new SettingsWindow(project, null, SettingsSubPage.MenuLauncher);
-            window.Show();
-
-            var viewModel = Assert.IsType<SettingsViewModel>(window.DataContext);
-            Assert.Equal(SettingsSubPage.MenuLauncher, viewModel.SelectedPage);
-            Assert.True(viewModel.IsMenuLauncherPage);
-            Assert.NotNull(SettingsView.Find<Button>(window, "CaptureMenuLauncherButton"));
-            Assert.NotNull(SettingsView.Find<ListBox>(window, "MenuRuleList"));
-            window.Close();
-        });
     }
 
     private static void InOwnSettings(Action check)

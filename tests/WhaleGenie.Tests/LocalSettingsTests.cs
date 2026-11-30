@@ -7,7 +7,6 @@ using Avalonia.Controls;
 using WhaleGenie.Core.Devices;
 using WhaleGenie.GraphicsCapture;
 using WhaleGenie.Localization;
-using WhaleGenie.Models;
 using WhaleGenie.Runtime;
 using WhaleGenie.ViewModels;
 using WhaleGenie.Views;
@@ -130,69 +129,6 @@ public class LocalSettingsTests
     }
 
     /// <summary>
-    /// 已启用的宏排在前面：关闭时保持项目原有顺序，打开后只把两组分开，组内顺序不变。
-    /// </summary>
-    [Fact]
-    public void Enabled_macros_can_be_listed_first_without_reordering_each_group()
-    {
-        InOwnFile(_ =>
-        {
-            var viewModel = new MainViewModel();
-            viewModel.SelectedView = MacroView.All;
-
-            viewModel.AddMacro(new MacroItem { Name = "停用一", IsEnabled = false });
-            viewModel.AddMacro(new MacroItem { Name = "启用一" });
-            viewModel.AddMacro(new MacroItem { Name = "停用二", IsEnabled = false });
-            viewModel.AddMacro(new MacroItem { Name = "启用二" });
-
-            Assert.Equal(["停用一", "启用一", "停用二", "启用二"],
-                viewModel.VisibleMacros.Select(macro => macro.Name));
-
-            LocalSettings.StoreEnabledFirst(true);
-            viewModel.RefreshVisibleMacros();
-
-            Assert.Equal(["启用一", "启用二", "停用一", "停用二"],
-                viewModel.VisibleMacros.Select(macro => macro.Name));
-        });
-    }
-
-    /// <summary>
-    /// 启用/停用之后列表立刻按「已启用排前」换位，菜单上写的也是接下来会发生的事 —— 否则圆点与顺序
-    /// 会各说各的，直到下一次刷新。
-    /// </summary>
-    [Fact]
-    public void Arming_a_macro_moves_it_within_the_order_at_once()
-    {
-        InOwnFile(_ =>
-        {
-            LocalSettings.StoreEnabledFirst(true);
-            var viewModel = new MainViewModel();
-            viewModel.SelectedView = MacroView.All;
-
-            var first = new MacroItem { Name = "甲" };
-            var second = new MacroItem { Name = "乙", IsEnabled = false };
-            var third = new MacroItem { Name = "丙", IsEnabled = false };
-            viewModel.AddMacro(first);
-            viewModel.AddMacro(second);
-            viewModel.AddMacro(third);
-
-            Assert.Equal(["甲", "乙", "丙"], viewModel.VisibleMacros.Select(macro => macro.Name));
-            Assert.Equal(Strings.Get("Main.DisableMacro"), first.ToggleLabel);
-            Assert.Equal(Strings.Get("Main.EnableMacro"), third.ToggleLabel);
-
-            // 丙启用：进到启用的那一组末尾，乙仍在停用组里。
-            viewModel.ToggleMacro(third);
-            Assert.Equal(["甲", "丙", "乙"], viewModel.VisibleMacros.Select(macro => macro.Name));
-            Assert.Equal(Strings.Get("Main.DisableMacro"), third.ToggleLabel);
-
-            // 甲停用：让出第一位，两个停用的仍按项目里的先后排。
-            viewModel.ToggleMacro(first);
-            Assert.Equal(["丙", "甲", "乙"], viewModel.VisibleMacros.Select(macro => macro.Name));
-            Assert.Equal(Strings.Get("Main.EnableMacro"), first.ToggleLabel);
-        });
-    }
-
-    /// <summary>
     /// 停止录制的快捷键默认 Ctrl+F10；改过的读得回来，文件里那一格空着也回到默认 —— 一个停不下来的
     /// 录制比一个用默认键的录制糟得多。设置窗口按下的组合键走同一条路，写坏的键不写进去。
     /// </summary>
@@ -207,6 +143,7 @@ public class LocalSettingsTests
             Assert.Equal("F9", LocalSettings.LoadRecordStopKey());
 
             File.WriteAllText(path, """{"RecordStopKey":""}""");
+            LocalSettings.Forget();
             Assert.Equal("Ctrl+F10", LocalSettings.LoadRecordStopKey());
 
             var settings = new SettingsViewModel(() => DriverInputState.Ready);
@@ -267,6 +204,7 @@ public class LocalSettingsTests
         InOwnFile(path =>
         {
             File.WriteAllText(path, "{}");
+            LocalSettings.Forget();
 
             Assert.Equal(LocalSettings.ForCulture(CultureInfo.CurrentUICulture), LocalSettings.Load());
             Assert.Equal(CaptureWay.Auto, LocalSettings.LoadCaptureWindow());
@@ -310,8 +248,8 @@ public class LocalSettingsTests
             var screen = CaptureChoice.Current.Screen;
             try
             {
-                CaptureSetup.StoreWindow(CaptureWay.PrintWindow);
-                CaptureSetup.StoreScreen(CaptureWay.DesktopDuplication);
+                CaptureSetup.StoreWindow(AppSettings.Shared, CaptureWay.PrintWindow);
+                CaptureSetup.StoreScreen(AppSettings.Shared, CaptureWay.DesktopDuplication);
 
                 Assert.Equal(CaptureWay.PrintWindow, LocalSettings.LoadCaptureWindow());
                 Assert.Equal(CaptureWay.DesktopDuplication, LocalSettings.LoadCaptureScreen());
@@ -320,7 +258,7 @@ public class LocalSettingsTests
 
                 // A window opened afterwards shows what is in effect, and putting a choice back is a
                 // change like any other.
-                var viewModel = new SettingsViewModel();
+                var viewModel = new SettingsViewModel(() => DriverInputState.Ready);
                 Assert.Equal(CaptureWay.PrintWindow, viewModel.SelectedWindowWay.Way);
                 Assert.Equal(CaptureWay.DesktopDuplication, viewModel.SelectedScreenWay.Way);
 
@@ -347,7 +285,7 @@ public class LocalSettingsTests
         {
             Assert.False(LocalSettings.LoadPreloadOcr());
 
-            var viewModel = new SettingsViewModel();
+            var viewModel = new SettingsViewModel(() => DriverInputState.Ready);
             Assert.False(viewModel.PreloadOcr);
 
             viewModel.PreloadOcr = true;
@@ -357,7 +295,7 @@ public class LocalSettingsTests
             // afterwards shows whichever of the two is in effect.
             viewModel.PreloadOcr = false;
             Assert.False(LocalSettings.LoadPreloadOcr());
-            Assert.False(new SettingsViewModel().PreloadOcr);
+            Assert.False(new SettingsViewModel(() => DriverInputState.Ready).PreloadOcr);
         });
     }
 
@@ -396,49 +334,18 @@ public class LocalSettingsTests
         });
     }
 
-    /// <summary>
-    /// The switch itself, as the window draws it: a choice nothing on the window is wired to would
-    /// store whatever the window happened to hold rather than what the person clicked.
-    /// </summary>
     [Fact]
-    public void The_settings_window_carries_the_switch_that_loads_the_models()
-    {
-        InOwnFile(_ => Ui.Run(() =>
-        {
-            var window = new SettingsWindow();
-            window.Show();
-
-            var viewModel = window.DataContext as SettingsViewModel;
-            Assert.True(viewModel is not null);
-            viewModel.SetPage(SettingsSubPage.Screen);
-            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-
-            var box = SettingsView.Find<ToggleSwitch>(window, "PreloadOcrCheck");
-            Assert.True(box is not null, "the settings window stopped offering to load the models");
-            Assert.False(box.IsChecked);
-
-            box.IsChecked = true;
-            Assert.True(LocalSettings.LoadPreloadOcr());
-
-            window.Close();
-        }));
-    }
-
-    [Fact]
-    public void Trigger_shortcuts_and_the_selected_dock_page_are_remembered()
+    public void Trigger_shortcuts_and_the_menu_launcher_are_remembered()
     {
         InOwnFile(_ =>
         {
             Assert.Equal("Home", LocalSettings.LoadSystemHotkey());
-            Assert.Equal(MacroView.All, LocalSettings.LoadView());
             Assert.Equal(string.Empty, LocalSettings.LoadMenuLauncher());
 
             LocalSettings.StoreSystemHotkey("Ctrl+Alt+Home");
-            LocalSettings.StoreView(MacroView.Menu);
             LocalSettings.StoreMenuLauncher("F9");
 
             Assert.Equal("Ctrl+Alt+Home", LocalSettings.LoadSystemHotkey());
-            Assert.Equal(MacroView.Menu, LocalSettings.LoadView());
             Assert.Equal("F9", LocalSettings.LoadMenuLauncher());
         });
     }
@@ -456,6 +363,7 @@ public class LocalSettingsTests
             File.WriteAllText(path, """
                 {"Theme":"custom","CustomThemeLight":true,"CustomThemeColors":{"AppAccent":"#112233","AppText":"#00FF00"}}
                 """);
+            LocalSettings.Forget();
 
             var migrated = LocalSettings.LoadTheme();
             Assert.Equal(ThemeMode.Custom, migrated.Mode);
@@ -478,6 +386,19 @@ public class LocalSettingsTests
     }
 
     [Fact]
+    public void The_window_material_choice_defaults_off_and_round_trips()
+    {
+        InOwnFile(_ =>
+        {
+            Assert.False(LocalSettings.LoadTheme().Material);
+
+            LocalSettings.StoreTheme(new ThemeSelection(ThemeMode.Dark, false, null, Material: true));
+
+            Assert.True(LocalSettings.LoadTheme().Material);
+        });
+    }
+
+    [Fact]
     public void The_main_window_size_is_remembered_only_when_it_is_usable()
     {
         InOwnFile(path =>
@@ -490,7 +411,12 @@ public class LocalSettingsTests
             LocalSettings.StoreMainWindowSize(0, -1);
             Assert.Equal((620d, 740d), LocalSettings.LoadMainWindowSize());
 
+            Assert.False(LocalSettings.LoadMainWindowMaximized());
+            LocalSettings.StoreMainWindowMaximized(true);
+            Assert.True(LocalSettings.LoadMainWindowMaximized());
+
             File.WriteAllText(path, """{"MainWindowWidth":-4,"MainWindowHeight":0}""");
+            LocalSettings.Forget();
             Assert.Null(LocalSettings.LoadMainWindowSize());
         });
     }
