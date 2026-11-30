@@ -1569,6 +1569,7 @@ export interface RunStep {
   outcome: string;
   result: string;
   hasLook: boolean;
+  outcomeKind: string;
 }
 
 export interface RunTrigger {

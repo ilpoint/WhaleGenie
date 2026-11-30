@@ -256,8 +256,8 @@ test('公共宏库可新建和导入', async ({ page }) => {
 test('运行页载入宏并驱动运行面板', async ({ page }) => {
   await page.goto('/?bridge=mock&window=workbench#run');
   await expect(page.locator('wg-workbench')).toBeVisible();
-  await expect(page.locator('wg-run .side .macros fluent-button')).toHaveCount(2);
-  await page.locator('wg-run .side .macros fluent-button').first().click();
+  await expect(page.locator('wg-run .side .macros .macro-row')).toHaveCount(2);
+  await page.locator('wg-run .side .macros .macro-row').first().click();
   await expect(page.locator('wg-run .step')).toHaveCount(2);
   await page.locator('wg-run .args input').first().fill('abc');
   await page.locator('wg-run .args input').first().press('Tab');
@@ -266,14 +266,18 @@ test('运行页载入宏并驱动运行面板', async ({ page }) => {
     .toBe(true);
   await expect(page.locator('wg-run .vars')).toContainText('count');
   await expect(page.locator('wg-run .vars')).toContainText('found');
-  await page.locator('wg-run .step input[type="checkbox"]').first().check();
+  await page.locator('wg-run .step .break').first().click();
+  await expect(page.locator('wg-run .step .break').first()).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('wg-run .condition-field').first().click();
+  await expect(page.locator('wg-value-editor .dialog')).toBeVisible();
+  await page.locator('wg-value-editor .close').click();
+  await expect(page.locator('wg-value-editor .dialog')).toHaveCount(0);
   await page.locator('wg-run .rule input[type="number"]').first().fill('2');
-  await page.locator('wg-run .rule input').nth(1).fill('i == 1');
-  await page.locator('wg-run .rule input').nth(1).press('Tab');
+  await page.locator('wg-run .rule input[type="number"]').first().press('Tab');
   await expect
     .poll(async () => page.evaluate(() => window.__mock!.seen.includes('run.breakpointRule')))
     .toBe(true);
-  await page.locator('wg-run .toolbar fluent-button', { hasText: '运行' }).click();
+  await page.locator('wg-run .command-bar fluent-button', { hasText: '运行' }).click();
   await expect
     .poll(async () => page.evaluate(() => window.__mock!.seen.includes('run.command')))
     .toBe(true);

@@ -74,6 +74,7 @@ function step(id: string, extra: Partial<RunStep> = {}): RunStep {
     outcome: '',
     result: '',
     hasLook: false,
+    outcomeKind: '',
     ...extra,
   };
 }
@@ -166,7 +167,7 @@ describe('run sections', () => {
     const model = state();
     render(html`
       ${renderTriggers(model)}
-      ${renderVariables(model)}
+      ${renderVariables(model, '', { query: () => undefined })}
       ${renderLooks(model, {
         select: () => undefined,
         latest: () => undefined,
@@ -177,8 +178,11 @@ describe('run sections', () => {
       ${renderSteps(model, {
         breakpoint: () => undefined,
         rule: () => undefined,
+        openCondition: () => undefined,
         openLook: () => undefined,
-      })}
+        filter: () => undefined,
+        follow: () => undefined,
+      }, { query: '', follow: true })}
     `, container);
 
     expect(container.querySelectorAll('.trigger-row')).toHaveLength(1);
@@ -194,28 +198,31 @@ describe('run sections', () => {
     expect(container.querySelector('.step .result')?.textContent).toContain('found = 12');
   });
 
-  it('offers the breakpoint choices and still takes one typed in by hand', () => {
-    const asked: { id: string; hitTimes: number; expression: string }[] = [];
+  it('opens the value picker for a breakpoint condition and keeps the hit count local', () => {
+    const asked: { id: string; hitTimes: number; expression: string | null }[] = [];
+    const opened: string[] = [];
     const actions: StepActions = {
       breakpoint: () => undefined,
       rule: (id, hitTimes, expression) => {
         asked.push({ id, hitTimes, expression });
       },
+      openCondition: (id) => { opened.push(id); },
       openLook: () => undefined,
+      filter: () => undefined,
+      follow: () => undefined,
     };
     const container = document.createElement('div');
-    render(renderSteps(state(), actions), container);
+    render(renderSteps(state(), actions, { query: '', follow: true }), container);
 
-    expect(container.querySelectorAll('.choice')).toHaveLength(2);
-    container.querySelector<HTMLButtonElement>('.choice')?.click();
-    // 候选接在已写的内容后面：s1 的条件是 i == 1，点第一个候选应得到 i == 1 count。
-    expect(asked).toEqual([{ id: 's1', hitTimes: 1, expression: 'i == 1 count' }]);
+    expect(container.querySelectorAll('.choice')).toHaveLength(0);
+    container.querySelector<HTMLButtonElement>('.condition-field')?.click();
+    expect(opened).toEqual(['s1']);
 
-    const expression = container.querySelector<HTMLInputElement>('input.expression');
-    expect(expression).not.toBeNull();
-    expression!.value = 'i == 1';
-    expression!.dispatchEvent(new Event('change'));
-    expect(asked.at(-1)).toEqual({ id: 's1', hitTimes: 1, expression: 'i == 1' });
+    const hits = container.querySelector<HTMLInputElement>('input.hits');
+    expect(hits).not.toBeNull();
+    hits!.value = '2';
+    hits!.dispatchEvent(new Event('change'));
+    expect(asked.at(-1)).toEqual({ id: 's1', hitTimes: 2, expression: null });
   });
 });
 
@@ -234,6 +241,9 @@ describe('run page', () => {
     const element = document.createElement('wg-run') as WgRun;
     expect(element).toBeInstanceOf(WgRun);
     document.body.appendChild(element);
+    await waitFor(() => element.shadowRoot!.querySelector('.inspector-tabs button') !== null);
+    element.shadowRoot!.querySelectorAll<HTMLButtonElement>('.inspector-tabs button')[1]!.click();
+    await element.updateComplete;
     await waitFor(() => element.shadowRoot!.querySelector('.look-thumb.active') !== null);
 
     const thumb = element.shadowRoot!.querySelector<HTMLButtonElement>('.look-thumb.active');

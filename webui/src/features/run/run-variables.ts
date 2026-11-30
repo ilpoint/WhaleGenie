@@ -1,52 +1,79 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { RunState } from '../../shared/bridge/protocol.js';
 import { t } from '../../shared/strings/strings.js';
-import { section } from './run-sections.js';
 
-/**
- * 变量监视：先摆这次运行正看着的名字和它们此刻的值，再摆全局与各宏的局部变量。三张表共用
- * 一套格线，值一律来自程序，页面不自己算。
- */
-export function renderVariables(run: RunState | null): TemplateResult | typeof nothing {
+export interface VariableActions {
+  query(value: string): void;
+}
+
+/** The inspector's variable page: watched names first, then globals and each macro's locals. */
+export function renderVariables(run: RunState | null, query: string,
+  actions: VariableActions): TemplateResult | typeof nothing {
   if (!run) {
     return nothing;
   }
 
-  const watches = run.watches ?? [];
-  return section('vars', 'Run.Variables', html`
-    ${rate(run)}
-    ${watches.length === 0 ? nothing : html`
-      <div class="watch-grid">
-        ${watches.map((watch) => html`
-          <div class="watch">
-            <span>${watch.name}</span><span>${watch.type}</span><span>${watch.value}</span>
-          </div>
-        `)}
-      </div>
-    `}
-    <div class="var-grid">
-      ${run.globals.map((item) => html`
-        <div class="var"><span>${item.name}</span><span>${item.type}</span><span>${item.value}</span></div>
-      `)}
-      ${run.locals.map((item) => html`
-        <div class="var"><span>${item.name}</span><span>${item.type}</span><span>${item.macro}</span></div>
-      `)}
+  const wanted = query.trim().toLowerCase();
+  const matches = (values: string[]): boolean => wanted.length === 0
+    || values.some((value) => value.toLowerCase().includes(wanted));
+  const watches = (run.watches ?? []).filter((watch) =>
+    matches([watch.name, watch.type, watch.value]));
+  const globals = (run.globals ?? []).filter((item) =>
+    matches([item.name, item.type, item.value, item.defaultValue]));
+  const locals = (run.locals ?? []).filter((item) => matches([item.name, item.macro, item.type]));
+  const empty = watches.length === 0 && globals.length === 0 && locals.length === 0;
+
+  return html`
+    <div class="vars">
+      ${rate(run)}
+      <label class="variable-search">
+        <span class="visually-hidden">${t('Run.Variables')}</span>
+        <input type="search" .value=${query} placeholder=${t('Run.Variables')}
+          @input=${(event: Event) => actions.query((event.target as HTMLInputElement).value)} />
+      </label>
+      ${watches.length === 0 ? nothing : html`
+        <div class="watch-grid">
+          ${watches.map((watch) => html`
+            <div class="watch">
+              <span>${watch.name}</span><span>${watch.type}</span><span>${watch.value}</span>
+            </div>
+          `)}
+        </div>
+      `}
+      ${globals.length === 0 ? nothing : html`
+        <h4>${t('Variable.Globals')}</h4>
+        <div class="var-grid">
+          ${globals.map((item) => html`
+            <div class="var"><span>${item.name}</span><span>${item.type}</span><span>${item.value}</span></div>
+          `)}
+        </div>
+      `}
+      ${locals.length === 0 ? nothing : html`
+        <h4>${t('Variable.Locals')}</h4>
+        <div class="var-grid">
+          ${locals.map((item) => html`
+            <div class="var"><span>${item.name}</span><span>${item.type}</span><span>${item.macro}</span></div>
+          `)}
+        </div>
+      `}
+      ${empty ? html`<p class="hint">${t('Run.NoVariables')}</p>` : nothing}
     </div>
-  `);
+  `;
 }
 
-/** 输入速率与正在发输入的那次运行：两句都已经由程序写好，页面只负责摆位置。 */
 function rate(run: RunState): TemplateResult | typeof nothing {
-  if (run.inputRate <= 0 && run.inputRateOwner.length === 0) {
+  const inputRate = run.inputRate ?? 0;
+  const owner = run.inputRateOwner ?? '';
+  if (inputRate <= 0 && owner.length === 0) {
     return nothing;
   }
 
   return html`
     <div class="rate">
-      ${run.inputRate > 0
-        ? html`<span class="pair">${t('Settings.InputLimit')} ${String(run.inputRate)} ${t('Settings.InputLimitUnit')}</span>`
+      ${inputRate > 0
+        ? html`<span class="pair">${t('Settings.InputLimit')} ${String(inputRate)} ${t('Settings.InputLimitUnit')}</span>`
         : nothing}
-      ${run.inputRateOwner.length > 0 ? html`<span class="owner">${run.inputRateOwner}</span>` : nothing}
+      ${owner.length > 0 ? html`<span class="owner">${owner}</span>` : nothing}
     </div>
   `;
 }

@@ -20,6 +20,11 @@ internal sealed partial class RunBridge : IBridgeHandler, IDisposable
     private readonly IFileDialogs? _files;
     private BridgeServer? _server;
 
+    private static readonly JsonSerializerOptions ValueOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+    };
+
     public RunBridge(ProjectWorkspace workspace, TriggerRuntime runtime, IUiPost? ui = null,
         IFileDialogs? files = null)
     {
@@ -42,6 +47,7 @@ internal sealed partial class RunBridge : IBridgeHandler, IDisposable
         server.Register("run.command", CommandAsync);
         server.Register("run.breakpoint", Breakpoint);
         server.Register("run.breakpointRule", BreakpointRule);
+        server.Register("run.breakpointValue", BreakpointValue);
         server.Register("run.argument", Argument);
         server.Register("run.answer", Answer);
     }
@@ -197,13 +203,48 @@ internal sealed partial class RunBridge : IBridgeHandler, IDisposable
             : 1;
         var expression = parameters.TryGetProperty("expression", out var written)
             ? written.GetString() ?? string.Empty
-            : string.Empty;
+            : null;
+        var current = _session.Run!.BreakpointRuleOf(row);
         _session.Run!.SetBreakpointRule(row, new BreakpointRule
         {
-            Expression = expression.Trim().Length == 0 ? Formula.Nothing : Formula.Text(expression),
+            Expression = expression is null
+                ? current.Expression
+                : expression.Trim().Length == 0 ? Formula.Nothing : Formula.Text(expression),
             HitTimes = Math.Max(1, hits),
         });
         return Task.FromResult<object?>(Snapshot());
+    }
+
+    private Task<object?> BreakpointValue(JsonElement parameters)
+    {
+        EditorValueCommand command;
+        try
+        {
+            command = parameters.Deserialize<EditorValueCommand>(ValueOptions)
+                ?? throw new BridgeFailureException(BridgeErrors.BadArgument,
+                    Strings.Get("Run.NotLoaded"));
+        }
+        catch (JsonException)
+        {
+            throw new BridgeFailureException(BridgeErrors.BadArgument, Strings.Get("Run.NotLoaded"));
+        }
+
+        try
+        {
+            return Task.FromResult<object?>(command switch
+            {
+                EditorValueOpenCommand open => _session.OpenBreakpointValue(open.Step),
+                EditorValueKeyCommand key => _session.BreakpointValueCommand(key),
+                EditorValueConfirmCommand => _session.ConfirmBreakpointValue(),
+                EditorValueCancelCommand => _session.CancelBreakpointValue(),
+                _ => throw new BridgeFailureException(BridgeErrors.BadArgument,
+                    Strings.Get("Run.NotLoaded")),
+            });
+        }
+        catch (InvalidOperationException error)
+        {
+            throw new BridgeFailureException(BridgeErrors.BadArgument, error.Message);
+        }
     }
 
     private Task<object?> Argument(JsonElement parameters)

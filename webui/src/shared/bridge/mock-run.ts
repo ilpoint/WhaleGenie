@@ -1,5 +1,6 @@
-import type { MockRunContext } from './mock-context.js';
 import type {
+  EditorParameter,
+  EditorSnapshot,
   LookView,
   RunArgument,
   RunGlobal,
@@ -10,6 +11,9 @@ import type {
   RunTrigger,
   RunWatch,
 } from './protocol.js';
+import { MockValueEditor } from './mock-value-editor.js';
+import { defaultValueFunctions } from './mock-editor-fixtures.js';
+import type { MockRunContext } from './mock-context.js';
 import raw from './data/run.json';
 
 /**
@@ -89,6 +93,8 @@ export function handleRun(host: MockRunContext, method: string, params: Record<s
       return setRule(host, params);
     case 'run.breakpoint':
       return toggleBreakpoint(host, params);
+    case 'run.breakpointValue':
+      return breakpointValue(host, params);
     default:
       return undefined;
   }
@@ -101,7 +107,7 @@ function load(host: MockRunContext, params: Record<string, unknown>): unknown {
   host.runState = {
     ...host.runState,
     loaded: name,
-    status: 'Loaded', canRun: true, canStep: true, busy: false, paused: false,
+    status: 'Loaded', statusKind: 'Ready', canRun: true, canStep: true, busy: false, paused: false,
     swapNote: was.length > 0 && was !== name ? swapNote(was, name) : '',
     inputRate: 120,
     inputRateOwner: '正在发输入：' + name,
@@ -139,9 +145,13 @@ function step(id: string, label: string, outcome = '', result = ''): RunStep {
 /** 一次运行命令：按钮的可用状态跟着走，换宏的说明在真的开始运行时让开。 */
 function command(host: MockRunContext, params: Record<string, unknown>): unknown {
   const running = params['command'] === 'run';
+  const command = String(params['command'] ?? '');
   host.runState = {
     ...host.runState,
-    status: String(params['command'] ?? ''),
+    status: command,
+    statusKind: command === 'run' ? 'Running'
+      : command === 'stop' ? 'Done'
+        : command === 'step' ? 'Paused' : host.runState.statusKind,
     busy: running,
     canStop: running,
     canRun: !running,
@@ -207,6 +217,51 @@ function setRule(host: MockRunContext, params: Record<string, unknown>): unknown
   return host.runState;
 }
 
+const VALUE_PARAMETER = {
+  label: 'breakpoint',
+  value: '',
+  valueForm: 'Value',
+  isNumber: false,
+} as unknown as EditorParameter;
+
+const VALUE_DOCUMENT = { valueChoices: [] } as unknown as EditorSnapshot;
+
+function breakpointValue(host: MockRunContext, params: Record<string, unknown>): unknown {
+  const kind = String(params['kind'] ?? '');
+  const handlers: Record<string, () => unknown> = {
+    open: () => openBreakpointValue(host, params),
+    command: () => host.breakpointValue?.command(String(params['action'] ?? ''), params) ?? null,
+    confirm: () => closeBreakpointValue(host, true),
+    cancel: () => closeBreakpointValue(host, false),
+  };
+  return handlers[kind]?.() ?? null;
+}
+
+function openBreakpointValue(host: MockRunContext, params: Record<string, unknown>): unknown {
+  const stepId = String(params['step'] ?? '');
+  const step = host.runState.steps?.find((item) => item.id === stepId);
+  host.breakpointValue = new MockValueEditor(
+    VALUE_DOCUMENT,
+    { ...VALUE_PARAMETER, value: step?.expression ?? '' },
+    defaultValueFunctions(),
+    (value) => {
+      host.runState = {
+        ...host.runState,
+        steps: (host.runState.steps ?? []).map((item) => item.id === stepId
+          ? { ...item, breakpoint: true, expression: value }
+          : item),
+      };
+    },
+  );
+  return host.breakpointValue.snapshot();
+}
+
+function closeBreakpointValue(host: MockRunContext, confirm: boolean): unknown {
+  const outcome = confirm ? host.breakpointValue?.confirm() : host.breakpointValue?.cancel();
+  host.breakpointValue = null;
+  return outcome ?? null;
+}
+
 function toggleBreakpoint(host: MockRunContext, params: Record<string, unknown>): unknown {
   host.runState = {
     ...host.runState,
@@ -219,5 +274,6 @@ function toggleBreakpoint(host: MockRunContext, params: Record<string, unknown>)
 
 function unload(host: MockRunContext): unknown {
   host.runState = { ...host.runState, ...structuredClone(DATA.unload) };
+  host.breakpointValue = null;
   return host.runState;
 }

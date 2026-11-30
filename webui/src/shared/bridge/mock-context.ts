@@ -11,6 +11,7 @@ import type {
   ThemeState,
   WindowState,
 } from './protocol.js';
+import type { MockValueEditor } from './mock-value-editor.js';
 
 /** The mutable state a mock handler may read or write. */
 export interface MockContext {
@@ -25,6 +26,7 @@ export interface MockContext {
 /** Run state the run handler reads and replaces. */
 export interface MockRunContext {
   runState: RunState;
+  breakpointValue: MockValueEditor | null;
 }
 
 /** Shell state the app/strings/theme/window handler reads. */

@@ -8,7 +8,8 @@ import { expect, test, type Page } from '@playwright/test';
 test.beforeEach(async ({ page }) => {
   await page.goto('/?bridge=mock&window=workbench#run');
   await expect(page.locator('wg-workbench')).toBeVisible();
-  await page.locator('wg-run .side .macros fluent-button').first().click();
+  await page.locator('wg-run .side .macros .macro-row').first().click();
+  await page.locator('wg-run .inspector-tabs button', { hasText: '取景' }).click();
 });
 
 function seen(page: Page, method: string): Promise<boolean> {
@@ -62,12 +63,23 @@ test('筛选、逐条显隐、全屏与保存都在查看器里完成', async ({
 });
 
 test('步骤行的取景入口打开同一张图，固定后可以回到最新', async ({ page }) => {
-  await page.locator('wg-run .step .look-open').first().click();
+  await page.locator('wg-run .step .step-look').first().click();
   await expect(page.locator('wg-look-view')).toBeVisible();
+  await page.locator('wg-look-view .close').click();
+
+  // 第二行必须在查看器里打开第二张，而不是继续显示当前激活的第一张。
+  await page.locator('wg-run .step .step-look').nth(1).click();
+  await expect(page.locator('wg-look-view h2')).toContainText('s2');
   await page.locator('wg-look-view .close').click();
 
   await page.locator('wg-run .look-thumb').nth(1).click();
   await expect(page.locator('wg-run .look-pinned')).toBeVisible();
+
+  // 反过来也成立：当前激活第二张时，点第一行仍要打开第一张。
+  await page.locator('wg-run .step .step-look').first().click();
+  await expect(page.locator('wg-look-view h2')).toContainText('s1');
+  await page.locator('wg-look-view .close').click();
+
   await page.locator('wg-run .look-pinned fluent-button').click();
   await expect(page.locator('wg-run .look-pinned')).toHaveCount(0);
 });

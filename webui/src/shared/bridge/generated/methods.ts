@@ -82,6 +82,7 @@ export type BridgeMethod =
   | 'run.argument'
   | 'run.breakpoint'
   | 'run.breakpointRule'
+  | 'run.breakpointValue'
   | 'run.command'
   | 'run.load'
   | 'run.lookImage'

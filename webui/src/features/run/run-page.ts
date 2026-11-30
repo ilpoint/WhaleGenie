@@ -1,17 +1,46 @@
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { bridge } from '../../shared/bridge/bridge.js';
-import type { ProjectState, RunLook, RunLookImage, RunState } from '../../shared/bridge/protocol.js';
+import type {
+  EditorValueSnapshot,
+  ProjectState,
+  RunLook,
+  RunLookImage,
+  RunState,
+} from '../../shared/bridge/protocol.js';
 import { strings, t } from '../../shared/strings/strings.js';
 import { StoreController } from '../../shared/lit/store-controller.js';
 import { SubscriptionController } from '../../shared/lit/subscription-controller.js';
+import { WindowEventController } from '../../shared/lit/window-event-controller.js';
+import { isTextEntryEvent } from '../../shared/input/typing.js';
+import { editorBase } from '../editor/index.js';
+import {
+  answerRun,
+  latestRunLook,
+  loadRunMacro,
+  selectRunLook,
+  sendRunCommand,
+  setRunArgument,
+  setRunBreakpointRule,
+  toggleRunBreakpoint,
+} from './run-commands.js';
+import { renderCommandBar } from './run-command-bar.js';
+import { renderRunContext } from './run-context.js';
+import { renderInspector, type InspectorTab } from './run-inspector.js';
 import { renderLog } from './run-log.js';
-import { LOOKS_KEPT, renderLooks, type LookViewerState } from './run-look.js';
+import {
+  cancelBreakpointValue as requestCancelBreakpointValue,
+  confirmBreakpointValue as requestConfirmBreakpointValue,
+  openBreakpointValue as requestOpenBreakpointValue,
+  sendBreakpointValueCommand as requestBreakpointValueCommand,
+} from './run-breakpoint-value.js';
+import { renderMacroRail } from './run-macro-rail.js';
+import { LOOKS_KEPT, type LookViewerState } from './run-look.js';
+import { keepRunLook } from './run-look-history.js';
+import { saveRunLook } from './run-look-save.js';
 import { runPageCss } from './run-page-css.js';
 import { renderSteps, type StepActions } from './run-steps.js';
-import { renderTriggers } from './run-triggers.js';
-import { renderVariables } from './run-variables.js';
-import { editorBase } from '../editor/index.js';
+import { logText, shortcutCommand, type LogFilter } from './run-view-model.js';
 
 /**
  * 运行面板的装配：装一个宏、经桥驱动程序里那一个 RunViewModel，再把状态交给各区块画。
@@ -37,6 +66,37 @@ export class WgRun extends LitElement {
     error: '',
     notice: '',
   };
+
+  @state()
+  private macroQuery = '';
+
+  @state()
+  private stepQuery = '';
+
+  @state()
+  private variableQuery = '';
+
+  @state()
+  private logQuery = '';
+
+  @state()
+  private logFilter: LogFilter = 'all';
+
+  @state()
+  private followSteps = true;
+
+  @state()
+  private followLog = true;
+
+  @state()
+  private inspectorTab: InspectorTab = 'variables';
+
+  @state()
+  private breakpointValue: EditorValueSnapshot | null = null;
+
+  private lastCurrentStepId = '';
+
+  private lastLogCount = 0;
 
   protected readonly stringsController = new StoreController(this, strings);
 
@@ -78,6 +138,10 @@ export class WgRun extends LitElement {
   protected readonly lookController = new SubscriptionController(this, () =>
     bridge.value.on('run.look', (look) => this.keepLook(look)));
 
+  protected readonly keydownController = new WindowEventController(this, 'keydown', (event) => {
+    this.onKeydown(event);
+  });
+
   static styles = [editorBase, runPageCss];
 
   connectedCallback(): void {
@@ -87,35 +151,61 @@ export class WgRun extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.breakpointValue = null;
     void bridge.value.call<RunState>('run.unload');
   }
 
   render(): TemplateResult {
     return html`
       <div class="side">
-        <h1>${t('Run.Title')}</h1>
-        ${this.error ? html`<p class="error">${this.error}</p>` : nothing}
-        <div class="macros">
-          ${this.project?.macros.map((macro) => html`
-            <fluent-button appearance="subtle" @click=${() => void this.loadMacro(macro.name)}>
-              ${macro.name}
-            </fluent-button>
-          `)}
-        </div>
+        ${renderMacroRail(this.project, this.run, this.macroQuery, {
+          query: (value) => { this.macroQuery = value; },
+          load: (name) => void this.loadMacro(name),
+        })}
       </div>
-      <div class="panel">
-        ${this.run
+      <div class="workspace">
+        ${this.error ? html`<p class="error banner">${this.error}</p>` : nothing}
+        ${this.run && (this.run.loaded ?? '').length > 0
           ? html`
-            ${this.toolbar()}
-            <div class="status">${this.run.status}</div>
-            ${this.swapNote()}
-            ${renderTriggers(this.run)}
-            ${this.arguments()}
-            ${this.ask()}
-            ${renderSteps(this.run, this.stepActions())}
-            ${renderLooks(this.run, this.lookActions(), this.lookViewer)}
-            ${renderLog(this.run.log)}
-            ${renderVariables(this.run)}
+            ${renderCommandBar(this.run, { command: (command) => void this.send(command) })}
+            ${renderRunContext(this.run, {
+              argument: (name, value) => void this.argument(name, value),
+              answer: (kind, choice, text) => void this.answer(kind, choice, text),
+            })}
+            <div class="debug-grid">
+              ${renderSteps(this.run, this.stepActions(), {
+                query: this.stepQuery,
+                follow: this.followSteps,
+              })}
+              ${renderInspector(this.run, this.inspectorTab, this.variableQuery, this.lookViewer, {
+                tab: (value) => { this.inspectorTab = value; },
+                variableQuery: (value) => { this.variableQuery = value; },
+                look: this.lookActions(),
+              })}
+              ${renderLog(this.run.log ?? [], {
+                filter: this.logFilter,
+                query: this.logQuery,
+                follow: this.followLog,
+              }, {
+                filter: (value) => { this.logFilter = value; },
+                query: (value) => { this.logQuery = value; },
+                follow: (value) => {
+                  this.followLog = value;
+                  if (value) {
+                    void this.updateComplete.then(() => this.scrollLogToBottom());
+                  }
+                },
+                copy: () => void this.copyLog(),
+              })}
+            </div>
+            <wg-value-editor
+              .controlled=${true}
+              .snapshot=${this.breakpointValue}
+              .onCommand=${(action: string, params?: Record<string, unknown>) =>
+                void this.breakpointValueCommand(action, params ?? {})}
+              .onConfirm=${() => void this.confirmBreakpointValue()}
+              .onCancel=${() => void this.cancelBreakpointValue()}
+            ></wg-value-editor>
           `
           : html`
             <div class="empty-panel">
@@ -127,98 +217,33 @@ export class WgRun extends LitElement {
     `;
   }
 
-  private toolbar(): TemplateResult {
-    return html`
-      <div class="toolbar">
-        ${this.button('run', 'Run.Run', this.run?.canRun ?? false)}
-        ${this.button('step', 'Run.Step', this.run?.canStep ?? false)}
-        ${this.button('continue', 'Run.Continue', this.run?.paused ?? false)}
-        ${this.button('skip', 'Run.SkipStep', this.run?.paused ?? false)}
-        ${this.button('stop', 'Run.Stop', this.run?.canStop ?? false)}
-      </div>
-    `;
-  }
-
-  /** 换宏的说明：程序在切换时写好的那句话，读过一次运行就把它挪进日志。 */
-  private swapNote(): TemplateResult | typeof nothing {
-    const note = this.run?.swapNote ?? '';
-    return note.length === 0 ? nothing : html`<p class="swap">${note}</p>`;
-  }
-
-  private arguments(): TemplateResult | typeof nothing {
-    const arguments_ = this.run?.arguments ?? [];
-    if (arguments_.length === 0) {
-      return nothing;
+  protected updated(): void {
+    const current = this.run?.steps?.find((step) => step.current)?.id ?? '';
+    if (this.followSteps && current.length > 0 && current !== this.lastCurrentStepId) {
+      this.scrollToCurrent();
     }
+    this.lastCurrentStepId = current;
 
-    return html`
-      <div class="args">
-        ${arguments_.map((argument) => html`
-          <label class="arg">
-            <span>${argument.label}${argument.required ? ' *' : ''}</span>
-            <input .value=${argument.value}
-              @change=${(event: Event) => void this.argument(argument.name, event)} />
-            <span class="hint">${argument.hint}</span>
-          </label>
-        `)}
-      </div>
-    `;
+    const logCount = this.run?.log.length ?? 0;
+    if (this.followLog && logCount !== this.lastLogCount) {
+      this.scrollLogToBottom();
+    }
+    this.lastLogCount = logCount;
   }
 
-  private ask(): TemplateResult | typeof nothing {
-    if (!this.run) {
-      return nothing;
-    }
-
-    if (this.run.isAskingUser) {
-      return html`
-        <div class="ask">
-          <div>${this.run.question}</div>
-          ${this.run.wantsTypedAnswer ? html`
-            <input id="run-answer" .value=${this.run.answerText} />
-          ` : nothing}
-          <div class="toolbar">
-            <fluent-button appearance="accent"
-              @click=${() => void this.answer('user', 'ok')}>${t('Common.Ok')}</fluent-button>
-            <fluent-button appearance="subtle"
-              @click=${() => void this.answer('user', 'cancel')}>${t('Common.Cancel')}</fluent-button>
-          </div>
-        </div>
-      `;
-    }
-
-    if (this.run.isAsking) {
-      return html`
-        <div class="ask">
-          <div>${this.run.question}</div>
-          <div class="toolbar">
-            <fluent-button appearance="accent"
-              @click=${() => void this.answer('failure', 'retry')}>${t('Run.AskRetry')}</fluent-button>
-            <fluent-button appearance="subtle"
-              @click=${() => void this.answer('failure', 'skip')}>${t('Run.AskSkip')}</fluent-button>
-            <fluent-button appearance="subtle"
-              @click=${() => void this.answer('failure', 'stop')}>${t('Run.AskStop')}</fluent-button>
-          </div>
-        </div>
-      `;
-    }
-
-    return nothing;
-  }
-
-  private button(command: string, label: string, enabled: boolean): TemplateResult {
-    return html`
-      <fluent-button appearance="subtle" ?disabled=${!enabled}
-        @click=${() => void this.send(command)}>${t(label)}</fluent-button>
-    `;
-  }
-
-  /** 步骤列表要发回去的两件事，接到桥上。 */
   private stepActions(): StepActions {
     return {
-      breakpoint: (id: string) => void this.breakpoint(id),
-      rule: (id: string, hitTimes: number, expression: string) => void this.rule(id, hitTimes, expression),
-      openLook: (id: string) => void this.openLook(id),
+      breakpoint: (id) => void this.breakpoint(id),
+      rule: (id, hitTimes, expression) => void this.rule(id, hitTimes, expression),
+      openCondition: (id) => void this.openBreakpointCondition(id),
+      openLook: (id) => void this.openLook(id),
+      filter: (value) => { this.stepQuery = value; },
+      follow: (value) => {
+        this.followSteps = value;
+        if (value) {
+          void this.updateComplete.then(() => this.scrollToCurrent());
+        }
+      },
     };
   }
 
@@ -227,11 +252,53 @@ export class WgRun extends LitElement {
       select: (stepId: string) => void this.lookSelect(stepId),
       latest: () => void this.lookLatest(),
       open: (stepId: string) => void this.openLook(stepId),
-      close: () => {
-        this.lookViewer = { ...this.lookViewer, open: false };
-      },
-      save: (marked: boolean) => void this.saveLook(marked),
+      close: () => { this.lookViewer = { ...this.lookViewer, open: false }; },
+      save: (marked: boolean) => this.saveLook(marked),
     };
+  }
+
+  private onKeydown(event: KeyboardEvent): void {
+    if (this.breakpointValue !== null
+      || this.getClientRects().length === 0
+      || isTextEntryEvent(event)) {
+      return;
+    }
+
+    const command = shortcutCommand(event, this.run);
+    if (command === null) {
+      return;
+    }
+
+    event.preventDefault();
+    void this.send(command);
+  }
+
+  private scrollToCurrent(): void {
+    const container = this.renderRoot.querySelector<HTMLElement>('.steps-scroll');
+    const step = container?.querySelector<HTMLElement>('.step.is-current');
+    if (!container || !step) {
+      return;
+    }
+
+    const box = container.getBoundingClientRect();
+    const row = step.getBoundingClientRect();
+    if (row.top < box.top) {
+      container.scrollTop -= box.top - row.top;
+    } else if (row.bottom > box.bottom) {
+      container.scrollTop += row.bottom - box.bottom;
+    }
+  }
+
+  private scrollLogToBottom(): void {
+    const log = this.renderRoot.querySelector<HTMLElement>('.log-scroll');
+    if (log) {
+      log.scrollTop = log.scrollHeight;
+    }
+  }
+
+  private copyLog(): void {
+    void navigator.clipboard?.writeText(
+      logText(this.run?.log ?? [], this.logFilter, this.logQuery));
   }
 
   /** 推来的取景：历史按步骤去重、只留最近几张，与程序侧同一条规则。 */
@@ -240,13 +307,7 @@ export class WgRun extends LitElement {
       return;
     }
 
-    const kept = [...(this.run.looks ?? []).filter((item) => item.stepId !== look.stepId), look];
-    this.run = {
-      ...this.run,
-      look,
-      activeLook: look.stepId,
-      looks: kept.slice(-LOOKS_KEPT),
-    };
+    this.run = keepRunLook(this.run, look, LOOKS_KEPT);
   }
 
   private async load(): Promise<void> {
@@ -258,85 +319,94 @@ export class WgRun extends LitElement {
     }
   }
 
-  private async argument(name: string, event: Event): Promise<void> {
+  private apply(request: Promise<RunState>): void {
+    void request.then((run) => {
+      this.run = run;
+      this.error = '';
+    }).catch((error: unknown) => {
+      this.error = String(error);
+    });
+  }
+
+  private argument(name: string, value: string): void {
+    this.apply(setRunArgument(name, value));
+  }
+
+  private rule(id: string, hitTimes: number, expression: string | null): void {
+    this.apply(setRunBreakpointRule(id, hitTimes, expression));
+  }
+
+  private async openBreakpointCondition(stepId: string): Promise<void> {
     try {
-      this.run = await bridge.value.call<RunState>('run.argument',
-        { name, value: (event.target as HTMLInputElement).value });
+      this.breakpointValue = await requestOpenBreakpointValue(stepId);
       this.error = '';
     } catch (error) {
       this.error = String(error);
     }
   }
 
-  private async rule(id: string, hitTimes: number, expression: string): Promise<void> {
+  private async breakpointValueCommand(action: string,
+    params: Record<string, unknown>): Promise<void> {
     try {
-      this.run = await bridge.value.call<RunState>('run.breakpointRule',
-        { id, hitTimes, expression });
+      this.breakpointValue = await requestBreakpointValueCommand(action, params);
       this.error = '';
     } catch (error) {
       this.error = String(error);
     }
   }
 
-  private async answer(kind: string, choice: string): Promise<void> {
+  private async confirmBreakpointValue(): Promise<void> {
     try {
-      const text = this.renderRoot.querySelector<HTMLInputElement>('#run-answer')?.value;
-      this.run = await bridge.value.call<RunState>('run.answer', { kind, choice, text });
+      const outcome = await requestConfirmBreakpointValue();
+      this.breakpointValue = outcome.closed ? null : outcome.snapshot;
+      if (outcome.applied) {
+        this.run = await bridge.value.call<RunState>('run.state');
+      }
       this.error = '';
     } catch (error) {
       this.error = String(error);
     }
   }
 
-  private async loadMacro(name: string): Promise<void> {
+  private async cancelBreakpointValue(): Promise<void> {
     try {
-      this.run = await bridge.value.call<RunState>('run.load', { name });
+      await requestCancelBreakpointValue();
+      this.breakpointValue = null;
       this.error = '';
     } catch (error) {
       this.error = String(error);
     }
   }
 
-  private async send(command: string): Promise<void> {
-    try {
-      this.run = await bridge.value.call<RunState>('run.command', { command });
-      this.error = '';
-    } catch (error) {
-      this.error = String(error);
-    }
+  private answer(kind: string, choice: string, text: string): void {
+    this.apply(answerRun(kind, choice, text));
   }
 
-  private async breakpoint(id: string): Promise<void> {
-    try {
-      this.run = await bridge.value.call<RunState>('run.breakpoint', { id });
-      this.error = '';
-    } catch (error) {
-      this.error = String(error);
-    }
+  private loadMacro(name: string): void {
+    this.apply(loadRunMacro(name));
+  }
+
+  private send(command: string): void {
+    this.apply(sendRunCommand(command));
+  }
+
+  private breakpoint(id: string): void {
+    this.apply(toggleRunBreakpoint(id));
   }
 
   /** 换一张取景来看：只切正在看哪张，不重跑、也不重新抓屏。 */
-  private async lookSelect(stepId: string): Promise<void> {
-    try {
-      this.run = await bridge.value.call<RunState>('run.lookSelect', { stepId });
-      this.error = '';
-    } catch (error) {
-      this.error = String(error);
-    }
+  private lookSelect(stepId: string): void {
+    this.apply(selectRunLook(stepId));
   }
 
   /** 让运行重新接管取景，不再固定在看的那一帧。 */
-  private async lookLatest(): Promise<void> {
-    try {
-      this.run = await bridge.value.call<RunState>('run.lookLatest');
-      this.error = '';
-    } catch (error) {
-      this.error = String(error);
-    }
+  private lookLatest(): void {
+    this.apply(latestRunLook());
   }
 
   /** 打开完整查看器：先显示缩略图，再向程序要这一帧的原分辨率像素。 */
   private async openLook(stepId: string): Promise<void> {
+    this.inspectorTab = 'looks';
     const look = (this.run?.looks ?? []).find((item) => item.stepId === stepId)
       ?? (this.run?.look?.stepId === stepId ? this.run.look : null);
     if (!look) {
@@ -377,23 +447,15 @@ export class WgRun extends LitElement {
   }
 
   /** Saves the frame being viewed: the marked copy or the screen itself. */
-  private async saveLook(marked: boolean): Promise<void> {
+  private saveLook(marked: boolean): void {
     const stepId = this.lookViewer.stepId;
     if (stepId.length === 0) {
       return;
     }
 
-    try {
-      const saved = await bridge.value.call<{ saved: boolean; path: string }>(
-        'run.lookSave', { stepId, mode: marked ? 'marked' : 'raw' });
-      this.lookViewer = {
-        ...this.lookViewer,
-        error: '',
-        notice: saved.saved ? t('Look.Saved').replace('{0}', saved.path) : '',
-      };
-    } catch (error) {
-      this.lookViewer = { ...this.lookViewer, error: String(error), notice: '' };
-    }
+    void saveRunLook(stepId, marked, this.lookViewer).then((viewer) => {
+      this.lookViewer = viewer;
+    });
   }
 }
 

@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 using WhaleGenie.Contracts;
 using WhaleGenie.Core.Devices;
 using WhaleGenie.Core.Execution;
+using WhaleGenie.Editing;
+using WhaleGenie.Localization;
 using WhaleGenie.Models;
 using WhaleGenie.ViewModels;
 
@@ -22,6 +24,7 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
     private readonly IUiPost _ui = ui ?? InlineUiPost.Instance;
     private readonly LookHistory _looks = new();
     private RunViewModel? _run;
+    private HeadlessValueSession? _breakpointValue;
     private Timer? _timer;
 
     /// <summary>The run model this session drives, or null before a macro is loaded and after unload.</summary>
@@ -115,7 +118,8 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
     /// </summary>
     public async Task<RunLookImage?> LookImageAsync(string stepId)
     {
-        if (_run?.LookOf(stepId) is not { } look || look.Frame.IsEmpty)
+        if (!_looks.Frames.Any(kept => string.Equals(kept.StepId, stepId, StringComparison.Ordinal))
+            || _run?.LookOf(stepId) is not { } look || look.Frame.IsEmpty)
         {
             return null;
         }
@@ -131,6 +135,74 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
     private static string Png(ImageFrame frame)
         => "data:image/png;base64," + Convert.ToBase64String(PngWriter.Encode(frame));
 
+    /// <summary>
+    /// Opens the shared value picker on a breakpoint condition. A condition belongs to the run, not
+    /// to a step parameter, so it gets its own small value session instead of borrowing the editor's
+    /// action form; the picker still receives the same names and functions the viewer offers.
+    /// </summary>
+    public EditorValueSnapshot OpenBreakpointValue(string stepId)
+    {
+        var run = _run ?? throw new InvalidOperationException(Strings.Get("Run.NotLoaded"));
+        var row = run.Steps.FirstOrDefault(step => string.Equals(step.Id, stepId, StringComparison.Ordinal))
+            ?? throw new InvalidOperationException(Strings.Get("Run.UnknownStep"));
+        var rule = run.BreakpointRuleOf(row);
+        var picker = new ValuePickerViewModel(rule.Expression, run.Choices,
+            ActionValueForm.Value, row.Label);
+        _breakpointValue = new HeadlessValueSession(picker, expression =>
+        {
+            var current = run.BreakpointRuleOf(row);
+            run.SetBreakpointRule(row, new BreakpointRule
+            {
+                Expression = expression,
+                HitTimes = current.HitTimes,
+            });
+        }, () => { });
+        return _breakpointValue.Snapshot();
+    }
+
+    /// <summary>One key from the breakpoint's value picker, translated into its headless command.</summary>
+    public EditorValueSnapshot BreakpointValueCommand(EditorValueKeyCommand command)
+    {
+        var session = _breakpointValue
+            ?? throw new InvalidOperationException(Strings.Get("Run.NotLoaded"));
+        return session.Execute(new ValueEditorCommand(
+            command.Action,
+            Token: command.Token,
+            Name: command.Name,
+            Sign: command.Sign,
+            Group: command.Group,
+            Text: command.Text,
+            Path: command.Path,
+            Target: command.Target,
+            After: command.After,
+            Number: command.Number,
+            Direction: command.Direction,
+            At: command.At,
+            Width: command.Width,
+            Append: command.Append));
+    }
+
+    public EditorValueOutcome ConfirmBreakpointValue()
+    {
+        var session = _breakpointValue
+            ?? throw new InvalidOperationException(Strings.Get("Run.NotLoaded"));
+        var outcome = session.Confirm();
+        if (outcome.Closed)
+        {
+            _breakpointValue = null;
+        }
+
+        return outcome;
+    }
+
+    public EditorValueOutcome CancelBreakpointValue()
+    {
+        var session = _breakpointValue
+            ?? throw new InvalidOperationException(Strings.Get("Run.NotLoaded"));
+        _breakpointValue = null;
+        return session.Cancel();
+    }
+
     /// <summary>Leaving the panel ends the debugger session: stop the clock and release the run.</summary>
     public void Unload()
     {
@@ -141,6 +213,7 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
         }
 
         _run = null;
+        _breakpointValue = null;
         _looks.Clear();
     }
 
@@ -179,6 +252,7 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
     {
         _timer?.Dispose();
         _timer = null;
+        _breakpointValue = null;
         _looks.Clear();
     }
 
@@ -186,7 +260,7 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
     {
         var run = new RunViewModel([], runtime.Devices, listed: [.. workspace.Macros],
             triggers: runtime.Triggers, variables: workspace.Variables, ui: _ui);
-        run.LookRequested += look =>
+        run.LookTaken += look =>
         {
             var encoded = FrameDataUrl.Encode(look.Frame);
             var built = new RunLook(look.StepId, look.StepType, look.Looking,

@@ -246,7 +246,11 @@ ReturnsRows/CallArguments/Meta` 投影成快照，页面按 `rows` 的块与格�
 `features/look/` 共用。`RunLook` 随 `run.look` 推 320px 缩略图与全部元数据；打开查看器时
 `run.lookImage` 按 `stepId` 取一次全分辨率 PNG 和参考图，`run.lookSave` 走原生文件对话框保存带标记或
 原图。`run.lookSelect` 固定一帧，`run.lookLatest` 清除固定；失败步骤强制回到它自己的帧。步骤行的
-`hasLook` 由 `RunStep` 推出。
+`hasLook` 由 `RunStep` 推出，`OutcomeKind` 保留引擎的稳定结局标记供页面着色，显示文字仍由
+`Outcome` 提供。运行调试页的宏列表、命令条、步骤、变量/取景检查器和日志共用同一份 `RunState` 快照；
+页面只保留一份由推送合并出的当前帧列表，历史归属和淘汰仍以 C# 的 `LookHistory` 为准。断点条件不借用
+编辑器动作表单：`run.breakpointValue` 用同一套 `ValuePickerViewModel`/`wg-value-editor` 打开和回写，
+`run.breakpointRule` 只写命中次数时保留原表达式。
 
 添加动作窗口的试运行结果由 `wg-trial-look` 用同一套画布/标记/缩放函数绘制：它只读，不带拾取行编辑；
 取 `EditorTrialResult` 的图、框与屏幕原点，滚轮以指针为中心缩放、按住拖动平移、右下角适应窗口。

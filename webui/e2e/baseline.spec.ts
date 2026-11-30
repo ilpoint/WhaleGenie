@@ -78,6 +78,15 @@ test('visual baseline: run panel', async ({ page }) => {
   await expect(page.locator('wg-run')).toHaveScreenshot('run-dark.png');
 });
 
+test('visual baseline: loaded run panel', async ({ page }) => {
+  await openEditor(page);
+  await page.locator('wg-workbench .tabs button', { hasText: '运行调试' }).click();
+  await expect(page.locator('wg-run')).toBeVisible();
+  await page.locator('wg-run .side .macros .macro-row').first().click();
+  await expect(page.locator('wg-run .step').first()).toBeVisible();
+  await expect(page.locator('wg-run')).toHaveScreenshot('run-loaded-dark.png');
+});
+
 test('visual baseline: value editor', async ({ page }) => {
   await openEditor(page);
   await openDelayForm(page);

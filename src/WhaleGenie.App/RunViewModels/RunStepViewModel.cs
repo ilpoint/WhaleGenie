@@ -120,6 +120,10 @@ public partial class RunStepViewModel : ObservableObject
     [ObservableProperty]
     public partial string OutcomeLabel { get; set; } = string.Empty;
 
+    /// <summary>The engine's stable ending token, so the page can style without reading words.</summary>
+    [ObservableProperty]
+    public partial string OutcomeKind { get; set; } = string.Empty;
+
     /// <summary>The colour that ending reads in, the way a step's outcome is coloured elsewhere.</summary>
     [ObservableProperty]
     public partial string OutcomeColor { get; set; } = "#9A9A9A";
@@ -170,6 +174,7 @@ public partial class RunStepViewModel : ObservableObject
     public void Took(StepRun run)
     {
         HasRun = true;
+        OutcomeKind = run.Outcome;
         OutcomeLabel = Strings.Get(run.Outcome switch
         {
             "failed" => "Run.OutcomeFailed",

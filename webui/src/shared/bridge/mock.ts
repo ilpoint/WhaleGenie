@@ -7,6 +7,7 @@ import { handleShell } from './mock-shell.js';
 import { handleSurfaceMenu } from './mock-menu.js';
 import type { BridgeTransport } from './transport.js';
 import { MockEditor } from './mock-editor.js';
+import type { MockValueEditor } from './mock-value-editor.js';
 import { MockTransfer } from './mock-transfer.js';
 import { applyProjectReplacement } from './mock-replacements.js';
 import type {
@@ -75,6 +76,8 @@ export class MockTransport implements BridgeTransport {
   );
 
   runState: RunState = structuredClone(STATE.run);
+
+  breakpointValue: MockValueEditor | null = null;
 
   settingsState: SettingsState = {
     ...structuredClone(STATE.settings),

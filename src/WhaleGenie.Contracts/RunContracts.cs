@@ -108,7 +108,8 @@ public sealed record RunStep(
     string Expression,
     string Outcome = "",
     string Result = "",
-    bool HasLook = false);
+    bool HasLook = false,
+    string OutcomeKind = "");
 
 /// <summary>One line of the run log.</summary>
 [BridgeContract]

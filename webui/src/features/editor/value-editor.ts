@@ -1,6 +1,6 @@
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { valueEditorCss } from './value-editor-css.js';
-import { customElement, state } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import type { EditorValueNode, EditorValueSnapshot } from '../../shared/bridge/protocol.js';
 import { icon } from '../../shared/icons.js';
 import { t } from '../../shared/strings/strings.js';
@@ -17,6 +17,23 @@ export class WgValueEditor extends LitElement {
 
   @state()
   private bandHeight = 280;
+
+  /** Set by the run panel to drive the same picker without the editor store. */
+  @property({ attribute: false })
+  snapshot: EditorValueSnapshot | null = null;
+
+  /** True when the run panel owns this picker and the editor store must not show through. */
+  @property({ attribute: false })
+  controlled = false;
+
+  @property({ attribute: false })
+  onCommand: ((action: string, params?: Record<string, unknown>) => void) | null = null;
+
+  @property({ attribute: false })
+  onConfirm: (() => void) | null = null;
+
+  @property({ attribute: false })
+  onCancel: (() => void) | null = null;
 
   private bandStartY = 0;
 
@@ -36,24 +53,51 @@ export class WgValueEditor extends LitElement {
   }
 
   private onWindowKeydown = (event: KeyboardEvent): void => {
-    if (!editor.get().valueEditor) {
+    if (!this.current()) {
       return;
     }
 
     if (event.key === 'Escape') {
       event.preventDefault();
-      void editor.value.cancelValue();
+      this.cancel();
     } else if (event.ctrlKey && event.key.toLowerCase() === 'z') {
       event.preventDefault();
-      void editor.value.valueCommand(event.shiftKey ? 'redo' : 'undo');
+      this.send(event.shiftKey ? 'redo' : 'undo');
     } else if (event.ctrlKey && event.key.toLowerCase() === 'y') {
       event.preventDefault();
-      void editor.value.valueCommand('redo');
+      this.send('redo');
     }
   };
 
+  private current(): EditorValueSnapshot | null {
+    return this.controlled ? this.snapshot : (this.snapshot ?? editor.get().valueEditor);
+  }
+
   private send(action: string, params: Record<string, unknown> = {}): void {
+    if (this.onCommand) {
+      this.onCommand(action, params);
+      return;
+    }
+
     void editor.value.valueCommand(action, params);
+  }
+
+  private confirm(): void {
+    if (this.onConfirm) {
+      this.onConfirm();
+      return;
+    }
+
+    void editor.value.confirmValue();
+  }
+
+  private cancel(): void {
+    if (this.onCancel) {
+      this.onCancel();
+      return;
+    }
+
+    void editor.value.cancelValue();
   }
 
   private samePath(path: number[] | null, other: number[]): boolean {
@@ -334,7 +378,7 @@ export class WgValueEditor extends LitElement {
   }
 
   render() {
-    const snapshot = editor.get().valueEditor;
+    const snapshot = this.current();
     this.style.display = snapshot ? 'grid' : 'none';
     if (!snapshot) {
       return nothing;
@@ -347,7 +391,7 @@ export class WgValueEditor extends LitElement {
           <p>${snapshot.targetLine || snapshot.hint}</p>
         </div>
         <button class="ghost close" type="button" title=${t('Common.Close')}
-          @click=${() => void editor.value.cancelValue()}>${icon('close')}</button>
+          @click=${() => this.cancel()}>${icon('close')}</button>
       </header>
       <div class="body" style=${'--band-height:' + String(this.bandHeight) + 'px'}>
         ${snapshot.isTextMode
@@ -372,9 +416,9 @@ export class WgValueEditor extends LitElement {
       <footer>
         <span class="hint">${snapshot.hint}</span>
         ${snapshot.noteIsProblem ? html`<span class="error">${snapshot.note}</span>` : nothing}
-        <button class="ghost" type="button" @click=${() => void editor.value.cancelValue()}>${t('Common.Cancel')}</button>
+        <button class="ghost" type="button" @click=${() => this.cancel()}>${t('Common.Cancel')}</button>
         <fluent-button appearance="accent" ?disabled=${!snapshot.canConfirm}
-          @click=${() => void editor.value.confirmValue()}>${t('Common.Ok')}</fluent-button>
+          @click=${() => this.confirm()}>${t('Common.Ok')}</fluent-button>
       </footer>
     </div>`;
   }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -27,6 +28,7 @@ internal static class RunStateProjection
         string[] choices = [];
         if (run is { } model)
         {
+            var keptLooks = looks?.Select(look => look.StepId).ToHashSet(StringComparer.Ordinal);
             steps = [.. model.Steps.Select(step =>
             {
                 var rule = model.BreakpointRuleOf(step);
@@ -47,7 +49,8 @@ internal static class RunStateProjection
                     rule.WaitsForExpression ? ExpressionPhrase.Display(rule.Expression) : string.Empty,
                     step.HasRun ? step.OutcomeLabel : string.Empty,
                     WorkedOut(step),
-                    step.HasLook);
+                    keptLooks is null ? step.HasLook : keptLooks.Contains(step.Id),
+                    step.OutcomeKind);
             })];
             triggers = [.. model.Triggers];
             watches = [.. model.Variables.Select(variable => new RunWatch(
@@ -132,7 +135,9 @@ internal static class RunStateProjection
                 .Append(step.HitTimes).Append('|')
                 .Append(step.Expression).Append('|')
                 .Append(step.Outcome).Append('|')
-                .Append(step.Result).Append(';');
+                .Append(step.Result).Append('|')
+                .Append(step.HasLook ? '1' : '0').Append('|')
+                .Append(step.OutcomeKind).Append(';');
         }
 
         return text.ToString();

@@ -43,13 +43,16 @@ export function renderLooks(
 
   const looks = run.looks ?? [];
   const active = run.look;
+  const viewerLook = viewer.open
+    ? (looks.find((look) => look.stepId === viewer.stepId)
+      ?? (active?.stepId === viewer.stepId ? active : null))
+    : active;
   if (!active && looks.length === 0 && !viewer.open) {
-    return nothing;
+    return html`<div class="looks"><p class="hint">${t('Run.NoLook')}</p></div>`;
   }
 
   return html`
-    <section class="looks">
-      <h3>${t('Look.Title')}</h3>
+    <div class="looks" aria-label=${t('Look.Title')}>
       ${active ? activeCard(active, actions) : nothing}
       ${run.lookPinned ? html`
         <div class="look-pinned">
@@ -71,8 +74,8 @@ export function renderLooks(
           `)}
         </div>
       `}
-      ${viewer.open ? renderViewer(active, viewer, actions) : nothing}
-    </section>
+      ${viewer.open ? renderViewer(viewerLook, viewer, actions) : nothing}
+    </div>
   `;
 }
 
@@ -80,10 +83,6 @@ function activeCard(look: RunLook, actions: LookActions): TemplateResult {
   const found = look.view.marks.filter((mark) => mark.role === 'candidate' || mark.role === 'hit');
   return html`
     <div class="look-card">
-      <button type="button" class="look-preview" title=${t('Look.OpenFull')}
-        @click=${() => actions.open(look.stepId)}>
-        <img src=${look.view.image} alt="" />
-      </button>
       <div class="look-copy">
         <div class="look-step">${caption(look)}</div>
         <div class="look-summary">${outcomeText(look.view)}</div>
@@ -93,6 +92,10 @@ function activeCard(look: RunLook, actions: LookActions): TemplateResult {
           ${t('Look.OpenFull')}
         </fluent-button>
       </div>
+      <button type="button" class="look-preview" title=${t('Look.OpenFull')}
+        @click=${() => actions.open(look.stepId)}>
+        <img src=${look.view.image} alt="" />
+      </button>
     </div>
   `;
 }

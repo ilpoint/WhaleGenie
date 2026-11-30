@@ -160,6 +160,7 @@ public class RunStateProjectionTests
 
             Assert.Equal(ran.OutcomeLabel, steps[0].Outcome);
             Assert.NotEqual(string.Empty, steps[0].Outcome);
+            Assert.Equal("ok", steps[0].OutcomeKind);
             Assert.Contains("found", steps[0].Result, StringComparison.Ordinal);
             Assert.Equal(string.Empty, steps[1].Outcome);
             Assert.Equal(string.Empty, steps[1].Result);
@@ -340,6 +341,38 @@ public class RunStateProjectionTests
     }
 
     [Fact]
+    public void A_step_that_takes_a_picture_tells_the_session_about_it()
+    {
+        Ui.Run(() =>
+        {
+            var run = new RunViewModel([], NullDeviceLayer.Instance);
+            run.Steps.Add(new RunStepViewModel
+            {
+                Id = "s1",
+                Label = "Find",
+                Detail = "vision.findImage",
+                Depth = 0,
+                CanBreak = true,
+            });
+            StepLook? taken = null;
+            run.LookTaken += look => taken = look;
+
+            var look = new StepLook
+            {
+                StepId = "s1",
+                StepType = "vision.findImage",
+                Kind = LookKind.Template,
+                Frame = new ImageFrame(4, 4, new byte[4 * 4 * 4]),
+                Origin = new ScreenPoint(0, 0),
+            };
+            run.Look(look);
+
+            Assert.Same(look, taken);
+            Assert.True(run.Steps[0].HasLook);
+        });
+    }
+
+    [Fact]
     public void A_step_that_left_a_picture_and_a_picked_frame_are_reported()
     {
         Ui.Run(() =>
@@ -355,10 +388,15 @@ public class RunStateProjectionTests
                 HasLook = true,
             });
 
-            var state = RunStateProjection.Project(run, null, [], lookPinned: true);
+            var frame = new RunLook("s1", "vision.findImage", "screen",
+                View("data:image/bmp;base64,AA=="));
+            var state = RunStateProjection.Project(run, null, [frame], lookPinned: true);
 
             Assert.True(state.Steps![0].HasLook);
             Assert.True(state.LookPinned);
+
+            var gone = RunStateProjection.Project(run, null, []);
+            Assert.False(gone.Steps![0].HasLook);
         });
     }
 

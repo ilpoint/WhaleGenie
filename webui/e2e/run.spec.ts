@@ -19,7 +19,7 @@ function seen(page: Page, method: string): Promise<boolean> {
 }
 
 test('运行页显示触发器、每步结果与历史取景，切换取景只发 run.lookSelect', async ({ page }) => {
-  await page.locator('wg-run .side .macros fluent-button').first().click();
+  await page.locator('wg-run .side .macros .macro-row').first().click();
 
   // 等触发的宏：一个本该跑却没跑的宏，答案先在这一块里找。
   await expect(page.locator('wg-run .triggers .trigger-row')).toHaveCount(2);
@@ -35,6 +35,7 @@ test('运行页显示触发器、每步结果与历史取景，切换取景只�
   await expect(page.locator('wg-run .rate')).toContainText('120');
 
   // 历史取景：两张缩略图，当前那张描着高亮。
+  await page.locator('wg-run .inspector-tabs button', { hasText: '取景' }).click();
   await expect(page.locator('wg-run .looks .look-thumb')).toHaveCount(2);
   await expect(page.locator('wg-run .looks .look-thumb.active')).toHaveAttribute('data-step', 's1');
   await page.locator('wg-run .looks .look-thumb').nth(1).click();
@@ -42,6 +43,31 @@ test('运行页显示触发器、每步结果与历史取景，切换取景只�
   await expect.poll(async () => seen(page, 'run.lookSelect')).toBe(true);
 
   // 换一个宏来调试：程序把换宏的说明写在面板上。
-  await page.locator('wg-run .side .macros fluent-button').nth(1).click();
+  await page.locator('wg-run .side .macros .macro-row').nth(1).click();
   await expect(page.locator('wg-run .swap')).toContainText('游戏连招');
+});
+
+test('运行页的宏栏、变量字号和日志底边保持稳定', async ({ page }) => {
+  await page.locator('wg-run .side .macros .macro-row').first().click();
+
+  const side = await page.locator('wg-run .side').boundingBox();
+  expect(side?.width).toBe(120);
+
+  const search = page.locator('wg-run .macro-search input');
+  await search.fill('游戏');
+  await expect(page.locator('wg-run .macro-row')).toHaveCount(1);
+  await search.fill('');
+
+  const status = page.locator('wg-run .run-status');
+  await expect(status).toHaveClass(/is-ready/);
+
+  const variableFont = await page.locator('wg-run .watch-grid').evaluate(
+    (element) => Number.parseFloat(getComputedStyle(element).fontSize));
+  expect(variableFont).toBeGreaterThanOrEqual(12);
+
+  const grid = await page.locator('wg-run .debug-grid').boundingBox();
+  const log = await page.locator('wg-run .log').boundingBox();
+  expect(grid).not.toBeNull();
+  expect(log).not.toBeNull();
+  expect(Math.abs((log!.y + log!.height) - (grid!.y + grid!.height))).toBeLessThanOrEqual(1);
 });

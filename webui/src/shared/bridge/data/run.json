@@ -99,11 +99,13 @@
     "failure": "",
     "condition": "",
     "hitTimes": 1,
-    "expression": ""
+    "expression": "",
+    "outcomeKind": ""
   },
   "unload": {
     "loaded": "",
     "status": "",
+    "statusKind": "Ready",
     "busy": false,
     "paused": false,
     "canRun": false,

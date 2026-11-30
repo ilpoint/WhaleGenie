@@ -51,6 +51,8 @@ test('工作台只让标题、动作库和检视器透出材质', async ({ page 
 
   await page.locator('wg-workbench .tabs button', { hasText: '运行调试' }).click();
   await expect(page.locator('wg-run')).toBeVisible();
+  await page.locator('wg-run .side .macros .macro-row').first().click();
+  await expect(page.locator('wg-run .steps')).toBeVisible();
   expect(await backgroundAlpha(page.locator('wg-run .side'))).toBeLessThan(0.99);
-  expect(await backgroundAlpha(page.locator('wg-run .panel'))).toBe(1);
+  expect(await backgroundAlpha(page.locator('wg-run .steps'))).toBe(1);
 });

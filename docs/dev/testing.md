@@ -156,10 +156,16 @@ Editing 只变异纯行变换与 parts 转换（67 个计分变异，100%）；�
   命中中心的差值，不是屏幕坐标，`origin=0` 会把这个错误藏起来。网页行编辑的格式校验是
   `wg-look-entries` 的一部分，公式/变量写进同一行，不再开 `PickEntryWindow`。
 - 运行取景用 `e2e/look-view.spec.ts` 覆盖结果卡、只读模态、四类标记、识别文字、筛选/显隐/全屏/保存、
-  手动固定与回到最新；`RunStateProjectionTests` 守住 `hasLook`/`lookPinned`，`RunLookHistoryTests`
-  守住固定、同一步更新与失败切帧，`FrameDataUrlTests` 守住缩略图尺寸。完整分辨率由 `run.lookImage`
-  在打开时取，历史 `run.look` 仍是 320px BMP；没有真实桌面的用例只能验证几何与状态，真机 DPI、
-  窗口锚定与多屏负坐标仍在手动清单。
+  手动固定与回到最新；`RunStateProjectionTests` 守住 `hasLook`/`lookPinned`/`outcomeKind`，
+  `RunLookHistoryTests` 守住固定、同一步更新与失败切帧，`FrameDataUrlTests` 守住缩略图尺寸。完整分辨率由
+  `run.lookImage` 在打开时取，历史 `run.look` 仍是 320px BMP；没有真实桌面的用例只能验证几何与状态，
+  真机 DPI、窗口锚定与多屏负坐标仍在手动清单。
+- 运行页布局用 `e2e/run.spec.ts` 覆盖宏列表筛选、状态条、120px 宏栏、变量字号、步骤/日志/变量/取景四区
+  与日志底边；命令回传由 `e2e/shell.spec.ts` 的「运行页载入宏并驱动运行面板」覆盖。
+  `tests/features/run/run-view-model.test.ts` 覆盖状态类、日志筛选与 F5/F10/Shift+F5 的键位规则；
+  输入框聚焦保护走共享 `isTextEntryEvent`，真实键盘焦点仍需手动清单确认。`e2e/baseline.spec.ts`
+  的 `run-dark.png` 是空运行页基线，载入宏后的布局用 `run-loaded-dark.png` 单独守住。运行页的真实
+  工作台需要按 996×720、1280×800、100%/150%/200% DPI 和长宏（200 步）检查独立滚动与跟随。
 - 拾取器的确认键要从 `IInputHook` 读，不能只靠窗口自己的 `KeyDown`：拾取器开在最上面，但 Windows
   不保证把前台交给它，交不出去时 F1/Esc 就落到别的窗口上了。`RegionPickerWindow` 与
   `WindowPickWindow` 都同时挂了钩子与窗口按键，`Finish` 只做一次。

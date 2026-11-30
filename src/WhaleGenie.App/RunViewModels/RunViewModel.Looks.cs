@@ -6,7 +6,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using WhaleGenie.Core.Devices;
 using WhaleGenie.Core.Execution;
 using WhaleGenie.Core.Expressions;
@@ -47,8 +46,6 @@ public partial class RunViewModel
 
         StepRan?.Invoke(run);
     }
-
-    public event Action<StepLook>? LookRequested;
 
     /// <summary>
     /// Raised when the run moves to another step, with that step's row, or null when it is not
@@ -114,7 +111,16 @@ public partial class RunViewModel
         {
             row.HasLook = true;
         }
+
+        LookTaken?.Invoke(look);
     }
+
+    /// <summary>
+    /// Raised for every picture a run keeps, not only when one is asked to be opened: the session
+    /// above turns these into the small frames the panel can draw and keeps the full frame for the
+    /// viewer. A step row's thumbnail must be able to arrive while the run is moving.
+    /// </summary>
+    public event Action<StepLook>? LookTaken;
 
     /// <summary>
     /// Takes a step's picture off its row, once the run has let that picture go. Keeping the
@@ -141,16 +147,6 @@ public partial class RunViewModel
         }
 
         _looks.Clear();
-    }
-
-    /// <summary>Asks for the picture of one step to be opened.</summary>
-    [RelayCommand]
-    private void OpenLook(RunStepViewModel? step)
-    {
-        if (step is not null && LookOf(step.Id) is { } look)
-        {
-            LookRequested?.Invoke(look);
-        }
     }
 
     private string? CurrentId
