@@ -129,6 +129,17 @@ internal sealed partial class WebOverlayWindow
     /// <summary>Whether a screen point (physical pixels) lies inside this window.</summary>
     internal bool ContainsScreen(int x, int y)
     {
+        if (OperatingSystem.IsWindows())
+        {
+            var handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+            if (handle != IntPtr.Zero
+                && GetWindowRect(handle, out var rectangle))
+            {
+                return x >= rectangle.Left && y >= rectangle.Top
+                    && x < rectangle.Right && y < rectangle.Bottom;
+            }
+        }
+
         var scale = RenderScaling;
         var position = Position;
         var width = (int)Math.Round(Width * scale);
@@ -315,6 +326,18 @@ internal sealed partial class WebOverlayWindow
 
     [DllImport("gdi32.dll")]
     private static extern bool DeleteObject(IntPtr handle);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr window, out NativeRect rectangle);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct NativePoint

@@ -72,7 +72,8 @@ internal sealed class MenuOverlayHost(BridgeServer bridge, IDeviceLayer devices,
         // The WebView is a child window of the overlay; activating the page puts that child, not
         // the overlay, in front. It is still the same menu, not another program.
         var sameOverlay = foreground == own
-            || (foreground != 0 && GetAncestor(new IntPtr(foreground), GaRoot).ToInt64() == own);
+            || (foreground != 0 && GetAncestor(new IntPtr(foreground), GaRoot).ToInt64() == own)
+            || (foreground != 0 && IsChild(new IntPtr(own), new IntPtr(foreground)));
         if (!sameOverlay && MenuOverlayPolicy.ShouldClose(true, window.Pinned, own, foreground))
         {
             Hide();
@@ -340,4 +341,7 @@ internal sealed class MenuOverlayHost(BridgeServer bridge, IDeviceLayer devices,
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern IntPtr GetAncestor(IntPtr window, uint flags);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool IsChild(IntPtr parent, IntPtr child);
 }
