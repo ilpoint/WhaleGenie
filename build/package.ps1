@@ -101,6 +101,10 @@ function New-PortableFolder([string]$Published, [string]$Package) {
     # 项目里的 DropPublishSymbols 已经把它们从清单里摘掉，这里再兜一次底。
     Get-ChildItem $app -Recurse -Filter *.pdb | ForEach-Object { $_.Delete() }
 
+    # Core 的 XML 文档是给 NuGet 消费者看的，项目引用会把它复制到发布目录；便携程序不需要它，
+    # 也不该让用户在一堆文件里看到。只清掉本项目的文档，保留可能随原生库带来的其它 XML。
+    Get-ChildItem $app -File -Filter 'WhaleGenie*.xml' | ForEach-Object { $_.Delete() }
+
     Assert-OnePlatformDriver $app
 
     # 自己的许可、署名和第三方说明必须跟着程序走：分发时不给出这三样，等于没写。
