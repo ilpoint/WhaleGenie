@@ -179,6 +179,7 @@
         }
       }
     ],
+    "blockedRules": [],
     "selectedScene": "global",
     "geometry": {
       "diameter": 340,

@@ -67,6 +67,13 @@ public sealed record SettingsWheelScene(
     bool IsGlobal,
     WindowRuleState Rule);
 
+/// <summary>One program-wide rule that keeps the wheel from opening.</summary>
+[BridgeContract]
+public sealed record SettingsWheelBlockedRule(
+    string Key,
+    string Summary,
+    WindowRuleState Rule);
+
 /// <summary>An icon reference on a wheel slot.</summary>
 [BridgeContract]
 public sealed record SettingsWheelIcon(string Kind, string Value);
@@ -138,6 +145,7 @@ public sealed record SettingsWheelState(
     IReadOnlyList<SettingsWheelChoice> LauncherChoices,
     IReadOnlyList<SettingsWheelChoice> ThirdChoices,
     IReadOnlyList<SettingsWheelScene> Scenes,
+    IReadOnlyList<SettingsWheelBlockedRule> BlockedRules,
     string SelectedScene,
     SettingsWheelGeometry Geometry,
     IReadOnlyList<SettingsWheelSlot> Slots,

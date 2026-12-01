@@ -77,12 +77,28 @@ internal sealed partial class NativeSurfaceHost
         }
 
         var options = Volatile.Read(ref _wheelState).Options;
+        var rules = Volatile.Read(ref _wheelGateRules);
+        WindowInfo? foreground = null;
+        try
+        {
+            foreground = _devices.Windows.Foreground();
+        }
+        catch
+        {
+            // A machine that will not name its foreground still allows the global wheel when no
+            // blocked rule can match it.
+        }
+
+        if (rules is not null && rules.IsBlockedFor(foreground, _devices.Windows))
+        {
+            return false;
+        }
+
         if (!options.OnlyInPrograms)
         {
             return true;
         }
 
-        var rules = Volatile.Read(ref _wheelGateRules);
         if (rules is null)
         {
             return false;
@@ -90,7 +106,7 @@ internal sealed partial class NativeSurfaceHost
 
         try
         {
-            _wheelPressScene = rules.SceneFor(_devices.Windows.Foreground(), _devices.Windows);
+            _wheelPressScene = rules.SceneFor(foreground, _devices.Windows);
         }
         catch
         {

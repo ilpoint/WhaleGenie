@@ -7,17 +7,8 @@ import type {
 import { t } from '../../shared/strings/strings.js';
 import '../../shared/input/hotkey-keys.js';
 import { controlRow, rowLabel, switchCell, switchRow } from './settings-rows.js';
-
-export interface WheelSlotDraft {
-  ring: string;
-  index: number;
-  position: string;
-  macro: string;
-  note: string;
-  icon: SettingsWheelIcon | null;
-  inherited: boolean;
-  overridden: boolean;
-}
+import { renderWheelBlockedRules } from './settings-wheel-blocked.js';
+import type { WheelSlotDraft } from './settings-wheel-draft.js';
 
 export interface WheelActions {
   update(field: string, value: string): void;
@@ -31,6 +22,9 @@ export interface WheelActions {
   editScene(key: string): void;
   removeScene(key: string): void;
   moveScene(step: number): void;
+  addBlockedRule(): void;
+  editBlockedRule(key: string): void;
+  removeBlockedRule(key: string): void;
   selectSlot(slot: SettingsWheelSlot): void;
   editDraft(field: 'macro' | 'note', value: string): void;
   pickIcon(): void;
@@ -114,75 +108,88 @@ export function renderWheelSettings(
         </span>
       `, { hint: 'Settings.WheelTimeoutHint', info: 'Settings.WheelTimeoutInfo' })}
       <div class="hotkey">
-        ${rowLabel('Settings.WheelRepeat', { hint: 'Settings.WheelRepeatHint' })}
-        <div class="hotkey-row">
-          <button type="button" class="binding hotkey-binding ${capturingRepeat ? 'capture-target' : ''}"
-            data-wheel-repeat aria-label=${t('Settings.WheelRepeat')}
-            @click=${actions.beginRepeatCapture}
-            @keydown=${(event: KeyboardEvent) => actions.captureRepeatKey(event)}
-            @auxclick=${(event: MouseEvent) => event.preventDefault()}>
-            ${capturingRepeat
-              ? html`<span>${t('Settings.HotkeyPress')}</span>`
-              : html`<wg-hotkey-keys .display=${state.repeatDisplay}></wg-hotkey-keys>`}
-          </button>
-          ${capturingRepeat
-            ? nothing
-            : html`<fluent-button appearance="subtle" @click=${actions.beginRepeatCapture}>
-                ${t('Settings.HotkeySet')}
-              </fluent-button>`}
-        </div>
+        ${renderWheelRepeat(state, capturingRepeat, actions)}
       </div>
 
-      <h3>${t('Settings.WheelLayout')}</h3>
-      <p class="hint">${t('Settings.WheelLayoutHint')}</p>
-      <div class="settings-grid compact">
-        ${switchCell('Settings.WheelWideOuter', state.wideOuter,
-          (value) => actions.update('wideOuter', String(value)))}
-        ${switchCell('Settings.WheelHideEmptyOuter', state.hideEmptyOuter,
-          (value) => actions.update('hideEmptyOuter', String(value)))}
-        ${switchCell('Settings.WheelIconOnly', state.hideLabelWithIcon,
-          (value) => actions.update('hideLabelWithIcon', String(value)))}
-        ${switchCell('Settings.WheelCenterName', state.centerName,
-          (value) => actions.update('centerName', String(value)))}
-      </div>
-
-      <h3>${t('Settings.WheelBehaviour')}</h3>
-      <p class="hint">${t('Settings.WheelBehaviourHint')}</p>
-      <div class="settings-grid compact">
-        ${switchCell('Settings.WheelClamp', state.clampToScreen,
-          (value) => actions.update('clampToScreen', String(value)))}
-        ${switchCell('Settings.WheelMovePointer', state.movePointerToCenter,
-          (value) => actions.update('movePointerToCenter', String(value)))}
-        ${switchCell('Settings.WheelGuide', state.showGuide,
-          (value) => actions.update('showGuide', String(value)))}
-        ${switchCell('Settings.WheelExtendedHint', state.extendedHint,
-          (value) => actions.update('extendedHint', String(value)))}
-      </div>
-
-      <h3>${t('Settings.WheelAppearance')}</h3>
-      <p class="hint">${t('Settings.WheelAppearanceHint')}</p>
-      <div class="settings-grid compact">
-        ${switchCell('Settings.WheelFollowTheme', state.followTheme,
-          (value) => actions.update('followTheme', String(value)))}
-        ${switchCell('Settings.WheelGloss', state.gloss,
-          (value) => actions.update('gloss', String(value)))}
-        ${switchCell('Settings.WheelHoverBorder', state.hoverBorder,
-          (value) => actions.update('hoverBorder', String(value)))}
-        ${switchCell('Settings.WheelPopAnimation', state.popAnimation,
-          (value) => actions.update('popAnimation', String(value)))}
-      </div>
-      <div class="slider-row">
-        <div class="slider-head">
-          <span class="label-text">${t('Settings.WheelPopDuration')}</span>
-          <span class="slider-value">${state.popAnimationMs} ${t('Settings.WheelTimeoutUnit')}</span>
-        </div>
-        <input type="range" min="60" max="600" step="10" .value=${String(state.popAnimationMs)}
-          aria-label=${t('Settings.WheelPopDuration')}
-          @input=${(event: Event) => actions.update('popAnimationMs',
-            (event.target as HTMLInputElement).value)} />
-      </div>
+      ${renderWheelSwitches(state, actions)}
       ${state.problem ? html`<p class="error">${state.problem}</p>` : nothing}
     </section>
+  `;
+}
+
+function renderWheelRepeat(state: SettingsWheelState, capturingRepeat: boolean,
+  actions: WheelActions) {
+  return html`
+    ${rowLabel('Settings.WheelRepeat', { hint: 'Settings.WheelRepeatHint' })}
+    <div class="hotkey-row">
+      <button type="button" class="binding hotkey-binding ${capturingRepeat ? 'capture-target' : ''}"
+        data-wheel-repeat aria-label=${t('Settings.WheelRepeat')}
+        @click=${actions.beginRepeatCapture}
+        @keydown=${(event: KeyboardEvent) => actions.captureRepeatKey(event)}
+        @auxclick=${(event: MouseEvent) => event.preventDefault()}>
+        ${capturingRepeat
+          ? html`<span>${t('Settings.HotkeyPress')}</span>`
+          : html`<wg-hotkey-keys .display=${state.repeatDisplay}></wg-hotkey-keys>`}
+      </button>
+      ${capturingRepeat
+        ? nothing
+        : html`<fluent-button appearance="subtle" @click=${actions.beginRepeatCapture}>
+            ${t('Settings.HotkeySet')}
+          </fluent-button>`}
+    </div>
+  `;
+}
+
+function renderWheelSwitches(state: SettingsWheelState, actions: WheelActions) {
+  return html`
+    <h3>${t('Settings.WheelLayout')}</h3>
+    <p class="hint">${t('Settings.WheelLayoutHint')}</p>
+    <div class="settings-grid compact">
+      ${switchCell('Settings.WheelWideOuter', state.wideOuter,
+        (value) => actions.update('wideOuter', String(value)))}
+      ${switchCell('Settings.WheelHideEmptyOuter', state.hideEmptyOuter,
+        (value) => actions.update('hideEmptyOuter', String(value)))}
+      ${switchCell('Settings.WheelIconOnly', state.hideLabelWithIcon,
+        (value) => actions.update('hideLabelWithIcon', String(value)))}
+      ${switchCell('Settings.WheelCenterName', state.centerName,
+        (value) => actions.update('centerName', String(value)))}
+    </div>
+
+    <h3>${t('Settings.WheelBehaviour')}</h3>
+    <p class="hint">${t('Settings.WheelBehaviourHint')}</p>
+    <div class="settings-grid compact">
+      ${switchCell('Settings.WheelClamp', state.clampToScreen,
+        (value) => actions.update('clampToScreen', String(value)))}
+      ${switchCell('Settings.WheelMovePointer', state.movePointerToCenter,
+        (value) => actions.update('movePointerToCenter', String(value)))}
+      ${switchCell('Settings.WheelGuide', state.showGuide,
+        (value) => actions.update('showGuide', String(value)))}
+      ${switchCell('Settings.WheelExtendedHint', state.extendedHint,
+        (value) => actions.update('extendedHint', String(value)))}
+    </div>
+
+    <h3>${t('Settings.WheelAppearance')}</h3>
+    <p class="hint">${t('Settings.WheelAppearanceHint')}</p>
+    <div class="settings-grid compact">
+      ${switchCell('Settings.WheelFollowTheme', state.followTheme,
+        (value) => actions.update('followTheme', String(value)))}
+      ${switchCell('Settings.WheelGloss', state.gloss,
+        (value) => actions.update('gloss', String(value)))}
+      ${switchCell('Settings.WheelHoverBorder', state.hoverBorder,
+        (value) => actions.update('hoverBorder', String(value)))}
+      ${switchCell('Settings.WheelPopAnimation', state.popAnimation,
+        (value) => actions.update('popAnimation', String(value)))}
+    </div>
+    <div class="slider-row">
+      <div class="slider-head">
+        <span class="label-text">${t('Settings.WheelPopDuration')}</span>
+        <span class="slider-value">${state.popAnimationMs} ${t('Settings.WheelTimeoutUnit')}</span>
+      </div>
+      <input type="range" min="60" max="600" step="10" .value=${String(state.popAnimationMs)}
+        aria-label=${t('Settings.WheelPopDuration')}
+        @input=${(event: Event) => actions.update('popAnimationMs',
+          (event.target as HTMLInputElement).value)} />
+    </div>
   `;
 }
 
@@ -237,6 +244,7 @@ export function renderWheelActions(
           </div>
           <p class="hint">${t('Wheel.EditorHint')}</p>
           <p class="hint">${t('Wheel.SlotHint')}</p>
+          ${renderWheelBlockedRules(state, actions)}
         </div>
         <div class="wheel-stage">
           <p class="hint">${t('Settings.WheelSectorHint')}</p>

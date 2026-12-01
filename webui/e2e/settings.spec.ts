@@ -301,6 +301,28 @@ test('设置页内编辑悬浮菜单与窗口规则', async ({ page }) => {
     .toBe(true);
 });
 
+test('设置页可编辑禁用轮盘的程序规则', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const wheel = page.locator('wg-settings .card').filter({ hasText: '轮盘扇区与动作' }).first();
+  await wheel.locator('fluent-button', { hasText: '新增禁用程序' }).click();
+  const dialog = page.locator('wg-window-rule');
+  await expect(dialog).toBeVisible();
+  await dialog.locator('.window').first().click();
+  await dialog.locator('fluent-button', { hasText: '使用这个窗口' }).click();
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('settings.wheel.blocked.add')))
+    .toBe(true);
+
+  const blocked = wheel.locator('.blocked-rules .rule').first();
+  await expect(blocked).toContainText('Notepad');
+  await blocked.locator('fluent-button', { hasText: '编辑规则' }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.locator('fluent-button', { hasText: '使用这个窗口' }).click();
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('settings.wheel.blocked.edit')))
+    .toBe(true);
+});
+
 test('设置页可改驱动与画面来源', async ({ page }) => {
   await page.locator('wg-nav .activity button[aria-label="设置"]').click();
   const driver = page.locator('wg-settings .card').filter({ hasText: '驱动级输入' }).first();

@@ -11,9 +11,10 @@ import type {
 import { theme as themeStore } from '../../shared/theme/theme.js';
 import { strings, t } from '../../shared/strings/strings.js';
 import { StoreController } from '../../shared/lit/store-controller.js';
-import { emptyRule, type WgWindowRule } from '../../shared/window-rule/window-rule-dialog.js';
+import type { WgWindowRule } from '../../shared/window-rule/window-rule-dialog.js';
 import type { MenuActions } from './settings-menu.js';
-import type { WheelActions, WheelSlotDraft } from './settings-wheel.js';
+import type { WheelActions } from './settings-wheel.js';
+import type { WheelSlotDraft } from './settings-wheel-draft.js';
 import type { ThemeActions } from './settings-theme.js';
 import {
   draftOf,
@@ -22,6 +23,7 @@ import {
   type RuleEditor,
 } from './settings-model.js';
 import { patchFor } from './settings-patch.js';
+import { ruleEditorFor } from './settings-rule-editor.js';
 import { SettingsCaptureController } from './settings-capture-controller.js';
 import { SettingsNavigationController } from './settings-navigation-controller.js';
 import { renderSettingsCards } from './settings-sections.js';
@@ -144,8 +146,9 @@ export class WgSettings extends LitElement {
       setMiddle: () => void this.applyCapture('menu', 'Mouse Middle'),
       clear: () => void this.menuState('settings.menu.clear'),
       addRule: () => this.openRuleEditor('menu-add'),
-      editRule: (key) => this.openRuleEditor('menu-edit', key),
-      removeRule: (key) => void this.menuState('settings.menu.rule.remove', { key }),
+      editRule: (key, blocked) => this.openRuleEditor('menu-edit', key, blocked),
+      removeRule: (key, blocked) =>
+        void this.menuState('settings.menu.rule.remove', { key, blocked }),
       moveRule: (key, step) => void this.menuState('settings.menu.rule.move', { key, step }),
       moveRuleTo: (key, target) =>
         void this.menuState('settings.menu.rule.moveTo', { key, target }),
@@ -169,6 +172,10 @@ export class WgSettings extends LitElement {
       editScene: (key) => this.openRuleEditor('wheel-edit', key),
       removeScene: (key) => void this.sceneState('settings.wheel.scene.remove', { key }),
       moveScene: (step) => void this.sceneState('settings.wheel.scene.move', { step }),
+      addBlockedRule: () => this.openRuleEditor('wheel-block-add'),
+      editBlockedRule: (key) => this.openRuleEditor('wheel-block-edit', key),
+      removeBlockedRule: (key) =>
+        void this.sceneState('settings.wheel.blocked.remove', { key }),
       selectSlot: (slot) => {
         this.selectedSlot = { ring: slot.ring, index: slot.index };
         this.slotDraft = draftOf(slot);
@@ -327,24 +334,12 @@ export class WgSettings extends LitElement {
     }
   }
 
-  private openRuleEditor(kind: RuleEditor['kind'], key = ''): void {
+  private openRuleEditor(kind: RuleEditor['kind'], key = '', blocked = false): void {
     if (!this.settings) {
       return;
     }
-    let rule = emptyRule();
-    if (kind === 'menu-edit') {
-      rule = this.settings.menu.rules.find((row) => row.key === key)?.rule ?? rule;
-    } else if (kind === 'wheel-edit') {
-      rule = this.settings.wheel.scenes.find((scene) => scene.key === key)?.rule ?? rule;
-    }
-    this.ruleEditor = {
-      kind,
-      key,
-      title: kind === 'menu-add' || kind === 'menu-edit'
-        ? t('Settings.MenuWindowRules')
-        : t('Settings.WheelTitle'),
-      rule: { ...rule },
-    };
+
+    this.ruleEditor = ruleEditorFor(kind, key, blocked, this.settings);
   }
 
   private async submitRule(rule: WindowRuleState): Promise<void> {
@@ -356,12 +351,16 @@ export class WgSettings extends LitElement {
       ? 'settings.menu.rule.add'
       : editor.kind === 'menu-edit'
         ? 'settings.menu.rule.edit'
-        : editor.kind === 'wheel-add'
-          ? 'settings.wheel.scene.add'
-          : 'settings.wheel.scene.edit';
+        : editor.kind === 'wheel-block-add'
+          ? 'settings.wheel.blocked.add'
+          : editor.kind === 'wheel-block-edit'
+            ? 'settings.wheel.blocked.edit'
+            : editor.kind === 'wheel-add'
+              ? 'settings.wheel.scene.add'
+              : 'settings.wheel.scene.edit';
     try {
       this.settings = await bridge.value.call<SettingsState>(method,
-        editor.key ? { key: editor.key, rule } : { rule });
+        editor.key ? { key: editor.key, blocked: editor.blocked, rule } : { rule });
       this.ruleEditor = null;
       this.error = '';
       this.refreshDraft();

@@ -1703,6 +1703,12 @@ export interface SettingsStorage {
   folder: string;
 }
 
+export interface SettingsWheelBlockedRule {
+  key: string;
+  summary: string;
+  rule: WindowRuleState;
+}
+
 export interface SettingsWheelChoice {
   value: string;
   label: string;
@@ -1779,6 +1785,7 @@ export interface SettingsWheelState {
   launcherChoices: SettingsWheelChoice[];
   thirdChoices: SettingsWheelChoice[];
   scenes: SettingsWheelScene[];
+  blockedRules: SettingsWheelBlockedRule[];
   selectedScene: string;
   geometry: SettingsWheelGeometry;
   slots: SettingsWheelSlot[];

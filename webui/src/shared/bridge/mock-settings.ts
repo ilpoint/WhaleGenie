@@ -183,7 +183,31 @@ export function handleSettings(host: MockContext, method: string, params: Record
           result = setWheel(host, { scenes });
           break;
         }
-        case 'settings.wheel.slot.set': {
+        case 'settings.wheel.blocked.add': {
+          const rule = params['rule'] as WindowRuleState;
+          result = setWheel(host, {
+            blockedRules: [...host.settingsState.wheel.blockedRules, {
+              key: 'blocked-' + Date.now(), summary: rule.title || rule.process || '窗口规则', rule,
+            }],
+          });
+          break;
+        }
+        case 'settings.wheel.blocked.edit': {
+          const rule = params['rule'] as WindowRuleState;
+          result = setWheel(host, {
+            blockedRules: host.settingsState.wheel.blockedRules.map((row) =>
+              row.key === params['key']
+                ? { ...row, rule, summary: rule.title || rule.process || '窗口规则' }
+                : row),
+          });
+          break;
+        }
+        case 'settings.wheel.blocked.remove':
+          result = setWheel(host, {
+            blockedRules: host.settingsState.wheel.blockedRules.filter((row) =>
+              row.key !== params['key']),
+          });
+          break;        case 'settings.wheel.slot.set': {
           const ring = String(params['ring'] ?? '');
           const index = Number(params['index'] ?? 0);
           const macro = String(params['macro'] ?? '');

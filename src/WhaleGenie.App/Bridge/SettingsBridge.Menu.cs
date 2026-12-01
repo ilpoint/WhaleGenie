@@ -148,8 +148,11 @@ internal sealed partial class SettingsBridge
     private MenuRuleRow FindMenuRule(JsonElement parameters)
     {
         var key = Text(parameters, "key");
+        var blocked = parameters.TryGetProperty("blocked", out var given)
+            && given.ValueKind == JsonValueKind.True;
         var row = _settings.MenuRules.FirstOrDefault(candidate =>
-            string.Equals(candidate.GroupKey, key, StringComparison.Ordinal));
+            string.Equals(candidate.GroupKey, key, StringComparison.Ordinal)
+            && candidate.IsBlocked == blocked);
         return row ?? throw new BridgeFailureException(BridgeErrors.BadArgument,
             Strings.Get("Bridge.EditorNeedsField"));
     }

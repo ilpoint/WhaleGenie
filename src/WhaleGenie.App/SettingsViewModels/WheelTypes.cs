@@ -19,6 +19,9 @@ namespace WhaleGenie.ViewModels;
 /// <summary>One scene in the wheel action manager's list.</summary>
 public sealed record WheelSceneRow(string Key, string Summary, WheelScene Scene, bool IsGlobal);
 
+/// <summary>One program-wide rule that keeps the wheel from opening.</summary>
+public sealed record WheelBlockedRuleRow(string Key, string Summary, WindowRule Rule);
+
 /// <summary>One of the four buttons a wheel can be opened with, and the words for it.</summary>
 public sealed record WheelLauncherChoice(string Binding, string Key)
 {

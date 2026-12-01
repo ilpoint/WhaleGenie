@@ -11,8 +11,8 @@ export interface MenuActions {
   setMiddle(): void;
   clear(): void;
   addRule(): void;
-  editRule(key: string): void;
-  removeRule(key: string): void;
+  editRule(key: string, blocked: boolean): void;
+  removeRule(key: string, blocked: boolean): void;
   moveRule(key: string, step: number): void;
   moveRuleTo(key: string, target: string): void;
   setRememberPinned(value: boolean): void;
@@ -83,11 +83,11 @@ export function renderMenu(state: SettingsMenuState, capturing: boolean, actions
             </div>
             <div class="rule-buttons">
               <fluent-button appearance="subtle" ?disabled=${rule.isDefault}
-                @click=${() => actions.editRule(rule.key)}>
+                @click=${() => actions.editRule(rule.key, rule.isBlocked)}>
                 ${t('Settings.MenuRuleEdit')}
               </fluent-button>
               <fluent-button appearance="subtle" ?disabled=${rule.isDefault}
-                @click=${() => actions.removeRule(rule.key)}>
+                @click=${() => actions.removeRule(rule.key, rule.isBlocked)}>
                 ${t('Settings.MenuRuleRemove')}
               </fluent-button>
               <fluent-button appearance="subtle" ?disabled=${rule.isDefault || rule.isBlocked}
