@@ -1,3 +1,5 @@
+using System;
+using System.Globalization;
 using System.IO;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
@@ -43,12 +45,39 @@ public static class ProjectStartup
 
         if (File.Exists(wantedDefault))
         {
-            return files.Open(workspace, wantedDefault).Ok;
+            var opened = files.Open(workspace, wantedDefault);
+            if (opened.Ok)
+            {
+                return true;
+            }
+
+            // An older default package is not a document this build can read. Keeping it in place
+            // would make every start fail the same way and leave auto-save without a project path;
+            // set it aside and point the empty project at the same name so the next change writes a
+            // readable package there instead.
+            TrySetAside(wantedDefault);
+            workspace.CurrentPath = settings.LoadAutoSaveProject() ? wantedDefault : null;
+            return false;
         }
 
         // No file yet: the path is where the first change will be written. Nothing is created on
         // disk until there is something worth keeping.
         workspace.CurrentPath = wantedDefault;
         return false;
+    }
+
+    private static void TrySetAside(string path)
+    {
+        try
+        {
+            File.Move(path, path + ".unreadable-"
+                + DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture),
+                overwrite: false);
+        }
+        catch
+        {
+            // A file that cannot be moved is still overwritten by the next save; refusing to start
+            // is the worse answer.
+        }
     }
 }
