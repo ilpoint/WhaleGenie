@@ -323,6 +323,26 @@ test('设置页可编辑禁用轮盘的程序规则', async ({ page }) => {
     .toBe(true);
 });
 
+test('设置页可新增禁用悬浮菜单的程序并预览下半区', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const rules = page.locator('wg-settings .card').filter({ hasText: '悬浮菜单窗口规则' }).first();
+  await rules.locator('fluent-button', { hasText: '新增禁用程序' }).click();
+  const dialog = page.locator('wg-window-rule');
+  await expect(dialog).toBeVisible();
+  await dialog.locator('.window').first().click();
+  await dialog.locator('fluent-button', { hasText: '使用这个窗口' }).click();
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('settings.menu.rule.add')))
+    .toBe(true);
+  await expect(rules.locator('.rule').filter({ hasText: '悬浮菜单禁止呼出' })).toBeVisible();
+
+  await rules.locator('.rule-text').nth(1).click();
+  await expect(rules.locator('.menu-preview .preview-grid')).toBeVisible();
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('settings.menu.preview')))
+    .toBe(true);
+});
+
 test('设置页可改驱动与画面来源', async ({ page }) => {
   await page.locator('wg-nav .activity button[aria-label="设置"]').click();
   const driver = page.locator('wg-settings .card').filter({ hasText: '驱动级输入' }).first();

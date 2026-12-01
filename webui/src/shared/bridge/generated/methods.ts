@@ -94,6 +94,7 @@ export type BridgeMethod =
   | 'settings.menu.capture'
   | 'settings.menu.clear'
   | 'settings.menu.onlyInPrograms'
+  | 'settings.menu.preview'
   | 'settings.menu.rememberPin'
   | 'settings.menu.rule.add'
   | 'settings.menu.rule.edit'

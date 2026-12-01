@@ -31,7 +31,7 @@ export type EditableSetting =
   | 'recordStopKey';
 
 export interface RuleEditor {
-  kind: 'menu-add' | 'menu-edit' | 'wheel-add' | 'wheel-edit' | 'wheel-block-add' | 'wheel-block-edit';
+  kind: 'menu-add' | 'menu-block-add' | 'menu-edit' | 'wheel-add' | 'wheel-edit' | 'wheel-block-add' | 'wheel-block-edit';
   key: string;
   title: string;
   blocked: boolean;

@@ -47,11 +47,19 @@
     "problem": "",
     "rememberPinned": false,
     "onlyInPrograms": false,
+    "previewRule": "default",
+    "previewPages": [
+      {
+        "number": 1,
+        "cells": [
+          {"row": 0, "column": 0, "macroName": "演示宏", "enabled": true}
+        ]
+      }
+    ],
     "rules": [
       {
         "key": "default",
         "summary": "默认",
-        "pageCountLabel": "1 页",
         "isDefault": true,
         "isBlocked": false,
         "rule": {
@@ -68,7 +76,6 @@
       {
         "key": "notepad",
         "summary": "Notepad · 标题包含",
-        "pageCountLabel": "1 页",
         "isDefault": false,
         "isBlocked": false,
         "rule": {

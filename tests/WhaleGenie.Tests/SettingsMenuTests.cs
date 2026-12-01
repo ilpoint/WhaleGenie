@@ -58,7 +58,7 @@ public class SettingsMenuTests
         viewModel.RefreshMenuRules();
 
         var blocked = Assert.Single(viewModel.MenuRules, row => row.IsBlocked);
-        Assert.Equal(Strings.Get("Settings.MenuRuleBlocked"), blocked.PageCountLabel);
+        Assert.True(blocked.IsBlocked);
 
         viewModel.RemoveMenuRule(blocked);
         Assert.Empty(project.Triggers.BlockedMenuRules);

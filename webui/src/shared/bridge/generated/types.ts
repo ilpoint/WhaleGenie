@@ -1606,10 +1606,21 @@ export interface SettingsMacroChoice {
   enabled: boolean;
 }
 
+export interface SettingsMenuPreviewCell {
+  row: number;
+  column: number;
+  macroName: string;
+  enabled: boolean;
+}
+
+export interface SettingsMenuPreviewPage {
+  number: number;
+  cells: SettingsMenuPreviewCell[];
+}
+
 export interface SettingsMenuRule {
   key: string;
   summary: string;
-  pageCountLabel: string;
   isDefault: boolean;
   isBlocked: boolean;
   rule: WindowRuleState;
@@ -1623,6 +1634,8 @@ export interface SettingsMenuState {
   isCustom: boolean;
   problem: string;
   rules: SettingsMenuRule[];
+  previewRule: string;
+  previewPages: SettingsMenuPreviewPage[];
   rememberPinned: boolean;
   onlyInPrograms: boolean;
 }

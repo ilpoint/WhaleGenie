@@ -211,6 +211,52 @@ public class SettingsBridgeTests
     }
 
     [Fact]
+    public async Task A_menu_blocked_program_can_be_added_and_the_lower_region_preview_is_returned()
+    {
+        using var files = new TempSettings();
+        var project = new MainViewModel();
+        var macro = new MacroItem { Name = "demo" };
+        project.Workspace.AddMacro(macro);
+        var rule = new WindowRule(Title: "Notepad", How: WindowHow.TitleContains);
+        var page = project.Triggers.AddContextMenuPage(rule);
+        project.Triggers.Entries.Add(new TriggerEntry
+        {
+            MacroName = macro.Name,
+            Spec = new MenuSpec(page.Id, 0, 0),
+        });
+        var server = Server(project);
+        var channel = Channel(server);
+
+        var state = await Call(server, channel, "settings.state");
+        var active = state.GetProperty("menu").GetProperty("rules").EnumerateArray()
+            .Single(row => !row.GetProperty("isDefault").GetBoolean());
+        var key = active.GetProperty("key").GetString();
+        var preview = await Call(server, channel, "settings.menu.preview", new { key });
+        var cell = Assert.Single(preview.GetProperty("menu").GetProperty("previewPages")
+            .EnumerateArray().Single().GetProperty("cells").EnumerateArray());
+        Assert.Equal(macro.Name, cell.GetProperty("macroName").GetString());
+
+        var added = await Call(server, channel, "settings.menu.rule.add", new
+        {
+            blocked = true,
+            rule = new
+            {
+                title = "Calculator",
+                process = "calc",
+                className = "CalcFrame",
+                handle = 0,
+                how = WindowHow.TitleContains,
+                caseSensitive = false,
+                trim = true,
+                multiline = false,
+            },
+        });
+        Assert.Single(project.Triggers.BlockedMenuRules);
+        Assert.Contains(added.GetProperty("menu").GetProperty("rules").EnumerateArray(),
+            row => row.GetProperty("isBlocked").GetBoolean());
+    }
+
+    [Fact]
     public async Task A_blocked_menu_rule_is_edited_as_the_blocked_rule()
     {
         using var files = new TempSettings();

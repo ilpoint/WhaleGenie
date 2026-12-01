@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -12,6 +13,8 @@ namespace WhaleGenie.Bridge;
 // The menu launcher and the window rules behind the lower menu region.
 internal sealed partial class SettingsBridge
 {
+    private string _menuPreviewRule = "default";
+
     private void RegisterMenu(BridgeServer server)
     {
         server.Register("settings.menu.capture", CaptureMenuLauncher);
@@ -21,26 +24,32 @@ internal sealed partial class SettingsBridge
         server.Register("settings.menu.rule.remove", RemoveMenuRule);
         server.Register("settings.menu.rule.move", MoveMenuRule);
         server.Register("settings.menu.rule.moveTo", MoveMenuRuleTo);
+        server.Register("settings.menu.preview", PreviewMenuRule);
         server.Register("settings.menu.rememberPin", RememberMenuPin);
         server.Register("settings.menu.onlyInPrograms", OnlyInPrograms);
     }
 
-    private SettingsMenuState MenuState() => new(
-        _settings.MenuLauncher,
-        _settings.MenuLauncherDisplay,
-        _settings.MenuLauncherStatus,
-        _settings.MenuLauncherMiddle,
-        _settings.MenuLauncherCustom,
-        _settings.MenuRuleProblem,
-        [.. _settings.MenuRules.Select(row => new SettingsMenuRule(
-            row.GroupKey,
-            row.Summary,
-            row.PageCountLabel,
-            row.IsDefault,
-            row.IsBlocked,
-            RuleDto(row.Rule)))],
-        _settings.RememberMenuPin,
-        _settings.MenuOnlyInPrograms);
+    private SettingsMenuState MenuState()
+    {
+        var preview = MenuPreview();
+        return new SettingsMenuState(
+            _settings.MenuLauncher,
+            _settings.MenuLauncherDisplay,
+            _settings.MenuLauncherStatus,
+            _settings.MenuLauncherMiddle,
+            _settings.MenuLauncherCustom,
+            _settings.MenuRuleProblem,
+            [.. _settings.MenuRules.Select(row => new SettingsMenuRule(
+                row.GroupKey,
+                row.Summary,
+                row.IsDefault,
+                row.IsBlocked,
+                RuleDto(row.Rule)))],
+            preview.Key,
+            preview.Pages,
+            _settings.RememberMenuPin,
+            _settings.MenuOnlyInPrograms);
+    }
 
     private Task<object?> RememberMenuPin(JsonElement parameters)
     {
@@ -86,8 +95,29 @@ internal sealed partial class SettingsBridge
 
     private Task<object?> AddMenuRule(JsonElement parameters)
     {
-        _settings.AddMenuRule(ReadRule(parameters));
+        var rule = ReadRule(parameters);
+        if (parameters.TryGetProperty("blocked", out var blocked)
+            && blocked.ValueKind == JsonValueKind.True)
+        {
+            _settings.AddMenuBlockedRule(rule);
+        }
+        else
+        {
+            _settings.AddMenuRule(rule);
+        }
+
         Changed();
+        return Task.FromResult<object?>(State());
+    }
+
+    private Task<object?> PreviewMenuRule(JsonElement parameters)
+    {
+        var key = Text(parameters, "key");
+        if (key is { Length: > 0 })
+        {
+            _menuPreviewRule = key;
+        }
+
         return Task.FromResult<object?>(State());
     }
 
@@ -155,5 +185,40 @@ internal sealed partial class SettingsBridge
             && candidate.IsBlocked == blocked);
         return row ?? throw new BridgeFailureException(BridgeErrors.BadArgument,
             Strings.Get("Bridge.EditorNeedsField"));
+    }
+
+    private (string Key, IReadOnlyList<SettingsMenuPreviewPage> Pages) MenuPreview()
+    {
+        var rule = _settings.MenuRules.FirstOrDefault(candidate =>
+                string.Equals(candidate.GroupKey, _menuPreviewRule, StringComparison.Ordinal))
+            ?? _settings.MenuRules.FirstOrDefault(candidate => candidate.IsDefault)
+            ?? _settings.MenuRules.FirstOrDefault();
+        if (rule is null || _settings.Project is not { } project || rule.IsBlocked)
+        {
+            return (rule?.GroupKey ?? "default", []);
+        }
+
+        var pages = rule.IsDefault
+            ? project.Triggers.DefaultContextMenuPages()
+            : project.Triggers.ContextPagesFor(rule.Rule);
+        var preview = new List<SettingsMenuPreviewPage>();
+        var number = 0;
+        foreach (var page in pages)
+        {
+            var cells = project.Triggers.Entries
+                .Where(entry => entry.Spec is MenuSpec spec && spec.PageId == page.Id)
+                .Select(entry =>
+                {
+                    var spec = (MenuSpec)entry.Spec!;
+                    var macro = project.Macros.FirstOrDefault(candidate =>
+                        string.Equals(candidate.Name, entry.MacroName, StringComparison.Ordinal));
+                    return new SettingsMenuPreviewCell(spec.Row, spec.Column, entry.MacroName,
+                        macro?.IsEnabled ?? false);
+                })
+                .ToList();
+            preview.Add(new SettingsMenuPreviewPage(++number, cells));
+        }
+
+        return (rule.GroupKey, preview);
     }
 }

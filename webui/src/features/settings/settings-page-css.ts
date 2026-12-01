@@ -363,6 +363,10 @@ export const settingsPageCss = css`
       background: var(--colorNeutralBackground2);
     }
 
+    .rule.selected {
+      border-color: var(--colorBrandStroke1);
+    }
+
     .rule[draggable='true'] {
       cursor: grab;
     }
@@ -391,6 +395,64 @@ export const settingsPageCss = css`
       flex-wrap: wrap;
       justify-content: flex-end;
       gap: 2px;
+    }
+
+    .menu-preview {
+      display: grid;
+      gap: var(--spacingVerticalS);
+      padding-top: var(--spacingVerticalM);
+      border-top: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
+    }
+
+    .preview-pages {
+      display: flex;
+      gap: var(--spacingHorizontalM);
+      overflow: auto;
+      padding-bottom: var(--spacingVerticalXS);
+    }
+
+    .preview-page {
+      display: grid;
+      gap: 4px;
+      flex: none;
+    }
+
+    .preview-number {
+      color: var(--colorNeutralForeground3);
+      font-size: var(--fontSizeBase100);
+      text-align: center;
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 34px);
+      grid-auto-rows: 34px;
+      gap: 3px;
+      padding: 4px;
+      border: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
+      border-radius: var(--borderRadiusMedium);
+      background: var(--colorNeutralBackground2);
+    }
+
+    .preview-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      overflow: hidden;
+      padding: 2px;
+      border: var(--strokeWidthThin) solid var(--colorNeutralStroke3);
+      border-radius: 3px;
+      background: var(--colorNeutralBackground1);
+      color: var(--colorNeutralForeground1);
+      font-size: 8px;
+      line-height: 1.1;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
+    .preview-cell.off {
+      opacity: 0.35;
     }
 
     .storage-row {

@@ -6,12 +6,12 @@ import type { RuleEditor } from './settings-model.js';
 /** The rule a menu or wheel rule dialog starts from, including its blocked identity. */
 export function ruleEditorFor(kind: RuleEditor['kind'], key: string, blocked: boolean,
   settings: SettingsState): RuleEditor {
-  const menu = kind === 'menu-add' || kind === 'menu-edit';
+  const menu = kind === 'menu-add' || kind === 'menu-block-add' || kind === 'menu-edit';
   return {
     kind,
     key,
     title: menu ? t('Settings.MenuWindowRules') : t('Settings.WheelTitle'),
-    blocked: kind === 'menu-edit' && blocked,
+    blocked: (kind === 'menu-edit' && blocked) || kind === 'menu-block-add',
     rule: { ...sourceRule(kind, key, blocked, settings) },
   };
 }

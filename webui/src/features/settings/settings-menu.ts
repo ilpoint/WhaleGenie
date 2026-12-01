@@ -1,5 +1,5 @@
 import { html, nothing } from 'lit';
-import type { SettingsMenuState } from '../../shared/bridge/protocol.js';
+import type { SettingsMenuPreviewPage, SettingsMenuState } from '../../shared/bridge/protocol.js';
 import { t } from '../../shared/strings/strings.js';
 import '../../shared/input/hotkey-keys.js';
 import { switchRow } from './settings-rows.js';
@@ -11,6 +11,8 @@ export interface MenuActions {
   setMiddle(): void;
   clear(): void;
   addRule(): void;
+  addBlockedRule(): void;
+  previewRule(key: string): void;
   editRule(key: string, blocked: boolean): void;
   removeRule(key: string, blocked: boolean): void;
   moveRule(key: string, step: number): void;
@@ -68,17 +70,16 @@ export function renderMenu(state: SettingsMenuState, capturing: boolean, actions
       <p class="hint">${t('Settings.MenuRulePagesInMenu')}</p>
       <div class="rule-list" role="list">
         ${state.rules.map((rule) => html`
-          <div class="rule" role="listitem"
+          <div class="rule ${rule.key === state.previewRule ? 'selected' : ''}" role="listitem"
             draggable=${String(!rule.isDefault && !rule.isBlocked)}
             @dragstart=${(event: DragEvent) => startDrag(event, rule.key)}
             @dragover=${(event: DragEvent) => allowDrop(event, rule)}
             @drop=${(event: DragEvent) => drop(event, rule.key, actions)}>
-            <div class="rule-text">
+            <div class="rule-text" @click=${() => actions.previewRule(rule.key)}>
               <strong>${rule.summary}</strong>
               <span>
-                ${rule.pageCountLabel}
-                ${rule.isDefault ? html` · ${t('Settings.MenuRuleDefault')}` : nothing}
-                ${rule.isBlocked ? html` · ${t('Settings.MenuRuleBlocked')}` : nothing}
+                ${rule.isDefault ? t('Settings.MenuRuleDefault') : nothing}
+                ${rule.isBlocked ? t('Settings.MenuRuleBlocked') : nothing}
               </span>
             </div>
             <div class="rule-buttons">
@@ -106,9 +107,42 @@ export function renderMenu(state: SettingsMenuState, capturing: boolean, actions
         <fluent-button appearance="accent" @click=${actions.addRule}>
           ${t('Settings.MenuRuleAdd')}
         </fluent-button>
+        <fluent-button appearance="subtle" @click=${actions.addBlockedRule}>
+          ${t('Settings.MenuBlockedAdd')}
+        </fluent-button>
+      </div>
+      <div class="menu-preview">
+        <div class="card-head">
+          <h3>${t('Settings.MenuPreview')}</h3>
+          <span class="note">${t('Settings.MenuPreviewHint')}</span>
+        </div>
+        ${state.previewPages.length > 0
+          ? html`<div class="preview-pages">
+              ${state.previewPages.map((page) => renderPreviewPage(page))}
+            </div>`
+          : html`<p class="hint">${t('Settings.MenuPreviewEmpty')}</p>`}
       </div>
       ${state.problem ? html`<p class="error">${state.problem}</p>` : nothing}
     </section>
+  `;
+}
+
+function renderPreviewPage(page: SettingsMenuPreviewPage) {
+  return html`
+    <div class="preview-page">
+      <span class="preview-number">${page.number}</span>
+      <div class="preview-grid">
+        ${Array.from({ length: 12 }, (_, index) => {
+          const row = Math.floor(index / 4);
+          const column = index % 4;
+          const cell = page.cells.find((candidate) =>
+            candidate.row === row && candidate.column === column);
+          return html`
+            <span class="preview-cell ${cell?.enabled ? '' : 'off'}"
+              title=${cell?.macroName ?? ''}>${cell?.macroName ?? ''}</span>`;
+        })}
+      </div>
+    </div>
   `;
 }
 

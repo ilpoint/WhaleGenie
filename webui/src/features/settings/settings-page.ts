@@ -146,6 +146,8 @@ export class WgSettings extends LitElement {
       setMiddle: () => void this.applyCapture('menu', 'Mouse Middle'),
       clear: () => void this.menuState('settings.menu.clear'),
       addRule: () => this.openRuleEditor('menu-add'),
+      addBlockedRule: () => this.openRuleEditor('menu-block-add'),
+      previewRule: (key) => void this.menuState('settings.menu.preview', { key }),
       editRule: (key, blocked) => this.openRuleEditor('menu-edit', key, blocked),
       removeRule: (key, blocked) =>
         void this.menuState('settings.menu.rule.remove', { key, blocked }),
@@ -347,7 +349,7 @@ export class WgSettings extends LitElement {
       return;
     }
     const editor = this.ruleEditor;
-    const method: BridgeMethod = editor.kind === 'menu-add'
+    const method: BridgeMethod = editor.kind === 'menu-add' || editor.kind === 'menu-block-add'
       ? 'settings.menu.rule.add'
       : editor.kind === 'menu-edit'
         ? 'settings.menu.rule.edit'
@@ -360,7 +362,8 @@ export class WgSettings extends LitElement {
               : 'settings.wheel.scene.edit';
     try {
       this.settings = await bridge.value.call<SettingsState>(method,
-        editor.key ? { key: editor.key, blocked: editor.blocked, rule } : { rule });
+        editor.key ? { key: editor.key, blocked: editor.blocked, rule }
+          : { blocked: editor.blocked, rule });
       this.ruleEditor = null;
       this.error = '';
       this.refreshDraft();

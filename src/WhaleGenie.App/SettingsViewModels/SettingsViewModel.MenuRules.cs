@@ -62,6 +62,20 @@ public partial class SettingsViewModel
         RefreshMenuRules();
     }
 
+    public void AddMenuBlockedRule(WhaleGenie.Core.Devices.WindowRule rule)
+    {
+        if (Project is null || !rule.HasTarget
+            || Project.Triggers.BlockedMenuRules.Any(existing =>
+                ProjectTriggers.GroupKey(existing) == ProjectTriggers.GroupKey(rule)))
+        {
+            return;
+        }
+
+        Project.Triggers.BlockedMenuRules.Add(rule);
+        _markMenuChanged?.Invoke();
+        RefreshMenuRules();
+    }
+
     public void UpdateMenuRule(MenuRuleRow row, WhaleGenie.Core.Devices.WindowRule rule)
     {
         if (Project is null || row.IsDefault || !rule.HasTarget)

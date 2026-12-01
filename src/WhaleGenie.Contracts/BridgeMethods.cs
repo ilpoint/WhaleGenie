@@ -113,6 +113,7 @@ public static class BridgeMethods
         "settings.menu.capture",
         "settings.menu.clear",
         "settings.menu.onlyInPrograms",
+        "settings.menu.preview",
         "settings.menu.rule.add",
         "settings.menu.rule.edit",
         "settings.menu.rule.move",
