@@ -381,9 +381,13 @@ internal static class FileActions
     {
         var from = run.PathOf(step, "from");
         var folder = run.PathOf(step, "folder");
-        var overwrite = run.Flag(step, "overwrite", true);
+        var ifExists = run.Args(step).Text("ifExists").Trim().ToLowerInvariant();
+        if (ifExists is not ("overwrite" or "skip" or "unique"))
+        {
+            ifExists = "overwrite";
+        }
 
-        run.Devices.Files.Unzip(from, folder, overwrite, token);
+        run.Devices.Files.Unzip(from, folder, ifExists, token);
         run.Log(LogLevel.Info, depth, step.Type, LogKeys.Unzipped, from, folder);
     }
 
