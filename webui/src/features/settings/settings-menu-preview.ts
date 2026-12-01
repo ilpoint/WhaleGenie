@@ -84,8 +84,8 @@ export class WgMenuPreview extends LitElement {
   `;
 
   protected willUpdate(changed: Map<PropertyKey, unknown>): void {
-    if (changed.has('pages') && this.active >= this.pages.length) {
-      this.active = Math.max(0, this.pages.length - 1);
+    if (changed.has('pages')) {
+      this.active = 0;
     }
   }
 
