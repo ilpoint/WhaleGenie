@@ -1,7 +1,8 @@
 import { html, nothing } from 'lit';
-import type { SettingsMenuPreviewPage, SettingsMenuState } from '../../shared/bridge/protocol.js';
+import type { SettingsMenuState } from '../../shared/bridge/protocol.js';
 import { t } from '../../shared/strings/strings.js';
 import '../../shared/input/hotkey-keys.js';
+import './settings-menu-preview.js';
 import { switchRow } from './settings-rows.js';
 
 export interface MenuActions {
@@ -117,32 +118,11 @@ export function renderMenu(state: SettingsMenuState, capturing: boolean, actions
           <span class="note">${t('Settings.MenuPreviewHint')}</span>
         </div>
         ${state.previewPages.length > 0
-          ? html`<div class="preview-pages">
-              ${state.previewPages.map((page) => renderPreviewPage(page))}
-            </div>`
+          ? html`<wg-menu-preview .pages=${state.previewPages}></wg-menu-preview>`
           : html`<p class="hint">${t('Settings.MenuPreviewEmpty')}</p>`}
       </div>
       ${state.problem ? html`<p class="error">${state.problem}</p>` : nothing}
     </section>
-  `;
-}
-
-function renderPreviewPage(page: SettingsMenuPreviewPage) {
-  return html`
-    <div class="preview-page">
-      <span class="preview-number">${page.number}</span>
-      <div class="preview-grid">
-        ${Array.from({ length: 12 }, (_, index) => {
-          const row = Math.floor(index / 4);
-          const column = index % 4;
-          const cell = page.cells.find((candidate) =>
-            candidate.row === row && candidate.column === column);
-          return html`
-            <span class="preview-cell ${cell?.enabled ? '' : 'off'}"
-              title=${cell?.macroName ?? ''}>${cell?.macroName ?? ''}</span>`;
-        })}
-      </div>
-    </div>
   `;
 }
 

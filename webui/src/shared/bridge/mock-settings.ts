@@ -68,6 +68,9 @@ export function handleSettings(host: MockContext, method: string, params: Record
             previewPages: [{
               number: 1,
               cells: [{ row: 0, column: 0, macroName: '演示宏', enabled: true }],
+            }, {
+              number: 2,
+              cells: [{ row: 0, column: 1, macroName: '备份', enabled: true }],
             }],
           });
           break;

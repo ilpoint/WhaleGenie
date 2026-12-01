@@ -337,7 +337,10 @@ test('设置页可新增禁用悬浮菜单的程序并预览下半区', async ({
   await expect(rules.locator('.rule').filter({ hasText: '悬浮菜单禁止呼出' })).toBeVisible();
 
   await rules.locator('.rule-text').nth(1).click();
-  await expect(rules.locator('.menu-preview .preview-grid')).toBeVisible();
+  const preview = rules.locator('wg-menu-preview');
+  await expect(preview.locator('.preview-grid')).toBeVisible();
+  await preview.locator('.preview-dot').nth(1).click();
+  await expect(preview.locator('.preview-cell').nth(1)).toHaveText('备份');
   await expect
     .poll(async () => page.evaluate(() => window.__mock!.seen.includes('settings.menu.preview')))
     .toBe(true);
