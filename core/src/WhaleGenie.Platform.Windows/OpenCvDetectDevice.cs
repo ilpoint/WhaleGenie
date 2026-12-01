@@ -117,7 +117,7 @@ public sealed class OpenCvDetectDevice : IDetectorDevice, IDisposable
     /// </summary>
     private static Net Model(string path)
     {
-        var net = Cv2.Dnn.ReadNetFromOnnx(path, EngineType.Auto);
+        var net = Cv2.Dnn.ReadNet(path);
         if (net is null || net.Empty())
         {
             net?.Dispose();
