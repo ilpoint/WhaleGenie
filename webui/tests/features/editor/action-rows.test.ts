@@ -82,6 +82,36 @@ describe('action rows', () => {
       ]);
   });
 
+  it('renders a picture row with the picture variable names as suggestions', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const pictures = field({
+      name: 'images',
+      isRegion: false,
+      isRegionList: false,
+      isImageList: true,
+      regions: [],
+      images: [{
+        text: '', canMoveUp: false, canMoveDown: false, preview: null, parts: [],
+        suggestions: ['shot', 'icon'],
+      }],
+    });
+    render(html`<wg-action-rows .field=${pictures}></wg-action-rows>`, host);
+    const rows = document.querySelector('wg-action-rows') as HTMLElement & {
+      updateComplete: Promise<boolean>;
+    };
+    await rows.updateComplete;
+    const cell = rows.shadowRoot?.querySelector('wg-value-field') as HTMLElement & {
+      updateComplete: Promise<boolean>;
+    };
+    await cell.updateComplete;
+    const input = cell.shadowRoot?.querySelector('input.row-value') as HTMLInputElement;
+    const list = cell.shadowRoot?.querySelector(`datalist#${input.getAttribute('list')}`);
+    expect(input.getAttribute('list')).toBeTruthy();
+    expect([...(list?.querySelectorAll('option') ?? [])].map((option) => option.getAttribute('value')))
+      .toEqual(['shot', 'icon']);
+  });
+
   it('renders the transparent colours as one line and ordered previews', async () => {
     const host = document.createElement('div');
     document.body.append(host);
