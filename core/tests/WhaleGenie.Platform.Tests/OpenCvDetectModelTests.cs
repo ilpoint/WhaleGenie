@@ -1,4 +1,6 @@
+using System;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using OpenCvSharp;
 using WhaleGenie.Core.Devices;
@@ -42,6 +44,32 @@ public class OpenCvDetectModelTests
 
         Assert.NotEmpty(hits);
         Assert.All(hits, hit => Assert.Equal("dog", hit.Label));
+    }
+
+    [RealSampleFact(Model, Dog)]
+    public void A_label_file_overrides_the_embedded_names()
+    {
+        var folder = Directory.CreateTempSubdirectory("wg-onnx-labels-");
+        try
+        {
+            var labelFile = Path.Combine(folder.FullName, "classes.txt");
+            File.WriteAllLines(labelFile, Enumerable.Range(0, 80)
+                .Select(index => index == 16 ? "canine" : $"class{index}"));
+            var path = Path.Combine(SampleFiles.Folder, Model);
+            var frame = Read(Path.Combine(SampleFiles.Folder, Dog));
+
+            using var detector = new OpenCvDetectDevice();
+            var hits = detector.Detect(path, frame, new DetectionQuery(
+                ConfidencePercent: 50, InputSize: 640, IouPercent: 45, Labels: ["canine"],
+                Limit: 10, LabelFile: labelFile));
+
+            Assert.NotEmpty(hits);
+            Assert.All(hits, hit => Assert.Equal("canine", hit.Label));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 
     private static ImageFrame Read(string path)
