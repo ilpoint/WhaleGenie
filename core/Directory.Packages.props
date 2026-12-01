@@ -29,16 +29,16 @@
   <!-- Windows 适配器：键鼠钩子、界面自动化、找图找色、浏览器、脚本编译器。 -->
   <ItemGroup Label="Windows 适配器">
     <PackageVersion Include="FlaUI.UIA3" Version="5.0.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
-    <PackageVersion Include="Microsoft.Playwright" Version="1.63.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.65.1" />
     <PackageVersion Include="NuGet.Frameworks" Version="7.9.0" />
     <PackageVersion Include="NuGet.Packaging" Version="7.9.0" />
     <PackageVersion Include="NuGet.Protocol" Version="7.9.0" />
     <PackageVersion Include="NuGet.Versioning" Version="7.9.0" />
     <PackageVersion Include="OpenCvSharp5.Windows" Version="5.0.0.20260702" />
-    <PackageVersion Include="Sdcb.SimdPaddleOCR" Version="2.0.0" />
-    <PackageVersion Include="Sdcb.SimdPaddleOCR.Models.ChineseV6Tiny" Version="1.0.0" />
-    <PackageVersion Include="SharpHook" Version="8.0.0" />
+    <PackageVersion Include="Sdcb.SimdPaddleOCR" Version="2.2.0" />
+    <PackageVersion Include="Sdcb.SimdPaddleOCR.Models.ChineseV6Tiny" Version="1.0.1" />
+    <PackageVersion Include="SharpHook" Version="8.0.3" />
     <!--
       NuGet.Packaging 拖进来的是 System.Security.Cryptography.Pkcs 8.0.1，两条已公开的公告指着
       它，修在 8.0.2 以后；SDK 的审计会把「警告当错误」，于是还原当场失败。这一条只把解析出来的
@@ -55,8 +55,8 @@
 
   <!-- 测试：三套用例跑在同一套宿主上，两个支持库也用同一份 xunit。 -->
   <ItemGroup Label="测试">
-    <PackageVersion Include="coverlet.collector" Version="6.0.4" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageVersion Include="coverlet.collector" Version="10.1.1" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
   </ItemGroup>
