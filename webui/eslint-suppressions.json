@@ -69,11 +69,6 @@
       "count": 1
     }
   },
-  "src/features/settings/settings-wheel.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/shared/bridge/mock-editor-action-form.ts": {
     "complexity": {
       "count": 2
