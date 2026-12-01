@@ -49,7 +49,7 @@
 513	core/src/WhaleGenie.Core/Devices/NullDeviceLayer.cs	keep: 设备族契约或其空实现，单一职责
 475	core/src/WhaleGenie.Platform.Windows/BrowserPickerScript.cs	keep: 一段拾取脚本及其转义
 429	core/src/WhaleGenie.Platform.Windows/InputHookRecorder.cs	keep: 一台设备的适配，接口方法与实现一一对应
-485	core/src/WhaleGenie.Platform.Windows/LocalFileDevice.cs	keep: 一台设备的适配，接口方法与实现一一对应
+544	core/src/WhaleGenie.Platform.Windows/LocalFileDevice.cs	keep: 一台设备的适配，接口方法与实现一一对应
 609	core/src/WhaleGenie.Platform.Windows/MessageInputDevice.cs	keep: 单一消息输入适配器
 380	core/src/WhaleGenie.Platform.Windows/NuGetStore.cs	keep: 一台设备的适配，接口方法与实现一一对应
 489	core/src/WhaleGenie.Platform.Windows/OpenCvDetectDevice.cs	keep: 单一检测适配器与 YOLO 解码
@@ -75,7 +75,7 @@
 369	core/src/WhaleGenie.Core/Execution/ProcessActions.cs	keep: 一类动作：启动、查找、等待、结束与命令执行共用同一套程序规则
 507	core/src/WhaleGenie.Core/Execution/SystemActions.cs	keep: 一类动作：机器事实、屏幕、环境、注册表、电源、声音与显示设置
 487	core/src/WhaleGenie.Core/Execution/UiaActions.cs	keep: 一类动作：找到元素、操作元素、读元素与读表格
-529	core/src/WhaleGenie.Core/Execution/FileActions.cs	keep: 一类动作：文本、单个文件、文件夹与归档、列表与变量快照
+533	core/src/WhaleGenie.Core/Execution/FileActions.cs	keep: 一类动作：文本、单个文件、文件夹与归档、列表与变量快照
 342	core/src/WhaleGenie.Core/Execution/CaptureActions.cs	keep: 一类动作：截图、整窗截图与等屏幕静止共用同一次取图
 544	core/src/WhaleGenie.Core/Execution/ColourActions.cs	keep: 一类动作：像素读色、比色与找色；图案解析属于找色本身
 446	core/src/WhaleGenie.Core/Execution/ImageActions.cs	keep: 一类动作：找图、等图与点图；参考图与命中规则已抽出
@@ -83,7 +83,7 @@
 327	core/src/WhaleGenie.Core/Execution/PointerActions.cs	keep: 一类动作：移动、点击、双击、滚轮与拖拽
 659	core/src/WhaleGenie.Core/Execution/BrowserActions.cs	keep: 一类动作：打开页面、读写页面与元素、等待、下载、对话框
 382	core/src/WhaleGenie.Core/Execution/CallBinder.cs	keep: 一次调用的边界：找宏、读实参、按声明填空、收回结果
-475	core/src/WhaleGenie.Core/Execution/RunVocabulary.cs	keep: 运行键名与失败键词汇表
+479	core/src/WhaleGenie.Core/Execution/RunVocabulary.cs	keep: 运行键名与失败键词汇表
 592	core/src/WhaleGenie.Core/Recording/RecordingTranslator.cs	keep: 录制事件到动作的翻译状态机，按住与拖拽的状态只有这一处
 412	core/tests/WhaleGenie.GraphicsCapture.Tests/ScreenGrabberTests.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
 451	core/src/WhaleGenie.GraphicsCapture/DesktopDuplicator.cs	keep: 一条采集路径，像素从这里进来
@@ -104,12 +104,12 @@
 484	tests/WhaleGenie.Tests/TrayTests.cs	keep: 托盘行为的一组用例，共用一套假通知区
 343	tests/WhaleGenie.Tests/TriggerKindTests.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
 453	tests/WhaleGenie.Actions.Tests/ValueDraftTests.cs	keep: 形状编辑契约的一组用例，共用 ValueDraft 与 SlotReader.Shape 两套夹具
-4379	src/WhaleGenie.Localization/ActionStrings.cs	exempt: 文案查表，键与文案一一对应
-2513	src/WhaleGenie.Localization/ActionEnglish.cs	exempt: 文案查表，键与中文表一一对应
+4382	src/WhaleGenie.Localization/ActionStrings.cs	exempt: 文案查表，键与文案一一对应
+2516	src/WhaleGenie.Localization/ActionEnglish.cs	exempt: 文案查表，键与中文表一一对应
 493	src/WhaleGenie.App/Settings/AppSettings.cs	keep: 设置文件的一个实例——读取、写入、默认值与迁移规则同属一份文件
 392	src/WhaleGenie/Web/WebShellWindow.axaml.cs	keep: 主窗口与工作台共用的一张网页外框——装载、窗口命令、焦点与关闭生命周期，拆开仍要共享同一份页面入口
 366	src/WhaleGenie/Runtime/ProjectSession.cs	keep: 工程恢复、未保存询问与关闭/退出流程共用一份窗口生命周期，拆开会让“谁先问”出现两处
-6201	src/WhaleGenie.Localization/Strings.cs	exempt: 文案查表，键与文案一一对应
+6209	src/WhaleGenie.Localization/Strings.cs	exempt: 文案查表，键与文案一一对应
 331	src/WhaleGenie.Mcp/ActionKnowledge.cs	keep: 动作目录的查询与描述投影，单一职责
 301	src/WhaleGenie.Mcp/McpDraftStore.cs	keep: 草稿表与其上限、校验入口，单一职责
 317	src/WhaleGenie.App/Mcp/McpRunTools.cs	keep: 一组同域工具与它们的输入输出
@@ -127,7 +127,7 @@
 380	src/WhaleGenie.Editing/Actions/AddActionViewModel.Parameters.cs	keep: 动作表单的一族，按表单关注点拆分后单一职责
 356	src/WhaleGenie.Editing/Actions/AddActionViewModel.Preview.cs	keep: 动作表单的一族，按表单关注点拆分后单一职责
 322	src/WhaleGenie.Editing/Actions/AddActionViewModel.Settings.cs	keep: 动作表单的一族，按表单关注点拆分后单一职责
-307	src/WhaleGenie.Editing/Actions/EditorActionSnapshot.cs	keep: 动作草稿到桥接快照的单一投影；字段、行表与预览共用同一次转换
+308	src/WhaleGenie.Editing/Actions/EditorActionSnapshot.cs	keep: 动作草稿到桥接快照的单一投影；字段、行表与预览共用同一次转换
 314	src/WhaleGenie.Editing/Editor/ConditionEditorViewModel.cs	keep: 条件树的编辑与读写，增删与拾取同属一个编辑任务；节点类型已另起一文件
 576	src/WhaleGenie.Editing/Editor/MacroEditorViewModel.Editing.cs	keep: 编辑器视图模型的一族，按关注点拆分后单一职责
 362	src/WhaleGenie.Editing/Editor/MacroEditorViewModel.Rows.cs	keep: 编辑器视图模型的一族，按关注点拆分后单一职责
@@ -162,7 +162,7 @@
 
 590	src/WhaleGenie.Editing/Actions/HeadlessActionSession.cs	split: 动作草稿的字段、行表、条件、窗口与值命令同在一个会话类；下一步按字段/行表/拾取拆分
 726	tests/WhaleGenie.Tests/EditorGateTests.cs	split: 编辑器会话与快照用例已超过 700 行；下一步按快照/步骤/声明/触发分族拆测试文件
-40708	webui/src/shared/bridge/generated/types.ts	exempt: 由 C# 契约生成的唯一 TypeScript 模块，体量随契约增长
+40758	webui/src/shared/bridge/generated/types.ts	exempt: 由 C# 契约生成的唯一 TypeScript 模块，体量随契约增长
 462	src/WhaleGenie.App/Bridge/BridgeServer.cs	keep: 桥的路由、ready 缓冲与推送队列是同一个进程内协议边界的职责
 371	src/WhaleGenie.App/Bridge/EditorSessionBridge.Steps.cs	keep: 步骤、条件与录制命令同属编辑正文的一次读取
 323	src/WhaleGenie.App/Projects/ProjectSaver.cs	keep: 包文件唯一写者——防抖、显式保存、替换闸门与状态是同一个并发边界
