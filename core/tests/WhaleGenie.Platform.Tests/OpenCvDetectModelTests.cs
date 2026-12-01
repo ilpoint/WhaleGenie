@@ -38,9 +38,10 @@ public class OpenCvDetectModelTests
 
         using var detector = new OpenCvDetectDevice();
         var hits = detector.Detect(path, frame, new DetectionQuery(
-            ConfidencePercent: 50, InputSize: 640, IouPercent: 45, Labels: [], Limit: 10));
+            ConfidencePercent: 50, InputSize: 640, IouPercent: 45, Labels: ["dog"], Limit: 10));
 
         Assert.NotEmpty(hits);
+        Assert.All(hits, hit => Assert.Equal("dog", hit.Label));
     }
 
     private static ImageFrame Read(string path)

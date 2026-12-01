@@ -41,6 +41,10 @@ public sealed class OpenCvDetectDevice : IDetectorDevice, IDisposable
     private readonly Dictionary<string, Kept<IReadOnlyList<string>>> _labels =
         new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The names embedded in ONNX models, by the path of the model they were read from.</summary>
+    private readonly Dictionary<string, Kept<IReadOnlyList<string>>> _modelLabels =
+        new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Which file was asked for last, so that what is kept is what is being used.</summary>
     private long _used;
 
@@ -59,6 +63,13 @@ public sealed class OpenCvDetectDevice : IDetectorDevice, IDisposable
         }
 
         var names = Names(query.LabelFile);
+        var namesFromModel = false;
+        if (names.Count == 0)
+        {
+            names = ModelNames(path);
+            namesFromModel = names.Count > 0;
+        }
+
         var wanted = YoloDetect.Wanted(query.Labels, names, out var unknown);
         if (unknown.Length > 0)
         {
@@ -85,6 +96,18 @@ public sealed class OpenCvDetectDevice : IDetectorDevice, IDisposable
                 if (!YoloDetect.Recognised(output, out var channels, out var candidates))
                 {
                     throw new DeviceActionException(RunKeys.BadModelShape, YoloDetect.Written(output));
+                }
+
+                // A model whose names do not line up with the classes it answers would put a
+                // different name on every box. Numbers still work, but a name lookup cannot.
+                if (namesFromModel && names.Count != channels - 4)
+                {
+                    names = [];
+                    wanted = YoloDetect.Wanted(query.Labels, names, out var mismatch);
+                    if (mismatch.Length > 0)
+                    {
+                        throw new DeviceActionException(RunKeys.UnknownLabel, mismatch);
+                    }
                 }
 
                 foreach (var box in YoloDetect.Boxes(output, channels, candidates,
@@ -129,9 +152,9 @@ public sealed class OpenCvDetectDevice : IDetectorDevice, IDisposable
 
     /// <summary>
     /// The class names a label file holds, in the order it lists them: the first line is class 0,
-    /// which is the order a model answers its classes in. No file named, or a file that is not
-    /// there, is a list of no names rather than a failure: the step may still name classes by
-    /// number, and it is what a step that wants every class asks for.
+    /// which is the order a model answers its classes in. Blank lines name nothing and take no
+    /// number of their own, so a file that was spaced out for reading still lines up with the model.
+    /// A file that is absent is an empty list; the model's embedded names are tried next.
     /// </summary>
     private IReadOnlyList<string> Names(string labelFile)
     {
@@ -145,6 +168,13 @@ public sealed class OpenCvDetectDevice : IDetectorDevice, IDisposable
             () => YoloDetect.Names(TextEncoding.Read(File.ReadAllBytes(path), TextEncoding.Default)),
             _ => { });
     }
+
+    /// <summary>
+    /// The names a modern Ultralytics ONNX export carries in its metadata. A model without them
+    /// gives an empty list, which leaves the label file as the fallback.
+    /// </summary>
+    private IReadOnlyList<string> ModelNames(string path)
+        => Remember(_modelLabels, path, KeptModels, () => OnnxModelMetadata.Names(path), _ => { });
 
     /// <summary>
     /// What is kept for one file, read again when the file has been written since it was read.
