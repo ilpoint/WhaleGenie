@@ -838,8 +838,11 @@ internal static class ActionStrings
         ["file.unzip.from.hint"] = "要解压的 zip 文件。只写文件名时会相对宏文件夹解析。",
         ["file.unzip.folder.label"] = "解压到",
         ["file.unzip.folder.hint"] = "内容解压到哪个文件夹，不存在时会建出来。",
-        ["file.unzip.overwrite.label"] = "覆盖",
-        ["file.unzip.overwrite.hint"] = "目标已有同名文件时替换它。默认勾选。",
+        ["file.unzip.ifExists.label"] = "目标已存在时",
+        ["file.unzip.ifExists.hint"] = "同名条目已存在时：替换它、保留原文件（跳过该条目），或给解压出来的文件编号。默认替换。",
+        ["file.unzip.ifExists.option.overwrite"] = "替换它",
+        ["file.unzip.ifExists.option.skip"] = "留着它，跳过该条目",
+        ["file.unzip.ifExists.option.unique"] = "给解压出来的文件编号",
 
         ["file.zip.name"] = "压缩文件夹",
         ["file.zip.desc"] = "把文件夹打包成一个 zip 压缩包。",
