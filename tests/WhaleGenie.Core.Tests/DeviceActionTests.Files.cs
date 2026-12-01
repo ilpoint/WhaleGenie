@@ -429,11 +429,11 @@ public partial class DeviceActionTests
         var (result, _, _) = await RunAsync(
         [
             Step("file.unzip", Param("from", "download.zip"), Param("folder", "unpacked"),
-                Param("overwrite", "true")),
+                Param("ifExists", "overwrite")),
         ], devices);
 
         Assert.True(result.Succeeded);
-        Assert.Contains(@"unzip download.zip unpacked True", devices.Calls);
+        Assert.Contains(@"unzip download.zip unpacked overwrite", devices.Calls);
         Assert.Equal("unpacked", devices.Files.Store[Path.Combine("unpacked", "readme.txt")]);
     }
 

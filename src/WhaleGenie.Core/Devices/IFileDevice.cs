@@ -91,12 +91,14 @@ public interface IFileDevice
     /// <summary>
     /// Unpacks a zip file into a folder, making the folder when it is not there yet. Every entry
     /// keeps the place inside the zip it was stored in, so the shape of the archive comes out.
+    /// <paramref name="ifExists"/> says what happens to an entry whose target is already there:
+    /// replace it, leave it alone, or give the incoming entry a numbered name.
     /// </summary>
-    void Unzip(string from, string folder, bool overwrite);
+    void Unzip(string from, string folder, string ifExists);
 
     /// <summary>Unpacks a zip with cancellation while its entries are written.</summary>
-    void Unzip(string from, string folder, bool overwrite, CancellationToken token)
-        => Unzip(from, folder, overwrite);
+    void Unzip(string from, string folder, string ifExists, CancellationToken token)
+        => Unzip(from, folder, ifExists);
 
     /// <summary>
     /// Packs a folder into a zip file, making the folders above the zip when they are missing.

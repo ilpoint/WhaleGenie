@@ -112,8 +112,12 @@ public static class RunKeys
     /// <summary>写这个环境变量被机器拒绝了：写给这台机器要有管理员权限。</summary>
     public const string EnvironmentRefused = "Run.EnvironmentRefused";
     public const string Failed = "Run.Failed";
+    public const string FileAccessDenied = "Run.FileAccessDenied";
     public const string FileFailed = "Run.FileFailed";
+    public const string FileLocked = "Run.FileLocked";
+    public const string FileNoSpace = "Run.FileNoSpace";
     public const string FileNotFound = "Run.FileNotFound";
+    public const string FilePathInvalid = "Run.FilePathInvalid";
     public const string FolderNotFound = "Run.FolderNotFound";
     public const string GlobalMustExist = "Run.GlobalMustExist";
     /// <summary>An argument was both given a value and marked as supplied empty.</summary>

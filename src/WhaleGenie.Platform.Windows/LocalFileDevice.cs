@@ -231,10 +231,10 @@ public sealed class LocalFileDevice : IFileDevice
         });
     }
 
-    public void Unzip(string from, string folder, bool overwrite)
-        => Unzip(from, folder, overwrite, CancellationToken.None);
+    public void Unzip(string from, string folder, string ifExists)
+        => Unzip(from, folder, ifExists, CancellationToken.None);
 
-    public void Unzip(string from, string folder, bool overwrite, CancellationToken token)
+    public void Unzip(string from, string folder, string ifExists, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var source = Full(from);
@@ -244,6 +244,7 @@ public sealed class LocalFileDevice : IFileDevice
         }
 
         var target = Full(folder);
+        var policy = ifExists.Trim().ToLowerInvariant();
         try
         {
             Attempt(from, () =>
@@ -260,13 +261,21 @@ public sealed class LocalFileDevice : IFileDevice
                         continue;
                     }
 
-                    if (!overwrite && File.Exists(destination))
+                    if (File.Exists(destination))
                     {
-                        throw new IOException("The file already exists: " + entry.FullName);
+                        if (policy == "skip")
+                        {
+                            continue;
+                        }
+
+                        if (policy == "unique")
+                        {
+                            destination = FreeName(destination);
+                        }
                     }
 
                     Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-                    entry.ExtractToFile(destination, overwrite);
+                    entry.ExtractToFile(destination, overwrite: true);
                 }
 
                 return true;
@@ -450,6 +459,23 @@ public sealed class LocalFileDevice : IFileDevice
     }
 
     /// <summary>Turns whatever the file system refused into something the step can report.</summary>
+    private static string FreeName(string path)
+    {
+        var folder = Path.GetDirectoryName(path) ?? string.Empty;
+        var stem = Path.GetFileNameWithoutExtension(path);
+        var extension = Path.GetExtension(path);
+        for (var number = 2; number < 10_000; number++)
+        {
+            var candidate = Path.Combine(folder, $"{stem} ({number}){extension}");
+            if (!File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        throw new DeviceActionException(RunKeys.NoFreeName, path);
+    }
+
     /// <summary>
     /// Resolves an archive entry under the target folder and refuses one that would leave it.
     /// The framework's extractor had this guard; the cancellable path has to carry it too.
@@ -479,7 +505,40 @@ public sealed class LocalFileDevice : IFileDevice
                                           or ArgumentException
                                           or System.Security.SecurityException)
         {
-            throw new DeviceActionException(RunKeys.FileFailed, $"{path}: {error.Message}");
+            throw FailureFor(path, error);
         }
     }
+
+    /// <summary>
+    /// Turns a refused file operation into the reason a macro can branch on. The Windows error
+    /// codes arrive inside an IOException's HResult; the remaining exceptions name their cause
+    /// directly. Anything else keeps the old general key, with the path and the system message
+    /// left in the detail.
+    /// </summary>
+    internal static DeviceActionException FailureFor(string path, Exception error)
+    {
+        var key = error switch
+        {
+            UnauthorizedAccessException or System.Security.SecurityException
+                => RunKeys.FileAccessDenied,
+            PathTooLongException => RunKeys.FilePathInvalid,
+            ArgumentException or NotSupportedException => RunKeys.FilePathInvalid,
+            IOException io when HasCode(io, ErrorSharingViolation) || HasCode(io, ErrorLockViolation)
+                => RunKeys.FileLocked,
+            IOException io when HasCode(io, ErrorAccessDenied) => RunKeys.FileAccessDenied,
+            IOException io when HasCode(io, ErrorDiskFull) || HasCode(io, ErrorHandleDiskFull)
+                => RunKeys.FileNoSpace,
+            _ => RunKeys.FileFailed,
+        };
+        return new DeviceActionException(key, $"{path}: {error.Message}");
+    }
+
+    private static bool HasCode(Exception error, int code)
+        => error.HResult == code || (error.HResult & 0xFFFF) == code;
+
+    private const int ErrorAccessDenied = 5;
+    private const int ErrorSharingViolation = 32;
+    private const int ErrorLockViolation = 33;
+    private const int ErrorHandleDiskFull = 39;
+    private const int ErrorDiskFull = 112;
 }

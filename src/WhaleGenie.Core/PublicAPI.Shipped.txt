@@ -1581,7 +1581,6 @@ WhaleGenie.Core.Devices.IFileDevice.OpenRead(string! path) -> System.IO.Stream!
 WhaleGenie.Core.Devices.IFileDevice.ReadBytes(string! path) -> byte[]!
 WhaleGenie.Core.Devices.IFileDevice.ReadText(string! path, string! encoding) -> string!
 WhaleGenie.Core.Devices.IFileDevice.Resolve(string! path) -> string!
-WhaleGenie.Core.Devices.IFileDevice.Unzip(string! from, string! folder, bool overwrite) -> void
 WhaleGenie.Core.Devices.IFileDevice.WriteBytes(string! path, byte[]! bytes) -> void
 WhaleGenie.Core.Devices.IFileDevice.WriteText(string! path, string! text, bool append, string! encoding) -> void
 WhaleGenie.Core.Devices.IFileDevice.Zip(string! folder, string! to, bool includeTopFolder) -> void
