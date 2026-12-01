@@ -131,12 +131,15 @@
 
 | 包 | 需要安装 | 大小（x64） | 适用场景 |
 | --- | --- | --- | --- |
-| `WhaleGenie-<版本>-win-x64.zip` | .NET 10 桌面运行时与 ASP.NET Core 运行时 | 约 116 MB | 体积最小，机器已装运行环境时推荐 |
-| `WhaleGenie-<版本>-win-x64-standalone.zip` | 无 | 约 191 MB | 换机或分发，解压即用 |
+| `WhaleGenie-<版本>-win-x64.zip` | .NET 10 桌面运行时与 ASP.NET Core 运行时 | 约 132 MB | 体积最小，机器已装运行环境时推荐 |
+| `WhaleGenie-<版本>-win-x64-standalone.zip` | 无 | 约 195 MB | 换机或分发，解压即用 |
 
 框架依赖包缺少运行环境时，宿主会提示并给出下载地址：
 <https://dotnet.microsoft.com/download/dotnet/10.0> → Windows → 对应架构 → Desktop Runtime
 与 ASP.NET Core Runtime。
+
+Small / Medium 文字识别模型默认不随包分发，在设置页点击「下载模型」从官方 Sdcb NuGet 包获取；
+Tiny 模型已内置，首次使用 Small / Medium 时需要联网。
 
 浏览器动作默认使用系统自带 Edge，无需额外安装。选择 Chromium、Firefox 或 WebKit 时，需按
 程序提示安装对应内核。
