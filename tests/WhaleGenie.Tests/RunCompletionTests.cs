@@ -54,4 +54,35 @@ public class RunCompletionTests
 
         Assert.Equal(RunStatusKind.Done, observed);
     }
+
+    [Fact]
+    public void The_finished_event_arrives_after_the_run_has_settled()
+    {
+        var settled = Ui.RunAsync(async () =>
+        {
+            var step = new MacroStep
+            {
+                Type = "control.setVariable",
+                Parameters =
+                [
+                    new StepParameter { Name = "name", Kind = ActionParameterKind.Text, Written = Fields.Shape("n") },
+                    new StepParameter { Name = "value", Kind = ActionParameterKind.Text, Written = Formula.Number(1) },
+                ],
+            };
+            StepIds.Settle([step]);
+
+            var run = new RunViewModel([step], NullDeviceLayer.Instance);
+            var finished = false;
+            run.Finished += () => finished = !run.IsBusy;
+            run.RunCommand.Execute(null);
+            while (run.IsBusy)
+            {
+                await Task.Delay(1);
+            }
+
+            return finished;
+        });
+
+        Assert.True(settled);
+    }
 }

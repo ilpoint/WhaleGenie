@@ -223,6 +223,13 @@ public partial class RunViewModel : ViewModelBase, IRunHost, IRunLooks
         : $"{Strings.Get("Run.Title")} · {Debugged}";
 
     /// <summary>
+    /// Raised after a run has finished and its final status, rows and variables are in place. The
+    /// panel's bridge uses it to push the settled state even when the run was shorter than one clock
+    /// tick.
+    /// </summary>
+    public event Action? Finished;
+
+    /// <summary>
     /// Why the panel left one macro to debug another, or empty when it has not. The line is worded
     /// when the switch happens and read until the next run starts, where the same words go into the
     /// log: a run that began before anyone could read the panel would otherwise explain itself to
