@@ -41,6 +41,18 @@ test('帮助菜单的关于页显示第三方组件', async ({ page }) => {
   await expect(page.locator('wg-about #notices')).toContainText('Avalonia');
 });
 
+test('关于页默认隐藏付款码，支持按钮展开后显示', async ({ page }) => {
+  await page.locator('wg-titlebar .menu', { hasText: '帮助' }).getByRole('button', { name: '帮助' }).click();
+  await page.getByRole('menuitem', { name: '关于' }).click();
+  await expect(page.locator('wg-about .code img')).toHaveCount(0);
+
+  await page.locator('wg-about fluent-button', { hasText: '支持' }).click();
+  await expect(page.locator('wg-about .code img')).toHaveCount(2);
+
+  await page.locator('wg-about fluent-button', { hasText: '收起' }).click();
+  await expect(page.locator('wg-about .code img')).toHaveCount(0);
+});
+
 test('activity bar 图标切换页面', async ({ page }) => {
   await expect(page.locator('wg-nav .activity button[aria-label="宏"]')).toHaveCount(1);
   await expect(page.locator('wg-nav .activity button[aria-label="公共宏库"]')).toHaveCount(1);
@@ -71,7 +83,25 @@ test('标题栏文件与帮助菜单', async ({ page }) => {
   await expect(page.locator('wg-titlebar .version')).toContainText('0.0.0-mock');
   await expect(page.getByRole('menuitem', { name: '关于' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: '使用手册' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: '反馈' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: '检查更新' })).toBeVisible();
 
+  await page.getByRole('menuitem', { name: '反馈' }).click();
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.calls.some((call) =>
+      call.method === 'app.openExternal'
+      && String(call.params.url).endsWith('/issues'))))
+    .toBe(true);
+
+  await help.click();
+  await page.getByRole('menuitem', { name: '检查更新' }).click();
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.calls.some((call) =>
+      call.method === 'app.openExternal'
+      && String(call.params.url).endsWith('/releases/latest'))))
+    .toBe(true);
+
+  await help.click();
   await page.getByRole('menuitem', { name: '关于' }).click();
   await expect(page.locator('wg-about h1')).toHaveText('关于');
 });
@@ -188,10 +218,10 @@ test('文本框焦点上报给宿主', async ({ page }) => {
 test('关闭全部先问页面，确认后清空', async ({ page }) => {
   await page.locator('wg-nav .activity button[aria-label="宏"]').click();
   await page.locator('wg-titlebar .menu', { hasText: '文件' }).getByRole('button', { name: '文件' }).click();
-  await page.getByRole('menuitem', { name: '全部关闭' }).click();
+  await page.getByRole('menuitem', { name: '关闭全部项目' }).click();
 
   // 程序推 dialog.request，页面把问题画出来；点卡片里的确认键，列表清空、标题回未命名。
-  await expect(page.locator('wg-confirm h2')).toContainText('关闭全部宏');
+  await expect(page.locator('wg-confirm h2')).toContainText('关闭全部项目');
   await page.locator('wg-confirm .actions fluent-button[appearance="accent"]').click();
   await expect(page.locator('wg-macros .card')).toHaveCount(0);
   await expect(page.locator('wg-titlebar .title')).toContainText('未命名项目');

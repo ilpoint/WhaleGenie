@@ -286,6 +286,14 @@ export class WgSettings extends LitElement {
     }
   }
 
+  async openExternal(url: string): Promise<void> {
+    try {
+      await bridge.value.call('app.openExternal', { url });
+    } catch (error) {
+      this.error = String(error);
+    }
+  }
+
   private async menuState(method: BridgeMethod, params: Record<string, unknown> = {}): Promise<void> {
     try {
       this.settings = await bridge.value.call<SettingsState>(method, params);

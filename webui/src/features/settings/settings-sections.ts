@@ -4,6 +4,7 @@ import type { SettingsState, ThemeState } from '../../shared/bridge/protocol.js'
 import { t } from '../../shared/strings/strings.js';
 import '../../shared/input/hotkey-keys.js';
 import type { SettingsCaptureController } from './settings-capture-controller.js';
+import { projectLinks } from '../../shared/project-links.js';
 import { renderMenu, type MenuActions } from './settings-menu.js';
 import { renderTheme, type ThemeActions } from './settings-theme.js';
 import { controlRow, infoHint, rowLabel, switchRow } from './settings-rows.js';
@@ -22,6 +23,7 @@ export interface SettingsSectionsHost {
   slotDraft: WheelSlotDraft | null;
   changeSetting(field: EditableSetting, event: Event): Promise<void>;
   openFolder(folder: string): Promise<void>;
+  openExternal(url: string): Promise<void>;
   beginCapture(kind: CaptureKind): Promise<void>;
   setSettingValue(field: EditableSetting, value: string): Promise<void>;
   restartElevated(): Promise<void>;
@@ -194,6 +196,11 @@ export function renderSettingsCards(host: SettingsSectionsHost): TemplateResult 
           <div class="status-row">
             <span class="status">${settings.driverStatus}</span>
             ${infoHint('Settings.DriverInfo')}
+          </div>
+          <div class="actions">
+            <fluent-button appearance="subtle" @click=${() => void host.openExternal(projectLinks.driverDownload)}>
+              ${t('Settings.DriverDownload')}
+            </fluent-button>
           </div>
           ${toggle(host, 'attachDriverAtStart', 'Settings.DriverAttachAtStart', {
             hint: 'Settings.DriverAttachAtStartHint',

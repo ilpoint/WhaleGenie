@@ -21,6 +21,9 @@ export class WgAbout extends LitElement {
   private notices = false;
 
   @state()
+  private supportOpen = false;
+
+  @state()
   private error = '';
 
   protected readonly stringsController = new StoreController(this, strings);
@@ -75,6 +78,11 @@ export class WgAbout extends LitElement {
       gap: var(--spacingHorizontalS);
     }
 
+    .support-action {
+      display: flex;
+      justify-content: center;
+    }
+
     .codes {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -105,6 +113,9 @@ export class WgAbout extends LitElement {
 
     .notices {
       margin: 0;
+      max-height: 360px;
+      overflow: auto;
+      padding-right: var(--spacingHorizontalXS);
       font-family: var(--fontFamilyMonospace);
       font-size: var(--fontSizeBase200);
       color: var(--colorNeutralForeground2);
@@ -127,36 +138,41 @@ export class WgAbout extends LitElement {
       <h1>${t('Main.About')}</h1>
       ${this.error ? html`<p class="error">${this.error}</p>` : nothing}
       <section class="card">
-        <p class="about-text">${text}</p>
+        ${this.notices
+          ? html`<h2>${t('Main.AboutNotices')}</h2>
+              <pre id="notices" class="notices">${this.about?.notices ?? ''}</pre>`
+          : html`<p class="about-text">${text}</p>`}
         <div class="actions">
           <fluent-button appearance="accent" @click=${() => void this.openProject()}>
             ${t('Main.AboutOpenPage')}
           </fluent-button>
           <fluent-button appearance="subtle" @click=${() => { this.notices = !this.notices; }}>
-            ${t('Main.AboutNotices')}
+            ${this.notices ? t('Main.About') : t('Main.AboutNotices')}
           </fluent-button>
         </div>
       </section>
       <section class="card">
         <h2>${t('About.SupportTitle')}</h2>
         <p class="support-text">${t('About.SupportText')}</p>
-        <div class="codes">
-          <div class="code">
-            <img src=${wechat} alt=${t('About.WeChat')} />
-            <span>${t('About.WeChat')}</span>
-          </div>
-          <div class="code">
-            <img src=${alipay} alt=${t('About.Alipay')} />
-            <span>${t('About.Alipay')}</span>
-          </div>
+        <div class="support-action">
+          <fluent-button appearance="accent" aria-expanded=${String(this.supportOpen)}
+            @click=${() => { this.supportOpen = !this.supportOpen; }}>
+            ${this.supportOpen ? t('About.SupportCollapse') : t('About.SupportButton')}
+          </fluent-button>
         </div>
+        ${this.supportOpen
+          ? html`<div class="codes">
+              <div class="code">
+                <img src=${wechat} alt=${t('About.WeChat')} />
+                <span>${t('About.WeChat')}</span>
+              </div>
+              <div class="code">
+                <img src=${alipay} alt=${t('About.Alipay')} />
+                <span>${t('About.Alipay')}</span>
+              </div>
+            </div>`
+          : nothing}
       </section>
-      ${this.notices
-        ? html`<section class="card" id="notices">
-            <h2>${t('Main.AboutNotices')}</h2>
-            <pre class="notices">${this.about?.notices ?? ''}</pre>
-          </section>`
-        : nothing}
     `;
   }
 
