@@ -214,7 +214,7 @@ internal static class EditorActionSnapshotFactory
             Candidates: [.. field.Candidates.Select(candidate =>
                 new EditorBrowserCandidateSnapshot(candidate.Selector, candidate.Text))],
             WindowPreview: windowPreview?.Invoke(field),
-            ImagePreview: field.IsImage || field.IsPath
+            ImagePreview: field.ShowsImagePreview
                 ? imagePreview?.Invoke(field.CurrentText) : null,
             Minimum: field.Definition.Minimum,
             Maximum: field.Definition.Maximum,

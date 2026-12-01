@@ -214,6 +214,25 @@ public partial class StepParameterViewModel : ViewModelBase
     public bool IsPath => Definition.PathIntent is not PathIntent.None;
 
     /// <summary>
+    /// A path field that names an image rather than a model, script, archive or other file. Only
+    /// image paths are read for the thumbnail beside the field; a model can be tens of megabytes
+    /// and must not be mistaken for a picture.
+    /// </summary>
+    public bool IsImagePath => IsPath && ImagePath(Definition.PathFilter);
+
+    /// <summary>Whether the field should be read as a picture for its preview.</summary>
+    public bool ShowsImagePreview => IsImage || IsImagePath;
+
+    private static bool ImagePath(string filter)
+        => filter.Split(';', StringSplitOptions.RemoveEmptyEntries)
+            .Any(pattern => pattern.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                || pattern.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
+                || pattern.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase)
+                || pattern.EndsWith(".bmp", StringComparison.OrdinalIgnoreCase)
+                || pattern.EndsWith(".gif", StringComparison.OrdinalIgnoreCase)
+                || pattern.EndsWith(".webp", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
     /// How much has to be typed before the names come up over this box. A box that mostly holds
     /// written text — a path, a picture reference — waits for the first character, so clicking into
     /// it to edit the text does not put a list of names over the form; a box that holds nothing but

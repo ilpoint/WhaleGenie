@@ -344,7 +344,8 @@ internal static class ActionStrings
     /// so the file written here is the one the step runs, and it is read once and kept.
     /// </summary>
     private const string DetectModelHint =
-        "这一步要使用的模型文件，用户自己准备的 YOLOv8 或 YOLO11 检测模型（.onnx）。鲸灵不带模型，"
+        "这一步要使用的模型文件，用户自己准备的 YOLOv8 或 YOLO11 检测模型（.onnx）；"
+        + "模型输出必须是 YOLO 检测框格式，不是任意 ONNX 分类或分割模型。鲸灵不带模型，"
         + "写在这里的就是这一步用的那个；第一次执行到这一步时读取一次，之后一直留着（同时最多留 3 个）。"
         + "要识别其他对象，或改用在自己数据上训练出的模型，修改此项。";
 
@@ -2194,7 +2195,7 @@ internal static class ActionStrings
 
         ["vision.detect.name"] = "检测物体",
         ["vision.detect.desc"] =
-            "在屏幕的一块区域里，用 YOLO 模型找它认识的物体。",
+            "在屏幕的一块区域里，用 YOLOv8 或 YOLO11 的 ONNX 检测模型找它认识的物体。",
         ["vision.detect.model.label"] = "模型文件",
         ["vision.detect.model.hint"] = DetectModelHint,
         ["vision.detect.labelFile.label"] = "标签文件",
@@ -2242,7 +2243,7 @@ internal static class ActionStrings
 
         ["vision.waitDetect.name"] = "等待检测到物体",
         ["vision.waitDetect.desc"] =
-            "等到 YOLO 模型在屏幕的一块区域里识别到对象为止，最多等到步骤设置里的「超时」；"
+            "等到 YOLOv8 或 YOLO11 的 ONNX 检测模型在屏幕的一块区域里识别到对象为止，最多等到步骤设置里的「超时」；"
             + "到点这一步算失败。",
         ["vision.waitDetect.model.label"] = "模型文件",
         ["vision.waitDetect.model.hint"] = DetectModelHint,
@@ -2289,7 +2290,7 @@ internal static class ActionStrings
 
         ["vision.clickDetect.name"] = "点击检测到的物体",
         ["vision.clickDetect.desc"] =
-            "用 YOLO 模型在屏幕的一块区域里找到物体并点击它，点在框中心加上偏移的位置；"
+            "用 YOLOv8 或 YOLO11 的 ONNX 检测模型在屏幕的一块区域里找到物体并点击它，点在框中心加上偏移的位置；"
             + "最多等到步骤设置里的「超时」，到点这一步算失败。",
         ["vision.clickDetect.model.label"] = "模型文件",
         ["vision.clickDetect.model.hint"] = DetectModelHint,
