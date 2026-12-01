@@ -52,7 +52,7 @@
 544	core/src/WhaleGenie.Platform.Windows/LocalFileDevice.cs	keep: 一台设备的适配，接口方法与实现一一对应
 609	core/src/WhaleGenie.Platform.Windows/MessageInputDevice.cs	keep: 单一消息输入适配器
 380	core/src/WhaleGenie.Platform.Windows/NuGetStore.cs	keep: 一台设备的适配，接口方法与实现一一对应
-489	core/src/WhaleGenie.Platform.Windows/OpenCvDetectDevice.cs	keep: 单一检测适配器与 YOLO 解码
+519	core/src/WhaleGenie.Platform.Windows/OpenCvDetectDevice.cs	keep: 单一检测适配器与 YOLO 解码
 300	core/src/WhaleGenie.Platform.Windows/OpenCvVisionDevice.cs	keep: OpenCV 匹配器本体，命中扫描在另一个分部
 420	core/src/WhaleGenie.Platform.Windows/PlaywrightBrowserDevice.Actions.cs	keep: 浏览器设备的一族，按页面操作拆分后单一职责
 337	core/src/WhaleGenie.Platform.Windows/PlaywrightBrowserDevice.Pick.cs	keep: 浏览器设备的一族，按页面操作拆分后单一职责
@@ -180,3 +180,4 @@
 318	tests/WhaleGenie.Tests/HeadlessEditorSession.SubMacrosTests.cs	keep: 子宏会话命令的一族用例（新建/导入/子文档归属），共用同一套宿主和断言
 342	tests/WhaleGenie.Domain.Tests/StepShapeRoundTripTests.cs	keep: 形状法则的单一测试，按动作与形状生成用例
 370	src/WhaleGenie.App/Runtime/MacroTriggerService.Input.cs	keep: 键、鼠标与按键替换共用同一个钩子入口，顺序与吞键规则必须在一处读完
+527	core/src/WhaleGenie.Platform.Windows/OnnxModelMetadata.cs	keep: ONNX protobuf 元数据读取与类别名解析属于同一份读取器
