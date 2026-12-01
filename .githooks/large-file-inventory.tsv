@@ -104,7 +104,7 @@
 476	tests/WhaleGenie.Tests/TrayTests.cs	keep: 托盘行为的一组用例，共用一套假通知区
 343	tests/WhaleGenie.Tests/TriggerKindTests.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
 453	tests/WhaleGenie.Actions.Tests/ValueDraftTests.cs	keep: 形状编辑契约的一组用例，共用 ValueDraft 与 SlotReader.Shape 两套夹具
-4383	src/WhaleGenie.Localization/ActionStrings.cs	exempt: 文案查表，键与文案一一对应
+4384	src/WhaleGenie.Localization/ActionStrings.cs	exempt: 文案查表，键与文案一一对应
 2516	src/WhaleGenie.Localization/ActionEnglish.cs	exempt: 文案查表，键与中文表一一对应
 514	src/WhaleGenie.App/Settings/AppSettings.cs	keep: 设置文件的一个实例——读取、写入、默认值与迁移规则同属一份文件
 397	src/WhaleGenie/Web/WebShellWindow.axaml.cs	keep: 主窗口与工作台共用的一张网页外框——装载、窗口命令、焦点与关闭生命周期，拆开仍要共享同一份页面入口
