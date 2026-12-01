@@ -36,6 +36,30 @@ public class ProjectStartupTests
     }
 
     [Fact]
+    public void An_unreadable_default_is_set_aside_and_does_not_block_the_first_change()
+    {
+        var folder = Folder();
+        try
+        {
+            var settings = Settings(folder, loadLast: true, autoSave: true);
+            var defaultPackage = Path.Combine(folder, "default.wgmacro");
+            File.WriteAllText(defaultPackage, "an older package this build cannot read");
+            var project = new ProjectWorkspace();
+
+            var opened = ProjectStartup.OpenAtStart(project, settings, TestProjectFiles.Service, defaultPackage);
+
+            Assert.False(opened);
+            Assert.Equal(defaultPackage, project.CurrentPath);
+            Assert.False(File.Exists(defaultPackage));
+            Assert.Single(Directory.GetFiles(folder, "default.wgmacro.unreadable-*"));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
     public async Task An_existing_default_project_is_opened()
     {
         var folder = Folder();

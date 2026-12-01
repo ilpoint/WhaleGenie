@@ -2219,14 +2219,18 @@
         "MissingKey": "Run.MissingPath"
       },
       {
-        "Name": "overwrite",
+        "Name": "ifExists",
         "Group": "clash",
-        "Shape": "Bool",
+        "Shape": "Choice",
         "ValueForm": "Text",
         "Picker": "None",
         "Required": true,
-        "DefaultValue": "true",
-        "Options": [],
+        "DefaultValue": "overwrite",
+        "Options": [
+          "overwrite",
+          "skip",
+          "unique"
+        ],
         "ChildKeys": []
       }
     ],

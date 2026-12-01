@@ -221,6 +221,7 @@ export interface EditorActionFieldSnapshot {
   increment: number;
   jitterPercent: number | null;
   emptyMeans: string;
+  suggestions: string[];
 }
 
 export interface EditorActionFormSnapshot {
@@ -470,6 +471,7 @@ export interface EditorImageRowSnapshot {
   canMoveDown: boolean;
   preview: EditorImagePreviewSnapshot | null;
   parts: EditorValuePartSnapshot[];
+  suggestions: string[];
 }
 
 export interface EditorKeyCapSnapshot {
@@ -1606,13 +1608,23 @@ export interface SettingsMacroChoice {
   enabled: boolean;
 }
 
+export interface SettingsMenuPreviewCell {
+  row: number;
+  column: number;
+  macroName: string;
+  enabled: boolean;
+}
+
+export interface SettingsMenuPreviewPage {
+  number: number;
+  cells: SettingsMenuPreviewCell[];
+}
+
 export interface SettingsMenuRule {
   key: string;
   summary: string;
-  pageCountLabel: string;
   isDefault: boolean;
   isBlocked: boolean;
-  canAddPage: boolean;
   rule: WindowRuleState;
 }
 
@@ -1624,6 +1636,8 @@ export interface SettingsMenuState {
   isCustom: boolean;
   problem: string;
   rules: SettingsMenuRule[];
+  previewRule: string;
+  previewPages: SettingsMenuPreviewPage[];
   rememberPinned: boolean;
   onlyInPrograms: boolean;
 }
@@ -1704,6 +1718,12 @@ export interface SettingsStorage {
   folder: string;
 }
 
+export interface SettingsWheelBlockedRule {
+  key: string;
+  summary: string;
+  rule: WindowRuleState;
+}
+
 export interface SettingsWheelChoice {
   value: string;
   label: string;
@@ -1780,6 +1800,7 @@ export interface SettingsWheelState {
   launcherChoices: SettingsWheelChoice[];
   thirdChoices: SettingsWheelChoice[];
   scenes: SettingsWheelScene[];
+  blockedRules: SettingsWheelBlockedRule[];
   selectedScene: string;
   geometry: SettingsWheelGeometry;
   slots: SettingsWheelSlot[];

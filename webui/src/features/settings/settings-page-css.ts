@@ -363,6 +363,10 @@ export const settingsPageCss = css`
       background: var(--colorNeutralBackground2);
     }
 
+    .rule.selected {
+      border-color: var(--colorBrandStroke1);
+    }
+
     .rule[draggable='true'] {
       cursor: grab;
     }
@@ -391,6 +395,13 @@ export const settingsPageCss = css`
       flex-wrap: wrap;
       justify-content: flex-end;
       gap: 2px;
+    }
+
+    .menu-preview {
+      display: grid;
+      gap: var(--spacingVerticalS);
+      padding-top: var(--spacingVerticalM);
+      border-top: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
     }
 
     .storage-row {

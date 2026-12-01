@@ -52,7 +52,7 @@ public sealed record EditorActionFieldSnapshot(
     IReadOnlyList<EditorBrowserCandidateSnapshot> Candidates,
     EditorWindowPreviewSnapshot? WindowPreview, EditorImagePreviewSnapshot? ImagePreview,
     decimal? Minimum, decimal? Maximum, decimal Increment, decimal? JitterPercent,
-    string EmptyMeans);
+    string EmptyMeans, IReadOnlyList<string> Suggestions);
 
 /// <summary>One cell of a row, with the line it reads as and the parts it is made of.</summary>
 [BridgeContract]
@@ -69,7 +69,7 @@ public sealed record EditorRegionRowSnapshot(
 [BridgeContract]
 public sealed record EditorImageRowSnapshot(
     string Text, bool CanMoveUp, bool CanMoveDown, EditorImagePreviewSnapshot? Preview,
-    IReadOnlyList<EditorValuePartSnapshot> Parts);
+    IReadOnlyList<EditorValuePartSnapshot> Parts, IReadOnlyList<string> Suggestions);
 
 /// <summary>A picture read into a data URL, or the reason it could not be.</summary>
 [BridgeContract]

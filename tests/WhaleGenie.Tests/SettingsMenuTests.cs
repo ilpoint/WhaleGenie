@@ -38,7 +38,8 @@ public class SettingsMenuTests
 
         viewModel.AddMenuRule(new WindowRule(Title: "Notepad"));
         var row = viewModel.MenuRules.Single(candidate => !candidate.IsDefault);
-        viewModel.AddMenuPage(row);
+        project.Triggers.AddContextMenuPage(row.Rule);
+        viewModel.RefreshMenuRules();
 
         Assert.Equal(2, viewModel.MenuRules.Count);
         Assert.True(viewModel.MenuRules[0].IsDefault);
@@ -57,10 +58,7 @@ public class SettingsMenuTests
         viewModel.RefreshMenuRules();
 
         var blocked = Assert.Single(viewModel.MenuRules, row => row.IsBlocked);
-        Assert.Equal(Strings.Get("Settings.MenuRuleBlocked"), blocked.PageCountLabel);
-
-        viewModel.AddMenuPage(blocked);
-        Assert.Empty(project.Triggers.ContextMenuPages());
+        Assert.True(blocked.IsBlocked);
 
         viewModel.RemoveMenuRule(blocked);
         Assert.Empty(project.Triggers.BlockedMenuRules);

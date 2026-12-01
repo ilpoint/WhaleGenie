@@ -286,7 +286,7 @@ public sealed class NullDeviceLayer : IDeviceLayer
 
         public void DeleteFolder(string path, bool recurse) => throw Missing("files");
 
-        public void Unzip(string from, string folder, bool overwrite) => throw Missing("files");
+        public void Unzip(string from, string folder, string ifExists) => throw Missing("files");
 
         public void Zip(string folder, string to, bool includeTopFolder) => throw Missing("files");
 

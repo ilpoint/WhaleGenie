@@ -184,9 +184,9 @@ internal sealed class FakeFiles(FakeDesk desk) : IFileDevice
         Folders.Add(path);
     }
 
-    public void Unzip(string from, string folder, bool overwrite)
+    public void Unzip(string from, string folder, string ifExists)
     {
-        desk.Note($"unzip {from} {folder} {overwrite}");
+        desk.Note($"unzip {from} {folder} {ifExists}");
         if (UnzipWorks)
         {
             Store[Path.Combine(folder, "readme.txt")] = "unpacked";

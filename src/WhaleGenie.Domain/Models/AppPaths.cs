@@ -63,8 +63,14 @@ public static class AppPaths
     /// nobody can read at a glance — and so that opening a package from a read-only place still has
     /// somewhere to unpack to.
     /// </summary>
-    public static string Projects { get; } = Path.Combine(
+    public static string Projects => ProjectsOverride ?? Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WhaleGenie", "projects");
+
+    /// <summary>
+    /// The test suites point this at their own folder before the first package is saved. Left
+    /// unset, the running program uses the person's roaming data.
+    /// </summary>
+    internal static string? ProjectsOverride { get; set; }
 
     /// <summary>
     /// The project a first start opens instead of beginning with an empty list. It is an ordinary
@@ -72,6 +78,6 @@ public static class AppPaths
     /// nothing about it is special except that this copy of the program knows to pick it up when
     /// there is no previous project to open.
     /// </summary>
-    public static string DefaultProject { get; } =
+    public static string DefaultProject =>
         Path.Combine(Projects, "default" + MacroPackage.Extension);
 }

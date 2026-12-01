@@ -1,5 +1,5 @@
 import type { SettingsWheelSlot, WindowRuleState } from '../../shared/bridge/protocol.js';
-import type { WheelSlotDraft } from './settings-wheel.js';
+import type { WheelSlotDraft } from './settings-wheel-draft.js';
 
 export type CaptureKind = 'systemHotkey' | 'recordStopKey' | 'menu' | 'wheelRepeat' | '';
 
@@ -31,9 +31,10 @@ export type EditableSetting =
   | 'recordStopKey';
 
 export interface RuleEditor {
-  kind: 'menu-add' | 'menu-edit' | 'wheel-add' | 'wheel-edit';
+  kind: 'menu-add' | 'menu-block-add' | 'menu-edit' | 'wheel-add' | 'wheel-edit' | 'wheel-block-add' | 'wheel-block-edit';
   key: string;
   title: string;
+  blocked: boolean;
   rule: WindowRuleState;
 }
 

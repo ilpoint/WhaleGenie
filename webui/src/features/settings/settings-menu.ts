@@ -2,6 +2,7 @@ import { html, nothing } from 'lit';
 import type { SettingsMenuState } from '../../shared/bridge/protocol.js';
 import { t } from '../../shared/strings/strings.js';
 import '../../shared/input/hotkey-keys.js';
+import './settings-menu-preview.js';
 import { switchRow } from './settings-rows.js';
 
 export interface MenuActions {
@@ -11,9 +12,10 @@ export interface MenuActions {
   setMiddle(): void;
   clear(): void;
   addRule(): void;
-  editRule(key: string): void;
-  removeRule(key: string): void;
-  addPage(key: string): void;
+  addBlockedRule(): void;
+  previewRule(key: string): void;
+  editRule(key: string, blocked: boolean): void;
+  removeRule(key: string, blocked: boolean): void;
   moveRule(key: string, step: number): void;
   moveRuleTo(key: string, target: string): void;
   setRememberPinned(value: boolean): void;
@@ -66,33 +68,29 @@ export function renderMenu(state: SettingsMenuState, capturing: boolean, actions
         <span class="note">${t('Settings.MenuWindowRulesNote')}</span>
       </div>
       <p class="hint">${t('Settings.MenuRuleHint')}</p>
+      <p class="hint">${t('Settings.MenuRulePagesInMenu')}</p>
       <div class="rule-list" role="list">
         ${state.rules.map((rule) => html`
-          <div class="rule" role="listitem"
+          <div class="rule ${rule.key === state.previewRule ? 'selected' : ''}" role="listitem"
             draggable=${String(!rule.isDefault && !rule.isBlocked)}
             @dragstart=${(event: DragEvent) => startDrag(event, rule.key)}
             @dragover=${(event: DragEvent) => allowDrop(event, rule)}
             @drop=${(event: DragEvent) => drop(event, rule.key, actions)}>
-            <div class="rule-text">
+            <div class="rule-text" @click=${() => actions.previewRule(rule.key)}>
               <strong>${rule.summary}</strong>
               <span>
-                ${rule.pageCountLabel}
-                ${rule.isDefault ? html` · ${t('Settings.MenuRuleDefault')}` : nothing}
-                ${rule.isBlocked ? html` · ${t('Settings.MenuRuleBlocked')}` : nothing}
+                ${rule.isDefault ? t('Settings.MenuRuleDefault') : nothing}
+                ${rule.isBlocked ? t('Settings.MenuRuleBlocked') : nothing}
               </span>
             </div>
             <div class="rule-buttons">
               <fluent-button appearance="subtle" ?disabled=${rule.isDefault}
-                @click=${() => actions.editRule(rule.key)}>
+                @click=${() => actions.editRule(rule.key, rule.isBlocked)}>
                 ${t('Settings.MenuRuleEdit')}
               </fluent-button>
               <fluent-button appearance="subtle" ?disabled=${rule.isDefault}
-                @click=${() => actions.removeRule(rule.key)}>
+                @click=${() => actions.removeRule(rule.key, rule.isBlocked)}>
                 ${t('Settings.MenuRuleRemove')}
-              </fluent-button>
-              <fluent-button appearance="subtle" ?disabled=${!rule.canAddPage}
-                @click=${() => actions.addPage(rule.key)}>
-                ${t('Settings.MenuRuleAddPage')}
               </fluent-button>
               <fluent-button appearance="subtle" ?disabled=${rule.isDefault || rule.isBlocked}
                 @click=${() => actions.moveRule(rule.key, -1)}>
@@ -110,6 +108,18 @@ export function renderMenu(state: SettingsMenuState, capturing: boolean, actions
         <fluent-button appearance="accent" @click=${actions.addRule}>
           ${t('Settings.MenuRuleAdd')}
         </fluent-button>
+        <fluent-button appearance="subtle" @click=${actions.addBlockedRule}>
+          ${t('Settings.MenuBlockedAdd')}
+        </fluent-button>
+      </div>
+      <div class="menu-preview">
+        <div class="card-head">
+          <h3>${t('Settings.MenuPreview')}</h3>
+          <span class="note">${t('Settings.MenuPreviewHint')}</span>
+        </div>
+        ${state.previewPages.length > 0
+          ? html`<wg-menu-preview .pages=${state.previewPages}></wg-menu-preview>`
+          : html`<p class="hint">${t('Settings.MenuPreviewEmpty')}</p>`}
       </div>
       ${state.problem ? html`<p class="error">${state.problem}</p>` : nothing}
     </section>

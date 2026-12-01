@@ -31,6 +31,9 @@ internal sealed partial class SettingsBridge
         server.Register("settings.wheel.scene.edit", EditWheelScene);
         server.Register("settings.wheel.scene.remove", RemoveWheelScene);
         server.Register("settings.wheel.scene.move", MoveWheelScene);
+        server.Register("settings.wheel.blocked.add", AddWheelBlockedRule);
+        server.Register("settings.wheel.blocked.edit", EditWheelBlockedRule);
+        server.Register("settings.wheel.blocked.remove", RemoveWheelBlockedRule);
         server.Register("settings.wheel.slot.set", SetWheelSlot);
     }
 
@@ -75,6 +78,8 @@ internal sealed partial class SettingsBridge
                 choice.Value.ToString(CultureInfo.InvariantCulture), Strings.Get(choice.Key)))],
             [.. _settings.WheelScenes.Select(row => new SettingsWheelScene(
                 row.Key, row.Summary, row.IsGlobal, RuleDto(row.Scene.Window)))],
+            [.. _settings.WheelBlockedRules.Select(row => new SettingsWheelBlockedRule(
+                row.Key, row.Summary, RuleDto(row.Rule)))],
             _settings.SelectedWheelScene?.Key ?? WheelScene.GlobalKey,
             new SettingsWheelGeometry(
                 WheelEditorDiameter,
@@ -341,6 +346,37 @@ internal sealed partial class SettingsBridge
             : 0);
         Changed();
         return Task.FromResult<object?>(State());
+    }
+
+    private Task<object?> AddWheelBlockedRule(JsonElement parameters)
+    {
+        _settings.AddWheelBlockedRule(ReadRule(parameters));
+        Changed();
+        return Task.FromResult<object?>(State());
+    }
+
+    private Task<object?> EditWheelBlockedRule(JsonElement parameters)
+    {
+        var row = FindWheelBlockedRule(parameters);
+        _settings.UpdateWheelBlockedRule(row, ReadRule(parameters));
+        Changed();
+        return Task.FromResult<object?>(State());
+    }
+
+    private Task<object?> RemoveWheelBlockedRule(JsonElement parameters)
+    {
+        _settings.RemoveWheelBlockedRule(FindWheelBlockedRule(parameters));
+        Changed();
+        return Task.FromResult<object?>(State());
+    }
+
+    private WheelBlockedRuleRow FindWheelBlockedRule(JsonElement parameters)
+    {
+        var key = Text(parameters, "key");
+        var row = _settings.WheelBlockedRules.FirstOrDefault(candidate =>
+            string.Equals(candidate.Key, key, StringComparison.Ordinal));
+        return row ?? throw new BridgeFailureException(BridgeErrors.BadArgument,
+            Strings.Get("Bridge.EditorNeedsField"));
     }
 
     private WheelSceneRow FindWheelScene(JsonElement parameters)

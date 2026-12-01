@@ -32,16 +32,28 @@ public sealed record SettingsLimits(
 [BridgeContract]
 public sealed record SettingsStorage(string Name, string What, string Where, string Folder);
 
-/// <summary>One menu rule row: what it matches, how many pages it has and whether it can grow.</summary>
+/// <summary>One menu rule row: what it matches and whether it blocks the menu.</summary>
 [BridgeContract]
 public sealed record SettingsMenuRule(
     string Key,
     string Summary,
-    string PageCountLabel,
     bool IsDefault,
     bool IsBlocked,
-    bool CanAddPage,
     WindowRuleState Rule);
+
+/// <summary>One cell in the lower menu region's preview.</summary>
+[BridgeContract]
+public sealed record SettingsMenuPreviewCell(
+    int Row,
+    int Column,
+    string MacroName,
+    bool Enabled);
+
+/// <summary>One page of the lower menu region's preview.</summary>
+[BridgeContract]
+public sealed record SettingsMenuPreviewPage(
+    int Number,
+    IReadOnlyList<SettingsMenuPreviewCell> Cells);
 
 /// <summary>The menu launcher and the window rules behind the lower menu region.</summary>
 [BridgeContract]
@@ -53,6 +65,8 @@ public sealed record SettingsMenuState(
     bool IsCustom,
     string Problem,
     IReadOnlyList<SettingsMenuRule> Rules,
+    string PreviewRule,
+    IReadOnlyList<SettingsMenuPreviewPage> PreviewPages,
     bool RememberPinned = false,
     bool OnlyInPrograms = false);
 
@@ -66,6 +80,13 @@ public sealed record SettingsWheelScene(
     string Key,
     string Summary,
     bool IsGlobal,
+    WindowRuleState Rule);
+
+/// <summary>One program-wide rule that keeps the wheel from opening.</summary>
+[BridgeContract]
+public sealed record SettingsWheelBlockedRule(
+    string Key,
+    string Summary,
     WindowRuleState Rule);
 
 /// <summary>An icon reference on a wheel slot.</summary>
@@ -139,6 +160,7 @@ public sealed record SettingsWheelState(
     IReadOnlyList<SettingsWheelChoice> LauncherChoices,
     IReadOnlyList<SettingsWheelChoice> ThirdChoices,
     IReadOnlyList<SettingsWheelScene> Scenes,
+    IReadOnlyList<SettingsWheelBlockedRule> BlockedRules,
     string SelectedScene,
     SettingsWheelGeometry Geometry,
     IReadOnlyList<SettingsWheelSlot> Slots,

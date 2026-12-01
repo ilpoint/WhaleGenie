@@ -17,6 +17,10 @@ WhaleGenie.Core.Expressions.EvaluationContext.WithNotes(WhaleGenie.Core.Expressi
 
 WhaleGenie.Core.Expressions.IExpressionNotes
 const WhaleGenie.Core.Execution.RunKeys.Cancelled = "Run.Cancelled" -> string!
+const WhaleGenie.Core.Execution.RunKeys.FileAccessDenied = "Run.FileAccessDenied" -> string!
+const WhaleGenie.Core.Execution.RunKeys.FileLocked = "Run.FileLocked" -> string!
+const WhaleGenie.Core.Execution.RunKeys.FileNoSpace = "Run.FileNoSpace" -> string!
+const WhaleGenie.Core.Execution.RunKeys.FilePathInvalid = "Run.FilePathInvalid" -> string!
 static WhaleGenie.Core.Devices.KeyNames.ResolveChord(string? chord, out string? unknown) -> System.Collections.Generic.IReadOnlyList<WhaleGenie.Core.Devices.HookKey>!
 static WhaleGenie.Core.Devices.KeyNames.ResolveChordCodes(string? chord, out string? unknown) -> System.Collections.Generic.IReadOnlyList<WhaleGenie.Core.Devices.HookCode>!
 const WhaleGenie.Core.Devices.WindowHow.ClassEndsWith = "classEndsWith" -> string!
@@ -33,5 +37,6 @@ WhaleGenie.Core.Execution.ActionParameterSemantics.AppliesWhenValues.init -> voi
 WhaleGenie.Core.Execution.ActionSemantics.TimeoutFallbackMs.get -> int
 WhaleGenie.Core.Execution.ActionSemantics.TimeoutFallbackMs.init -> void
 WhaleGenie.Core.Devices.IFileDevice.Copy(string! from, string! to, System.Threading.CancellationToken token) -> void
-WhaleGenie.Core.Devices.IFileDevice.Unzip(string! from, string! folder, bool overwrite, System.Threading.CancellationToken token) -> void
+WhaleGenie.Core.Devices.IFileDevice.Unzip(string! from, string! folder, string! ifExists) -> void
+WhaleGenie.Core.Devices.IFileDevice.Unzip(string! from, string! folder, string! ifExists, System.Threading.CancellationToken token) -> void
 WhaleGenie.Core.Devices.IFileDevice.Zip(string! folder, string! to, bool includeTopFolder, System.Threading.CancellationToken token) -> void

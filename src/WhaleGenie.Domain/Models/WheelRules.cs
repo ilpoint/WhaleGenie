@@ -20,6 +20,9 @@ public sealed class WheelMenuRules
 
     public ObservableCollection<WheelScene> Scenes { get; } = [];
 
+    /// <summary>Programs whose foreground windows must not open the wheel.</summary>
+    public ObservableCollection<WindowRule> BlockedRules { get; } = [];
+
     /// <summary>The first program scene whose rule matches the foreground window wins.</summary>
     public WheelScene? SceneFor(WindowInfo? foreground, IWindowDevice windows)
         => foreground is null
@@ -34,7 +37,37 @@ public sealed class WheelMenuRules
     /// trigger button an ordinary button everywhere else.
     /// </summary>
     public bool OpensFor(WindowInfo? foreground, IWindowDevice windows, bool onlyInPrograms)
-        => !onlyInPrograms || SceneFor(foreground, windows) is not null;
+        => !IsBlockedFor(foreground, windows)
+            && (!onlyInPrograms || SceneFor(foreground, windows) is not null);
+
+    /// <summary>Whether the program in front has asked to keep the wheel closed.</summary>
+    public bool IsBlockedFor(WindowInfo? foreground, IWindowDevice windows)
+        => foreground is not null && BlockedRules.Any(rule =>
+            ProjectTriggers.WindowRuleMatches(rule, foreground, windows));
+
+    /// <summary>Adds one program-wide wheel block, answering false when it already exists.</summary>
+    public bool Block(WindowRule rule)
+    {
+        if (!rule.HasTarget
+            || BlockedRules.Any(existing => ProjectTriggers.GroupKey(existing)
+                == ProjectTriggers.GroupKey(rule)))
+        {
+            return false;
+        }
+
+        BlockedRules.Add(rule);
+        return true;
+    }
+
+    public void Unblock(string key)
+    {
+        var existing = BlockedRules.FirstOrDefault(rule =>
+            ProjectTriggers.GroupKey(rule) == key);
+        if (existing is not null)
+        {
+            BlockedRules.Remove(existing);
+        }
+    }
 
     public WheelScene? Find(string key)
         => Global.IsGlobal && key == WheelScene.GlobalKey
@@ -235,6 +268,10 @@ public sealed class WheelMenuRules
         {
             problems.Add(Strings.Format("Wheel.Problem.RuleEmpty", scene.Key));
         }
+        foreach (var rule in BlockedRules.Where(rule => !rule.HasTarget))
+        {
+            problems.Add(Strings.Get("Wheel.Problem.BlockedRuleEmpty"));
+        }
 
         foreach (var scene in new[] { Global }.Concat(Scenes))
         {
@@ -270,6 +307,8 @@ public sealed class WheelMenuRules
     {
         ["global"] = Global.ToJson(),
         ["scenes"] = new JsonArray([.. Scenes.Select(scene => (JsonNode)scene.ToJson())]),
+        ["blockedRules"] = new JsonArray([
+            .. BlockedRules.Select(rule => (JsonNode)rule.ToJson())]),
     };
 
     public static WheelMenuRules FromJson(JsonObject? node)
@@ -297,6 +336,13 @@ public sealed class WheelMenuRules
                 rules.Scenes.Add(read);
             }
         }
+        foreach (var item in node?["blockedRules"] as JsonArray ?? [])
+        {
+            if (item is JsonObject rule)
+            {
+                rules.BlockedRules.Add(WindowRule.FromJson(rule));
+            }
+        }
 
         return rules;
     }
@@ -307,6 +353,10 @@ public sealed class WheelMenuRules
         foreach (var scene in Scenes)
         {
             copy.Scenes.Add(scene.Copy());
+        }
+        foreach (var rule in BlockedRules)
+        {
+            copy.BlockedRules.Add(rule with { });
         }
 
         return copy;

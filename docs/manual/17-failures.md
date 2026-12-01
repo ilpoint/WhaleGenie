@@ -91,8 +91,12 @@
 | `Run.EmptyRegion` | 这不是一个可用的屏幕区域：{0} |
 | `Run.EmptySelector` | 没有填写要查找的元素选择器。 |
 | `Run.Failed` | 该步骤执行失败。 |
+| `Run.FileAccessDenied` | 没有权限读写这个文件：{0} |
 | `Run.FileFailed` | 这个文件读写失败：{0} |
+| `Run.FileLocked` | 这个文件正被其他程序占用：{0} |
+| `Run.FileNoSpace` | 磁盘空间不足，无法读写这个文件：{0} |
 | `Run.FileNotFound` | 找不到这个文件：{0} |
+| `Run.FilePathInvalid` | 文件路径无效：{0} |
 | `Run.FolderNotFound` | 找不到这个文件夹：{0} |
 | `Run.GlobalMustExist` | 全局变量 {0} 不存在，请先在宏编辑器的变量中心创建 |
 | `Run.ImageNotFound` | 始终没有找到参考图片：{0} |

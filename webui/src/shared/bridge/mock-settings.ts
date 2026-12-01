@@ -53,30 +53,43 @@ export function handleSettings(host: MockContext, method: string, params: Record
           break;
         case 'settings.menu.rule.add': {
           const rule = params['rule'] as WindowRuleState;
+          const blocked = params['blocked'] === true;
           result = setMenu(host, {
             rules: [...host.settingsState.menu.rules, {
               key: 'rule-' + Date.now(), summary: rule.title || rule.process || '窗口规则',
-              pageCountLabel: '1 页', isDefault: false, isBlocked: false, canAddPage: true, rule,
+              isDefault: false, isBlocked: blocked, rule,
             }],
           });
           break;
         }
+        case 'settings.menu.preview':
+          result = setMenu(host, {
+            previewRule: String(params['key'] ?? 'default'),
+            previewPages: [{
+              number: 1,
+              cells: [{ row: 0, column: 0, macroName: '演示宏', enabled: true }],
+            }, {
+              number: 2,
+              cells: [{ row: 0, column: 1, macroName: '备份', enabled: true }],
+            }],
+          });
+          break;
         case 'settings.menu.rule.edit': {
           const rule = params['rule'] as WindowRuleState;
+          const blocked = params['blocked'] === true;
           result = setMenu(host, {
-            rules: host.settingsState.menu.rules.map((row) => row.key === params['key']
-              ? { ...row, rule, summary: rule.title || rule.process || '窗口规则' }
-              : row),
+            rules: host.settingsState.menu.rules.map((row) =>
+              row.key === params['key'] && row.isBlocked === blocked
+                ? { ...row, rule, summary: rule.title || rule.process || '窗口规则' }
+                : row),
           });
           break;
         }
         case 'settings.menu.rule.remove':
           result = setMenu(host, {
-            rules: host.settingsState.menu.rules.filter((row) => row.key !== params['key']),
+            rules: host.settingsState.menu.rules.filter((row) =>
+              row.key !== params['key'] || row.isBlocked !== (params['blocked'] === true)),
           });
-          break;
-        case 'settings.menu.rule.addPage':
-          result = host.settingsState;
           break;
         case 'settings.menu.rule.move': {
           const step = Number(params['step'] ?? 0);
@@ -186,7 +199,31 @@ export function handleSettings(host: MockContext, method: string, params: Record
           result = setWheel(host, { scenes });
           break;
         }
-        case 'settings.wheel.slot.set': {
+        case 'settings.wheel.blocked.add': {
+          const rule = params['rule'] as WindowRuleState;
+          result = setWheel(host, {
+            blockedRules: [...host.settingsState.wheel.blockedRules, {
+              key: 'blocked-' + Date.now(), summary: rule.title || rule.process || '窗口规则', rule,
+            }],
+          });
+          break;
+        }
+        case 'settings.wheel.blocked.edit': {
+          const rule = params['rule'] as WindowRuleState;
+          result = setWheel(host, {
+            blockedRules: host.settingsState.wheel.blockedRules.map((row) =>
+              row.key === params['key']
+                ? { ...row, rule, summary: rule.title || rule.process || '窗口规则' }
+                : row),
+          });
+          break;
+        }
+        case 'settings.wheel.blocked.remove':
+          result = setWheel(host, {
+            blockedRules: host.settingsState.wheel.blockedRules.filter((row) =>
+              row.key !== params['key']),
+          });
+          break;        case 'settings.wheel.slot.set': {
           const ring = String(params['ring'] ?? '');
           const index = Number(params['index'] ?? 0);
           const macro = String(params['macro'] ?? '');

@@ -23,6 +23,9 @@ public partial class SettingsViewModel
 
     public ObservableCollection<WheelSceneRow> WheelScenes { get; } = [];
 
+    /// <summary>Program-wide rules that keep the wheel closed, shown beside the scenes.</summary>
+    public ObservableCollection<WheelBlockedRuleRow> WheelBlockedRules { get; } = [];
+
     [ObservableProperty]
     public partial WheelSceneRow? SelectedWheelScene { get; set; }
 
@@ -46,6 +49,12 @@ public partial class SettingsViewModel
         foreach (var scene in WheelRules.Scenes)
         {
             WheelScenes.Add(new WheelSceneRow(scene.Key, scene.Summary, scene, false));
+        }
+        WheelBlockedRules.Clear();
+        foreach (var rule in WheelRules.BlockedRules)
+        {
+            WheelBlockedRules.Add(new WheelBlockedRuleRow(
+                ProjectTriggers.GroupKey(rule), SummaryOf(rule), rule));
         }
 
         SelectedWheelScene = WheelScenes.FirstOrDefault(row => row.Key == _selectedWheelKey)
@@ -84,6 +93,40 @@ public partial class SettingsViewModel
         TouchWheel();
         RefreshWheelScenes();
     }
+
+    public void AddWheelBlockedRule(WindowRule rule)
+    {
+        if (WheelRules.Block(rule))
+        {
+            TouchWheel();
+            RefreshWheelScenes();
+        }
+    }
+
+    public void UpdateWheelBlockedRule(WheelBlockedRuleRow row, WindowRule rule)
+    {
+        var existing = WheelRules.BlockedRules.FirstOrDefault(candidate =>
+            ProjectTriggers.GroupKey(candidate) == row.Key);
+        if (existing is null || !rule.HasTarget)
+        {
+            return;
+        }
+
+        var index = WheelRules.BlockedRules.IndexOf(existing);
+        WheelRules.BlockedRules[index] = rule;
+        TouchWheel();
+        RefreshWheelScenes();
+    }
+
+    public void RemoveWheelBlockedRule(WheelBlockedRuleRow row)
+    {
+        WheelRules.Unblock(row.Key);
+        TouchWheel();
+        RefreshWheelScenes();
+    }
+
+    private static string SummaryOf(WindowRule rule)
+        => $"{rule.MatchValue} · {Strings.Get($"WindowRule.Short.{rule.How}", rule.How)}";
 
     public void MoveWheelScene(int step)
     {

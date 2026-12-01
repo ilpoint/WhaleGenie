@@ -28,9 +28,4 @@ public sealed record MenuRuleRow(
     WhaleGenie.Core.Devices.WindowRule Rule,
     bool IsDefault,
     int PageCount,
-    bool IsBlocked = false)
-{
-    public string PageCountLabel => IsBlocked
-        ? Strings.Get("Settings.MenuRuleBlocked")
-        : Strings.Format("Settings.MenuRulePageCount", PageCount);
-}
+    bool IsBlocked = false);

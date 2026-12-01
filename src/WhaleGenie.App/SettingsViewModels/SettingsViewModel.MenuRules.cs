@@ -62,6 +62,20 @@ public partial class SettingsViewModel
         RefreshMenuRules();
     }
 
+    public void AddMenuBlockedRule(WhaleGenie.Core.Devices.WindowRule rule)
+    {
+        if (Project is null || !rule.HasTarget
+            || Project.Triggers.BlockedMenuRules.Any(existing =>
+                ProjectTriggers.GroupKey(existing) == ProjectTriggers.GroupKey(rule)))
+        {
+            return;
+        }
+
+        Project.Triggers.BlockedMenuRules.Add(rule);
+        _markMenuChanged?.Invoke();
+        RefreshMenuRules();
+    }
+
     public void UpdateMenuRule(MenuRuleRow row, WhaleGenie.Core.Devices.WindowRule rule)
     {
         if (Project is null || row.IsDefault || !rule.HasTarget)
@@ -118,30 +132,6 @@ public partial class SettingsViewModel
         else
         {
             Project.Triggers.RemoveContextRule(row.GroupKey);
-        }
-        _markMenuChanged?.Invoke();
-        RefreshMenuRules();
-    }
-
-    public void AddMenuPage(MenuRuleRow row)
-    {
-        if (Project is null || row.IsBlocked)
-        {
-            return;
-        }
-
-        if (row.IsDefault)
-        {
-            if (Project.Triggers.DefaultContextMenuPages().Count
-                < ProjectTriggers.MaxCommonMenuPages)
-            {
-                Project.Triggers.AddDefaultContextPage();
-            }
-        }
-        else if (Project.Triggers.ContextPagesFor(row.Rule).Count
-                 < ProjectTriggers.MaxCommonMenuPages)
-        {
-            Project.Triggers.AddContextMenuPage(row.Rule);
         }
         _markMenuChanged?.Invoke();
         RefreshMenuRules();

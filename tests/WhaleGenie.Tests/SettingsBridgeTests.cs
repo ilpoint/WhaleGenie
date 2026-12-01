@@ -211,6 +211,138 @@ public class SettingsBridgeTests
     }
 
     [Fact]
+    public async Task A_menu_blocked_program_can_be_added_and_the_lower_region_preview_is_returned()
+    {
+        using var files = new TempSettings();
+        var project = new MainViewModel();
+        var macro = new MacroItem { Name = "demo" };
+        project.Workspace.AddMacro(macro);
+        var rule = new WindowRule(Title: "Notepad", How: WindowHow.TitleContains);
+        var page = project.Triggers.AddContextMenuPage(rule);
+        project.Triggers.Entries.Add(new TriggerEntry
+        {
+            MacroName = macro.Name,
+            Spec = new MenuSpec(page.Id, 0, 0),
+        });
+        var server = Server(project);
+        var channel = Channel(server);
+
+        var state = await Call(server, channel, "settings.state");
+        var active = state.GetProperty("menu").GetProperty("rules").EnumerateArray()
+            .Single(row => !row.GetProperty("isDefault").GetBoolean());
+        var key = active.GetProperty("key").GetString();
+        var preview = await Call(server, channel, "settings.menu.preview", new { key });
+        var cell = Assert.Single(preview.GetProperty("menu").GetProperty("previewPages")
+            .EnumerateArray().Single().GetProperty("cells").EnumerateArray());
+        Assert.Equal(macro.Name, cell.GetProperty("macroName").GetString());
+
+        var added = await Call(server, channel, "settings.menu.rule.add", new
+        {
+            blocked = true,
+            rule = new
+            {
+                title = "Calculator",
+                process = "calc",
+                className = "CalcFrame",
+                handle = 0,
+                how = WindowHow.TitleContains,
+                caseSensitive = false,
+                trim = true,
+                multiline = false,
+            },
+        });
+        Assert.Single(project.Triggers.BlockedMenuRules);
+        Assert.Contains(added.GetProperty("menu").GetProperty("rules").EnumerateArray(),
+            row => row.GetProperty("isBlocked").GetBoolean());
+    }
+
+    [Fact]
+    public async Task A_blocked_menu_rule_is_edited_as_the_blocked_rule()
+    {
+        using var files = new TempSettings();
+        var project = new MainViewModel();
+        var rule = new WindowRule(Title: "Notepad", How: WindowHow.TitleContains);
+        project.Triggers.AddContextMenuPage(rule);
+        project.Triggers.BlockedMenuRules.Add(rule);
+        var server = Server(project);
+        var channel = Channel(server);
+
+        var state = await Call(server, channel, "settings.state");
+        var blocked = state.GetProperty("menu").GetProperty("rules").EnumerateArray()
+            .Single(row => row.GetProperty("isBlocked").GetBoolean());
+        Assert.Equal(ProjectTriggers.GroupKey(rule), blocked.GetProperty("key").GetString());
+
+        await Call(server, channel, "settings.menu.rule.edit", new
+        {
+            key = blocked.GetProperty("key").GetString(),
+            blocked = true,
+            rule = new
+            {
+                title = "Notepad blocked",
+                process = string.Empty,
+                className = string.Empty,
+                handle = 0,
+                how = WindowHow.TitleContains,
+                caseSensitive = false,
+                trim = true,
+                multiline = false,
+            },
+        });
+
+        Assert.Equal("Notepad blocked", Assert.Single(project.Triggers.BlockedMenuRules).Title);
+        Assert.Equal("Notepad", Assert.Single(project.Triggers.ContextMenuPages()).Window.Title);
+    }
+
+    [Fact]
+    public async Task A_wheel_blocked_rule_can_be_added_edited_and_removed()
+    {
+        using var files = new TempSettings();
+        var project = new MainViewModel();
+        var server = Server(project);
+        var channel = Channel(server);
+
+        var added = await Call(server, channel, "settings.wheel.blocked.add", new
+        {
+            rule = new
+            {
+                title = "Notepad",
+                process = "notepad",
+                className = "Notepad",
+                handle = 0,
+                how = WindowHow.TitleContains,
+                caseSensitive = false,
+                trim = true,
+                multiline = false,
+            },
+        });
+        var row = Assert.Single(added.GetProperty("wheel").GetProperty("blockedRules").EnumerateArray());
+        Assert.Single(project.Triggers.Wheel.BlockedRules);
+
+        await Call(server, channel, "settings.wheel.blocked.edit", new
+        {
+            key = row.GetProperty("key").GetString(),
+            rule = new
+            {
+                title = "Calculator",
+                process = "calc",
+                className = "CalcFrame",
+                handle = 0,
+                how = WindowHow.TitleContains,
+                caseSensitive = false,
+                trim = true,
+                multiline = false,
+            },
+        });
+        Assert.Equal("Calculator", Assert.Single(project.Triggers.Wheel.BlockedRules).Title);
+
+        await Call(server, channel, "settings.wheel.blocked.remove", new
+        {
+            key = ProjectTriggers.GroupKey(project.Triggers.Wheel.BlockedRules.Single()),
+        });
+        Assert.Empty(project.Triggers.Wheel.BlockedRules);
+    }
+
+    [Fact]
     public async Task A_wheel_size_is_clamped_and_saved_by_the_model()
     {
         using var files = new TempSettings();

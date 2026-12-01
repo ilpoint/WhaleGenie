@@ -163,6 +163,36 @@ test('设置页自定义主题可改强调色', async ({ page }) => {
     .toBe(true);
 });
 
+test('设置分类跳转到对应卡片而不是相邻段落', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const rail = page.locator('wg-settings .rail');
+  for (const [label, section] of [
+    ['输入行为', 'input'],
+    ['悬浮菜单', 'menu'],
+    ['轮盘菜单', 'wheel'],
+  ] as const) {
+    await test.step(label, async () => {
+      await rail.getByRole('button', { name: label }).click();
+      await expect(rail.locator('button[aria-current="true"]')).toHaveText(label);
+      await expect.poll(async () => {
+        const content = await page.locator('wg-settings .pane > .content').boundingBox();
+        const card = await page.locator(`wg-settings [data-settings-section="${section}"]`).first()
+          .boundingBox();
+        return content && card ? Math.abs(card.y - content.y) : Number.POSITIVE_INFINITY;
+      }).toBeLessThan(4);
+    });
+  }
+
+  await test.step('存储位置', async () => {
+    await rail.getByRole('button', { name: '存储位置' }).click();
+    await expect(rail.locator('button[aria-current="true"]')).toHaveText('存储位置');
+    const content = page.locator('wg-settings .pane > .content');
+    await expect.poll(async () => content.evaluate((element) => {
+      return element.scrollTop + element.clientHeight >= element.scrollHeight - 2;
+    })).toBe(true);
+  });
+});
+
 test('设置页内编辑轮盘扇区与动作', async ({ page }) => {
   await page.locator('wg-nav .activity button[aria-label="设置"]').click();
   const wheel = page.locator('wg-settings .card').filter({ hasText: '轮盘扇区与动作' }).first();
@@ -258,6 +288,8 @@ test('设置页内编辑悬浮菜单与窗口规则', async ({ page }) => {
     .toBe(true);
 
   const rules = page.locator('wg-settings .card').filter({ hasText: '悬浮菜单窗口规则' }).first();
+  await expect(rules.getByText('分页在悬浮菜单里管理；右键页码可以删除。')).toBeVisible();
+  await expect(rules.locator('fluent-button', { hasText: '新增一页' })).toHaveCount(0);
   await rules.locator('fluent-button', { hasText: '新增规则' }).click();
   const dialog = page.locator('wg-window-rule');
   await expect(dialog).toBeVisible();
@@ -266,6 +298,51 @@ test('设置页内编辑悬浮菜单与窗口规则', async ({ page }) => {
   await dialog.locator('fluent-button', { hasText: '使用这个窗口' }).click();
   await expect
     .poll(async () => page.evaluate(() => window.__mock!.seen.includes('settings.menu.rule.add')))
+    .toBe(true);
+});
+
+test('设置页可编辑禁用轮盘的程序规则', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const wheel = page.locator('wg-settings .card').filter({ hasText: '轮盘扇区与动作' }).first();
+  await wheel.locator('fluent-button', { hasText: '新增禁用程序' }).click();
+  const dialog = page.locator('wg-window-rule');
+  await expect(dialog).toBeVisible();
+  await dialog.locator('.window').first().click();
+  await dialog.locator('fluent-button', { hasText: '使用这个窗口' }).click();
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('settings.wheel.blocked.add')))
+    .toBe(true);
+
+  const blocked = wheel.locator('.blocked-rules .rule').first();
+  await expect(blocked).toContainText('Notepad');
+  await blocked.locator('fluent-button', { hasText: '编辑规则' }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.locator('fluent-button', { hasText: '使用这个窗口' }).click();
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('settings.wheel.blocked.edit')))
+    .toBe(true);
+});
+
+test('设置页可新增禁用悬浮菜单的程序并预览下半区', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const rules = page.locator('wg-settings .card').filter({ hasText: '悬浮菜单窗口规则' }).first();
+  await rules.locator('fluent-button', { hasText: '新增禁用程序' }).click();
+  const dialog = page.locator('wg-window-rule');
+  await expect(dialog).toBeVisible();
+  await dialog.locator('.window').first().click();
+  await dialog.locator('fluent-button', { hasText: '使用这个窗口' }).click();
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('settings.menu.rule.add')))
+    .toBe(true);
+  await expect(rules.locator('.rule').filter({ hasText: '悬浮菜单禁止呼出' })).toBeVisible();
+
+  await rules.locator('.rule-text').nth(1).click();
+  const preview = rules.locator('wg-menu-preview');
+  await expect(preview.locator('.preview-grid')).toBeVisible();
+  await preview.locator('.preview-dot').nth(1).click();
+  await expect(preview.locator('.preview-cell').nth(1)).toHaveText('备份');
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('settings.menu.preview')))
     .toBe(true);
 });
 

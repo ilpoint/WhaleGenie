@@ -47,14 +47,27 @@
     "problem": "",
     "rememberPinned": false,
     "onlyInPrograms": false,
+    "previewRule": "default",
+    "previewPages": [
+      {
+        "number": 1,
+        "cells": [
+          {"row": 0, "column": 0, "macroName": "演示宏", "enabled": true}
+        ]
+      },
+      {
+        "number": 2,
+        "cells": [
+          {"row": 0, "column": 1, "macroName": "备份", "enabled": true}
+        ]
+      }
+    ],
     "rules": [
       {
         "key": "default",
         "summary": "默认",
-        "pageCountLabel": "1 页",
         "isDefault": true,
         "isBlocked": false,
-        "canAddPage": true,
         "rule": {
           "title": "",
           "process": "",
@@ -69,10 +82,8 @@
       {
         "key": "notepad",
         "summary": "Notepad · 标题包含",
-        "pageCountLabel": "1 页",
         "isDefault": false,
         "isBlocked": false,
-        "canAddPage": true,
         "rule": {
           "title": "Untitled - Notepad",
           "process": "notepad",
@@ -181,6 +192,7 @@
         }
       }
     ],
+    "blockedRules": [],
     "selectedScene": "global",
     "geometry": {
       "diameter": 340,
