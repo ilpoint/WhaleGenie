@@ -60,6 +60,8 @@
     "soundMacro": false,
     "preloadOcr": false,
     "ocrModel": "tiny",
+    "ocrSmallReady": false,
+    "ocrMediumReady": false,
     "inputRate": 20,
     "frameRateFollow": true,
     "frameRate": 60,

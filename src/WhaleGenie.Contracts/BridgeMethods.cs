@@ -120,6 +120,7 @@ public static class BridgeMethods
         "settings.menu.rule.moveTo",
         "settings.menu.rule.remove",
         "settings.menu.rememberPin",
+        "settings.downloadOcrModel",
         "settings.openFolder",
         "settings.state",
         "settings.update",

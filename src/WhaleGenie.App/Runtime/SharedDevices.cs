@@ -1,3 +1,6 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
 using WhaleGenie.Core.Devices;
 using WhaleGenie.Localization;
 using WhaleGenie.Platform.Windows;
@@ -44,6 +47,14 @@ public static class SharedDevices
             _layer.OcrModel = PaddleOcrModelChoice.Normalize(model);
         }
     }
+
+    /// <summary>Whether one of the optional OCR model packages is already installed.</summary>
+    public static bool IsOcrModelInstalled(string model) => OcrModelPackages.IsInstalled(model);
+
+    /// <summary>Downloads an optional OCR model package from the official NuGet feed.</summary>
+    public static Task DownloadOcrModel(string model, Action<string>? progress,
+        CancellationToken token)
+        => OcrModelPackages.InstallAsync(model, progress, token);
 
     /// <summary>
     /// Lets go of everything the layer opened, on the way out of the program. The models and the

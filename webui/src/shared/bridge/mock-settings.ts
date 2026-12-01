@@ -35,6 +35,16 @@ export function handleSettings(host: MockContext, method: string, params: Record
           }
           break;
         }
+        case 'settings.downloadOcrModel': {
+          const model = String(params['model'] ?? '');
+          host.settingsState = {
+            ...host.settingsState,
+            ...(model === 'small' ? { ocrSmallReady: true } : {}),
+            ...(model === 'medium' ? { ocrMediumReady: true } : {}),
+          };
+          result = host.settingsState;
+          break;
+        }
         case 'settings.menu.capture': {
           const binding = String(params['binding'] ?? '');
           result = setMenu(host, {

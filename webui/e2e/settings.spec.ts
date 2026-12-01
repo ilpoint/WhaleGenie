@@ -33,6 +33,16 @@ test('设置页读取并显示常规设置', async ({ page }) => {
     .toBe(true);
 });
 
+test('文字识别模型可以从设置页下载', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const card = page.locator('wg-settings .card').filter({ hasText: '读取方式' });
+  await expect(card.getByText('Small: 未下载')).toBeVisible();
+  await card.locator('fluent-button', { hasText: '下载模型' }).first().click();
+  await expect.poll(() => called(page, 'settings.downloadOcrModel', { model: 'small' }))
+    .toBe(true);
+  await expect(card.getByText('Small: 已下载')).toBeVisible();
+});
+
 test('设置开在页面上方，关闭后回到原页面', async ({ page }) => {
   await page.locator('wg-nav .activity button[aria-label="公共宏库"]').click();
   await expect(page.locator('wg-library')).toBeVisible();

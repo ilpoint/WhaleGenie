@@ -1681,6 +1681,8 @@ export interface SettingsState {
   soundMacro: boolean;
   preloadOcr: boolean;
   ocrModel: string;
+  ocrSmallReady: boolean;
+  ocrMediumReady: boolean;
   inputRate: number;
   frameRateFollow: boolean;
   frameRate: number;

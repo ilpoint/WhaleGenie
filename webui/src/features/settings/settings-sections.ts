@@ -22,6 +22,7 @@ export interface SettingsSectionsHost {
   selectedSlot: { ring: string; index: number } | null;
   slotDraft: WheelSlotDraft | null;
   changeSetting(field: EditableSetting, event: Event): Promise<void>;
+  downloadOcrModel(model: 'small' | 'medium'): Promise<void>;
   openFolder(folder: string): Promise<void>;
   openExternal(url: string): Promise<void>;
   beginCapture(kind: CaptureKind): Promise<void>;
@@ -128,6 +129,9 @@ export function renderSettingsCards(host: SettingsSectionsHost): TemplateResult 
               </option>
             </select>
           `, { hint: 'Settings.OcrModelHint' })}
+          <p class="hint">${t('Settings.OcrModelDownloadHint')}</p>
+          ${ocrModelStatus(host, 'small', t('Settings.OcrModel.Small'), settings.ocrSmallReady)}
+          ${ocrModelStatus(host, 'medium', t('Settings.OcrModel.Medium'), settings.ocrMediumReady)}
         </section>
         <section class="card" data-settings-section="input">
           <div class="card-head">
@@ -269,6 +273,26 @@ export function renderSettingsCards(host: SettingsSectionsHost): TemplateResult 
           `)}
         </section>
       </div>
+  `;
+}
+
+function ocrModelStatus(
+  host: SettingsSectionsHost,
+  model: 'small' | 'medium',
+  label: string,
+  ready: boolean,
+): TemplateResult {
+  return html`
+    <div class="status-row">
+      <span class="status">
+        ${label}: ${ready ? t('Settings.OcrModelReady') : t('Settings.OcrModelNotDownloaded')}
+      </span>
+      ${ready ? nothing : html`
+        <fluent-button appearance="subtle" @click=${() => void host.downloadOcrModel(model)}>
+          ${t('Settings.OcrModelDownload')}
+        </fluent-button>
+      `}
+    </div>
   `;
 }
 

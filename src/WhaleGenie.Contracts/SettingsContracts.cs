@@ -180,6 +180,8 @@ public sealed record SettingsState(
     bool SoundMacro,
     bool PreloadOcr,
     string OcrModel,
+    bool OcrSmallReady,
+    bool OcrMediumReady,
     double InputRate,
     bool FrameRateFollow,
     double FrameRate,

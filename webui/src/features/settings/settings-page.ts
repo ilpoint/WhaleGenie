@@ -259,6 +259,10 @@ export class WgSettings extends LitElement {
     await this.setSettingValue(field, value);
   }
 
+  async downloadOcrModel(model: 'small' | 'medium'): Promise<void> {
+    try { this.settings = await bridge.value.call<SettingsState>('settings.downloadOcrModel', { model }); this.error = ''; } catch (error) { this.error = String(error); }
+  }
+
   async setSettingValue(field: EditableSetting, value: string): Promise<void> {
     try {
       this.settings = await bridge.value.call<SettingsState>('settings.update',
