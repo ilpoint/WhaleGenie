@@ -39,7 +39,7 @@
 718	core/tests/WhaleGenie.Core.Tests/RecordingTests.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
 309	core/tests/WhaleGenie.TestSupport/SampleFiles.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
 323	tests/WhaleGenie.App.TestSupport/ChecksDevices.cs	keep: 界面检查用的一整套设备契约替身，成员由 IDeviceLayer 决定，无独立关注点
-509	tests/WhaleGenie.Tests/SettingsBridgeTests.cs	keep: 设置桥的规则用例集中在一处，围绕同一桥面与同一份工程快照
+523	tests/WhaleGenie.Tests/SettingsBridgeTests.cs	keep: 设置桥的规则用例集中在一处，围绕同一桥面与同一份工程快照
 378	src/WhaleGenie/Runtime/NativeSurfaceHost.Panels.cs	keep: NativeSurfaceHost 的界面面板分部，与宿主共用目标、边栏与帧注册表，拆开仍要共享同一份状态
 428	core/tests/WhaleGenie.Platform.Tests/ScriptBridgeTests.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
 457	core/tests/WhaleGenie.Core.Tests/StepOutcomeTests.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
@@ -91,7 +91,7 @@
 304	core/src/WhaleGenie.GraphicsCapture/WindowsDesktop.cs	keep: 一条采集路径，像素从这里进来
 308	tests/WhaleGenie.Actions.Tests/FieldNameTests.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
 396	tests/WhaleGenie.Tests/HeadlessActionSessionTests.cs	keep: 无头编辑会话的步骤与动作表单用例，共用同一个 Open 宿主与快照契约
-498	tests/WhaleGenie.Tests/LocalSettingsTests.cs	keep: 本机设置的单一测试
+521	tests/WhaleGenie.Tests/LocalSettingsTests.cs	keep: 本机设置的单一测试
 662	tests/WhaleGenie.Tests/LocalizationTests.cs	keep: 语言切换的单一测试
 593	tests/WhaleGenie.Tests/McpControlTests.cs	keep: MCP 控制工具的单一测试
 412	tests/WhaleGenie.Tests/McpRunTests.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
@@ -106,10 +106,10 @@
 453	tests/WhaleGenie.Actions.Tests/ValueDraftTests.cs	keep: 形状编辑契约的一组用例，共用 ValueDraft 与 SlotReader.Shape 两套夹具
 4383	src/WhaleGenie.Localization/ActionStrings.cs	exempt: 文案查表，键与文案一一对应
 2516	src/WhaleGenie.Localization/ActionEnglish.cs	exempt: 文案查表，键与中文表一一对应
-493	src/WhaleGenie.App/Settings/AppSettings.cs	keep: 设置文件的一个实例——读取、写入、默认值与迁移规则同属一份文件
+514	src/WhaleGenie.App/Settings/AppSettings.cs	keep: 设置文件的一个实例——读取、写入、默认值与迁移规则同属一份文件
 397	src/WhaleGenie/Web/WebShellWindow.axaml.cs	keep: 主窗口与工作台共用的一张网页外框——装载、窗口命令、焦点与关闭生命周期，拆开仍要共享同一份页面入口
 366	src/WhaleGenie/Runtime/ProjectSession.cs	keep: 工程恢复、未保存询问与关闭/退出流程共用一份窗口生命周期，拆开会让“谁先问”出现两处
-6209	src/WhaleGenie.Localization/Strings.cs	exempt: 文案查表，键与文案一一对应
+6219	src/WhaleGenie.Localization/Strings.cs	exempt: 文案查表，键与文案一一对应
 331	src/WhaleGenie.Mcp/ActionKnowledge.cs	keep: 动作目录的查询与描述投影，单一职责
 301	src/WhaleGenie.Mcp/McpDraftStore.cs	keep: 草稿表与其上限、校验入口，单一职责
 317	src/WhaleGenie.App/Mcp/McpRunTools.cs	keep: 一组同域工具与它们的输入输出
@@ -162,14 +162,14 @@
 
 590	src/WhaleGenie.Editing/Actions/HeadlessActionSession.cs	split: 动作草稿的字段、行表、条件、窗口与值命令同在一个会话类；下一步按字段/行表/拾取拆分
 726	tests/WhaleGenie.Tests/EditorGateTests.cs	split: 编辑器会话与快照用例已超过 700 行；下一步按快照/步骤/声明/触发分族拆测试文件
-40785	webui/src/shared/bridge/generated/types.ts	exempt: 由 C# 契约生成的唯一 TypeScript 模块，体量随契约增长
+40833	webui/src/shared/bridge/generated/types.ts	exempt: 由 C# 契约生成的唯一 TypeScript 模块，体量随契约增长
 462	src/WhaleGenie.App/Bridge/BridgeServer.cs	keep: 桥的路由、ready 缓冲与推送队列是同一个进程内协议边界的职责
 371	src/WhaleGenie.App/Bridge/EditorSessionBridge.Steps.cs	keep: 步骤、条件与录制命令同属编辑正文的一次读取
 326	src/WhaleGenie.App/Projects/ProjectSaver.cs	keep: 包文件唯一写者——防抖、显式保存、替换闸门与状态是同一个并发边界
 401	src/WhaleGenie.Editing/Editor/EditorDocumentSet.cs	keep: 打开文档的标识、页签顺序与父子关系只在文档集一处维护
 468	src/WhaleGenie.Editing/Editor/HeadlessEditorSession.Steps.cs	keep: 步骤、参数与条件同属编辑正文的一次读取
 359	src/WhaleGenie.Editing/Editor/HeadlessEditorSession.TriggerSettings.cs	keep: 按类型分组的触发字段写入（14 个 SetTrigger*），一次触发编辑只读这一份
-118069	webui/src/shared/bridge/generated/strings.json	exempt: 由文案表生成的查表 JSON，页面用到的键与中英文值一一对应
+120669	webui/src/shared/bridge/generated/strings.json	exempt: 由文案表生成的查表 JSON，页面用到的键与中英文值一一对应
 34933	docs/architecture/surfaces-migration.md	keep: 三块浮层的迁移记录与真机验收清单，按阶段顺序读
 302	src/WhaleGenie.App/Runtime/MenuSurface.cs	keep: 菜单投影与格子编辑命令同属一处；页面只收快照
 347	src/WhaleGenie/Web/MenuOverlayHost.cs	keep: 一个菜单浮层的窗口职责：定位、置顶记忆、键盘交接、外边点击与前台刷新
