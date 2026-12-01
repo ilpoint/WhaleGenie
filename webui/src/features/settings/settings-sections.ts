@@ -68,9 +68,6 @@ export function renderSettingsCards(host: SettingsSectionsHost): TemplateResult 
             hint: 'Settings.EnabledFirstHint',
           })}
         </section>
-
-        ${renderTheme(host.theme, host.themeActions())}
-
         <section class="card" data-settings-section="general">
           <div class="card-head">
             <h2>${t('Settings.PublicMacros')}</h2>
@@ -93,7 +90,7 @@ export function renderSettingsCards(host: SettingsSectionsHost): TemplateResult 
           ${toggle(host, 'exportEmbeddedLibrary', 'Settings.ExportEmbeddedLibrary')}
           ${toggle(host, 'importLibraryToProject', 'Settings.ImportLibraryToProject')}
         </section>
-
+        ${renderTheme(host.theme, host.themeActions())}
         <section class="card" data-settings-section="input">
           <div class="card-head">
             <h2>${t('Settings.Hotkeys')}</h2>
@@ -102,14 +99,6 @@ export function renderSettingsCards(host: SettingsSectionsHost): TemplateResult 
           ${hotkey(host, 'systemHotkey', 'Settings.SystemHotkey')}
           ${hotkey(host, 'recordStopKey', 'Settings.RecordStopKey')}
         </section>
-
-        ${renderMenu(settings.menu, host.capture.active === 'menu', host.menuActions())}
-
-        ${renderWheelSettings(settings.wheel, host.capture.active === 'wheelRepeat',
-          host.wheelActions())}
-        ${renderWheelActions(settings.wheel, host.selectedSlot, host.slotDraft,
-          host.wheelActions())}
-
         <section class="card" data-settings-section="input">
           <div class="card-head">
             <h2>${t('Settings.Sounds')}</h2>
@@ -118,7 +107,6 @@ export function renderSettingsCards(host: SettingsSectionsHost): TemplateResult 
           ${toggle(host, 'soundSystem', 'Settings.SoundSystem')}
           ${toggle(host, 'soundMacro', 'Settings.SoundMacro')}
         </section>
-
         <section class="card" data-settings-section="input">
           <div class="card-head">
             <h2>${t('Settings.Reading')}</h2>
@@ -126,7 +114,6 @@ export function renderSettingsCards(host: SettingsSectionsHost): TemplateResult 
           </div>
           ${toggle(host, 'preloadOcr', 'Settings.PreloadOcr', { hint: 'Settings.PreloadOcrHint' })}
         </section>
-
         <section class="card" data-settings-section="input">
           <div class="card-head">
             <h2>${t('Settings.FramesCard')}</h2>
@@ -157,7 +144,6 @@ export function renderSettingsCards(host: SettingsSectionsHost): TemplateResult 
             </span>
           `, { hint: 'Settings.FrameCacheAgeHint' })}
         </section>
-
         <section class="card" data-settings-section="input">
           <div class="card-head">
             <h2>${t('Settings.InputCard')}</h2>
@@ -186,7 +172,6 @@ export function renderSettingsCards(host: SettingsSectionsHost): TemplateResult 
             </span>
           `, { hint: 'Settings.LogCountHint', info: 'Settings.LogCountInfo' })}
         </section>
-
         <section class="card" data-settings-section="input">
           <div class="card-head">
             <h2>${t('Settings.Driver')}</h2>
@@ -215,7 +200,6 @@ export function renderSettingsCards(host: SettingsSectionsHost): TemplateResult 
             </div>
           ` : nothing}
         </section>
-
         <section class="card" data-settings-section="input">
           <div class="card-head">
             <h2>${t('Settings.CaptureCard')}</h2>
@@ -239,7 +223,12 @@ export function renderSettingsCards(host: SettingsSectionsHost): TemplateResult 
             </select>
           `, { hint: 'Settings.CaptureScreenHint', info: 'Settings.CaptureScreenInfo' })}
         </section>
+        ${renderMenu(settings.menu, host.capture.active === 'menu', host.menuActions())}
 
+        ${renderWheelSettings(settings.wheel, host.capture.active === 'wheelRepeat',
+          host.wheelActions())}
+        ${renderWheelActions(settings.wheel, host.selectedSlot, host.slotDraft,
+          host.wheelActions())}
         <section class="card" data-settings-section="storage">
           <div class="card-head">
             <h2>${t('Settings.Storage')}</h2>

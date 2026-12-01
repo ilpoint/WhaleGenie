@@ -328,6 +328,38 @@ export const menuOverlayStyles = css`
     background: var(--colorNeutralBackground3Hover);
   }
 
+  .context.page-confirm {
+    width: 220px;
+    gap: 5px;
+    padding: 8px;
+  }
+
+  .page-confirm strong {
+    font-size: 12px;
+  }
+
+  .page-confirm .confirm-note {
+    color: var(--colorNeutralForeground3);
+    font-size: 11px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  .page-confirm .confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    padding-top: 2px;
+  }
+
+  .page-confirm .confirm-actions button {
+    padding: 4px 8px;
+  }
+
+  .page-confirm .danger {
+    color: var(--colorPaletteRedForeground1);
+  }
+
   .context.macro-menu {
     width: 300px;
     z-index: 20;

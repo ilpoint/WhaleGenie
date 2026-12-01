@@ -114,7 +114,6 @@ public static class BridgeMethods
         "settings.menu.clear",
         "settings.menu.onlyInPrograms",
         "settings.menu.rule.add",
-        "settings.menu.rule.addPage",
         "settings.menu.rule.edit",
         "settings.menu.rule.move",
         "settings.menu.rule.moveTo",

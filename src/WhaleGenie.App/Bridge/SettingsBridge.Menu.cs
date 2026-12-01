@@ -19,7 +19,6 @@ internal sealed partial class SettingsBridge
         server.Register("settings.menu.rule.add", AddMenuRule);
         server.Register("settings.menu.rule.edit", EditMenuRule);
         server.Register("settings.menu.rule.remove", RemoveMenuRule);
-        server.Register("settings.menu.rule.addPage", AddMenuPage);
         server.Register("settings.menu.rule.move", MoveMenuRule);
         server.Register("settings.menu.rule.moveTo", MoveMenuRuleTo);
         server.Register("settings.menu.rememberPin", RememberMenuPin);
@@ -39,7 +38,6 @@ internal sealed partial class SettingsBridge
             row.PageCountLabel,
             row.IsDefault,
             row.IsBlocked,
-            !row.IsBlocked && row.PageCount < ProjectTriggers.MaxCommonMenuPages,
             RuleDto(row.Rule)))],
         _settings.RememberMenuPin,
         _settings.MenuOnlyInPrograms);
@@ -116,14 +114,6 @@ internal sealed partial class SettingsBridge
             Changed();
         }
 
-        return Task.FromResult<object?>(State());
-    }
-
-    private Task<object?> AddMenuPage(JsonElement parameters)
-    {
-        var row = FindMenuRule(parameters);
-        _settings.AddMenuPage(row);
-        Changed();
         return Task.FromResult<object?>(State());
     }
 

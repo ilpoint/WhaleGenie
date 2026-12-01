@@ -1612,7 +1612,6 @@ export interface SettingsMenuRule {
   pageCountLabel: string;
   isDefault: boolean;
   isBlocked: boolean;
-  canAddPage: boolean;
   rule: WindowRuleState;
 }
 

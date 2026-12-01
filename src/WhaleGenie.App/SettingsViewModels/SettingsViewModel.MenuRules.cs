@@ -123,30 +123,6 @@ public partial class SettingsViewModel
         RefreshMenuRules();
     }
 
-    public void AddMenuPage(MenuRuleRow row)
-    {
-        if (Project is null || row.IsBlocked)
-        {
-            return;
-        }
-
-        if (row.IsDefault)
-        {
-            if (Project.Triggers.DefaultContextMenuPages().Count
-                < ProjectTriggers.MaxCommonMenuPages)
-            {
-                Project.Triggers.AddDefaultContextPage();
-            }
-        }
-        else if (Project.Triggers.ContextPagesFor(row.Rule).Count
-                 < ProjectTriggers.MaxCommonMenuPages)
-        {
-            Project.Triggers.AddContextMenuPage(row.Rule);
-        }
-        _markMenuChanged?.Invoke();
-        RefreshMenuRules();
-    }
-
     public void MoveMenuRule(MenuRuleRow row, int step)
     {
         if (Project is null || row.IsDefault || row.IsBlocked)

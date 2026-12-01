@@ -54,7 +54,6 @@
         "pageCountLabel": "1 页",
         "isDefault": true,
         "isBlocked": false,
-        "canAddPage": true,
         "rule": {
           "title": "",
           "process": "",
@@ -72,7 +71,6 @@
         "pageCountLabel": "1 页",
         "isDefault": false,
         "isBlocked": false,
-        "canAddPage": true,
         "rule": {
           "title": "Untitled - Notepad",
           "process": "notepad",

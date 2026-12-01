@@ -30,9 +30,21 @@ export class SettingsNavigationController implements ReactiveController {
 
   jump(key: string): void {
     this.activeSection = key;
-    this.jumpUntil = Date.now() + 600;
+    this.jumpUntil = Date.now() + 900;
     this.host.requestUpdate();
-    this.node(key)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+
+    const content = this.content();
+    const card = this.node(key);
+    if (!content || !card) {
+      return;
+    }
+
+    // Scroll the settings pane itself. scrollIntoView can also move the surrounding workbench,
+    // which leaves the chosen card under the search row instead of at its top.
+    const top = content.scrollTop
+      + card.getBoundingClientRect().top
+      - content.getBoundingClientRect().top;
+    content.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   }
 
   setSearch(value: string): void {
@@ -54,6 +66,10 @@ export class SettingsNavigationController implements ReactiveController {
 
   private node(key: string): HTMLElement | null {
     return this.host.renderRoot.querySelector<HTMLElement>(`[data-settings-section="${key}"]`);
+  }
+
+  private content(): HTMLElement | null {
+    return this.host.renderRoot.querySelector<HTMLElement>('.content');
   }
 
   private cards(): HTMLElement[] {
@@ -87,17 +103,26 @@ export class SettingsNavigationController implements ReactiveController {
       return;
     }
 
-    const content = this.host.renderRoot.querySelector<HTMLElement>('.content');
+    const content = this.content();
     if (!content) {
       return;
     }
 
     const top = content.getBoundingClientRect().top + 12;
+    const cards = this.cards();
     let current = '';
-    for (const card of this.cards()) {
+    for (const card of cards) {
       if (!card.hidden && card.getBoundingClientRect().top <= top) {
         current = card.dataset['settingsSection'] ?? '';
       }
+    }
+
+    // The last card of a long pane may not be able to reach the top. At the end of the scroll
+    // range the user is reading the last visible section, so marking the previous one would be
+    // wrong even though its card is the last one above the threshold.
+    if (content.scrollTop + content.clientHeight >= content.scrollHeight - 2) {
+      current = [...cards].reverse()
+        .find((card) => !card.hidden)?.dataset['settingsSection'] ?? current;
     }
 
     if (current.length > 0 && current !== this.activeSection) {

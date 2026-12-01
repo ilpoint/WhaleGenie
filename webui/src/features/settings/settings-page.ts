@@ -146,7 +146,6 @@ export class WgSettings extends LitElement {
       addRule: () => this.openRuleEditor('menu-add'),
       editRule: (key) => this.openRuleEditor('menu-edit', key),
       removeRule: (key) => void this.menuState('settings.menu.rule.remove', { key }),
-      addPage: (key) => void this.menuState('settings.menu.rule.addPage', { key }),
       moveRule: (key, step) => void this.menuState('settings.menu.rule.move', { key, step }),
       moveRuleTo: (key, target) =>
         void this.menuState('settings.menu.rule.moveTo', { key, target }),

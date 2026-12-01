@@ -40,7 +40,6 @@ public sealed record SettingsMenuRule(
     string PageCountLabel,
     bool IsDefault,
     bool IsBlocked,
-    bool CanAddPage,
     WindowRuleState Rule);
 
 /// <summary>The menu launcher and the window rules behind the lower menu region.</summary>

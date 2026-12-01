@@ -13,7 +13,6 @@ export interface MenuActions {
   addRule(): void;
   editRule(key: string): void;
   removeRule(key: string): void;
-  addPage(key: string): void;
   moveRule(key: string, step: number): void;
   moveRuleTo(key: string, target: string): void;
   setRememberPinned(value: boolean): void;
@@ -66,6 +65,7 @@ export function renderMenu(state: SettingsMenuState, capturing: boolean, actions
         <span class="note">${t('Settings.MenuWindowRulesNote')}</span>
       </div>
       <p class="hint">${t('Settings.MenuRuleHint')}</p>
+      <p class="hint">${t('Settings.MenuRulePagesInMenu')}</p>
       <div class="rule-list" role="list">
         ${state.rules.map((rule) => html`
           <div class="rule" role="listitem"
@@ -89,10 +89,6 @@ export function renderMenu(state: SettingsMenuState, capturing: boolean, actions
               <fluent-button appearance="subtle" ?disabled=${rule.isDefault}
                 @click=${() => actions.removeRule(rule.key)}>
                 ${t('Settings.MenuRuleRemove')}
-              </fluent-button>
-              <fluent-button appearance="subtle" ?disabled=${!rule.canAddPage}
-                @click=${() => actions.addPage(rule.key)}>
-                ${t('Settings.MenuRuleAddPage')}
               </fluent-button>
               <fluent-button appearance="subtle" ?disabled=${rule.isDefault || rule.isBlocked}
                 @click=${() => actions.moveRule(rule.key, -1)}>

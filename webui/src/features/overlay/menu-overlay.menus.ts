@@ -13,7 +13,7 @@ export interface CellMenuState {
   y: number;
 }
 
-export interface PageMenuState {
+export interface PageConfirmState {
   pageId: string;
   x: number;
   y: number;
@@ -71,16 +71,23 @@ export function renderEmptyCellMenu(state: EmptyCellMenuState | null,
   `;
 }
 
-export function renderPageMenu(state: PageMenuState | null,
+export function renderPageConfirm(state: PageConfirmState | null,
+  cancel: () => void,
   remove: (pageId: string) => void): TemplateResult | typeof nothing {
   if (!state) {
     return nothing;
   }
 
   return html`
-    <div class="context" style=${'left:' + state.x + 'px;top:' + state.y + 'px'}>
-      <button @click=${() => remove(state.pageId)}>
-        <wg-icon name="X" .size=${14}></wg-icon>${t('Menu.RemovePage')}</button>
+    <div class="context page-confirm" role="alertdialog" aria-modal="true"
+      style=${'left:' + state.x + 'px;top:' + state.y + 'px'}>
+      <strong>${t('Menu.RemovePageTitle')}</strong>
+      <span class="confirm-note">${t('Menu.RemovePageConfirm')}</span>
+      <div class="confirm-actions">
+        <button @click=${cancel}>${t('Common.Cancel')}</button>
+        <button class="danger" @click=${() => remove(state.pageId)}>
+          ${t('Menu.RemovePage')}</button>
+      </div>
     </div>
   `;
 }

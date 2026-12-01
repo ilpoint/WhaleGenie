@@ -2,7 +2,8 @@
 export const ContextWidth = 188;
 export const CellMenuHeight = 226;
 export const EmptyMenuHeight = 78;
-export const PageMenuHeight = 38;
+export const PageConfirmWidth = 220;
+export const PageConfirmHeight = 104;
 
 export function clampMenuPoint(x: number, y: number, width: number, height: number,
   viewportWidth: number, viewportHeight: number): { x: number; y: number } {

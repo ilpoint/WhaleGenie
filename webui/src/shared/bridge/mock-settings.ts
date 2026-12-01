@@ -56,7 +56,7 @@ export function handleSettings(host: MockContext, method: string, params: Record
           result = setMenu(host, {
             rules: [...host.settingsState.menu.rules, {
               key: 'rule-' + Date.now(), summary: rule.title || rule.process || '窗口规则',
-              pageCountLabel: '1 页', isDefault: false, isBlocked: false, canAddPage: true, rule,
+              pageCountLabel: '1 页', isDefault: false, isBlocked: false, rule,
             }],
           });
           break;
@@ -74,9 +74,6 @@ export function handleSettings(host: MockContext, method: string, params: Record
           result = setMenu(host, {
             rules: host.settingsState.menu.rules.filter((row) => row.key !== params['key']),
           });
-          break;
-        case 'settings.menu.rule.addPage':
-          result = host.settingsState;
           break;
         case 'settings.menu.rule.move': {
           const step = Number(params['step'] ?? 0);

@@ -14,13 +14,19 @@ import { renderHeader, renderDots, renderSearch } from './menu-overlay.chrome.js
 import type { ChromeActions } from './menu-overlay.chrome.js';
 import { findCell, matchesCell, renderGrid } from './menu-overlay.grid.js';
 import type { GridActions } from './menu-overlay.grid.js';
-import { renderCellMenu, renderEmptyCellMenu, renderPageMenu } from './menu-overlay.menus.js';
+import { renderCellMenu, renderEmptyCellMenu, renderPageConfirm } from './menu-overlay.menus.js';
 import { renderMacroMenu } from './menu-overlay.macros.js';
 import { dropCell } from './menu-overlay.moves.js';
+import { addPageRequest, pageConfirmAt, removePageRequest } from './menu-overlay.pages.js';
 import { MenuPickerState } from './menu-overlay.pickers.js';
-import { CellMenuHeight, ContextWidth, EmptyMenuHeight, PageMenuHeight, clampMenuPoint } from './menu-overlay.position.js';
+import {
+  CellMenuHeight,
+  ContextWidth,
+  EmptyMenuHeight,
+  clampMenuPoint,
+} from './menu-overlay.position.js';
 import '../../shared/icons/icon-picker.js';
-import type { CellMenuState, EmptyCellMenuState, PageMenuState } from './menu-overlay.menus.js';
+import type { CellMenuState, EmptyCellMenuState, PageConfirmState } from './menu-overlay.menus.js';
 
 /**
  * 菜单浮层：把 C# 给的 `surface.menu.state` 画成原生尺寸的 4×3 两段菜单。
@@ -57,7 +63,7 @@ export class WgOverlayMenu extends LitElement {
   private menuFor: CellMenuState | null = null;
 
   @state()
-  private pageMenu: PageMenuState | null = null;
+  private pageConfirm: PageConfirmState | null = null;
 
   @state()
   private emptyMenu: EmptyCellMenuState | null = null;
@@ -88,7 +94,7 @@ export class WgOverlayMenu extends LitElement {
       this.searchOpen = false;
       this.query = '';
       this.menuFor = null;
-      this.pageMenu = null;
+      this.pageConfirm = null;
       this.emptyMenu = null;
       this.picker.reset();
       void this.reload();
@@ -105,8 +111,8 @@ export class WgOverlayMenu extends LitElement {
         this.picker.closeMacro();
       } else if (this.menuFor) {
         this.menuFor = null;
-      } else if (this.pageMenu) {
-        this.pageMenu = null;
+      } else if (this.pageConfirm) {
+        this.pageConfirm = null;
       } else if (this.emptyMenu) {
         this.emptyMenu = null;
       } else if (this.searchOpen) {
@@ -121,7 +127,7 @@ export class WgOverlayMenu extends LitElement {
         node instanceof HTMLElement && node.classList.contains(className));
       if (!inside('context')) {
         this.menuFor = null;
-        this.pageMenu = null;
+        this.pageConfirm = null;
         this.emptyMenu = null;
       }
       if (!inside('macro-menu') && !inside('context')) {
@@ -232,7 +238,7 @@ export class WgOverlayMenu extends LitElement {
     row: number, column: number): void {
     event.preventDefault();
     event.stopPropagation();
-    this.pageMenu = null;
+    this.pageConfirm = null;
     this.emptyMenu = null;
     this.picker.macroMenu = null;
     const point = clampMenuPoint(event.clientX, event.clientY, ContextWidth, CellMenuHeight,
@@ -240,18 +246,12 @@ export class WgOverlayMenu extends LitElement {
     this.menuFor = { cell, pageId: page.pageId, row, column, ...point };
   }
 
-  private openPageMenu(event: MouseEvent, pageId: string, pageCount: number): void {
+  private openPageConfirm(event: MouseEvent, pageId: string, pageCount: number): void {
     event.preventDefault();
     event.stopPropagation();
-    if (pageCount <= 1) {
-      return;
-    }
-
     this.menuFor = null;
     this.emptyMenu = null;
-    const point = clampMenuPoint(event.clientX, event.clientY, ContextWidth, PageMenuHeight,
-      window.innerWidth, window.innerHeight);
-    this.pageMenu = { pageId, ...point };
+    this.pageConfirm = pageConfirmAt(event, pageId, pageCount);
   }
 
   private openEmptyMenu(event: MouseEvent, page: SurfaceMenuPage, row: number,
@@ -259,7 +259,7 @@ export class WgOverlayMenu extends LitElement {
     event.preventDefault();
     event.stopPropagation();
     this.menuFor = null;
-    this.pageMenu = null;
+    this.pageConfirm = null;
     this.picker.macroMenu = null;
     const point = clampMenuPoint(event.clientX, event.clientY, ContextWidth, EmptyMenuHeight,
       window.innerWidth, window.innerHeight);
@@ -331,15 +331,8 @@ export class WgOverlayMenu extends LitElement {
     this.snapshot = await bridgeApi.call<SurfaceMenuSnapshot>('surface.menu.block');
   }
 
-  private async addPage(pageId?: string): Promise<void> {
-    this.snapshot = await bridgeApi.call<SurfaceMenuSnapshot>('surface.menu.page.add',
-      pageId === undefined ? {} : { pageId });
-    this.clampPages();
-  }
-
-  private async removePage(pageId: string): Promise<void> {
-    this.pageMenu = null;
-    this.snapshot = await bridgeApi.call<SurfaceMenuSnapshot>('surface.menu.page.remove', { pageId });
+  private async changePage(request: Promise<SurfaceMenuSnapshot>): Promise<void> {
+    this.snapshot = await request;
     this.clampPages();
   }
 
@@ -410,14 +403,14 @@ export class WgOverlayMenu extends LitElement {
           <div class="dot-rows">
             ${renderDots(this.commonPages, this.common, {
             select: (index) => { this.menuFor = null; this.common = index; },
-            add: () => void this.addPage(),
-            pageMenu: (event, pageId, count) => this.openPageMenu(event, pageId, count),
+            add: () => void this.changePage(addPageRequest()),
+            pageConfirm: (event, pageId, count) => this.openPageConfirm(event, pageId, count),
           })}
             ${this.contextPages.length > 0
               ? renderDots(this.contextPages, this.context, {
                 select: (index) => { this.menuFor = null; this.context = index; },
-                add: () => void this.addPage(contextPage?.pageId),
-                pageMenu: (event, pageId, count) => this.openPageMenu(event, pageId, count),
+                add: () => void this.changePage(addPageRequest(contextPage?.pageId)),
+                pageConfirm: (event, pageId, count) => this.openPageConfirm(event, pageId, count),
               }) : nothing}
           </div>
         </div>
@@ -440,7 +433,11 @@ export class WgOverlayMenu extends LitElement {
           chooseIcon: (cell) => this.chooseIcon(cell),
           replace: () => this.replace(),
         })}
-        ${renderPageMenu(this.pageMenu, (pageId) => void this.removePage(pageId))}
+        ${renderPageConfirm(this.pageConfirm, () => { this.pageConfirm = null; },
+          (pageId) => {
+            this.pageConfirm = null;
+            void this.changePage(removePageRequest(pageId));
+          })}
         ${renderEmptyCellMenu(this.emptyMenu, (withIcon) => {
           const state = this.emptyMenu;
           if (state) {

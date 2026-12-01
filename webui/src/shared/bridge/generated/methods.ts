@@ -96,7 +96,6 @@ export type BridgeMethod =
   | 'settings.menu.onlyInPrograms'
   | 'settings.menu.rememberPin'
   | 'settings.menu.rule.add'
-  | 'settings.menu.rule.addPage'
   | 'settings.menu.rule.edit'
   | 'settings.menu.rule.move'
   | 'settings.menu.rule.moveTo'
