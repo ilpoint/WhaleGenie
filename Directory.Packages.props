@@ -35,7 +35,7 @@
     <PackageVersion Include="NuGet.Packaging" Version="7.9.0" />
     <PackageVersion Include="NuGet.Protocol" Version="7.9.0" />
     <PackageVersion Include="NuGet.Versioning" Version="7.9.0" />
-    <PackageVersion Include="OpenCvSharp5.Windows" Version="5.0.0.20260702" />
+    <PackageVersion Include="OpenCvSharp5.Windows" Version="5.1.0.20261125" />
     <PackageVersion Include="Sdcb.SimdPaddleOCR" Version="2.2.0" />
     <PackageVersion Include="Sdcb.SimdPaddleOCR.Models.ChineseV6Tiny" Version="1.0.1" />
     <PackageVersion Include="SharpHook" Version="8.0.3" />
