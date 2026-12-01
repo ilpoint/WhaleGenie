@@ -51,6 +51,8 @@
     <PackageReference Include="OpenCvSharp5.Windows" />
     <PackageReference Include="Sdcb.SimdPaddleOCR" />
     <PackageReference Include="Sdcb.SimdPaddleOCR.Models.ChineseV6Tiny" />
+    <PackageReference Include="Sdcb.SimdPaddleOCR.Models.ChineseV6Small" />
+    <PackageReference Include="Sdcb.SimdPaddleOCR.Models.ChineseV6Medium" />
     <PackageReference Include="SharpHook" />
   </ItemGroup>
 

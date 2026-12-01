@@ -2,9 +2,38 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Sdcb.SimdPaddleOCR;
+using Sdcb.SimdPaddleOCR.ModelProvider;
+using Sdcb.SimdPaddleOCR.Models.ChineseV6Medium;
+using Sdcb.SimdPaddleOCR.Models.ChineseV6Small;
 using Sdcb.SimdPaddleOCR.Models.ChineseV6Tiny;
 
 namespace WhaleGenie.Platform.Windows;
+
+/// <summary>
+/// The Chinese PP-OCR models the program can load. The names are the values stored in settings,
+/// so a renamed model must keep its stored spelling.
+/// </summary>
+public static class PaddleOcrModelChoice
+{
+    public const string Tiny = "tiny";
+    public const string Small = "small";
+    public const string Medium = "medium";
+
+    /// <summary>An unknown or missing choice falls back to Tiny, the default.</summary>
+    public static string Normalize(string? choice) => choice?.Trim().ToLowerInvariant() switch
+    {
+        Small => Small,
+        Medium => Medium,
+        _ => Tiny,
+    };
+
+    internal static PaddleOcrModelBundle Bundle(string? choice) => Normalize(choice) switch
+    {
+        Small => ChineseV6SmallModels.Default,
+        Medium => ChineseV6MediumModels.Default,
+        _ => ChineseV6TinyModels.Default,
+    };
+}
 
 /// <summary>
 /// Reads text off the screen with PP-OCR. The models are embedded in their own package, so
@@ -16,8 +45,13 @@ public sealed class PaddleOcrDevice : IOcrDevice, IDisposable
     /// <summary>Loading the models costs real time, so it waits until a macro reads text.</summary>
     private readonly Lazy<PaddleOcrAll> _ocr;
 
-    public PaddleOcrDevice()
-        : this(() => PaddleOcrAll.Load(ChineseV6TinyModels.Default, new PaddleOcrOptions()))
+    public PaddleOcrDevice() : this(PaddleOcrModelChoice.Tiny)
+    {
+    }
+
+    public PaddleOcrDevice(string model)
+        : this(() => PaddleOcrAll.Load(PaddleOcrModelChoice.Bundle(model),
+            new PaddleOcrOptions()))
     {
     }
 

@@ -16,7 +16,7 @@ public sealed class WindowsDeviceLayer : IDeviceLayer, IDisposable
 
     private readonly Lazy<IVisionDevice> _vision = new(() => new OpenCvVisionDevice());
 
-    private readonly Lazy<IOcrDevice> _ocr = new(() => new PaddleOcrDevice());
+    private readonly Lazy<IOcrDevice> _ocr;
 
     private readonly Lazy<IDetectorDevice> _detector = new(() => new OpenCvDetectDevice());
 
@@ -44,6 +44,8 @@ public sealed class WindowsDeviceLayer : IDeviceLayer, IDisposable
 
     public WindowsDeviceLayer()
     {
+        _ocr = new Lazy<IOcrDevice>(() => new PaddleOcrDevice(OcrModel));
+
         // The pointer is read from the screen: one device answers where it is, whether a step is
         // about to send input or a picker is following it. What leaves through it answers to the
         // input limit, and so does every other way out, so the limit belongs here rather than in
@@ -63,6 +65,13 @@ public sealed class WindowsDeviceLayer : IDeviceLayer, IDisposable
     }
 
     public IInputDevice Input => _input.Value;
+
+    /// <summary>
+    /// The PP-OCR model this layer loads when text is first read: tiny, small or medium. It is
+    /// assigned by the composition root from the settings file; changing it after the reader has
+    /// loaded does not replace that reader until the layer is made again.
+    /// </summary>
+    public string OcrModel { get; set; } = PaddleOcrModelChoice.Tiny;
 
     /// <summary>
     /// The one hook the process installs, shared with every other part of the program: the machine

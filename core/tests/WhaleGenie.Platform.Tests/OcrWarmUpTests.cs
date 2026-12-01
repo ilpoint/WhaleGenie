@@ -11,6 +11,18 @@ namespace WhaleGenie.Platform.Tests;
 /// </summary>
 public class OcrWarmUpTests
 {
+    [Theory]
+    [InlineData(null, "tiny")]
+    [InlineData("", "tiny")]
+    [InlineData("TINY", "tiny")]
+    [InlineData("small", "small")]
+    [InlineData("MEDIUM", "medium")]
+    [InlineData("unknown", "tiny")]
+    public void The_ocr_model_choice_is_kept_to_the_three_known_names(string? choice, string expected)
+    {
+        Assert.Equal(expected, PaddleOcrModelChoice.Normalize(choice));
+    }
+
     [Fact]
     public void Warming_up_loads_the_models_once_and_swallows_what_loading_them_says()
     {
