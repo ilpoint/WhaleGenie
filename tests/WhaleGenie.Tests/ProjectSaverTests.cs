@@ -115,6 +115,30 @@ public class ProjectSaverTests
     }
 
     [Fact]
+    public async Task Auto_save_does_not_replace_a_missing_remembered_project_with_the_default()
+    {
+        var folder = Folder();
+        try
+        {
+            var settings = Settings(folder, autoSave: true, loadLast: true);
+            settings.StoreLastProject(Path.Combine(folder, "gone.wgmacro"));
+            var project = new ProjectWorkspace();
+            using var auto = new ProjectSaver(project, settings, DirectUiDispatcher.Instance,
+                TestProjectFiles.Service, TimeSpan.FromMilliseconds(10));
+
+            project.AddMacro(new MacroItem { Name = "first" });
+            await Task.Delay(100);
+
+            Assert.Null(project.CurrentPath);
+            Assert.True(project.IsDirty);
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
     public async Task A_change_is_written_after_the_quiet_period()
     {
         var folder = Folder();
@@ -254,10 +278,11 @@ public class ProjectSaverTests
         }
     }
 
-    private static AppSettings Settings(string folder, bool autoSave)
+    private static AppSettings Settings(string folder, bool autoSave, bool loadLast = true)
     {
         var settings = new AppSettings(Path.Combine(folder, "settings.json"));
         settings.StoreAutoSaveProject(autoSave);
+        settings.StoreLastProjectAtStart(loadLast);
         return settings;
     }
 
