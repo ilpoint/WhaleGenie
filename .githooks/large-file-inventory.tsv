@@ -101,7 +101,7 @@
 330	tests/WhaleGenie.Tests/ProjectTriggerTests.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
 355	tests/WhaleGenie.Actions.Tests/ReturnsPageTests.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
 354	tests/WhaleGenie.Tests/ScriptHostRunTests.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
-484	tests/WhaleGenie.Tests/TrayTests.cs	keep: 托盘行为的一组用例，共用一套假通知区
+476	tests/WhaleGenie.Tests/TrayTests.cs	keep: 托盘行为的一组用例，共用一套假通知区
 343	tests/WhaleGenie.Tests/TriggerKindTests.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
 453	tests/WhaleGenie.Actions.Tests/ValueDraftTests.cs	keep: 形状编辑契约的一组用例，共用 ValueDraft 与 SlotReader.Shape 两套夹具
 4382	src/WhaleGenie.Localization/ActionStrings.cs	exempt: 文案查表，键与文案一一对应
@@ -119,7 +119,7 @@
 302	src/WhaleGenie.Domain/Models/MacroStep.Detail.cs	keep: 步骤行摘要的唯一投影——动作、参数、条件与流程各自的读法按动作键集中在一处
 436	src/WhaleGenie.Domain/Models/ProjectWorkspace.cs	keep: 工程文档状态（宏、触发、变量、路径、修订号）在一处更新
 364	src/WhaleGenie.Domain/Models/WheelRules.cs	keep: 轮盘场景、槽位与放置写回同属一份规则，和手势/UI 分开
-314	src/WhaleGenie/Runtime/AppTray.cs	keep: 一段运行期职责
+300	src/WhaleGenie/Runtime/AppTray.cs	keep: 一段运行期职责
 376	src/WhaleGenie.Domain/Storage/RecoveryStore.cs	keep: 一种存储的读写与恢复
 48675	DESIGN.md	keep: 界面视觉契约的唯一一份：网页壳与原生残留的令牌、窗口、浮层和验收互相引用，拆开会让同一规则出现两处说法
 627	src/WhaleGenie/Themes/FluentKeys.axaml	keep: 资源键映射

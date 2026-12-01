@@ -13,8 +13,9 @@ namespace WhaleGenie.Runtime;
 ///
 /// A macro is set off by a key, a mouse button or a pixel, not by its window being open, so closing
 /// or minimizing the window is almost never meant as "stop working" — and stopping by accident
-/// leaves the user with nothing listening and no sign of why. So the window goes out of the way
-/// instead, the icon is where it comes back from, and stopping on purpose is the icon's menu.
+/// leaves the user with nothing listening and no sign of why. Closing puts the window out of the
+/// way, the icon is where it comes back from, and stopping on purpose is the icon's menu. Minimizing
+/// stays in the taskbar: only the explicit close is a tray action.
 /// </summary>
 public sealed class AppTray : IDisposable, WhaleGenie.Contracts.IAppExit
 {
@@ -54,7 +55,6 @@ public sealed class AppTray : IDisposable, WhaleGenie.Contracts.IAppExit
         Current = this;
         _area.Activated += Restore;
         _area.ExitRequested += Stop;
-        _window.PropertyChanged += OnWindowPropertyChanged;
         _window.Closing += OnClosing;
     }
 
@@ -213,18 +213,6 @@ public sealed class AppTray : IDisposable, WhaleGenie.Contracts.IAppExit
     }
 
     /// <summary>
-    /// Minimizing puts the window out of the way as well: the window and the icon would otherwise
-    /// both be asking to be clicked, and the one with the macros in it is the icon.
-    /// </summary>
-    private void OnWindowPropertyChanged(object? sender, Avalonia.AvaloniaPropertyChangedEventArgs e)
-    {
-        if (e.Property == Window.WindowStateProperty && _window.WindowState == WindowState.Minimized)
-        {
-            Hide();
-        }
-    }
-
-    /// <summary>
     /// Closing hides the window rather than letting it go. The one way out is the icon's menu,
     /// which sets <see cref="_exiting"/> first — that is what lets this handler tell the two apart.
     /// </summary>
@@ -244,9 +232,8 @@ public sealed class AppTray : IDisposable, WhaleGenie.Contracts.IAppExit
     private void Hide()
     {
         // Cleared before hiding, so bringing it back shows an ordinary window rather than a
-        // minimized one that only appears as a sliver in the taskbar. The icon is the whole
-        // explanation: no balloon is shown, because minimizing is a routine action rather than
-        // something that needs an interruption.
+        // minimized one that only appears as a sliver in the taskbar. No balloon is shown: closing
+        // to the icon is a routine action rather than something that needs an interruption.
         _window.WindowState = WindowState.Normal;
         _window.Hide();
     }
@@ -305,7 +292,6 @@ public sealed class AppTray : IDisposable, WhaleGenie.Contracts.IAppExit
             Current = null;
         }
 
-        _window.PropertyChanged -= OnWindowPropertyChanged;
         _window.Closing -= OnClosing;
         _area.Activated -= Restore;
         _area.ExitRequested -= Stop;
