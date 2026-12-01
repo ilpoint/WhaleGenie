@@ -221,6 +221,7 @@ export interface EditorActionFieldSnapshot {
   increment: number;
   jitterPercent: number | null;
   emptyMeans: string;
+  suggestions: string[];
 }
 
 export interface EditorActionFormSnapshot {
@@ -470,6 +471,7 @@ export interface EditorImageRowSnapshot {
   canMoveDown: boolean;
   preview: EditorImagePreviewSnapshot | null;
   parts: EditorValuePartSnapshot[];
+  suggestions: string[];
 }
 
 export interface EditorKeyCapSnapshot {

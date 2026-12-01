@@ -1,5 +1,6 @@
 using System.Linq;
 using WhaleGenie.Contracts;
+using WhaleGenie.Core.Expressions;
 using WhaleGenie.Editing;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
@@ -97,6 +98,24 @@ public class ActionEditorTests
 
         Assert.False(form.CanConfirm);
         Assert.Contains("图片", form.ValidationMessage);
+    }
+
+    [Fact]
+    public void Picture_fields_suggest_the_picture_variable_names_the_macro_can_see()
+    {
+        var session = Open(out var workspace);
+        workspace.Variables.Adopt(new VariableDefinition
+        {
+            Name = "shot",
+            Scope = VariableScope.Global,
+            Type = ValueKind.Text,
+        });
+        var form = session.OpenActionDraft("vision.findImage");
+
+        Assert.Contains("shot", Field(form, "images").Suggestions);
+        var after = session.ActionForm.AddRow("images");
+        Assert.Contains("shot", Assert.Single(after.Rows.SelectMany(row => row.Cells)
+            .Single(field => field.Name == "images").Images).Suggestions);
     }
 
     [Fact]

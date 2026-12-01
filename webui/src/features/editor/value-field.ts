@@ -39,6 +39,10 @@ export class WgValueField extends LitElement {
   @property({ attribute: false })
   rowPlaceholder = '';
 
+  /** Names offered while a row cell is typed, such as the pictures an earlier step saved. */
+  @property({ attribute: false })
+  rowSuggestions: string[] = [];
+
   @property({ attribute: false })
   showSwatch = true;
 
@@ -403,13 +407,21 @@ export class WgValueField extends LitElement {
   }
 
   private renderRow(chip: ReturnType<WgValueField['chip']>) {
+    const suggestions = this.rowSuggestions ?? [];
+    const listId = `row-suggestions-${this.rowIndex}-${this.column}`;
     return html`
       <div class="shell row-shell">
         <input class="row-value" type=${this.rowInputType} .value=${this.rowValue}
           placeholder=${this.rowPlaceholder || this.parameter.placeholder}
+          list=${suggestions.length > 0 ? listId : nothing}
           aria-label=${this.column.length > 0 ? this.column : this.parameter.label}
           ?disabled=${this.rowDisabled}
           @change=${(event: Event) => this.patchRow(event)} />
+        ${suggestions.length > 0
+          ? html`<datalist id=${listId}>
+              ${suggestions.map((suggestion) => html`<option value=${suggestion}></option>`)}
+            </datalist>`
+          : nothing}
         ${chip}
       </div>
     `;

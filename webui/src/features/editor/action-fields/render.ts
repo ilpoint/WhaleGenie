@@ -163,10 +163,18 @@ export function renderEditor(host: ActionFieldHost, field: EditorActionField): T
     }
 
     if (field.isImage) {
+      const suggestions = field.suggestions ?? [];
+      const listId = `image-suggestions-${field.name}`;
       return html`
         <div class="inline">
           <input .value=${field.value}
+            list=${suggestions.length > 0 ? listId : nothing}
             @change=${(event: Event) => host.write('text', (event.target as HTMLInputElement).value)} />
+          ${suggestions.length > 0
+            ? html`<datalist id=${listId}>
+                ${suggestions.map((suggestion) => html`<option value=${suggestion}></option>`)}
+              </datalist>`
+            : nothing}
           <button class="chip" type="button"
             @click=${() => void editor.steps.pickImage(host.stepId, field.name)}>${t('Editor.Browse')}</button>
           <button class="chip" type="button"

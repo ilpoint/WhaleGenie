@@ -103,12 +103,12 @@ export class WgActionRows extends LitElement {
 
   private cell(field: EditorActionField, index: number, column: string, value: string,
     inputType: 'text' | 'number' = 'text', disabled = false,
-    placeholder = ''): TemplateResult {
+    placeholder = '', suggestions: string[] = []): TemplateResult {
     return html`
       <wg-value-field .stepId=${this.stepId} .parameter=${field} .target=${'row'}
         .rowIndex=${index} .column=${column} .rowValue=${value}
         .rowInputType=${inputType} .rowDisabled=${disabled}
-        .rowPlaceholder=${placeholder}></wg-value-field>
+        .rowPlaceholder=${placeholder} .rowSuggestions=${suggestions}></wg-value-field>
     `;
   }
 
@@ -225,7 +225,8 @@ export class WgActionRows extends LitElement {
           ? html`<img src=${row.preview.dataUrl} alt=${row.preview.fileName || row.text} />`
           : html`<span class="missing">${t('Add.ImageEmpty')}</span>`}
         <div class="row" style="gap: 3px">
-          ${this.cell(field, index, 'image', row.text)}
+          ${this.cell(field, index, 'image', row.text, 'text', false, '',
+            row.suggestions ?? [])}
           ${row.preview?.problem
             ? html`<span class="problem">${row.preview.problem}</span>`
             : html`<span class="file">${row.preview?.fileName ?? ''}</span>`}

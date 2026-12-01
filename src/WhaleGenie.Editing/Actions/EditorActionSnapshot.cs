@@ -198,7 +198,7 @@ internal static class EditorActionSnapshotFactory
                 Cell(row.X), Cell(row.Y), Cell(row.Width), Cell(row.Height), Cell(row.OrVariable)))],
             Images: [.. field.Pictures.Select((row, index) => new EditorImageRowSnapshot(
                 row.Text, index > 0, index < field.Pictures.Count - 1,
-                imagePreview?.Invoke(row.Text), EditorValueParts.Of(row.Shape)))],
+                imagePreview?.Invoke(row.Text), EditorValueParts.Of(row.Shape), row.Suggestions))],
             Colours: [.. field.ColourRows.Select(row => new EditorColourRowSnapshot(
                 row.Colour, row.Tolerance))],
             ColourPoints: [.. field.ColourPointRows.Select(row => new EditorColourPointRowSnapshot(
@@ -220,7 +220,8 @@ internal static class EditorActionSnapshotFactory
             Maximum: field.Definition.Maximum,
             Increment: field.Definition.Increment,
             JitterPercent: field.JitterPercent,
-            EmptyMeans: field.Definition.EmptyMeans.ToString());
+            EmptyMeans: field.Definition.EmptyMeans.ToString(),
+            Suggestions: field.IsImage || field.IsImageList ? field.NameChoices : []);
 
     private static IEnumerable<EditorGenericRowSnapshot> GenericRows(StepParameterViewModel field)
     {

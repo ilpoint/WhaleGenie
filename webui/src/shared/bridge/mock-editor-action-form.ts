@@ -231,7 +231,7 @@ export function actionField(parameter: EditorParameter): EditorActionField {
     images: parameter.kind === 'Images' ? rows.map((row, index) => ({
       text: row.cells[0] ?? '', canMoveUp: index > 0, canMoveDown: index < rows.length - 1,
       preview: row.cells[0] ? { dataUrl: MOCK_IMAGE, fileName: row.cells[0], problem: '' } : null,
-      parts: [],
+      parts: [], suggestions: [],
     })) : [],
     colourPoints: parameter.kind === 'ColourPoints' ? rows.map((row) => ({
       dx: row.cells[0] ?? '', dy: row.cells[1] ?? '', colour: row.cells[2] ?? '',
@@ -253,6 +253,7 @@ export function actionField(parameter: EditorParameter): EditorActionField {
     imagePreview: (parameter.kind === 'Image' || parameter.kind === 'Path') && parameter.value
       ? { dataUrl: MOCK_IMAGE, fileName: parameter.value, problem: '' }
       : null,
+    suggestions: [],
   };
 }
 
