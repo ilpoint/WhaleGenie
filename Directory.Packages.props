@@ -38,6 +38,8 @@
     <PackageVersion Include="OpenCvSharp5.Windows" Version="5.1.0.20261125" />
     <PackageVersion Include="Sdcb.SimdPaddleOCR" Version="2.2.0" />
     <PackageVersion Include="Sdcb.SimdPaddleOCR.Models.ChineseV6Tiny" Version="1.0.1" />
+    <PackageVersion Include="Sdcb.SimdPaddleOCR.Models.ChineseV6Small" Version="1.0.0" />
+    <PackageVersion Include="Sdcb.SimdPaddleOCR.Models.ChineseV6Medium" Version="1.0.0" />
     <PackageVersion Include="SharpHook" Version="8.0.3" />
     <!--
       NuGet.Packaging 拖进来的是 System.Security.Cryptography.Pkcs 8.0.1，两条已公开的公告指着
