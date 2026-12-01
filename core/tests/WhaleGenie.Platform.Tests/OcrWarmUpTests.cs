@@ -23,6 +23,19 @@ public class OcrWarmUpTests
         Assert.Equal(expected, PaddleOcrModelChoice.Normalize(choice));
     }
 
+    [Theory]
+    [InlineData("tiny")]
+    [InlineData("small")]
+    [InlineData("medium")]
+    public void The_model_choice_selects_a_complete_model_bundle(string choice)
+    {
+        var bundle = PaddleOcrModelChoice.Bundle(choice);
+
+        Assert.NotNull(bundle.Detection);
+        Assert.NotNull(bundle.Recognition);
+        Assert.NotNull(bundle.Dictionary);
+    }
+
     [Fact]
     public void Warming_up_loads_the_models_once_and_swallows_what_loading_them_says()
     {
