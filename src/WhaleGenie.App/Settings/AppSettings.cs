@@ -312,6 +312,27 @@ public sealed class AppSettings
     public void StorePreloadOcr(bool value) => Write(model => model.PreloadOcr = value);
 
     /// <summary>
+    /// The PP-OCR model chosen for text recognition: tiny (the default), small or medium. An
+    /// unknown value falls back to tiny, so a hand-edited file cannot leave the reader without a
+    /// model.
+    /// </summary>
+    public string LoadOcrModel()
+    {
+        var value = Read().OcrModel.Trim().ToLowerInvariant();
+        return value is "small" or "medium" ? value : UsualOcrModel;
+    }
+
+    /// <summary>What a fresh settings file and an unknown value mean.</summary>
+    public const string UsualOcrModel = "tiny";
+
+    /// <summary>Stores the model choice, keeping only the three known names.</summary>
+    public void StoreOcrModel(string model)
+    {
+        var value = model.Trim().ToLowerInvariant();
+        Write(write => write.OcrModel = value is "small" or "medium" ? value : UsualOcrModel);
+    }
+
+    /// <summary>
     /// Whether the virtual keyboard and mouse are put on the machine as the program starts. Off by
     /// default: a machine that never uses driver-level input should not have virtual devices on it,
     /// and putting them on is a wait only the first driver-level step of a macro would pay for.

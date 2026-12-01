@@ -12,10 +12,10 @@ export async function removePageRequest(pageId: string): Promise<SurfaceMenuSnap
   return bridgeApi.call<SurfaceMenuSnapshot>('surface.menu.page.remove', { pageId });
 }
 
-/** The confirmation for one page dot, or null when the only page may not be removed. */
+/** The confirmation for one page dot, or null when this page has no removable sibling. */
 export function pageConfirmAt(event: MouseEvent, pageId: string,
-  pageCount: number): PageConfirmState | null {
-  if (pageCount <= 1) {
+  pageCount: number, pageIndex: number): PageConfirmState | null {
+  if (pageCount <= 1 || pageIndex <= 0) {
     return null;
   }
 

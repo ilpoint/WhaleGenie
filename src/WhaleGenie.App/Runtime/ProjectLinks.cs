@@ -32,5 +32,5 @@ public static class ProjectLinks
     /// machine, so the page is named without a version: a number written down here would be wrong
     /// the day after that project released again, and the driver is installed by hand anyway.
     /// </summary>
-    public const string DriverDownload = "https://github.com/vadimgrn/usbip-win2/releases/latest";
+    public const string DriverDownload = "https://github.com/vadimgrn/usbip-win2/releases";
 }

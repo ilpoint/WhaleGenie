@@ -16,6 +16,9 @@ internal sealed class SettingsModel
 
     public bool PreloadOcr { get; set; }
 
+    /// <summary>"tiny", "small" or "medium": the PP-OCR model loaded for text recognition.</summary>
+    public string OcrModel { get; set; } = "tiny";
+
     public bool DriverAttachAtStart { get; set; }
 
     public string CaptureWindow { get; set; } = string.Empty;

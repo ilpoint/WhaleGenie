@@ -112,6 +112,14 @@ public partial class SettingsViewModel
             return;
         }
 
+        var wantedKey = ProjectTriggers.GroupKey(rule);
+        if (WheelRules.BlockedRules.Any(candidate =>
+                !ReferenceEquals(candidate, existing)
+                && ProjectTriggers.GroupKey(candidate) == wantedKey))
+        {
+            return;
+        }
+
         var index = WheelRules.BlockedRules.IndexOf(existing);
         WheelRules.BlockedRules[index] = rule;
         TouchWheel();

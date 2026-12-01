@@ -253,7 +253,7 @@ public class ProjectBridgeTests : IDisposable
         var asking = _server.AcceptAsync("""{"id":2,"method":"project.closeAll"}""");
 
         var request = JsonDocument.Parse(_channel.Sent.Single(text => text.Contains("\"event\":\"dialog.request\""))).RootElement;
-        Assert.Equal("关闭全部宏", request.GetProperty("payload").GetProperty("title").GetString());
+        Assert.Equal("关闭全部项目", request.GetProperty("payload").GetProperty("title").GetString());
 
         var requestId = request.GetProperty("payload").GetProperty("requestId").GetInt32();
         await _server.AcceptAsync(

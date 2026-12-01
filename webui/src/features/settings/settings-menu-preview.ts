@@ -8,6 +8,9 @@ export class WgMenuPreview extends LitElement {
   @property({ attribute: false })
   public pages: SettingsMenuPreviewPage[] = [];
 
+  @property({ attribute: false })
+  public resetKey = '';
+
   @state()
   private active = 0;
 
@@ -40,14 +43,15 @@ export class WgMenuPreview extends LitElement {
       border-radius: 3px;
       background: var(--colorNeutralBackground1);
       color: var(--colorNeutralForeground1);
-      font-size: 9px;
+      font-size: var(--fontSizeBase100);
       line-height: 1.1;
       text-align: center;
       overflow-wrap: anywhere;
     }
 
     .preview-cell.off {
-      opacity: 0.35;
+      color: var(--colorNeutralForegroundDisabled);
+      opacity: 0.45;
     }
 
     .preview-dots {
@@ -84,8 +88,10 @@ export class WgMenuPreview extends LitElement {
   `;
 
   protected willUpdate(changed: Map<PropertyKey, unknown>): void {
-    if (changed.has('pages')) {
+    if (changed.has('resetKey')) {
       this.active = 0;
+    } else if (this.active >= this.pages.length) {
+      this.active = Math.max(0, this.pages.length - 1);
     }
   }
 

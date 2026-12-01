@@ -110,7 +110,7 @@ Release 基线（2026-11，本机）：
 形状往返的判定仍以 `FormulaJsonTests` 的规范比较为准；录制区域的判定是 `RecordingTests`。
 
 只有 64 位 Windows 能编：适配器依赖的 OpenCV 与 Playwright 驱动都只有 x64 一份。SDK 版本由
-`global.json` 钉住（10.0.400，允许向后取特性带）。引擎本身是 `net10.0`，任何平台都能引用它。
+`global.json` 钉住（10.0.404，允许向后取特性带）。引擎本身是 `net10.0`，任何平台都能引用它。
 
 ## 发布
 

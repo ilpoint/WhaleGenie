@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using WhaleGenie.Contracts;
 using WhaleGenie.Core.Devices;
@@ -36,6 +37,7 @@ internal sealed partial class SettingsBridge : IBridgeHandler
     {
         server.Register("settings.state", _ => Task.FromResult<object?>(State()));
         server.Register("settings.update", Update);
+        server.Register("settings.downloadOcrModel", DownloadOcrModel);
         server.Register("settings.openFolder", OpenFolder);
         RegisterMenu(server);
         RegisterWheel(server);
@@ -50,6 +52,9 @@ internal sealed partial class SettingsBridge : IBridgeHandler
         _settings.SoundSystem,
         _settings.SoundMacro,
         _settings.PreloadOcr,
+        _settings.OcrModel,
+        SharedDevices.IsOcrModelInstalled("small"),
+        SharedDevices.IsOcrModelInstalled("medium"),
         _settings.InputRate,
         _settings.FrameRateFollow,
         _settings.FrameRate,
@@ -89,6 +94,33 @@ internal sealed partial class SettingsBridge : IBridgeHandler
             AppSettings.FrameCacheOldest,
             0,
             InputLimit.Most));
+
+    /// <summary>
+    /// Downloads one optional OCR model package from the official Sdcb feed. The package stays in
+    /// the local component cache; the settings state that comes back tells the page whether it can
+    /// be selected now.
+    /// </summary>
+    private async Task<object?> DownloadOcrModel(JsonElement parameters)
+    {
+        var model = Text(parameters, "model");
+        if (model is not ("small" or "medium"))
+        {
+            throw new BridgeFailureException(BridgeErrors.BadArgument,
+                Strings.Get("Settings.OcrModelDownloadBadChoice"));
+        }
+
+        try
+        {
+            await SharedDevices.DownloadOcrModel(model, null, CancellationToken.None);
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            throw new BridgeFailureException(BridgeErrors.Internal,
+                Strings.Format("Settings.OcrModelDownloadFailed", error.Message));
+        }
+
+        return State();
+    }
 
     private Task<object?> OpenFolder(JsonElement parameters)
     {
@@ -135,6 +167,7 @@ internal sealed partial class SettingsBridge : IBridgeHandler
         if (patch.SoundSystem is { } soundSystem) { _settings.SoundSystem = soundSystem; touched = true; }
         if (patch.SoundMacro is { } soundMacro) { _settings.SoundMacro = soundMacro; touched = true; }
         if (patch.PreloadOcr is { } preloadOcr) { _settings.PreloadOcr = preloadOcr; touched = true; }
+        if (patch.OcrModel is { } ocrModel) { _settings.OcrModel = ocrModel; touched = true; }
         if (patch.FrameRateFollow is { } frameRateFollow) { _settings.FrameRateFollow = frameRateFollow; touched = true; }
         if (patch.FrameCache is { } frameCache) { _settings.FrameCache = frameCache; touched = true; }
         if (patch.AttachDriverAtStart is { } attachDriver) { _settings.AttachDriverAtStart = attachDriver; touched = true; }

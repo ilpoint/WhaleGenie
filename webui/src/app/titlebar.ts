@@ -7,6 +7,7 @@ import { project } from '../shared/project/store.js';
 import { icon } from '../shared/icons.js';
 import { go } from '../shared/navigation/router.js';
 import { strings, t } from '../shared/strings/strings.js';
+import { projectLinks } from '../shared/project-links.js';
 import { StoreController } from '../shared/lit/store-controller.js';
 import { WindowEventController } from '../shared/lit/window-event-controller.js';
 import { windowCommand } from '../shared/window/window-kind.js';
@@ -254,13 +255,7 @@ export class WgTitlebar extends LitElement {
             >
               ${t('Shell.Help')}
             </button>
-            ${this.menu === 'help'
-              ? html`<div class="dropdown" role="menu">
-                  <div class="version">${t('Shell.Field.Version')} ${this.version}</div>
-                  <button role="menuitem" @click=${() => this.run('app.openManual')}>${t('Shell.Manual')}</button>
-                  <button role="menuitem" @click=${this.openAbout}>${t('Shell.About')}</button>
-                </div>`
-              : nothing}
+            ${this.menu === 'help' ? this.renderHelpMenu() : nothing}
           </div>
         </div>
         <span class="title">
@@ -293,6 +288,16 @@ export class WgTitlebar extends LitElement {
         </div>
       </header>
     `;
+  }
+
+  private renderHelpMenu() {
+    return html`<div class="dropdown" role="menu">
+      <div class="version">${t('Shell.Field.Version')} ${this.version}</div>
+      <button role="menuitem" @click=${() => this.run('app.openManual')}>${t('Shell.Manual')}</button>
+      <button role="menuitem" @click=${() => this.openLink(projectLinks.feedback)}>${t('Main.Feedback')}</button>
+      <button role="menuitem" @click=${() => this.openLink(projectLinks.latestRelease)}>${t('Main.Updates')}</button>
+      <button role="menuitem" @click=${this.openAbout}>${t('Shell.About')}</button>
+    </div>`;
   }
 
   private projectLabel(): string {
@@ -338,6 +343,11 @@ export class WgTitlebar extends LitElement {
   private openAbout(): void {
     this.menu = null;
     void go('about');
+  }
+
+  private openLink(url: string): void {
+    this.menu = null;
+    void bridge.value.call('app.openExternal', { url });
   }
 
   private run(command: BridgeMethod): void {

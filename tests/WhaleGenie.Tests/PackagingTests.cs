@@ -44,6 +44,8 @@ public class PackagingTests
         Assert.Contains("PublishSingleFile=true", script, StringComparison.Ordinal);
         Assert.Contains("Get-ChildItem $app -File -Filter *.dll | Move-Item -Destination $lib", script,
             StringComparison.Ordinal);
+        Assert.Contains("Get-ChildItem $app -File -Filter 'WhaleGenie*.xml'", script,
+            StringComparison.Ordinal);
         Assert.DoesNotContain("WhaleGenie.deps.json", script, StringComparison.Ordinal);
     }
 }

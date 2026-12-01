@@ -21,7 +21,7 @@ namespace WhaleGenie.Tests;
 public class TrayTests
 {
     [Fact]
-    public void Minimizing_puts_the_window_out_of_the_way_and_keeps_the_program_running()
+    public void Minimizing_keeps_the_window_in_the_taskbar()
     {
         Ui.Run(() =>
         {
@@ -34,11 +34,9 @@ public class TrayTests
 
             window.WindowState = WindowState.Minimized;
 
-            Assert.False(window.IsVisible);
+            Assert.True(window.IsVisible);
+            Assert.Equal(WindowState.Minimized, window.WindowState);
             Assert.Equal(0, exits);
-
-            // Minimizing is routine: the notification icon is the whole explanation, so it does
-            // not interrupt the user with a balloon.
             Assert.Empty(area.Balloons);
 
             tray.Dispose();
@@ -65,12 +63,6 @@ public class TrayTests
             // not bring back a window the user put there themselves.
             Assert.False(tray.StepAside());
 
-            tray.ComeBack();
-            Assert.True(window.IsVisible);
-
-            // Back already, so coming back does nothing rather than jumping the window to the front.
-            window.WindowState = WindowState.Minimized;
-            Assert.False(window.IsVisible);
             tray.ComeBack();
             Assert.True(window.IsVisible);
 
@@ -160,7 +152,7 @@ public class TrayTests
             var area = new FakeArea();
             var tray = new AppTray(window, area, () => { });
 
-            window.WindowState = WindowState.Minimized;
+            window.Close();
 
             Assert.Empty(area.Balloons);
 

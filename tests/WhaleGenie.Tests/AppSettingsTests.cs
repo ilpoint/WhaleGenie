@@ -116,6 +116,30 @@ public class AppSettingsTests
     }
 
     [Fact]
+    public void The_ocr_model_defaults_to_tiny_and_round_trips()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "whalegenie-appsettings-"
+            + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var file = Path.Combine(folder, "settings.json");
+            var settings = new AppSettings(file);
+            Assert.Equal("tiny", settings.LoadOcrModel());
+
+            settings.StoreOcrModel("medium");
+            Assert.Equal("medium", new AppSettings(file).LoadOcrModel());
+
+            settings.StoreOcrModel("not-a-model");
+            Assert.Equal("tiny", new AppSettings(file).LoadOcrModel());
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Moving_an_instance_to_another_file_drops_what_it_cached()
     {
         var folder = Path.Combine(Path.GetTempPath(), "whalegenie-appsettings-" + Guid.NewGuid().ToString("N"));

@@ -35,6 +35,16 @@ export function handleSettings(host: MockContext, method: string, params: Record
           }
           break;
         }
+        case 'settings.downloadOcrModel': {
+          const model = String(params['model'] ?? '');
+          host.settingsState = {
+            ...host.settingsState,
+            ...(model === 'small' ? { ocrSmallReady: true } : {}),
+            ...(model === 'medium' ? { ocrMediumReady: true } : {}),
+          };
+          result = host.settingsState;
+          break;
+        }
         case 'settings.menu.capture': {
           const binding = String(params['binding'] ?? '');
           result = setMenu(host, {
@@ -65,6 +75,7 @@ export function handleSettings(host: MockContext, method: string, params: Record
         case 'settings.menu.preview':
           result = setMenu(host, {
             previewRule: String(params['key'] ?? 'default'),
+            previewBlocked: params['blocked'] === true,
             previewPages: [{
               number: 1,
               cells: [{ row: 0, column: 0, macroName: '演示宏', enabled: true }],

@@ -45,6 +45,9 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
     /// <summary>One tick of the clock a live run keeps, raised on the interface thread.</summary>
     public event Action? Ticked;
 
+    /// <summary>The run has settled and its final state is ready to be pushed.</summary>
+    public event Action? Finished;
+
     /// <summary>True once a macro has been loaded, until the page leaves the panel.</summary>
     public bool IsLoaded => _run is not null;
 
@@ -281,6 +284,7 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
                 }
             }
         };
+        run.Finished += () => Finished?.Invoke();
         return run;
     }
 }

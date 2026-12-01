@@ -2,22 +2,57 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Sdcb.SimdPaddleOCR;
+using Sdcb.SimdPaddleOCR.ModelProvider;
 using Sdcb.SimdPaddleOCR.Models.ChineseV6Tiny;
 
 namespace WhaleGenie.Platform.Windows;
 
 /// <summary>
-/// Reads text off the screen with PP-OCR. The models are embedded in their own package, so
-/// nothing is downloaded and nothing is written to disk. The engine hands over pixels in the
-/// layout this recognises directly, without a copy.
+/// The Chinese PP-OCR models the program can load. The names are the values stored in settings,
+/// so a renamed model must keep its stored spelling. Tiny is compiled into the program; Small and
+/// Medium are downloaded as official Sdcb NuGet packages and loaded from the local package cache.
+/// </summary>
+public static class PaddleOcrModelChoice
+{
+    public const string Tiny = "tiny";
+    public const string Small = "small";
+    public const string Medium = "medium";
+
+    /// <summary>An unknown or missing choice falls back to Tiny, the default.</summary>
+    public static string Normalize(string? choice) => choice?.Trim().ToLowerInvariant() switch
+    {
+        Small => Small,
+        Medium => Medium,
+        _ => Tiny,
+    };
+
+    /// <summary>Whether the model package is already in the local cache.</summary>
+    public static bool IsDownloaded(string? choice) => OcrModelPackages.IsInstalled(choice);
+
+    internal static PaddleOcrModelBundle Bundle(string? choice) => Normalize(choice) switch
+    {
+        Small or Medium => OcrModelPackages.LoadBundle(choice),
+        _ => ChineseV6TinyModels.Default,
+    };
+}
+
+/// <summary>
+/// Reads text off the screen with PP-OCR. Tiny is embedded in its own package; Small and Medium
+/// are loaded from the local NuGet cache after the settings page downloads them. The engine hands
+/// over pixels in the layout this recognises directly, without a copy.
 /// </summary>
 public sealed class PaddleOcrDevice : IOcrDevice, IDisposable
 {
     /// <summary>Loading the models costs real time, so it waits until a macro reads text.</summary>
     private readonly Lazy<PaddleOcrAll> _ocr;
 
-    public PaddleOcrDevice()
-        : this(() => PaddleOcrAll.Load(ChineseV6TinyModels.Default, new PaddleOcrOptions()))
+    public PaddleOcrDevice() : this(PaddleOcrModelChoice.Tiny)
+    {
+    }
+
+    public PaddleOcrDevice(string model)
+        : this(() => PaddleOcrAll.Load(PaddleOcrModelChoice.Bundle(model),
+            new PaddleOcrOptions()))
     {
     }
 

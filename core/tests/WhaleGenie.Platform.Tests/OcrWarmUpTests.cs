@@ -11,6 +11,47 @@ namespace WhaleGenie.Platform.Tests;
 /// </summary>
 public class OcrWarmUpTests
 {
+    [Theory]
+    [InlineData(null, "tiny")]
+    [InlineData("", "tiny")]
+    [InlineData("TINY", "tiny")]
+    [InlineData("small", "small")]
+    [InlineData("MEDIUM", "medium")]
+    [InlineData("unknown", "tiny")]
+    public void The_ocr_model_choice_is_kept_to_the_three_known_names(string? choice, string expected)
+    {
+        Assert.Equal(expected, PaddleOcrModelChoice.Normalize(choice));
+    }
+
+    [Fact]
+    public void The_tiny_model_is_always_built_into_the_program()
+    {
+        var bundle = PaddleOcrModelChoice.Bundle("tiny");
+
+        Assert.NotNull(bundle.Detection);
+        Assert.NotNull(bundle.Recognition);
+        Assert.NotNull(bundle.Dictionary);
+    }
+
+    [Fact]
+    public void Small_and_medium_are_not_installed_until_their_packages_are_downloaded()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "whalegenie-ocr-test-" + Guid.NewGuid());
+        OcrModelPackages.UseFolder(folder);
+        try
+        {
+            Assert.False(OcrModelPackages.IsInstalled("small"));
+            Assert.False(OcrModelPackages.IsInstalled("medium"));
+            Assert.Null(OcrModelPackages.AssemblyPath("tiny"));
+        }
+        finally
+        {
+            OcrModelPackages.UseFolder(Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "WhaleGenie", "models"));
+        }
+    }
+
     [Fact]
     public void Warming_up_loads_the_models_once_and_swallows_what_loading_them_says()
     {

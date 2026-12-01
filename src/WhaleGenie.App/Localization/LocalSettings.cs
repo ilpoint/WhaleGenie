@@ -97,6 +97,10 @@ public static class LocalSettings
 
     public static void StorePreloadOcr(bool value) => Settings.StorePreloadOcr(value);
 
+    public static string LoadOcrModel() => Settings.LoadOcrModel();
+
+    public static void StoreOcrModel(string model) => Settings.StoreOcrModel(model);
+
     public static bool LoadDriverAttachAtStart() => Settings.LoadDriverAttachAtStart();
 
     public static void StoreDriverAttachAtStart(bool value) => Settings.StoreDriverAttachAtStart(value);

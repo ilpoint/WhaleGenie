@@ -33,6 +33,16 @@ test('设置页读取并显示常规设置', async ({ page }) => {
     .toBe(true);
 });
 
+test('文字识别模型可以从设置页下载', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="设置"]').click();
+  const card = page.locator('wg-settings .card').filter({ hasText: '读取方式' });
+  await expect(card.getByText('Small: 未下载')).toBeVisible();
+  await card.locator('fluent-button', { hasText: '下载模型' }).first().click();
+  await expect.poll(() => called(page, 'settings.downloadOcrModel', { model: 'small' }))
+    .toBe(true);
+  await expect(card.getByText('Small: 已下载')).toBeVisible();
+});
+
 test('设置开在页面上方，关闭后回到原页面', async ({ page }) => {
   await page.locator('wg-nav .activity button[aria-label="公共宏库"]').click();
   await expect(page.locator('wg-library')).toBeVisible();
@@ -349,6 +359,12 @@ test('设置页可新增禁用悬浮菜单的程序并预览下半区', async ({
 test('设置页可改驱动与画面来源', async ({ page }) => {
   await page.locator('wg-nav .activity button[aria-label="设置"]').click();
   const driver = page.locator('wg-settings .card').filter({ hasText: '驱动级输入' }).first();
+  await driver.locator('fluent-button', { hasText: '下载驱动' }).click();
+  await expect
+    .poll(async () => page.evaluate(() => window.__mock!.calls.some((call) =>
+      call.method === 'app.openExternal'
+      && call.params.url === 'https://github.com/vadimgrn/usbip-win2/releases')))
+    .toBe(true);
   await driver.locator('fluent-switch').first().click();
   const reading = page.locator('wg-settings .card').filter({ hasText: '窗口画面' }).first();
   await reading.locator('select').nth(0).selectOption('PrintWindow');

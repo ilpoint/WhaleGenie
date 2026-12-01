@@ -22,6 +22,7 @@ export function patchFor(field: EditableSetting, value: string): SettingsPatch {
     case 'systemHotkey': return { systemHotkey: value };
     case 'recordStopKey': return { recordStopKey: value };
     case 'publicMacroEditorSources': return { publicMacroEditorSources: value };
+    case 'ocrModel': return { ocrModel: value };
     default: return booleanPatch(field, value);
   }
 }

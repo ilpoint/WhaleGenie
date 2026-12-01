@@ -162,8 +162,9 @@ public sealed record VisionQuery(
 /// place it thinks the thing is, and two guesses over the same thing are one find rather than two.
 /// It is told apart by class, because two different things drawn one over the other are both there.
 ///
-/// The classes are written the way the user wrote them — a name from the label file, or a number —
-/// because the file that says which number a name is belongs to the run rather than to the model.
+/// The classes are written the way the user wrote them — a name from the model's embedded names
+/// or from the label file, or a number — because a name has to be turned into the number the model
+/// answers with.
 /// </remarks>
 public sealed record DetectionQuery(
     double ConfidencePercent = 25,
@@ -175,8 +176,8 @@ public sealed record DetectionQuery(
 
 /// <summary>
 /// One thing a detection model found: where it is on the screen, how sure the model was, and which
-/// class of thing it is — both the number the model answers with and the name the user's label file
-/// gives that number, which is empty when the file does not name it.
+/// class of thing it is — both the number the model answers with and the name the model's embedded
+/// names or the user's label file gives that number, which is empty when neither names it.
 /// </summary>
 public sealed record DetectionHit(
     double Score,

@@ -4,7 +4,7 @@
 .DESCRIPTION
     两种包的内容只差运行时，目录形状是一样的：外层一个 WhaleGenie 文件夹，里面只有一个
     WhaleGenie.exe、随程序走的 .playwright 驱动、手册与许可，原生库收在 lib 里。托管的程序集
-    都在 exe 里，没有语言资源文件夹，也没有 pdb；用户解开压缩包先看到 exe，不用在一堆文件里翻。
+    都在 exe 里，没有语言资源文件夹，也没有 pdb 或 XML 文档；用户解开压缩包先看到 exe，不用在一堆文件里翻。
 
     只做 64 位：这个程序靠的 OpenCV（找图找色）和 Playwright 驱动（浏览器动作）都只有 64 位
     一份，32 位的包装上也是坏的，所以不再出。
@@ -100,6 +100,10 @@ function New-PortableFolder([string]$Published, [string]$Package) {
     # 原生库自带的调试符号，比程序本身还大（Skia 一份 80 MB），用户用不上。单文件发布时
     # 项目里的 DropPublishSymbols 已经把它们从清单里摘掉，这里再兜一次底。
     Get-ChildItem $app -Recurse -Filter *.pdb | ForEach-Object { $_.Delete() }
+
+    # Core 的 XML 文档是给 NuGet 消费者看的，项目引用会把它复制到发布目录；便携程序不需要它，
+    # 也不该让用户在一堆文件里看到。只清掉本项目的文档，保留可能随原生库带来的其它 XML。
+    Get-ChildItem $app -File -Filter 'WhaleGenie*.xml' | ForEach-Object { $_.Delete() }
 
     Assert-OnePlatformDriver $app
 

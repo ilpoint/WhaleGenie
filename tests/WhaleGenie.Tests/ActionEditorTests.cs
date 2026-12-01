@@ -1,3 +1,4 @@
+using System.IO;
 using System.Linq;
 using WhaleGenie.Contracts;
 using WhaleGenie.Core.Expressions;
@@ -18,6 +19,29 @@ public class ActionEditorTests
         workspace = new ProjectWorkspace();
         workspace.AddMacro(new MacroItem { Name = "actions" });
         return HeadlessEditorSession.Open(workspace, "actions");
+    }
+
+    [Fact]
+    public void A_model_file_is_not_read_as_a_picture_preview()
+    {
+        var folder = Directory.CreateTempSubdirectory("wg-model-preview-");
+        try
+        {
+            var model = Path.Combine(folder.FullName, "large.onnx");
+            File.WriteAllBytes(model, new byte[5 * 1024 * 1024]);
+            var session = Open(out _);
+            var form = session.OpenActionDraft("vision.detect");
+
+            session.PatchParameter(form.StepId, "model", model);
+            var field = Field(session.ActionFormState(), "model");
+
+            Assert.True(field.IsPath);
+            Assert.Null(field.ImagePreview);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 
     [Fact]

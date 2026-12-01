@@ -246,12 +246,13 @@ export class WgOverlayMenu extends LitElement {
     this.menuFor = { cell, pageId: page.pageId, row, column, ...point };
   }
 
-  private openPageConfirm(event: MouseEvent, pageId: string, pageCount: number): void {
+  private openPageConfirm(event: MouseEvent, pageId: string, pageCount: number,
+    pageIndex: number): void {
     event.preventDefault();
     event.stopPropagation();
     this.menuFor = null;
     this.emptyMenu = null;
-    this.pageConfirm = pageConfirmAt(event, pageId, pageCount);
+    this.pageConfirm = pageConfirmAt(event, pageId, pageCount, pageIndex);
   }
 
   private openEmptyMenu(event: MouseEvent, page: SurfaceMenuPage, row: number,
@@ -404,13 +405,13 @@ export class WgOverlayMenu extends LitElement {
             ${renderDots(this.commonPages, this.common, {
             select: (index) => { this.menuFor = null; this.common = index; },
             add: () => void this.changePage(addPageRequest()),
-            pageConfirm: (event, pageId, count) => this.openPageConfirm(event, pageId, count),
+            pageConfirm: (event, pageId, count, index) => this.openPageConfirm(event, pageId, count, index),
           })}
             ${this.contextPages.length > 0
               ? renderDots(this.contextPages, this.context, {
                 select: (index) => { this.menuFor = null; this.context = index; },
                 add: () => void this.changePage(addPageRequest(contextPage?.pageId)),
-                pageConfirm: (event, pageId, count) => this.openPageConfirm(event, pageId, count),
+                pageConfirm: (event, pageId, count, index) => this.openPageConfirm(event, pageId, count, index),
               }) : nothing}
           </div>
         </div>

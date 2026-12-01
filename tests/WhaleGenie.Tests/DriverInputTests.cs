@@ -25,7 +25,7 @@ public class DriverInputTests
         // would be wrong the day after that project released again.
         Assert.StartsWith("https://", ProjectLinks.DriverDownload, StringComparison.Ordinal);
         Assert.Contains("usbip-win2", ProjectLinks.DriverDownload, StringComparison.Ordinal);
-        Assert.EndsWith("/releases/latest", ProjectLinks.DriverDownload, StringComparison.Ordinal);
+        Assert.EndsWith("/releases", ProjectLinks.DriverDownload, StringComparison.Ordinal);
     }
 
     [Theory]

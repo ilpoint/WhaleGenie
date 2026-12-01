@@ -103,6 +103,7 @@ public partial class RunViewModel
             IsBusy = false;
             _ended = null;
             ended.TrySetResult();
+            Finished?.Invoke();
         }
     }
 

@@ -275,6 +275,29 @@ public class LocalSettingsTests
     }
 
     /// <summary>
+    /// The OCR model is a choice like the others and starts at Tiny; changing it in the settings
+    /// window stores one of the three names, while an unknown value falls back to Tiny.
+    /// </summary>
+    [Fact]
+    public void The_settings_window_chooses_the_ocr_model()
+    {
+        InOwnFile(_ =>
+        {
+            Assert.Equal("tiny", LocalSettings.LoadOcrModel());
+
+            var viewModel = new SettingsViewModel(() => DriverInputState.Ready);
+            Assert.Equal("tiny", viewModel.OcrModel);
+
+            viewModel.OcrModel = "small";
+            Assert.Equal("small", LocalSettings.LoadOcrModel());
+            Assert.Equal("small", new SettingsViewModel(() => DriverInputState.Ready).OcrModel);
+
+            viewModel.OcrModel = "medium";
+            Assert.Equal("medium", LocalSettings.LoadOcrModel());
+        });
+    }
+
+    /// <summary>
     /// Whether the text recognition models are loaded as the program starts is a choice like the
     /// others, and it is off until it is turned on: the models hold memory for the rest of the run.
     /// </summary>

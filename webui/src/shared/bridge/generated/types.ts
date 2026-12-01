@@ -1640,6 +1640,7 @@ export interface SettingsMenuState {
   previewPages: SettingsMenuPreviewPage[];
   rememberPinned: boolean;
   onlyInPrograms: boolean;
+  previewBlocked: boolean;
 }
 
 export interface SettingsPatch {
@@ -1651,6 +1652,7 @@ export interface SettingsPatch {
   soundSystem?: boolean | null;
   soundMacro?: boolean | null;
   preloadOcr?: boolean | null;
+  ocrModel?: string | null;
   frameRateFollow?: boolean | null;
   inputRate?: number | null;
   frameRate?: number | null;
@@ -1678,6 +1680,9 @@ export interface SettingsState {
   soundSystem: boolean;
   soundMacro: boolean;
   preloadOcr: boolean;
+  ocrModel: string;
+  ocrSmallReady: boolean;
+  ocrMediumReady: boolean;
   inputRate: number;
   frameRateFollow: boolean;
   frameRate: number;

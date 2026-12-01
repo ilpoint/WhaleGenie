@@ -147,7 +147,7 @@ export class WgSettings extends LitElement {
       clear: () => void this.menuState('settings.menu.clear'),
       addRule: () => this.openRuleEditor('menu-add'),
       addBlockedRule: () => this.openRuleEditor('menu-block-add'),
-      previewRule: (key) => void this.menuState('settings.menu.preview', { key }),
+      previewRule: (key, blocked) => void this.menuState('settings.menu.preview', { key, blocked }),
       editRule: (key, blocked) => this.openRuleEditor('menu-edit', key, blocked),
       removeRule: (key, blocked) =>
         void this.menuState('settings.menu.rule.remove', { key, blocked }),
@@ -259,6 +259,10 @@ export class WgSettings extends LitElement {
     await this.setSettingValue(field, value);
   }
 
+  async downloadOcrModel(model: 'small' | 'medium'): Promise<void> {
+    try { this.settings = await bridge.value.call<SettingsState>('settings.downloadOcrModel', { model }); this.error = ''; } catch (error) { this.error = String(error); }
+  }
+
   async setSettingValue(field: EditableSetting, value: string): Promise<void> {
     try {
       this.settings = await bridge.value.call<SettingsState>('settings.update',
@@ -281,6 +285,14 @@ export class WgSettings extends LitElement {
   async openFolder(folder: string): Promise<void> {
     try {
       await bridge.value.call('settings.openFolder', { folder });
+    } catch (error) {
+      this.error = String(error);
+    }
+  }
+
+  async openExternal(url: string): Promise<void> {
+    try {
+      await bridge.value.call('app.openExternal', { url });
     } catch (error) {
       this.error = String(error);
     }

@@ -4,6 +4,7 @@ import type { SettingsState, ThemeState } from '../../shared/bridge/protocol.js'
 import { t } from '../../shared/strings/strings.js';
 import '../../shared/input/hotkey-keys.js';
 import type { SettingsCaptureController } from './settings-capture-controller.js';
+import { projectLinks } from '../../shared/project-links.js';
 import { renderMenu, type MenuActions } from './settings-menu.js';
 import { renderTheme, type ThemeActions } from './settings-theme.js';
 import { controlRow, infoHint, rowLabel, switchRow } from './settings-rows.js';
@@ -21,7 +22,9 @@ export interface SettingsSectionsHost {
   selectedSlot: { ring: string; index: number } | null;
   slotDraft: WheelSlotDraft | null;
   changeSetting(field: EditableSetting, event: Event): Promise<void>;
+  downloadOcrModel(model: 'small' | 'medium'): Promise<void>;
   openFolder(folder: string): Promise<void>;
+  openExternal(url: string): Promise<void>;
   beginCapture(kind: CaptureKind): Promise<void>;
   setSettingValue(field: EditableSetting, value: string): Promise<void>;
   restartElevated(): Promise<void>;
@@ -113,6 +116,22 @@ export function renderSettingsCards(host: SettingsSectionsHost): TemplateResult 
             <span class="note">${t('Settings.ReadingNote')}</span>
           </div>
           ${toggle(host, 'preloadOcr', 'Settings.PreloadOcr', { hint: 'Settings.PreloadOcrHint' })}
+          ${controlRow('Settings.OcrModel', html`
+            <select @change=${(event: Event) => void host.changeSetting('ocrModel', event)}>
+              <option value="tiny" ?selected=${settings.ocrModel === 'tiny'}>
+                ${t('Settings.OcrModel.Tiny')}
+              </option>
+              <option value="small" ?selected=${settings.ocrModel === 'small'}>
+                ${t('Settings.OcrModel.Small')}
+              </option>
+              <option value="medium" ?selected=${settings.ocrModel === 'medium'}>
+                ${t('Settings.OcrModel.Medium')}
+              </option>
+            </select>
+          `, { hint: 'Settings.OcrModelHint' })}
+          <p class="hint">${t('Settings.OcrModelDownloadHint')}</p>
+          ${ocrModelStatus(host, 'small', t('Settings.OcrModel.Small'), settings.ocrSmallReady)}
+          ${ocrModelStatus(host, 'medium', t('Settings.OcrModel.Medium'), settings.ocrMediumReady)}
         </section>
         <section class="card" data-settings-section="input">
           <div class="card-head">
@@ -182,6 +201,11 @@ export function renderSettingsCards(host: SettingsSectionsHost): TemplateResult 
             <span class="status">${settings.driverStatus}</span>
             ${infoHint('Settings.DriverInfo')}
           </div>
+          <div class="actions">
+            <fluent-button appearance="subtle" @click=${() => void host.openExternal(projectLinks.driverDownload)}>
+              ${t('Settings.DriverDownload')}
+            </fluent-button>
+          </div>
           ${toggle(host, 'attachDriverAtStart', 'Settings.DriverAttachAtStart', {
             hint: 'Settings.DriverAttachAtStartHint',
             info: 'Settings.DriverAttachAtStartInfo',
@@ -249,6 +273,26 @@ export function renderSettingsCards(host: SettingsSectionsHost): TemplateResult 
           `)}
         </section>
       </div>
+  `;
+}
+
+function ocrModelStatus(
+  host: SettingsSectionsHost,
+  model: 'small' | 'medium',
+  label: string,
+  ready: boolean,
+): TemplateResult {
+  return html`
+    <div class="status-row">
+      <span class="status">
+        ${label}: ${ready ? t('Settings.OcrModelReady') : t('Settings.OcrModelNotDownloaded')}
+      </span>
+      ${ready ? nothing : html`
+        <fluent-button appearance="subtle" @click=${() => void host.downloadOcrModel(model)}>
+          ${t('Settings.OcrModelDownload')}
+        </fluent-button>
+      `}
+    </div>
   `;
 }
 

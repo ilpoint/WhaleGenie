@@ -20,12 +20,12 @@ In English: pixel-art "🐋" emoji by Emojiall, from
 <https://www.emojiall.com/zh-hans/platform-pixel>, licensed under CC BY 4.0.
 The icon was scaled and modified from the original.
 
-界面图标来自 Lucide 图标库，并通过 Lucide.Avalonia 0.2.27 渲染：
+界面图标来自 Lucide 图标库，并通过 Lucide.Avalonia 0.2.33 渲染：
 <https://github.com/lucide-icons/lucide> 与 <https://github.com/dme-compunet/Lucide.Avalonia>。
 Lucide 图标采用 ISC 协议，Lucide.Avalonia 采用 MIT 协议。
 
 In English: interface icons come from Lucide and are rendered through
-Lucide.Avalonia 0.2.27. Lucide is licensed under ISC and Lucide.Avalonia under MIT.
+Lucide.Avalonia 0.2.33. Lucide is licensed under ISC and Lucide.Avalonia under MIT.
 
 ## 随程序一起分发的组件
 
@@ -55,7 +55,7 @@ Lucide.Avalonia 0.2.27. Lucide is licensed under ISC and Lucide.Avalonia under M
   <https://github.com/google/angle>
 - CommunityToolkit.Mvvm — MIT
   <https://github.com/CommunityToolkit/dotnet>
-- Lucide.Avalonia 0.2.27 — MIT
+- Lucide.Avalonia 0.2.33 — MIT
   <https://github.com/dme-compunet/Lucide.Avalonia>
   图标图形来自 Lucide，按 ISC 授权：<https://github.com/lucide-icons/lucide>
 - SkiaSharp 及其原生库 Skia — 托管层 MIT，Skia 为 BSD-3-Clause
@@ -83,6 +83,7 @@ Lucide.Avalonia 0.2.27. Lucide is licensed under ISC and Lucide.Avalonia under M
   原生库 opencv_videoio_ffmpeg500_64.dll 里的 FFmpeg 按 LGPL-2.1 授权：
   <https://ffmpeg.org/legal.html>
 - Sdcb.SimdPaddleOCR，以及它带的模型 Sdcb.SimdPaddleOCR.Models.ChineseV6Tiny、
+  Sdcb.SimdPaddleOCR.Models.ChineseV6Small、Sdcb.SimdPaddleOCR.Models.ChineseV6Medium、
   Sdcb.SimdPaddleOCR.Models.TextLineOrientation — Apache-2.0
   <https://github.com/sdcb/SimdPaddleOCR>
   模型来自 PaddleOCR，同样按 Apache-2.0 授权：

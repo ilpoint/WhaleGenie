@@ -31,6 +31,7 @@ internal sealed partial class RunBridge
     {
         _session.LookChanged += look => { _ = PushAsync(); };
         _session.Ticked += Tick;
+        _session.Finished += Tick;
     }
 
     private void Tick()

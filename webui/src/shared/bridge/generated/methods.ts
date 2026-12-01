@@ -91,6 +91,7 @@ export type BridgeMethod =
   | 'run.lookSelect'
   | 'run.state'
   | 'run.unload'
+  | 'settings.downloadOcrModel'
   | 'settings.menu.capture'
   | 'settings.menu.clear'
   | 'settings.menu.onlyInPrograms'

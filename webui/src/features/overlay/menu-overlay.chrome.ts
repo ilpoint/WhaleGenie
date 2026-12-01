@@ -62,14 +62,14 @@ export function renderDots(pages: SurfaceMenuPage[], active: number,
   actions: {
     select: (index: number) => void;
     add: () => void;
-    pageConfirm: (event: MouseEvent, pageId: string, pageCount: number) => void;
+    pageConfirm: (event: MouseEvent, pageId: string, pageCount: number, pageIndex: number) => void;
   }): TemplateResult {
   return html`
     <div class="dots">
       ${pages.map((page, index) => html`
         <button class="dot ${index === active ? 'on' : ''}" aria-label=${String(index + 1)}
           @click=${() => actions.select(index)}
-          @contextmenu=${(event: MouseEvent) => actions.pageConfirm(event, page.pageId, pages.length)}>
+          @contextmenu=${(event: MouseEvent) => actions.pageConfirm(event, page.pageId, pages.length, index)}>
           <span></span>
         </button>
       `)}

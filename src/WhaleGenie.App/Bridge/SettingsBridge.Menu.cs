@@ -14,6 +14,7 @@ namespace WhaleGenie.Bridge;
 internal sealed partial class SettingsBridge
 {
     private string _menuPreviewRule = "default";
+    private bool _menuPreviewBlocked;
 
     private void RegisterMenu(BridgeServer server)
     {
@@ -48,7 +49,8 @@ internal sealed partial class SettingsBridge
             preview.Key,
             preview.Pages,
             _settings.RememberMenuPin,
-            _settings.MenuOnlyInPrograms);
+            _settings.MenuOnlyInPrograms,
+            preview.Blocked);
     }
 
     private Task<object?> RememberMenuPin(JsonElement parameters)
@@ -116,6 +118,8 @@ internal sealed partial class SettingsBridge
         if (key is { Length: > 0 })
         {
             _menuPreviewRule = key;
+            _menuPreviewBlocked = parameters.TryGetProperty("blocked", out var blocked)
+                && blocked.ValueKind == JsonValueKind.True;
         }
 
         return Task.FromResult<object?>(State());
@@ -187,15 +191,16 @@ internal sealed partial class SettingsBridge
             Strings.Get("Bridge.EditorNeedsField"));
     }
 
-    private (string Key, IReadOnlyList<SettingsMenuPreviewPage> Pages) MenuPreview()
+    private (string Key, bool Blocked, IReadOnlyList<SettingsMenuPreviewPage> Pages) MenuPreview()
     {
         var rule = _settings.MenuRules.FirstOrDefault(candidate =>
-                string.Equals(candidate.GroupKey, _menuPreviewRule, StringComparison.Ordinal))
+                string.Equals(candidate.GroupKey, _menuPreviewRule, StringComparison.Ordinal)
+                && candidate.IsBlocked == _menuPreviewBlocked)
             ?? _settings.MenuRules.FirstOrDefault(candidate => candidate.IsDefault)
             ?? _settings.MenuRules.FirstOrDefault();
         if (rule is null || _settings.Project is not { } project || rule.IsBlocked)
         {
-            return (rule?.GroupKey ?? "default", []);
+            return (rule?.GroupKey ?? "default", rule?.IsBlocked ?? false, []);
         }
 
         var pages = rule.IsDefault
@@ -219,6 +224,6 @@ internal sealed partial class SettingsBridge
             preview.Add(new SettingsMenuPreviewPage(++number, cells));
         }
 
-        return (rule.GroupKey, preview);
+        return (rule.GroupKey, rule.IsBlocked, preview);
     }
 }

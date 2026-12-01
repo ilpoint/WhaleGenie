@@ -217,7 +217,10 @@ public sealed class ProjectSaver : IProjectSaver, IDisposable
             // An untitled project has nowhere to write. When the person asked for a start with the
             // remembered project, the default package is where the first change goes; when they
             // asked for an empty start, keep it untitled and let the exit question choose a path.
-            if (!_settings.LoadLastProjectAtStart())
+            // A remembered path that has gone away is not the same as no remembered path: replacing
+            // it with the default package would silently change which project the next start opens.
+            if (!_settings.LoadLastProjectAtStart()
+                || _settings.LastProject() is { Length: > 0 })
             {
                 return;
             }
