@@ -56,13 +56,21 @@ internal sealed partial class NativeSurfaceHost
             () => Volatile.Read(ref _wheelState).Options.RepeatKey,
             WheelCanOpen);
         WheelMenuStore.Changed += OnWheelStateChanged;
+        // The hook thread reads a frozen copy; a rule edited in settings must reach that copy
+        // without waiting for the system switch or the next program start.
+        _workspace.Triggers.Changed += OnWheelRulesChanged;
+        _workspace.Replaced += OnWheelRulesChanged;
     }
 
     private void DisposeWheel()
     {
         WheelMenuStore.Changed -= OnWheelStateChanged;
+        _workspace.Triggers.Changed -= OnWheelRulesChanged;
+        _workspace.Replaced -= OnWheelRulesChanged;
         CloseWheel();
     }
+
+    private void OnWheelRulesChanged(object? sender, EventArgs e) => RefreshWheelGate();
 
     /// <summary>Hands the hook thread a copy of the wheel's positions.</summary>
     internal void RefreshWheelGate()

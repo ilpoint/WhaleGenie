@@ -165,6 +165,11 @@ public partial class WebShellWindow : Window, ITriggerFocusProbe
     internal void OpenSettings()
     {
         // 菜单是置顶且不激活的；打开设置必须先把自己带到前台，否则页面在后台换了路由，人还留在游戏里。
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
+        }
+
         Show();
         Activate();
         _ = _bridge?.PushAsync("settings.openRequested", new { });
