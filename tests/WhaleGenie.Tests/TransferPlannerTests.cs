@@ -67,7 +67,7 @@ public class TransferPlannerTests
             Triggers = new ProjectTriggers(),
             Library = [new PublicMacroEntry("library-id", 4, new MacroItem { Name = "shared" })],
             HasProject = true,
-            FormatVersion = 35,
+            FormatVersion = MacroPackage.FormatVersion,
             AppVersion = "1.2.3",
             SavedUtc = "2026-01-01T00:00:00Z",
         };

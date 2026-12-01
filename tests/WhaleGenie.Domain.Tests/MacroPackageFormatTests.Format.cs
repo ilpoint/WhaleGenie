@@ -15,6 +15,10 @@ namespace WhaleGenie.Domain.Tests;
 // What a package refuses, and the child macros it carries.
 public partial class MacroPackageFormatTests
 {
+    [Fact]
+    public void The_package_format_is_one_step_above_the_last_release()
+        => Assert.Equal(34, MacroPackage.FormatVersion);
+
     [Theory]
     [InlineData(1)]
     [InlineData(10)]
