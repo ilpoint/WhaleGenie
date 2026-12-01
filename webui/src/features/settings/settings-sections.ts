@@ -11,8 +11,8 @@ import {
   renderWheelActions,
   renderWheelSettings,
   type WheelActions,
-  type WheelSlotDraft,
 } from './settings-wheel.js';
+import type { WheelSlotDraft } from './settings-wheel-draft.js';
 
 export interface SettingsSectionsHost {
   settings: SettingsState | null;
