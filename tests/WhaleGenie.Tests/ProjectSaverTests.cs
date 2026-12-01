@@ -82,6 +82,39 @@ public class ProjectSaverTests
     }
 
     [Fact]
+    public async Task Auto_save_puts_an_untitled_project_on_the_default_package()
+    {
+        var folder = Folder();
+        var package = AppPaths.DefaultProject;
+        try
+        {
+            if (File.Exists(package))
+            {
+                File.Delete(package);
+            }
+
+            var settings = Settings(folder, autoSave: true);
+            var project = new ProjectWorkspace();
+            using var auto = new ProjectSaver(project, settings, DirectUiDispatcher.Instance, TestProjectFiles.Service,
+                TimeSpan.FromMilliseconds(10));
+
+            project.AddMacro(new MacroItem { Name = "first" });
+
+            await Until(() => File.Exists(package) && !project.IsDirty);
+            Assert.Equal(package, project.CurrentPath);
+        }
+        finally
+        {
+            if (File.Exists(package))
+            {
+                File.Delete(package);
+            }
+
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
     public async Task A_change_is_written_after_the_quiet_period()
     {
         var folder = Folder();

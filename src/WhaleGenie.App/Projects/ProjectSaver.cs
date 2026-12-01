@@ -207,10 +207,22 @@ public sealed class ProjectSaver : IProjectSaver, IDisposable
         if (_disposed
             || _suspended
             || !_settings.LoadAutoSaveProject()
-            || !_workspace.IsDirty
-            || _workspace.CurrentPath is not { Length: > 0 })
+            || !_workspace.IsDirty)
         {
             return;
+        }
+
+        if (_workspace.CurrentPath is not { Length: > 0 })
+        {
+            // An untitled project has nowhere to write. When the person asked for a start with the
+            // remembered project, the default package is where the first change goes; when they
+            // asked for an empty start, keep it untitled and let the exit question choose a path.
+            if (!_settings.LoadLastProjectAtStart())
+            {
+                return;
+            }
+
+            _workspace.CurrentPath = WhaleGenie.Models.AppPaths.DefaultProject;
         }
 
         CancellationToken token;
