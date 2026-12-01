@@ -29,6 +29,13 @@ public class AppPathsTests
         Assert.StartsWith(AppPaths.State, AppPaths.Logs, StringComparison.Ordinal);
     }
 
+    /// <summary>The test suites keep package backups and unpacked assets under their own run folder.</summary>
+    [Fact]
+    public void The_test_run_keeps_package_working_files_out_of_the_persons_profile()
+    {
+        Assert.StartsWith(Path.GetTempPath(), AppPaths.Projects, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>
     /// 旧版本把设置存在程序目录旁。第一次用新版本时那份文件被搬过来，而不是被忽略、让用户重新
     /// 设一遍；搬走以后旧位置不再留下副本，免得两份各说各话。

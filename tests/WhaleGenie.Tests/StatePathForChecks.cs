@@ -4,6 +4,7 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using WhaleGenie.Localization;
 using WhaleGenie.Mcp;
+using WhaleGenie.Models;
 using WhaleGenie.Runtime;
 
 namespace WhaleGenie.Tests;
@@ -28,6 +29,13 @@ internal static class StatePathForChecks
         var folder = Path.Combine(Path.GetTempPath(), "whalegenie-tests");
         Directory.CreateDirectory(folder);
         var process = Environment.ProcessId.ToString(CultureInfo.InvariantCulture);
+
+        // Package backups and unpacked assets belong to the package path, so a suite that writes
+        // throwaway packages would otherwise leave a folder for every test under the person's
+        // roaming projects. Point the working root at this run's folder before the first save.
+        AppPaths.ProjectsOverride = Path.Combine(folder, "projects-" + process);
+        Directory.CreateDirectory(AppPaths.Projects);
+
         AppSettings.Shared.FilePath = Path.Combine(folder, "checks-settings-" + process + ".json");
         AppDiagnostics.FilePathOverride = Path.Combine(folder, "checks-runtime-" + process + ".log");
 
