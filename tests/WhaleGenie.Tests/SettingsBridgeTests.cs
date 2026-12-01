@@ -272,6 +272,14 @@ public class SettingsBridgeTests
             .Single(row => row.GetProperty("isBlocked").GetBoolean());
         Assert.Equal(ProjectTriggers.GroupKey(rule), blocked.GetProperty("key").GetString());
 
+        var preview = await Call(server, channel, "settings.menu.preview", new
+        {
+            key = blocked.GetProperty("key").GetString(),
+            blocked = true,
+        });
+        Assert.True(preview.GetProperty("menu").GetProperty("previewBlocked").GetBoolean());
+        Assert.Empty(preview.GetProperty("menu").GetProperty("previewPages").EnumerateArray());
+
         await Call(server, channel, "settings.menu.rule.edit", new
         {
             key = blocked.GetProperty("key").GetString(),
@@ -340,6 +348,39 @@ public class SettingsBridgeTests
             key = ProjectTriggers.GroupKey(project.Triggers.Wheel.BlockedRules.Single()),
         });
         Assert.Empty(project.Triggers.Wheel.BlockedRules);
+    }
+
+    [Fact]
+    public async Task Editing_a_blocked_wheel_rule_does_not_create_duplicate_keys()
+    {
+        using var files = new TempSettings();
+        var project = new MainViewModel();
+        var notepad = new WindowRule(Title: "Notepad", How: WindowHow.TitleContains);
+        var calculator = new WindowRule(Title: "Calculator", How: WindowHow.TitleContains);
+        Assert.True(project.Triggers.Wheel.Block(notepad));
+        Assert.True(project.Triggers.Wheel.Block(calculator));
+        var server = Server(project);
+        var channel = Channel(server);
+
+        await Call(server, channel, "settings.wheel.blocked.edit", new
+        {
+            key = ProjectTriggers.GroupKey(notepad),
+            rule = new
+            {
+                title = "Calculator",
+                process = string.Empty,
+                className = string.Empty,
+                handle = 0,
+                how = WindowHow.TitleContains,
+                caseSensitive = false,
+                trim = true,
+                multiline = false,
+            },
+        });
+
+        Assert.Equal(2, project.Triggers.Wheel.BlockedRules.Count);
+        Assert.Equal(2, project.Triggers.Wheel.BlockedRules
+            .Select(ProjectTriggers.GroupKey).Distinct(StringComparer.Ordinal).Count());
     }
 
     [Fact]

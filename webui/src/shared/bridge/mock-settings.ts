@@ -65,6 +65,7 @@ export function handleSettings(host: MockContext, method: string, params: Record
         case 'settings.menu.preview':
           result = setMenu(host, {
             previewRule: String(params['key'] ?? 'default'),
+            previewBlocked: params['blocked'] === true,
             previewPages: [{
               number: 1,
               cells: [{ row: 0, column: 0, macroName: '演示宏', enabled: true }],

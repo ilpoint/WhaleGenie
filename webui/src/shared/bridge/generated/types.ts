@@ -1640,6 +1640,7 @@ export interface SettingsMenuState {
   previewPages: SettingsMenuPreviewPage[];
   rememberPinned: boolean;
   onlyInPrograms: boolean;
+  previewBlocked: boolean;
 }
 
 export interface SettingsPatch {

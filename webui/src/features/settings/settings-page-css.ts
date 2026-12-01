@@ -375,6 +375,13 @@ export const settingsPageCss = css`
       display: grid;
       gap: 2px;
       min-width: 0;
+      border-radius: var(--borderRadiusSmall);
+      cursor: pointer;
+    }
+
+    .rule-text:focus-visible {
+      outline: var(--strokeWidthThick) solid var(--colorStrokeFocus2);
+      outline-offset: 2px;
     }
 
     .rule-text strong {

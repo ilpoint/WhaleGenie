@@ -147,7 +147,7 @@ export class WgSettings extends LitElement {
       clear: () => void this.menuState('settings.menu.clear'),
       addRule: () => this.openRuleEditor('menu-add'),
       addBlockedRule: () => this.openRuleEditor('menu-block-add'),
-      previewRule: (key) => void this.menuState('settings.menu.preview', { key }),
+      previewRule: (key, blocked) => void this.menuState('settings.menu.preview', { key, blocked }),
       editRule: (key, blocked) => this.openRuleEditor('menu-edit', key, blocked),
       removeRule: (key, blocked) =>
         void this.menuState('settings.menu.rule.remove', { key, blocked }),

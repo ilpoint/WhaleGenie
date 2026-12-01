@@ -48,6 +48,7 @@
     "rememberPinned": false,
     "onlyInPrograms": false,
     "previewRule": "default",
+    "previewBlocked": false,
     "previewPages": [
       {
         "number": 1,

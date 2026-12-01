@@ -13,7 +13,7 @@ export interface MenuActions {
   clear(): void;
   addRule(): void;
   addBlockedRule(): void;
-  previewRule(key: string): void;
+  previewRule(key: string, blocked: boolean): void;
   editRule(key: string, blocked: boolean): void;
   removeRule(key: string, blocked: boolean): void;
   moveRule(key: string, step: number): void;
@@ -71,12 +71,13 @@ export function renderMenu(state: SettingsMenuState, capturing: boolean, actions
       <p class="hint">${t('Settings.MenuRulePagesInMenu')}</p>
       <div class="rule-list" role="list">
         ${state.rules.map((rule) => html`
-          <div class="rule ${rule.key === state.previewRule ? 'selected' : ''}" role="listitem"
+          <div class="rule ${rule.key === state.previewRule && rule.isBlocked === state.previewBlocked ? 'selected' : ''}" role="listitem"
             draggable=${String(!rule.isDefault && !rule.isBlocked)}
             @dragstart=${(event: DragEvent) => startDrag(event, rule.key)}
             @dragover=${(event: DragEvent) => allowDrop(event, rule)}
             @drop=${(event: DragEvent) => drop(event, rule.key, actions)}>
-            <div class="rule-text" @click=${() => actions.previewRule(rule.key)}>
+            <div class="rule-text" role="button" tabindex="0" @click=${() => actions.previewRule(rule.key, rule.isBlocked)}
+              @keydown=${(event: KeyboardEvent) => previewByKey(event, rule.key, rule.isBlocked, actions)}>
               <strong>${rule.summary}</strong>
               <span>
                 ${rule.isDefault ? t('Settings.MenuRuleDefault') : nothing}
@@ -118,7 +119,8 @@ export function renderMenu(state: SettingsMenuState, capturing: boolean, actions
           <span class="note">${t('Settings.MenuPreviewHint')}</span>
         </div>
         ${state.previewPages.length > 0
-          ? html`<wg-menu-preview .pages=${state.previewPages}></wg-menu-preview>`
+          ? html`<wg-menu-preview .pages=${state.previewPages}
+              .resetKey=${state.previewRule + ':' + String(state.previewBlocked)}></wg-menu-preview>`
           : html`<p class="hint">${t('Settings.MenuPreviewEmpty')}</p>`}
       </div>
       ${state.problem ? html`<p class="error">${state.problem}</p>` : nothing}
@@ -144,5 +146,13 @@ function drop(event: DragEvent, target: string, actions: MenuActions): void {
   const source = event.dataTransfer?.getData('text/plain');
   if (source && source !== target) {
     actions.moveRuleTo(source, target);
+  }
+}
+
+function previewByKey(event: KeyboardEvent, key: string, blocked: boolean,
+  actions: MenuActions): void {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    actions.previewRule(key, blocked);
   }
 }

@@ -68,7 +68,8 @@ public sealed record SettingsMenuState(
     string PreviewRule,
     IReadOnlyList<SettingsMenuPreviewPage> PreviewPages,
     bool RememberPinned = false,
-    bool OnlyInPrograms = false);
+    bool OnlyInPrograms = false,
+    bool PreviewBlocked = false);
 
 /// <summary>One wheel dropdown value, already written as the string the page sends back.</summary>
 [BridgeContract]
