@@ -1,5 +1,6 @@
 using System;
 
+using WhaleGenie.Localization;
 using WhaleGenie.Models;
 
 namespace WhaleGenie.Domain.Tests;
@@ -93,10 +94,19 @@ public class MacroScheduleTests
     public void An_interval_schedule_is_described_with_its_gap_and_unit()
     {
         var timer = new TimerSpec(Interval: 5, Unit: ScheduleUnit.Minutes);
+        var previous = Strings.Current.Language;
+        try
+        {
+            Strings.Current.Language = Language.Chinese;
 
-        var described = MacroSchedule.Describe(timer);
+            var described = MacroSchedule.Describe(timer);
 
-        Assert.Contains("5", described);
-        Assert.Contains(WhaleGenie.Localization.Strings.Get("Schedule.Unit.Minutes"), described);
+            Assert.Contains("5", described);
+            Assert.Contains(Strings.Get("Schedule.Unit.Minutes"), described);
+        }
+        finally
+        {
+            Strings.Current.Language = previous;
+        }
     }
 }
