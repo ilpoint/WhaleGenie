@@ -345,18 +345,19 @@ internal static class ActionStrings
     /// </summary>
     private const string DetectModelHint =
         "这一步要使用的模型文件，用户自己准备的 YOLOv8 或 YOLO11 检测模型（.onnx）；"
-        + "模型输出必须是 YOLO 检测框格式，不是任意 ONNX 分类或分割模型。鲸灵不带模型，"
-        + "写在这里的就是这一步用的那个；第一次执行到这一步时读取一次，之后一直留着（同时最多留 3 个）。"
+        + "模型输出必须是 YOLO 检测框格式，不是任意 ONNX 分类或分割模型。新版 Ultralytics 导出的 ONNX"
+        + "会把类名写在模型里，通常不需要另配标签文件。鲸灵不带模型，写在这里的就是这一步用的那个；"
+        + "第一次执行到这一步时读取一次，之后一直留着（同时最多留 3 个）。"
         + "要识别其他对象，或改用在自己数据上训练出的模型，修改此项。";
 
     /// <summary>The hint the detection steps share for the file that names the model's classes.</summary>
     private const string DetectLabelFileHint =
-        "模型的类名表，一个类一行，顺序与模型训练时一致，所以第一行是第 0 类。默认留空，类名就没有"
-        + "名字；要用名字挑类（而不是写类序号）时把它填上。";
+        "模型的类名表，一个类一行，顺序与模型训练时一致，所以第一行是第 0 类。默认留空：新版 Ultralytics "
+        + "导出的 ONNX 会把 names 写在模型里，会自动读取；只有旧模型没有 names，或要覆盖模型里的名字时才填。";
 
     /// <summary>The hint the detection steps share for the classes they look for.</summary>
     private const string DetectLabelsHint =
-        "这一步认哪些类，一行一个，写类名（按标签文件里的名字，忽略大小写与两端空格）或类序号。"
+        "这一步认哪些类，一行一个，写类名（按模型自带或标签文件里的名字，忽略大小写与两端空格）或类序号。"
         + "默认留空，模型认识的每一类都算；只想认其中几类时填上，认起来也更快。";
 
     /// <summary>The hint the detection steps share for how sure the model has to be.</summary>
