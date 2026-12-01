@@ -1,5 +1,7 @@
 using WhaleGenie.Core.Devices;
+using WhaleGenie.Localization;
 using WhaleGenie.Platform.Windows;
+using WhaleGenie.Settings;
 
 namespace WhaleGenie.Runtime;
 
@@ -32,6 +34,18 @@ public static class SharedDevices
     }
 
     /// <summary>
+    /// Tells the shared layer which PP-OCR model to load. It reaches the reader only before that
+    /// reader has loaded; a running reader keeps its model until the layer is made again.
+    /// </summary>
+    public static void ConfigureOcrModel(string model)
+    {
+        if (_layer is not null)
+        {
+            _layer.OcrModel = PaddleOcrModelChoice.Normalize(model);
+        }
+    }
+
+    /// <summary>
     /// Lets go of everything the layer opened, on the way out of the program. The models and the
     /// capture sessions are the reason this exists: leaving them behind would hold the graphics
     /// device and the loaded models after the last window is gone.
@@ -47,5 +61,8 @@ public static class SharedDevices
     }
 
     /// <summary>The layer itself, made the first time anything asks for it.</summary>
-    private static WindowsDeviceLayer Layer => _layer ??= new WindowsDeviceLayer();
+    private static WindowsDeviceLayer Layer => _layer ??= new WindowsDeviceLayer
+    {
+        OcrModel = AppSettings.Shared.LoadOcrModel(),
+    };
 }

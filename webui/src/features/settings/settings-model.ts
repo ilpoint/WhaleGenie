@@ -16,6 +16,7 @@ export type EditableSetting =
   | 'soundSystem'
   | 'soundMacro'
   | 'preloadOcr'
+  | 'ocrModel'
   | 'frameRateFollow'
   | 'frameCache'
   | 'attachDriverAtStart'

@@ -15,6 +15,7 @@ public sealed record SettingsPatch(
     bool? SoundSystem,
     bool? SoundMacro,
     bool? PreloadOcr,
+    string? OcrModel,
     bool? FrameRateFollow,
     double? InputRate,
     double? FrameRate,

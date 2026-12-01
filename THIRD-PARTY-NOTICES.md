@@ -83,6 +83,7 @@ Lucide.Avalonia 0.2.33. Lucide is licensed under ISC and Lucide.Avalonia under M
   原生库 opencv_videoio_ffmpeg500_64.dll 里的 FFmpeg 按 LGPL-2.1 授权：
   <https://ffmpeg.org/legal.html>
 - Sdcb.SimdPaddleOCR，以及它带的模型 Sdcb.SimdPaddleOCR.Models.ChineseV6Tiny、
+  Sdcb.SimdPaddleOCR.Models.ChineseV6Small、Sdcb.SimdPaddleOCR.Models.ChineseV6Medium、
   Sdcb.SimdPaddleOCR.Models.TextLineOrientation — Apache-2.0
   <https://github.com/sdcb/SimdPaddleOCR>
   模型来自 PaddleOCR，同样按 Apache-2.0 授权：

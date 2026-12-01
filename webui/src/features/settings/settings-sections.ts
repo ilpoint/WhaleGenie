@@ -113,6 +113,19 @@ export function renderSettingsCards(host: SettingsSectionsHost): TemplateResult 
             <span class="note">${t('Settings.ReadingNote')}</span>
           </div>
           ${toggle(host, 'preloadOcr', 'Settings.PreloadOcr', { hint: 'Settings.PreloadOcrHint' })}
+          ${controlRow('Settings.OcrModel', html`
+            <select @change=${(event: Event) => void host.changeSetting('ocrModel', event)}>
+              <option value="tiny" ?selected=${settings.ocrModel === 'tiny'}>
+                ${t('Settings.OcrModel.Tiny')}
+              </option>
+              <option value="small" ?selected=${settings.ocrModel === 'small'}>
+                ${t('Settings.OcrModel.Small')}
+              </option>
+              <option value="medium" ?selected=${settings.ocrModel === 'medium'}>
+                ${t('Settings.OcrModel.Medium')}
+              </option>
+            </select>
+          `, { hint: 'Settings.OcrModelHint' })}
         </section>
         <section class="card" data-settings-section="input">
           <div class="card-head">

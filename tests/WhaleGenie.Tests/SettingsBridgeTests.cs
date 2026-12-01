@@ -58,6 +58,20 @@ public class SettingsBridgeTests
     }
 
     [Fact]
+    public async Task The_ocr_model_is_written_and_shown_through_the_bridge()
+    {
+        using var files = new TempSettings();
+        var server = Server(new MainViewModel());
+        var channel = Channel(server);
+
+        var answer = await Call(server, channel, "settings.update",
+            new { patch = new { ocrModel = "medium" } });
+
+        Assert.Equal("medium", answer.GetProperty("ocrModel").GetString());
+        Assert.Equal("medium", AppSettings.Shared.LoadOcrModel());
+    }
+
+    [Fact]
     public async Task The_public_macro_settings_are_written_and_shown()
     {
         using var files = new TempSettings();

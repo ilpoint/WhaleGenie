@@ -59,6 +59,7 @@
     "soundSystem": true,
     "soundMacro": false,
     "preloadOcr": false,
+    "ocrModel": "tiny",
     "inputRate": 20,
     "frameRateFollow": true,
     "frameRate": 60,

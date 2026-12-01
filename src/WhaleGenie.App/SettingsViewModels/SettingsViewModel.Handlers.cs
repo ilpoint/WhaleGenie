@@ -127,6 +127,28 @@ public partial class SettingsViewModel
     }
 
     /// <summary>
+    /// Stores the OCR model and tells the shared device layer which one to load next. The reader
+    /// may already have loaded a model, in which case this takes effect the next time the layer is
+    /// made; the settings hint says so.
+    /// </summary>
+    partial void OnOcrModelChanged(string value)
+    {
+        var model = value is "small" or "medium" ? value : AppSettings.UsualOcrModel;
+        if (model != value)
+        {
+            OcrModel = model;
+            return;
+        }
+
+        if (model != _settings.LoadOcrModel())
+        {
+            _settings.StoreOcrModel(model);
+        }
+
+        SharedDevices.ConfigureOcrModel(model);
+    }
+
+    /// <summary>
     /// The same, for the choice that puts the virtual keyboard and mouse on the machine at startup.
     /// The engine hears about it when the program starts, which is also when it acts on it.
     /// </summary>

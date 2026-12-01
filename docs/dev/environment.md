@@ -173,7 +173,7 @@ act 的宿主工作区里运行，因此 `%TEMP%` 与进程创建不受本机命
 | `SharpHook` | Platform.Windows：全局键鼠钩子与事件翻译；引擎用自己的 `HookCode` 与 `KeyNames` 命名按键，不依赖它，`KeyCodeParityTests` 保证这份列表与 `SharpHook.Data.KeyCode` 同名同值 |
 | `libVIIPER` | Platform.Windows：驱动级虚拟键鼠和 Xbox 360 手柄；原生库位于 `third_party/libVIIPER/` |
 | `OpenCvSharp5.Windows` | Platform.Windows：找图、找色和 YOLO 检测 |
-| `Sdcb.SimdPaddleOCR`、`Sdcb.SimdPaddleOCR.Models.ChineseV6Tiny` | Platform.Windows：离线 OCR 与中文模型 |
+| `Sdcb.SimdPaddleOCR`、`Sdcb.SimdPaddleOCR.Models.ChineseV6Tiny` / `ChineseV6Small` / `ChineseV6Medium` | Platform.Windows：离线 OCR 与中文模型；Tiny 为默认，Small / Medium 更准但占用更多内存 |
 | `FlaUI.UIA3` | Platform.Windows：UI Automation 查询与操作 |
 | `Microsoft.Playwright` | Platform.Windows：浏览器自动化，默认使用系统 Edge |
 | `CsvHelper` | Core：CSV 的引号、换行、空行和行尾处理；Core 只有这一个包 |

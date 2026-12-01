@@ -62,6 +62,7 @@ public partial class SettingsViewModel : ViewModelBase
         SystemAtStart = _settings.LoadSystemAtStart();
         EnabledFirst = _settings.LoadEnabledFirst();
         PreloadOcr = _settings.LoadPreloadOcr();
+        OcrModel = _settings.LoadOcrModel();
         InputRate = _settings.LoadInputRate();
         FrameRateFollow = _settings.LoadFrameRateFollow();
         FrameRate = FrameRateFollow

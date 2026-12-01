@@ -50,6 +50,7 @@ internal sealed partial class SettingsBridge : IBridgeHandler
         _settings.SoundSystem,
         _settings.SoundMacro,
         _settings.PreloadOcr,
+        _settings.OcrModel,
         _settings.InputRate,
         _settings.FrameRateFollow,
         _settings.FrameRate,
@@ -135,6 +136,7 @@ internal sealed partial class SettingsBridge : IBridgeHandler
         if (patch.SoundSystem is { } soundSystem) { _settings.SoundSystem = soundSystem; touched = true; }
         if (patch.SoundMacro is { } soundMacro) { _settings.SoundMacro = soundMacro; touched = true; }
         if (patch.PreloadOcr is { } preloadOcr) { _settings.PreloadOcr = preloadOcr; touched = true; }
+        if (patch.OcrModel is { } ocrModel) { _settings.OcrModel = ocrModel; touched = true; }
         if (patch.FrameRateFollow is { } frameRateFollow) { _settings.FrameRateFollow = frameRateFollow; touched = true; }
         if (patch.FrameCache is { } frameCache) { _settings.FrameCache = frameCache; touched = true; }
         if (patch.AttachDriverAtStart is { } attachDriver) { _settings.AttachDriverAtStart = attachDriver; touched = true; }

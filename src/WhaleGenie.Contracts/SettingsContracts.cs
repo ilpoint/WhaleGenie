@@ -179,6 +179,7 @@ public sealed record SettingsState(
     bool SoundSystem,
     bool SoundMacro,
     bool PreloadOcr,
+    string OcrModel,
     double InputRate,
     bool FrameRateFollow,
     double FrameRate,

@@ -192,6 +192,13 @@ public partial class SettingsViewModel
     public partial bool PreloadOcr { get; set; }
 
     /// <summary>
+    /// The PP-OCR model used for text recognition: tiny, small or medium. It takes effect when the
+    /// reader is first loaded, or at the next start if it is already loaded.
+    /// </summary>
+    [ObservableProperty]
+    public partial string OcrModel { get; set; } = "tiny";
+
+    /// <summary>
     /// What this machine has of the two pieces driver-level input needs. Read once when the window
     /// opens: installing a driver is not something that happens while the window sits there.
     /// </summary>

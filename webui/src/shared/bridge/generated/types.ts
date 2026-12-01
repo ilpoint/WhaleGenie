@@ -1652,6 +1652,7 @@ export interface SettingsPatch {
   soundSystem?: boolean | null;
   soundMacro?: boolean | null;
   preloadOcr?: boolean | null;
+  ocrModel?: string | null;
   frameRateFollow?: boolean | null;
   inputRate?: number | null;
   frameRate?: number | null;
@@ -1679,6 +1680,7 @@ export interface SettingsState {
   soundSystem: boolean;
   soundMacro: boolean;
   preloadOcr: boolean;
+  ocrModel: string;
   inputRate: number;
   frameRateFollow: boolean;
   frameRate: number;
