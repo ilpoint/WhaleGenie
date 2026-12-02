@@ -273,15 +273,16 @@ internal sealed class ScreenSight(IDeviceLayer devices, VariableStore variables,
             // read: this is the reading a macro has always done, at the cost it has always had.
             var exact = devices.Screen.Capture(new ScreenCaptureRequest(x, y, width, height,
                 method, source));
-            Taken(window, exact.Method);
+            Taken(window, exact);
             return exact;
         }
 
         if (devices.Frames.Recall(source, method, age, out var kept)
             && Covers(kept.Frame, kept.Origin, x, y, width, height))
         {
-            Taken(window, kept.Method);
-            return Cut(kept.Frame, kept.Origin, x, y, width, height, kept.Method);
+            var cut = Cut(kept, x, y, width, height);
+            Taken(window, cut);
+            return cut;
         }
 
         // The whole of what the step is reading, so that the other regions of the same step — and
@@ -295,8 +296,9 @@ internal sealed class ScreenSight(IDeviceLayer devices, VariableStore variables,
             : devices.Screen.Capture(new ScreenCaptureRequest(x, y, width, height, method, source));
 
         devices.Frames.Keep(source, method, taken);
-        Taken(window, taken.Method);
-        return Cut(taken.Frame, taken.Origin, x, y, width, height, taken.Method);
+        var cropped = Cut(taken, x, y, width, height);
+        Taken(window, cropped);
+        return cropped;
     }
 
     /// <summary>The whole of what a step reads from: the window, or the screen.</summary>
@@ -309,8 +311,14 @@ internal sealed class ScreenSight(IDeviceLayer devices, VariableStore variables,
                 new ScreenCaptureRequest(desk.Left, desk.Top, desk.Width, desk.Height, method));
         }
 
-        return devices.Screen.Capture(new ScreenCaptureRequest(window.Location.X, window.Location.Y,
-            window.Size.Width, window.Size.Height, method, window.Handle));
+        // The whole of a window is asked for in the same client-area coordinates every other window
+        // reading uses. The visible frame also holds the title bar and the border, so asking for it
+        // here and cutting the client area out afterwards would shift every region by the height of
+        // the title bar whenever the two paths disagreed about which rectangle they meant.
+        var client = devices.Windows.ClientOrigin(window.Handle);
+        var size = devices.Windows.ClientSize(window.Handle);
+        return devices.Screen.Capture(new ScreenCaptureRequest(client.X, client.Y, size.Width,
+            size.Height, method, window.Handle));
     }
 
     /// <summary>True when a picture taken whole covers the rectangle a step is asking for.</summary>
@@ -324,12 +332,13 @@ internal sealed class ScreenSight(IDeviceLayer devices, VariableStore variables,
     /// picture is cut down to what is there, the way a window read as itself is, and one altogether
     /// outside the picture is nothing to look at.
     /// </summary>
-    private static ScreenShot Cut(ImageFrame whole, ScreenPoint origin, int x, int y, int width,
-        int height, CaptureWay method)
+    private static ScreenShot Cut(ScreenShot taken, int x, int y, int width, int height)
     {
+        var whole = taken.Frame;
+        var origin = taken.Origin;
         if (origin.X == x && origin.Y == y && whole.Width == width && whole.Height == height)
         {
-            return new ScreenShot(whole, origin, method);
+            return taken;
         }
 
         var left = Math.Max(0, x - origin.X);
@@ -348,8 +357,11 @@ internal sealed class ScreenSight(IDeviceLayer devices, VariableStore variables,
                 (long)row * (right - left) * 4, (right - left) * 4);
         }
 
+        var diagnostics = taken.Diagnostics is { } known
+            ? known with { Request = new ScreenRect(x, y, width, height) }
+            : null;
         return new ScreenShot(new ImageFrame(right - left, bottom - top, kept),
-            new ScreenPoint(origin.X + left, origin.Y + top), method);
+            new ScreenPoint(origin.X + left, origin.Y + top), taken.Method, diagnostics);
     }
 
     /// <summary>
@@ -357,10 +369,11 @@ internal sealed class ScreenSight(IDeviceLayer devices, VariableStore variables,
     /// here, whether it read the screen or read a picture already in hand, so a step that came out
     /// wrong can be asked what it was really looking at.
     /// </summary>
-    private void Taken(WindowInfo? window, CaptureWay method)
+    private void Taken(WindowInfo? window, ScreenShot shot)
     {
         here.TakenWindow = window?.Title ?? string.Empty;
-        here.TakenMethod = method;
+        here.TakenMethod = shot.Method;
+        here.TakenCapture = shot.Diagnostics;
     }
 
     /// <summary>Tells whoever is watching which window the next picture comes out of.</summary>
@@ -474,6 +487,7 @@ internal sealed class ScreenSight(IDeviceLayer devices, VariableStore variables,
             PictureCount = pictures,
             Source = here.TakenWindow,
             Method = here.TakenMethod ?? CaptureWay.Auto,
+            Capture = here.TakenCapture,
         };
     }
 

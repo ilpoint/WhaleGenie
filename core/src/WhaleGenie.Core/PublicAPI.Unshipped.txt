@@ -40,3 +40,43 @@ WhaleGenie.Core.Devices.IFileDevice.Copy(string! from, string! to, System.Thread
 WhaleGenie.Core.Devices.IFileDevice.Unzip(string! from, string! folder, string! ifExists) -> void
 WhaleGenie.Core.Devices.IFileDevice.Unzip(string! from, string! folder, string! ifExists, System.Threading.CancellationToken token) -> void
 WhaleGenie.Core.Devices.IFileDevice.Zip(string! folder, string! to, bool includeTopFolder, System.Threading.CancellationToken token) -> void
+WhaleGenie.Core.Devices.CaptureDiagnostics
+WhaleGenie.Core.Devices.CaptureDiagnostics.CaptureDiagnostics(WhaleGenie.Core.Devices.ScreenRect Request, WhaleGenie.Core.Devices.ScreenRect? Client = null, WhaleGenie.Core.Devices.ScreenRect? VisibleFrame = null, WhaleGenie.Core.Devices.ScreenSize? ContentSize = null, int FrameWidth = 0, int FrameHeight = 0, uint RowPitch = 0, int TightStride = 0, WhaleGenie.Core.Devices.CaptureWay Way = WhaleGenie.Core.Devices.CaptureWay.Auto, int DisplayCount = 0, int ScalePercent = 0) -> void
+WhaleGenie.Core.Devices.CaptureDiagnostics.Client.get -> WhaleGenie.Core.Devices.ScreenRect?
+WhaleGenie.Core.Devices.CaptureDiagnostics.Client.init -> void
+WhaleGenie.Core.Devices.CaptureDiagnostics.ContentSize.get -> WhaleGenie.Core.Devices.ScreenSize?
+WhaleGenie.Core.Devices.CaptureDiagnostics.ContentSize.init -> void
+WhaleGenie.Core.Devices.CaptureDiagnostics.Deconstruct(out WhaleGenie.Core.Devices.ScreenRect Request, out WhaleGenie.Core.Devices.ScreenRect? Client, out WhaleGenie.Core.Devices.ScreenRect? VisibleFrame, out WhaleGenie.Core.Devices.ScreenSize? ContentSize, out int FrameWidth, out int FrameHeight, out uint RowPitch, out int TightStride, out WhaleGenie.Core.Devices.CaptureWay Way, out int DisplayCount, out int ScalePercent) -> void
+WhaleGenie.Core.Devices.CaptureDiagnostics.DisplayCount.get -> int
+WhaleGenie.Core.Devices.CaptureDiagnostics.DisplayCount.init -> void
+WhaleGenie.Core.Devices.CaptureDiagnostics.Equals(WhaleGenie.Core.Devices.CaptureDiagnostics? other) -> bool
+WhaleGenie.Core.Devices.CaptureDiagnostics.FrameHeight.get -> int
+WhaleGenie.Core.Devices.CaptureDiagnostics.FrameHeight.init -> void
+WhaleGenie.Core.Devices.CaptureDiagnostics.FrameWidth.get -> int
+WhaleGenie.Core.Devices.CaptureDiagnostics.FrameWidth.init -> void
+WhaleGenie.Core.Devices.CaptureDiagnostics.Request.get -> WhaleGenie.Core.Devices.ScreenRect
+WhaleGenie.Core.Devices.CaptureDiagnostics.Request.init -> void
+WhaleGenie.Core.Devices.CaptureDiagnostics.RowPitch.get -> uint
+WhaleGenie.Core.Devices.CaptureDiagnostics.RowPitch.init -> void
+WhaleGenie.Core.Devices.CaptureDiagnostics.ScalePercent.get -> int
+WhaleGenie.Core.Devices.CaptureDiagnostics.ScalePercent.init -> void
+WhaleGenie.Core.Devices.CaptureDiagnostics.TightStride.get -> int
+WhaleGenie.Core.Devices.CaptureDiagnostics.TightStride.init -> void
+WhaleGenie.Core.Devices.CaptureDiagnostics.VisibleFrame.get -> WhaleGenie.Core.Devices.ScreenRect?
+WhaleGenie.Core.Devices.CaptureDiagnostics.VisibleFrame.init -> void
+WhaleGenie.Core.Devices.CaptureDiagnostics.Way.get -> WhaleGenie.Core.Devices.CaptureWay
+WhaleGenie.Core.Devices.CaptureDiagnostics.Way.init -> void
+override WhaleGenie.Core.Devices.CaptureDiagnostics.Equals(object? obj) -> bool
+override WhaleGenie.Core.Devices.CaptureDiagnostics.GetHashCode() -> int
+override WhaleGenie.Core.Devices.CaptureDiagnostics.ToString() -> string!
+static WhaleGenie.Core.Devices.CaptureDiagnostics.operator !=(WhaleGenie.Core.Devices.CaptureDiagnostics? left, WhaleGenie.Core.Devices.CaptureDiagnostics? right) -> bool
+static WhaleGenie.Core.Devices.CaptureDiagnostics.operator ==(WhaleGenie.Core.Devices.CaptureDiagnostics? left, WhaleGenie.Core.Devices.CaptureDiagnostics? right) -> bool
+WhaleGenie.Core.Devices.CaptureDiagnostics.<Clone>$() -> WhaleGenie.Core.Devices.CaptureDiagnostics!
+WhaleGenie.Core.Devices.ScreenShot.Deconstruct(out WhaleGenie.Core.Devices.ImageFrame! Frame, out WhaleGenie.Core.Devices.ScreenPoint Origin, out WhaleGenie.Core.Devices.CaptureWay Method, out WhaleGenie.Core.Devices.CaptureDiagnostics? Diagnostics) -> void
+WhaleGenie.Core.Devices.ScreenShot.Diagnostics.get -> WhaleGenie.Core.Devices.CaptureDiagnostics?
+WhaleGenie.Core.Devices.ScreenShot.Diagnostics.init -> void
+WhaleGenie.Core.Devices.ScreenShot.ScreenShot(WhaleGenie.Core.Devices.ImageFrame! Frame, WhaleGenie.Core.Devices.ScreenPoint Origin, WhaleGenie.Core.Devices.CaptureWay Method, WhaleGenie.Core.Devices.CaptureDiagnostics? Diagnostics = null) -> void
+WhaleGenie.Core.Execution.StepLook.Capture.get -> WhaleGenie.Core.Devices.CaptureDiagnostics?
+WhaleGenie.Core.Execution.StepLook.Capture.init -> void
+*REMOVED*WhaleGenie.Core.Devices.ScreenShot.Deconstruct(out WhaleGenie.Core.Devices.ImageFrame! Frame, out WhaleGenie.Core.Devices.ScreenPoint Origin, out WhaleGenie.Core.Devices.CaptureWay Method) -> void
+*REMOVED*WhaleGenie.Core.Devices.ScreenShot.ScreenShot(WhaleGenie.Core.Devices.ImageFrame! Frame, WhaleGenie.Core.Devices.ScreenPoint Origin, WhaleGenie.Core.Devices.CaptureWay Method) -> void

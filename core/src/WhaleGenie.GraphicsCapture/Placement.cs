@@ -81,7 +81,13 @@ internal static class Placement
         var pixels = new byte[(long)width * height * 4];
         Blit(source, left - sourceX, top - sourceY, pixels, width, left - x, top - y,
             right - left, bottom - top);
-        return new ScreenGrab(width, height, pixels, source.Used);
+
+        // The picture is now the rectangle that was asked for, so the request recorded beside it
+        // says that rectangle rather than whatever larger thing the source was read from.
+        var diagnostics = source.Diagnostics is { } known
+            ? known with { Request = new ScreenRect(x, y, width, height) }
+            : null;
+        return new ScreenGrab(width, height, pixels, source.Used, diagnostics);
     }
 
     /// <summary>

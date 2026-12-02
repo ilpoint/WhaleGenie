@@ -271,7 +271,8 @@ public sealed class FrameShelf
 /// "automatic" is a question rather than an answer, and a step that came out wrong is worth being
 /// able to ask what it was really read with.
 /// </summary>
-public readonly record struct ScreenShot(ImageFrame Frame, ScreenPoint Origin, CaptureWay Method);
+public readonly record struct ScreenShot(ImageFrame Frame, ScreenPoint Origin, CaptureWay Method,
+    CaptureDiagnostics? Diagnostics = null);
 
 /// <summary>
 /// One region to read, and where its pixels should come from. The rectangle is in screen pixels,

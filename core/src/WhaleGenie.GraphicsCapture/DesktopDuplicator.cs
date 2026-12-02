@@ -418,12 +418,7 @@ internal sealed class DesktopDuplicator : IDisposable
             var mapped = context.Map(staging, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
             try
             {
-                var bytes = Whole ??= new byte[(long)Width * Height * 4];
-                for (var row = 0; row < Height; row++)
-                {
-                    Marshal.Copy(mapped.DataPointer + (row * (int)mapped.RowPitch), bytes,
-                        row * Width * 4, Width * 4);
-                }
+                Whole = PixelRows.CopyPacked(mapped.DataPointer, Width, Height, mapped.RowPitch);
             }
             finally
             {

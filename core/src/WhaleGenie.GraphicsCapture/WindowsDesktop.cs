@@ -63,7 +63,11 @@ internal static class WindowsDesktop
 
             var pixels = new byte[(long)width * height * 4];
             Marshal.Copy(bits, pixels, 0, pixels.Length);
-            return new ScreenGrab(width, height, pixels, CaptureWay.Gdi);
+            return new ScreenGrab(width, height, pixels, CaptureWay.Gdi,
+                new CaptureDiagnostics(new ScreenRect(x, y, width, height),
+                    FrameWidth: width, FrameHeight: height,
+                    RowPitch: (uint)(width * 4), TightStride: width * 4, Way: CaptureWay.Gdi,
+                    DisplayCount: 1));
         }
         finally
         {
@@ -124,7 +128,17 @@ internal static class WindowsDesktop
                 pixels[at] = 0xFF;
             }
 
-            return new ScreenGrab(frame.Width, frame.Height, pixels, CaptureWay.PrintWindow);
+            var client = Geometry(handle).Content;
+            var seen = Visible(handle);
+            return new ScreenGrab(frame.Width, frame.Height, pixels, CaptureWay.PrintWindow,
+                new CaptureDiagnostics(
+                    new ScreenRect(frame.X, frame.Y, frame.Width, frame.Height),
+                    Client: new ScreenRect(client.X, client.Y, client.Width, client.Height),
+                    VisibleFrame: new ScreenRect(seen.X, seen.Y, seen.Width, seen.Height),
+                    ContentSize: new ScreenSize(frame.Width, frame.Height),
+                    FrameWidth: frame.Width, FrameHeight: frame.Height,
+                    RowPitch: (uint)(frame.Width * 4), TightStride: frame.Width * 4,
+                    Way: CaptureWay.PrintWindow, DisplayCount: 1));
         }
         finally
         {
