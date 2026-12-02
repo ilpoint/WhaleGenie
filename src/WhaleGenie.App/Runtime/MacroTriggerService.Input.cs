@@ -243,10 +243,12 @@ public sealed partial class MacroTriggerService
         }
 
         // The held keys are what a combination is answered from, so a press is written down before
-        // anything is asked and a release is forgotten before it is.
+        // anything is asked and a release is forgotten before it is. A press of a key that is
+        // already down is the repeat Windows sends while the key is held, not a new press.
+        var repeat = false;
         if (pressed)
         {
-            _hub.Hold(name);
+            repeat = !_hub.Hold(name);
             if (ResetsTyped(name))
             {
                 _hub.ResetTyped();
@@ -261,6 +263,13 @@ public sealed partial class MacroTriggerService
         // something. The held state above still moves, so a combination sees what is down; only
         // the trigger is kept from answering it.
         if (WhaleGenieInputGate.RecentlySent(name))
+        {
+            return;
+        }
+
+        // A held key keeps sending KeyDown. Only the first is the person pressing it: the repeats
+        // must not start a macro again, nor toggle a running one off, while the key stays down.
+        if (repeat)
         {
             return;
         }

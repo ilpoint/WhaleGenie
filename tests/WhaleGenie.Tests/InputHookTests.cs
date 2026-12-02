@@ -78,6 +78,10 @@ public class InputHookTests
 
             service.StopAll();
 
+            // Let go before the same key is tried again, so the second one is a first press and the
+            // only thing that can keep it from answering is that the program sent it itself.
+            service.Answer(Key("F6"), pressed: false);
+
             // The same key, a moment after this program sent it itself, is its own output: a macro
             // that presses the very key another macro waits for must not set it off.
             WhaleGenieInputGate.Note("F6");
@@ -125,6 +129,7 @@ public class InputHookTests
             service.Answer(Key("S"), pressed: true);
             await Task.Delay(200);
             Assert.False(service.IsRunning(macro.Name));
+            service.Answer(Key("S"), pressed: false);
 
             // With the modifiers down it is, and which side of each was pressed does not matter:
             // a combination writes its modifiers without a side.
@@ -134,9 +139,101 @@ public class InputHookTests
 
             Assert.True(await Started(service, macro), "the combination did not start its macro");
 
+            service.Answer(Key("S"), pressed: false);
+            service.Answer(Key("右Shift"), pressed: false);
+            service.Answer(Key("左Ctrl"), pressed: false);
             service.StopAll();
             return true;
         });
+    }
+
+    /// <summary>
+    /// A key held down sends a KeyDown over and over. Those are one press, not many: a macro that
+    /// repeats "on press" must not be started again each time the keyboard repeats the key.
+    /// </summary>
+    [Fact]
+    public void A_held_key_does_not_start_its_press_macro_again()
+    {
+        Ui.RunAsync(async () =>
+        {
+            var macro = SlowMacro("按住只跑一次的");
+
+            var hook = new FakeInputHook();
+            using var service = new MacroTriggerService(
+                NullDeviceLayer.Instance, new VariableSession(), new NoWindowEvents(), hook);
+            service.Publish(TriggerPlans.For(macro, new KeySpec("F6", MacroLoop.Press)));
+            service.IsEnabled = true;
+
+            // The first press starts it. Stopping it by hand leaves the key down: the macro has
+            // finished while the person still holds the key.
+            service.Answer(Key("F6"), pressed: true);
+            Assert.True(await Started(service, macro), "the first press did not start the macro");
+            service.Stop(macro.Name);
+            await Stopped(service, macro);
+
+            // The keyboard now repeats the KeyDown while the key stays down. It is the same press,
+            // so it must not start the macro again.
+            service.Answer(Key("F6"), pressed: true);
+
+            Assert.False(service.IsRunning(macro.Name),
+                "holding the key started its macro again");
+
+            service.Answer(Key("F6"), pressed: false);
+            service.StopAll();
+            return true;
+        });
+    }
+
+    /// <summary>
+    /// The same rule for a toggle: the repeated key-down of a held key is not a second press, so a
+    /// running toggle macro is not switched off by the very key that turned it on.
+    /// </summary>
+    [Fact]
+    public void A_held_toggle_key_does_not_switch_its_macro_off()
+    {
+        Ui.RunAsync(async () =>
+        {
+            var macro = SlowMacro("按住不关的");
+
+            var hook = new FakeInputHook();
+            using var service = new MacroTriggerService(
+                NullDeviceLayer.Instance, new VariableSession(), new NoWindowEvents(), hook);
+            service.Publish(TriggerPlans.For(macro, new KeySpec("F6", MacroLoop.Toggle)));
+            service.IsEnabled = true;
+
+            service.Answer(Key("F6"), pressed: true);
+            Assert.True(await Started(service, macro), "the toggle press did not start the macro");
+
+            // The key is still down and Windows repeats its KeyDown; that is not a second press.
+            service.Answer(Key("F6"), pressed: true);
+
+            Assert.True(service.IsRunning(macro.Name),
+                "holding the toggle key switched its own macro off");
+
+            service.Answer(Key("F6"), pressed: false);
+            service.StopAll();
+            return true;
+        });
+    }
+
+    /// <summary>A macro that runs long enough to still be running when it is asked about.</summary>
+    private static MacroItem SlowMacro(string name)
+    {
+        var macro = new MacroItem { Name = name };
+        macro.Steps.Add(new MacroStep
+        {
+            Type = "control.delay",
+            Parameters =
+            [
+                new StepParameter
+                {
+                    Name = "ms",
+                    Kind = ActionParameterKind.Number,
+                    Written = Formula.Number(800),
+                },
+            ],
+        });
+        return macro;
     }
 
     /// <summary>True when a file under the interface project carries the library's name.</summary>
@@ -169,6 +266,20 @@ public class InputHookTests
         }
 
         return false;
+    }
+
+    /// <summary>Waits for a macro to stop being reported as running.</summary>
+    private static async Task Stopped(MacroTriggerService service, MacroItem macro)
+    {
+        for (var waited = 0; waited < 2000; waited += 20)
+        {
+            if (!service.IsRunning(macro.Name))
+            {
+                return;
+            }
+
+            await Task.Delay(20);
+        }
     }
 
     /// <summary>
