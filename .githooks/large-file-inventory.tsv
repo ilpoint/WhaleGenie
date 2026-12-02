@@ -179,6 +179,7 @@
 20172	docs/manual/05-values-and-placement.md	keep: 值语义与放置规则的用户说明，字段、范围与超时口径需要在同一处对照
 318	tests/WhaleGenie.Tests/HeadlessEditorSession.SubMacrosTests.cs	keep: 子宏会话命令的一族用例（新建/导入/子文档归属），共用同一套宿主和断言
 342	tests/WhaleGenie.Domain.Tests/StepShapeRoundTripTests.cs	keep: 形状法则的单一测试，按动作与形状生成用例
-370	src/WhaleGenie.App/Runtime/MacroTriggerService.Input.cs	keep: 键、鼠标与按键替换共用同一个钩子入口，顺序与吞键规则必须在一处读完
+379	src/WhaleGenie.App/Runtime/MacroTriggerService.Input.cs	keep: 键、鼠标与按键替换共用同一个钩子入口，顺序与吞键规则必须在一处读完
+333	tests/WhaleGenie.Tests/InputHookTests.cs	keep: 键盘与鼠标输入到达引擎的单一测试，共用同一套假钩子与断言
 527	core/src/WhaleGenie.Platform.Windows/OnnxModelMetadata.cs	keep: ONNX protobuf 元数据读取与类别名解析属于同一份读取器
 22088	webui/e2e/settings.spec.ts	keep: 设置窗口行为的一组端到端用例，围绕同一页面与同一套 mock 契约

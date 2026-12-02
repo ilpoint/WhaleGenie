@@ -131,13 +131,19 @@ public class GamepadTriggerTests
 
             service.Answer(Key("F6"), pressed: true);
             Assert.False(service.IsRunning(macro.Macro.Name), "the key alone answered a combination");
+            service.Answer(Key("F6"), pressed: false);
 
+            // The controller button held first, then the key: a chord fires on the key that comes
+            // last, with everything else already down.
             pad.Down = GamepadButtons.A;
             service.LookAtGamepad();
             service.Answer(Key("F6"), pressed: true);
             Assert.True(service.IsRunning(macro.Macro.Name),
                 "the combination did not start its macro");
 
+            service.Answer(Key("F6"), pressed: false);
+            pad.Down = GamepadButtons.None;
+            service.LookAtGamepad();
             service.StopAll();
             return true;
         });

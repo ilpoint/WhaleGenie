@@ -12,11 +12,15 @@ internal sealed class HeldKeys
     private readonly object _gate = new();
     private readonly HashSet<string> _keys = new(StringComparer.OrdinalIgnoreCase);
 
-    public void Press(string key)
+    /// <summary>
+    /// Writes a key or button down. True when it was not down already: the keyboard repeats a held
+    /// key, and a repeat is not a fresh press.
+    /// </summary>
+    public bool Press(string key)
     {
         lock (_gate)
         {
-            _keys.Add(key);
+            return _keys.Add(key);
         }
     }
 

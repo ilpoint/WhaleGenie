@@ -186,8 +186,11 @@ internal sealed class TriggerHub : IDisposable
     /// </summary>
     public bool Hotstring(DateTime now, KeyHookEvent e) => _hotstrings.Press(Round(now), e);
 
-    /// <summary>A key or controller button going down, for the combinations answered later.</summary>
-    public void Hold(string key) => _held.Press(key);
+    /// <summary>
+    /// A key or controller button going down, for the combinations answered later. True when it was
+    /// not down already, so the repeat the keyboard sends for a held key is told apart from a press.
+    /// </summary>
+    public bool Hold(string key) => _held.Press(key);
 
     /// <summary>A key or controller button coming up.</summary>
     public void Release(string key) => _held.Release(key);
