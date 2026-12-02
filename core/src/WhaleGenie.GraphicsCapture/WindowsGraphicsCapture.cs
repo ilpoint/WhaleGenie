@@ -209,7 +209,7 @@ internal sealed class WindowsCaptureSession : IPictureSource
         {
             var display = new ScreenRect(_key.Display.Left, _key.Display.Top, size.Width, size.Height);
             var grab = new ScreenGrab(size.Width, size.Height, pixels, CaptureWay.GraphicsCapture,
-                diagnostics with { Request = display });
+                diagnostics with { Request = display, ScalePercent = WindowsDesktop.ScalePercent(0) });
             return new Picture(grab, _key.Display.Left, _key.Display.Top);
         }
 
@@ -231,6 +231,7 @@ internal sealed class WindowsCaptureSession : IPictureSource
             {
                 Client = new ScreenRect(client.X, client.Y, client.Width, client.Height),
                 VisibleFrame = new ScreenRect(visible.X, visible.Y, visible.Width, visible.Height),
+                ScalePercent = WindowsDesktop.ScalePercent(_key.Window),
             });
         return new Picture(windowGrab, origin.X, origin.Y);
     }

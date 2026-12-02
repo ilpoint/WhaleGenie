@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import type { RunLook, RunState } from '../../shared/bridge/protocol.js';
+import type { LookMetadata, RunLook, RunState } from '../../shared/bridge/protocol.js';
 import { t } from '../../shared/strings/strings.js';
 import { outcomeText, whereText } from '../look/index.js';
 import '../look/index.js';
@@ -87,6 +87,7 @@ function activeCard(look: RunLook, actions: LookActions): TemplateResult {
         <div class="look-step">${caption(look)}</div>
         <div class="look-summary">${outcomeText(look.view)}</div>
         <div class="look-detail">${whereText(look.view)}</div>
+        <div class="look-detail">${metadataSummary(look.metadata ?? look.view.metadata)}</div>
         <div class="look-count">${t('Look.FoundCount').replace('{0}', String(found.length))}</div>
         <fluent-button appearance="accent" @click=${() => actions.open(look.stepId)}>
           ${t('Look.OpenFull')}
@@ -145,4 +146,15 @@ function renderViewer(look: RunLook | null, viewer: LookViewerState,
 /** 缩略图下面那一行：哪一步的、用哪种动作看的、找的是什么。 */
 function caption(look: RunLook): string {
   return `${look.stepId} · ${look.type}${look.looking ? ' · ' + look.looking : ''}`;
+}
+
+/** 取景摘要：这一帧多大、当时的缩放是多少，用来先分清是取景错了还是预览画错了。 */
+function metadataSummary(meta: LookMetadata | null): string {
+  if (meta === null) {
+    return '';
+  }
+
+  const scale = meta.scalePercent > 0 ? `${meta.scalePercent}%` : t('Look.Meta.Unknown');
+  return `${meta.resolution.width}×${meta.resolution.height} · `
+    + t('Look.Meta.Scale').replace('{0}', scale);
 }

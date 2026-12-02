@@ -61,6 +61,7 @@ function mockView(image: string): LookView {
     method: 'gdi',
     pictureNumber: 2,
     pictureCount: 3,
+    metadata: null,
   };
 }
 

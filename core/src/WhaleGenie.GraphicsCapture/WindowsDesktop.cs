@@ -67,7 +67,7 @@ internal static class WindowsDesktop
                 new CaptureDiagnostics(new ScreenRect(x, y, width, height),
                     FrameWidth: width, FrameHeight: height,
                     RowPitch: (uint)(width * 4), TightStride: width * 4, Way: CaptureWay.Gdi,
-                    DisplayCount: 1));
+                    DisplayCount: 1, ScalePercent: ScalePercent(0)));
         }
         finally
         {
@@ -138,7 +138,8 @@ internal static class WindowsDesktop
                     ContentSize: new ScreenSize(frame.Width, frame.Height),
                     FrameWidth: frame.Width, FrameHeight: frame.Height,
                     RowPitch: (uint)(frame.Width * 4), TightStride: frame.Width * 4,
-                    Way: CaptureWay.PrintWindow, DisplayCount: 1));
+                    Way: CaptureWay.PrintWindow, DisplayCount: 1,
+                    ScalePercent: ScalePercent(handle)));
         }
         finally
         {
@@ -181,6 +182,29 @@ internal static class WindowsDesktop
         }
 
         return new WindowPlaces(seen.Left, seen.Top, seen.Right - seen.Left, seen.Bottom - seen.Top);
+    }
+
+    /// <summary>
+    /// How much the display a window is on scales what it draws, as a percentage of the 96 dots to
+    /// the inch the desktop reports unscaled pixels in: 100 for no scaling, 125, 150 and 200 for the
+    /// usual enlarged settings. Asking the window rather than the program keeps two windows on two
+    /// displays each answered for their own display. Zero when the system will not say.
+    /// </summary>
+    public static int ScalePercent(long handle)
+    {
+        try
+        {
+            var dpi = handle == 0 ? GetDpiForSystem() : GetDpiForWindow(new IntPtr(handle));
+            return dpi > 0
+                ? Math.Max(1, (int)Math.Round(dpi * 100.0 / 96, MidpointRounding.AwayFromZero))
+                : 0;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            // A Windows old enough to have no per-window DPI answers with no number rather than
+            // with a wrong one.
+            return 0;
+        }
     }
 
     /// <summary>
@@ -276,6 +300,12 @@ internal static class WindowsDesktop
 
     [DllImport("user32.dll")]
     private static extern bool ClientToScreen(IntPtr window, out NativePoint point);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(IntPtr window);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForSystem();
 
     [DllImport("user32.dll")]
     private static extern bool PrintWindow(IntPtr window, IntPtr deviceContext, int flags);

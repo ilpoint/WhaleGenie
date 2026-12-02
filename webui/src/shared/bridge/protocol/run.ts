@@ -1,6 +1,9 @@
 /** run bridge shapes. The generated module is the only place these are written. */
 export type {
   LookMark,
+  LookMetadata,
+  LookRect,
+  LookSize,
   LookView,
   RunArgument,
   RunGlobal,
