@@ -70,6 +70,27 @@ internal static class Interop
         void PutIsBorderRequired([MarshalAs(UnmanagedType.U1)] bool required);
     }
 
+    /// <summary>
+    /// The shortest interval between two frames, which is the one thing about a session newer
+    /// Windowses carry and older ones do not. The interface inherits IInspectable directly, so the
+    /// three IInspectable methods come first and its own getter/setter follow.
+    /// </summary>
+    [ComImport]
+    [Guid("67C0EA62-1F85-5061-925A-239BE0AC09CB")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IGraphicsCaptureSession5
+    {
+        void GetIids(out uint count, out IntPtr iids);
+
+        void GetRuntimeClassName(out IntPtr name);
+
+        void GetTrustLevel(out int level);
+
+        long GetMinUpdateInterval();
+
+        void PutMinUpdateInterval(long interval);
+    }
+
     /// <summary>The interface a frame's surface hands its texture over through.</summary>
     [ComImport]
     [Guid("A9B3D012-3DF2-4EE3-B8D1-8695F457D3C1")]
@@ -132,6 +153,25 @@ internal static class Interop
         {
             // An older Windows has no such interface, and a session that will not be asked for one
             // is a session with a border rather than a session that cannot be read.
+        }
+    }
+
+    /// <summary>
+    /// Asks the session to hand over frames no faster than <paramref name="interval"/>. Zero, which
+    /// is the default, caps at about sixty frames a second on older Windows; a millisecond lets a
+    /// high-refresh display feed the pool at its own rate. A Windows without the interface answers
+    /// false and the session keeps its default, which is a slower capture rather than a failed one.
+    /// </summary>
+    public static bool TrySetMinUpdateInterval(GraphicsCaptureSession session, TimeSpan interval)
+    {
+        try
+        {
+            session.As<IGraphicsCaptureSession5>().PutMinUpdateInterval(interval.Ticks);
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 

@@ -25,4 +25,17 @@ public sealed record CaptureDiagnostics(
     int TightStride = 0,
     CaptureWay Way = CaptureWay.Auto,
     int DisplayCount = 0,
-    int ScalePercent = 0);
+    int ScalePercent = 0)
+{
+    /// <summary>How many buffers the frame pool was created with; 2 is the healthy value.</summary>
+    public int BufferCount { get; init; }
+
+    /// <summary>The arrival number of the frame handed over, growing with every frame taken.</summary>
+    public long FrameSequence { get; init; }
+
+    /// <summary>How long the handed-over frame waited between the reading starting and delivery.</summary>
+    public int FrameAgeMs { get; init; }
+
+    /// <summary>Whether this reading rebuilt the pool because the window changed size.</summary>
+    public bool Recreated { get; init; }
+}
