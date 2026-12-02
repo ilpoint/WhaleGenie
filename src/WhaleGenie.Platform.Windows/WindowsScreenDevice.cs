@@ -133,7 +133,7 @@ public sealed class WindowsScreenDevice : IScreenDevice, IDisposable
             var grab = _grabber.Grab(request.Window, request.X, request.Y, request.Width,
                 request.Height, request.Method);
             return new ScreenShot(new ImageFrame(grab.Width, grab.Height, grab.Bgra),
-                new ScreenPoint(request.X, request.Y), grab.Used);
+                new ScreenPoint(request.X, request.Y), grab.Used, grab.Diagnostics);
         }
         catch (CaptureUnavailableException error)
         {

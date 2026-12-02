@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
+using Windows.Graphics;
 using Windows.Graphics.Capture;
 using Windows.Graphics.DirectX;
 using Windows.Graphics.DirectX.Direct3D11;
@@ -88,7 +89,8 @@ internal sealed class WindowsGraphicsCapture : IPictureSources
         session.IsCursorCaptureEnabled = true;
         Interop.WithoutBorder(session);
         session.StartCapture();
-        return new WindowsCaptureSession(devices.Direct3D, devices.Context, pool, session, key);
+        return new WindowsCaptureSession(devices.Direct3D, devices.Context, pool, session, key,
+            item.Size);
     }
 
     /// <summary>
@@ -160,21 +162,26 @@ internal sealed class WindowsCaptureSession : IPictureSource
     private readonly Direct3D11CaptureFramePool _pool;
     private readonly GraphicsCaptureSession _session;
     private readonly SourceKey _key;
+    private readonly SizeInt32 _openedSize;
 
     public WindowsCaptureSession(ID3D11Device device, ID3D11DeviceContext context,
-        Direct3D11CaptureFramePool pool, GraphicsCaptureSession session, SourceKey key)
+        Direct3D11CaptureFramePool pool, GraphicsCaptureSession session, SourceKey key,
+        SizeInt32 openedSize)
     {
         _device = device;
         _context = context;
         _pool = pool;
         _session = session;
         _key = key;
+        _openedSize = openedSize;
     }
 
     /// <summary>
     /// One picture of the whole of what this reads, and where it sits on the screen. A frame that
     /// arrives at another size than it was asked for is read at the size it arrived at: what is
-    /// being read has been resized, and the picture says so by being another size.
+    /// being read has been resized, and the picture says so by being another size. A window's
+    /// corner is worked out from that same content size, because a picture that includes the title
+    /// bar and one that is only the client area start at different places.
     /// </summary>
     public Picture Read()
     {
@@ -185,20 +192,47 @@ internal sealed class WindowsCaptureSession : IPictureSource
             throw new CaptureFailedException($"nothing came back to read: {size.Width}x{size.Height}");
         }
 
-        var pixels = Copy(Interop.HeldBy(frame.Surface), size.Width, size.Height);
-        var grab = new ScreenGrab(size.Width, size.Height, pixels, CaptureWay.GraphicsCapture);
+        var (pixels, rowPitch) = Copy(Interop.HeldBy(frame.Surface), size.Width, size.Height);
+        var contentSize = new ScreenSize(size.Width, size.Height);
+        var diagnostics = new CaptureDiagnostics(
+            Request: default,
+            ContentSize: contentSize,
+            FrameWidth: size.Width,
+            FrameHeight: size.Height,
+            RowPitch: rowPitch,
+            TightStride: size.Width * 4,
+            Way: CaptureWay.GraphicsCapture);
 
         // A display's picture starts at that display's own corner, which is not the corner of the
-        // desktop once there is more than one of them. A window's starts where the window is seen,
-        // which is where this picture was taken from — the outer rectangle Windows reports runs a
-        // few pixels past what is drawn.
+        // desktop once there is more than one of them.
         if (_key.IsDisplay)
         {
+            var display = new ScreenRect(_key.Display.Left, _key.Display.Top, size.Width, size.Height);
+            var grab = new ScreenGrab(size.Width, size.Height, pixels, CaptureWay.GraphicsCapture,
+                diagnostics with { Request = display });
             return new Picture(grab, _key.Display.Left, _key.Display.Top);
         }
 
-        var seen = WindowsDesktop.Visible(_key.Window);
-        return new Picture(grab, seen.X, seen.Y);
+        // A window's picture starts at whichever of its rectangles the content size says it is. The
+        // visible frame includes the title bar; the client area does not. Reading the content size
+        // and then guessing the corner is what puts every look a title bar away from the truth.
+        var framePlaces = WindowsDesktop.Geometry(_key.Window).Frame;
+        var visible = WindowsDesktop.Visible(_key.Window);
+        var client = WindowsDesktop.Content(_key.Window);
+        if (!WindowCaptureGeometry.TryDerive(framePlaces, visible, client, contentSize,
+                out var origin, out _))
+        {
+            throw new CaptureFailedException(
+                $"{_key.Window:X} showed {size.Width}x{size.Height}, which is neither its visible frame nor its client area");
+        }
+
+        var windowGrab = new ScreenGrab(size.Width, size.Height, pixels, CaptureWay.GraphicsCapture,
+            diagnostics with
+            {
+                Client = new ScreenRect(client.X, client.Y, client.Width, client.Height),
+                VisibleFrame = new ScreenRect(visible.X, visible.Y, visible.Width, visible.Height),
+            });
+        return new Picture(windowGrab, origin.X, origin.Y);
     }
 
     /// <summary>
@@ -227,15 +261,23 @@ internal sealed class WindowsCaptureSession : IPictureSource
 
     /// <summary>
     /// The pixels of one texture out of graphics memory: four bytes to a pixel, blue first, and one
-    /// row after another with no padding between them. The frames are not laid out the way they are
-    /// read — what the card pads a row with is the card's business — so every row is copied on its
-    /// own, at the pitch it was mapped with.
+    /// row after another with no padding between them. The texture's own description is the only
+    /// authority on how much memory there is; a content size larger than it is a window that has
+    /// been resized under an old pool, which is refused so the caller can open a fresh session
+    /// rather than read across row boundaries and hand back a smeared picture.
     /// </summary>
-    private byte[] Copy(ID3D11Texture2D texture, int width, int height)
+    private (byte[] Pixels, uint RowPitch) Copy(ID3D11Texture2D texture, int width, int height)
     {
         try
         {
             var shape = texture.Description;
+            if (width > shape.Width || height > shape.Height)
+            {
+                throw new CaptureFailedException(
+                    $"{width}x{height} does not fit the {shape.Width}x{shape.Height} surface "
+                    + $"(session opened at {_openedSize.Width}x{_openedSize.Height}): it has been resized");
+            }
+
             shape.Usage = ResourceUsage.Staging;
             shape.BindFlags = BindFlags.None;
             shape.CPUAccessFlags = CpuAccessFlags.Read;
@@ -249,14 +291,8 @@ internal sealed class WindowsCaptureSession : IPictureSource
             var mapped = _context.Map(staging, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
             try
             {
-                var pixels = new byte[(long)width * height * 4];
-                for (var row = 0; row < height; row++)
-                {
-                    Marshal.Copy(mapped.DataPointer + (row * (int)mapped.RowPitch), pixels,
-                        row * width * 4, width * 4);
-                }
-
-                return pixels;
+                return (PixelRows.CopyPacked(mapped.DataPointer, width, height, mapped.RowPitch),
+                    mapped.RowPitch);
             }
             finally
             {
