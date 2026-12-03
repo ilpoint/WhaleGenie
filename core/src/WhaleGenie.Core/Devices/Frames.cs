@@ -157,6 +157,13 @@ public sealed class FrameShelf
     private int _cache;
 
     /// <summary>
+    /// What time it is for everything this shelf measures: age, eviction and the turn between two
+    /// looks. The real clock is the default; a check may put another one here so a picture's age can
+    /// be walked across every millisecond of its lifetime without sleeping.
+    /// </summary>
+    internal Func<long> Clock { get; set; } = Stopwatch.GetTimestamp;
+
+    /// <summary>
     /// How long a picture that was taken stays worth reading again, in milliseconds. Zero means
     /// every look takes a fresh one. Anything longer is a deliberate trade: the frame is read again
     /// instead of taken again, so a run spends less on capturing and matching, and a step can be
@@ -198,7 +205,7 @@ public sealed class FrameShelf
     {
         lock (_gate)
         {
-            var now = Stopwatch.GetTimestamp();
+            var now = Clock();
             if (!_turned || now >= _turn)
             {
                 _turned = true;
@@ -228,7 +235,8 @@ public sealed class FrameShelf
                 return false;
             }
 
-            if (Stopwatch.GetElapsedTime(picture.Taken).TotalMilliseconds > age)
+            var elapsed = (Clock() - picture.Taken) * 1000.0 / Stopwatch.Frequency;
+            if (elapsed > age)
             {
                 _kept.Remove(key);
                 return false;
@@ -247,7 +255,7 @@ public sealed class FrameShelf
     {
         lock (_gate)
         {
-            _kept[(source, method)] = (shot, Stopwatch.GetTimestamp());
+            _kept[(source, method)] = (shot, Clock());
             while (_kept.Count > Kept)
             {
                 _kept.Remove(_kept.MinBy(picture => picture.Value.Taken).Key);

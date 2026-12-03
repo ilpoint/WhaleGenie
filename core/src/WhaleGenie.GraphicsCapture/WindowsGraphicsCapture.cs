@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
@@ -23,6 +24,13 @@ namespace WhaleGenie.GraphicsCapture;
 /// </remarks>
 internal sealed class WindowsGraphicsCapture : IPictureSources
 {
+    /// <summary>
+    /// Two buffers: Windows writes the next frame while the reading side may still be reading the
+    /// last one. A single buffer fills after one frame and Windows then drops every new frame, which
+    /// leaves a capture after a pause looking at the screen from before the pause.
+    /// </summary>
+    private const int FramePoolBuffers = 2;
+
     private readonly OneThread _thread = new("graphics capture");
 
     private Devices? _devices;
@@ -75,22 +83,33 @@ internal sealed class WindowsGraphicsCapture : IPictureSources
 
     /// <summary>
     /// One session on one item: a pool of pictures the size of what is being read, the session that
-    /// keeps it filling, and the reading of a frame out of it.
+    /// keeps it filling, and the reading of a frame out of it. The pool is drained as soon as frames
+    /// arrive; only the newest of them is kept for the next reading.
     /// </summary>
     private WindowsCaptureSession Session(GraphicsCaptureItem item, SourceKey key)
     {
         var devices = Device();
         var pool = Direct3D11CaptureFramePool.CreateFreeThreaded(devices.Runtime,
-            DirectXPixelFormat.B8G8R8A8UIntNormalized, 1, item.Size);
+            DirectXPixelFormat.B8G8R8A8UIntNormalized, FramePoolBuffers, item.Size);
         var session = pool.CreateCaptureSession(item);
 
         // The pointer is drawn into the picture the way the screen shows it: a macro aiming at what
         // is under the pointer would otherwise be aiming at a picture the pointer is missing from.
         session.IsCursorCaptureEnabled = true;
         Interop.WithoutBorder(session);
+
+        var adapter = new WgcFramePoolAdapter(pool, devices.Runtime,
+            DirectXPixelFormat.B8G8R8A8UIntNormalized, session, FramePoolBuffers);
+        var spool = new FrameSpool(adapter, Stopwatch.GetTimestamp);
+        spool.Start();
+
+        // The default interval caps older Windows at about sixty frames a second. Asking for one
+        // millisecond lets a high-refresh display feed the pool at its own rate; a Windows without
+        // the interface keeps its default rather than failing the capture.
+        adapter.TrySetMinUpdateInterval(TimeSpan.FromMilliseconds(1));
+
         session.StartCapture();
-        return new WindowsCaptureSession(devices.Direct3D, devices.Context, pool, session, key,
-            item.Size);
+        return new WindowsCaptureSession(devices.Direct3D, devices.Context, spool, session, key);
     }
 
     /// <summary>
@@ -143,9 +162,9 @@ internal sealed class WindowsGraphicsCapture : IPictureSources
 }
 
 /// <summary>
-/// One open session on one window, or on the whole of one display: pictures come out of a pool that
-/// belongs to a graphics device, and the session is kept until what it reads can no longer be read
-/// through it — which is what <see cref="ScreenGrabber"/> opens another one for.
+/// One open session on one window, or on the whole of one display: pictures come out of a frame
+/// spool that keeps the newest frame that arrived, and the session is kept until what it reads can
+/// no longer be read through it — which is what <see cref="ScreenGrabber"/> opens another one for.
 /// </summary>
 internal sealed class WindowsCaptureSession : IPictureSource
 {
@@ -159,104 +178,116 @@ internal sealed class WindowsCaptureSession : IPictureSource
 
     private readonly ID3D11Device _device;
     private readonly ID3D11DeviceContext _context;
-    private readonly Direct3D11CaptureFramePool _pool;
+    private readonly FrameSpool _spool;
     private readonly GraphicsCaptureSession _session;
     private readonly SourceKey _key;
-    private readonly SizeInt32 _openedSize;
+    private SizeInt32? _frameSize;
 
     public WindowsCaptureSession(ID3D11Device device, ID3D11DeviceContext context,
-        Direct3D11CaptureFramePool pool, GraphicsCaptureSession session, SourceKey key,
-        SizeInt32 openedSize)
+        FrameSpool spool, GraphicsCaptureSession session, SourceKey key)
     {
         _device = device;
         _context = context;
-        _pool = pool;
+        _spool = spool;
         _session = session;
         _key = key;
-        _openedSize = openedSize;
     }
 
     /// <summary>
-    /// One picture of the whole of what this reads, and where it sits on the screen. A frame that
-    /// arrives at another size than it was asked for is read at the size it arrived at: what is
-    /// being read has been resized, and the picture says so by being another size. A window's
-    /// corner is worked out from that same content size, because a picture that includes the title
-    /// bar and one that is only the client area start at different places.
+    /// One picture of the whole of what this reads, and where it sits on the screen. The newest
+    /// frame that arrived is the one read; a frame that arrives at another size than the last one
+    /// is a window that has just been resized, and the pool is rebuilt for that size before the
+    /// picture is taken. A window's corner is worked out from the same content size, because a
+    /// picture that includes the title bar and one that is only the client area start at different
+    /// places.
     /// </summary>
     public Picture Read()
     {
-        using var frame = Frame();
-        var size = frame.ContentSize;
-        if (size.Width <= 0 || size.Height <= 0)
+        var started = Stopwatch.GetTimestamp();
+        ICapturedFrame? captured = _spool.WaitForNewest(FrameWaitMs)
+            ?? throw new CaptureFailedException("no picture came back");
+
+        try
         {
-            throw new CaptureFailedException($"nothing came back to read: {size.Width}x{size.Height}");
-        }
-
-        var (pixels, rowPitch) = Copy(Interop.HeldBy(frame.Surface), size.Width, size.Height);
-        var contentSize = new ScreenSize(size.Width, size.Height);
-        var diagnostics = new CaptureDiagnostics(
-            Request: default,
-            ContentSize: contentSize,
-            FrameWidth: size.Width,
-            FrameHeight: size.Height,
-            RowPitch: rowPitch,
-            TightStride: size.Width * 4,
-            Way: CaptureWay.GraphicsCapture);
-
-        // A display's picture starts at that display's own corner, which is not the corner of the
-        // desktop once there is more than one of them.
-        if (_key.IsDisplay)
-        {
-            var display = new ScreenRect(_key.Display.Left, _key.Display.Top, size.Width, size.Height);
-            var grab = new ScreenGrab(size.Width, size.Height, pixels, CaptureWay.GraphicsCapture,
-                diagnostics with { Request = display, ScalePercent = WindowsDesktop.ScalePercent(0) });
-            return new Picture(grab, _key.Display.Left, _key.Display.Top);
-        }
-
-        // A window's picture starts at whichever of its rectangles the content size says it is. The
-        // visible frame includes the title bar; the client area does not. Reading the content size
-        // and then guessing the corner is what puts every look a title bar away from the truth.
-        var framePlaces = WindowsDesktop.Geometry(_key.Window).Frame;
-        var visible = WindowsDesktop.Visible(_key.Window);
-        var client = WindowsDesktop.Content(_key.Window);
-        if (!WindowCaptureGeometry.TryDerive(framePlaces, visible, client, contentSize,
-                out var origin, out _))
-        {
-            throw new CaptureFailedException(
-                $"{_key.Window:X} showed {size.Width}x{size.Height}, which is neither its visible frame nor its client area");
-        }
-
-        var windowGrab = new ScreenGrab(size.Width, size.Height, pixels, CaptureWay.GraphicsCapture,
-            diagnostics with
+            var size = captured.ContentSize;
+            if (size.Width <= 0 || size.Height <= 0)
             {
-                Client = new ScreenRect(client.X, client.Y, client.Width, client.Height),
-                VisibleFrame = new ScreenRect(visible.X, visible.Y, visible.Width, visible.Height),
-                ScalePercent = WindowsDesktop.ScalePercent(_key.Window),
-            });
-        return new Picture(windowGrab, origin.X, origin.Y);
-    }
-
-    /// <summary>
-    /// One frame, waited for briefly. A frame that does not arrive is reported rather than waited
-    /// for again and again: a session that has stopped delivering has to be opened again, and the
-    /// macro's own clock belongs to the step rather than to the reading.
-    /// </summary>
-    private Direct3D11CaptureFrame Frame()
-    {
-        var at = Environment.TickCount64;
-        while (true)
-        {
-            if (_pool.TryGetNextFrame() is { } frame)
-            {
-                return frame;
+                throw new CaptureFailedException($"nothing came back to read: {size.Width}x{size.Height}");
             }
 
-            if (Environment.TickCount64 - at > FrameWaitMs)
+            var recreated = false;
+            if (_frameSize is { } known
+                && (known.Width != size.Width || known.Height != size.Height))
             {
-                throw new CaptureFailedException("no picture came back");
+                captured.Dispose();
+                captured = null;
+                _spool.Recreate(size);
+                recreated = true;
+                captured = _spool.WaitForNewest(FrameWaitMs)
+                    ?? throw new CaptureFailedException("no picture came back after the window changed size");
+                size = captured.ContentSize;
+                if (size.Width <= 0 || size.Height <= 0)
+                {
+                    throw new CaptureFailedException(
+                        $"nothing came back to read after the resize: {size.Width}x{size.Height}");
+                }
             }
 
-            Thread.Sleep(1);
+            _frameSize = new SizeInt32(size.Width, size.Height);
+            var surface = captured.Surface
+                ?? throw new CaptureFailedException("the frame has no picture surface");
+            var (pixels, rowPitch) = Copy(Interop.HeldBy(surface), size.Width, size.Height);
+            var contentSize = new ScreenSize(size.Width, size.Height);
+            var diagnostics = new CaptureDiagnostics(
+                Request: default,
+                ContentSize: contentSize,
+                FrameWidth: size.Width,
+                FrameHeight: size.Height,
+                RowPitch: rowPitch,
+                TightStride: size.Width * 4,
+                Way: CaptureWay.GraphicsCapture)
+            {
+                BufferCount = _spool.BufferCount,
+                FrameSequence = captured.Sequence,
+                FrameAgeMs = (int)Stopwatch.GetElapsedTime(started).TotalMilliseconds,
+                Recreated = recreated,
+            };
+
+            // A display's picture starts at that display's own corner, which is not the corner of the
+            // desktop once there is more than one of them.
+            if (_key.IsDisplay)
+            {
+                var display = new ScreenRect(_key.Display.Left, _key.Display.Top, size.Width, size.Height);
+                var grab = new ScreenGrab(size.Width, size.Height, pixels, CaptureWay.GraphicsCapture,
+                    diagnostics with { Request = display, ScalePercent = WindowsDesktop.ScalePercent(0) });
+                return new Picture(grab, _key.Display.Left, _key.Display.Top);
+            }
+
+            // A window's picture starts at whichever of its rectangles the content size says it is.
+            // The visible frame includes the title bar; the client area does not. Reading the content
+            // size and then guessing the corner is what puts every look a title bar away from the truth.
+            var framePlaces = WindowsDesktop.Geometry(_key.Window).Frame;
+            var visible = WindowsDesktop.Visible(_key.Window);
+            var client = WindowsDesktop.Content(_key.Window);
+            if (!WindowCaptureGeometry.TryDerive(framePlaces, visible, client, contentSize,
+                    out var origin, out _))
+            {
+                throw new CaptureFailedException(
+                    $"{_key.Window:X} showed {size.Width}x{size.Height}, which is neither its visible frame nor its client area");
+            }
+
+            var windowGrab = new ScreenGrab(size.Width, size.Height, pixels, CaptureWay.GraphicsCapture,
+                diagnostics with
+                {
+                    Client = new ScreenRect(client.X, client.Y, client.Width, client.Height),
+                    VisibleFrame = new ScreenRect(visible.X, visible.Y, visible.Width, visible.Height),
+                    ScalePercent = WindowsDesktop.ScalePercent(_key.Window),
+                });
+            return new Picture(windowGrab, origin.X, origin.Y);
+        }
+        finally
+        {
+            captured?.Dispose();
         }
     }
 
@@ -275,8 +306,7 @@ internal sealed class WindowsCaptureSession : IPictureSource
             if (width > shape.Width || height > shape.Height)
             {
                 throw new CaptureFailedException(
-                    $"{width}x{height} does not fit the {shape.Width}x{shape.Height} surface "
-                    + $"(session opened at {_openedSize.Width}x{_openedSize.Height}): it has been resized");
+                    $"{width}x{height} does not fit the {shape.Width}x{shape.Height} surface: it has been resized");
             }
 
             shape.Usage = ResourceUsage.Staging;
@@ -323,13 +353,6 @@ internal sealed class WindowsCaptureSession : IPictureSource
             // no useful retry from another thread; dropping our references is the safe last act.
         }
 
-        try
-        {
-            _pool.Dispose();
-        }
-        catch (COMException)
-        {
-            // Same last-act rule as the session above.
-        }
+        _spool.Dispose();
     }
 }

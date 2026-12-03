@@ -80,3 +80,11 @@ WhaleGenie.Core.Execution.StepLook.Capture.get -> WhaleGenie.Core.Devices.Captur
 WhaleGenie.Core.Execution.StepLook.Capture.init -> void
 *REMOVED*WhaleGenie.Core.Devices.ScreenShot.Deconstruct(out WhaleGenie.Core.Devices.ImageFrame! Frame, out WhaleGenie.Core.Devices.ScreenPoint Origin, out WhaleGenie.Core.Devices.CaptureWay Method) -> void
 *REMOVED*WhaleGenie.Core.Devices.ScreenShot.ScreenShot(WhaleGenie.Core.Devices.ImageFrame! Frame, WhaleGenie.Core.Devices.ScreenPoint Origin, WhaleGenie.Core.Devices.CaptureWay Method) -> void
+WhaleGenie.Core.Devices.CaptureDiagnostics.BufferCount.get -> int
+WhaleGenie.Core.Devices.CaptureDiagnostics.BufferCount.init -> void
+WhaleGenie.Core.Devices.CaptureDiagnostics.FrameAgeMs.get -> int
+WhaleGenie.Core.Devices.CaptureDiagnostics.FrameAgeMs.init -> void
+WhaleGenie.Core.Devices.CaptureDiagnostics.FrameSequence.get -> long
+WhaleGenie.Core.Devices.CaptureDiagnostics.FrameSequence.init -> void
+WhaleGenie.Core.Devices.CaptureDiagnostics.Recreated.get -> bool
+WhaleGenie.Core.Devices.CaptureDiagnostics.Recreated.init -> void
