@@ -63,6 +63,7 @@
 579	core/src/WhaleGenie.Platform.Windows/WindowsProcessDevice.cs	keep: 单一进程适配器
 479	core/src/WhaleGenie.Platform.Windows/WindowsTray.cs	keep: 一台设备的适配，接口方法与实现一一对应
 486	core/src/WhaleGenie.Platform.Windows/WindowsWindowDevice.cs	keep: 一台设备的适配，接口方法与实现一一对应
+304	core/src/WhaleGenie.Core/Devices/Frames.cs	keep: 画面与帧货架的一族：帧形状、缓存有效期、显示器与时间口径同属一处
 302	core/src/WhaleGenie.Core/Devices/UiTypes.cs	keep: 设备值类型的一族，按领域拆分后单一职责
 682	core/src/WhaleGenie.Core/Execution/ActionSemantics.cs	keep: 动作语义模型的一整套枚举与记录
 481	core/src/WhaleGenie.Core/Execution/MacroRunner.Attempts.cs	keep: 执行引擎的一族，按执行阶段拆分后单一职责
@@ -89,7 +90,7 @@
 446	core/src/WhaleGenie.GraphicsCapture/DesktopDuplicator.cs	keep: 一条采集路径，像素从这里进来
 439	core/src/WhaleGenie.GraphicsCapture/ScreenGrabber.cs	keep: 一条采集路径，像素从这里进来
 348	core/src/WhaleGenie.GraphicsCapture/WindowsDesktop.cs	keep: 一条采集路径，像素从这里进来
-335	core/src/WhaleGenie.GraphicsCapture/WindowsGraphicsCapture.cs	keep: 一条采集路径，窗口与显示器帧的读取、尺寸对账与行拷贝都在这一处
+358	core/src/WhaleGenie.GraphicsCapture/WindowsGraphicsCapture.cs	keep: 一条采集路径，窗口与显示器帧的读取、尺寸对账与行拷贝都在这一处
 308	tests/WhaleGenie.Actions.Tests/FieldNameTests.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
 396	tests/WhaleGenie.Tests/HeadlessActionSessionTests.cs	keep: 无头编辑会话的步骤与动作表单用例，共用同一个 Open 宿主与快照契约
 521	tests/WhaleGenie.Tests/LocalSettingsTests.cs	keep: 本机设置的单一测试
