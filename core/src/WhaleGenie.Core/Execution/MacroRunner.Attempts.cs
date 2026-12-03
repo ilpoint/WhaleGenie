@@ -441,6 +441,7 @@ public sealed partial class MacroRunner
         // which is truer than repeating what the step before it was looking at.
         _here.TakenWindow = string.Empty;
         _here.TakenMethod = null;
+        _here.TakenCapture = null;
 
         // The shared browser is its own piece of state. Every browser step takes this door, whether
         // or not the macro asked to take turns sending input: another run must not switch the page

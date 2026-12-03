@@ -1354,12 +1354,34 @@ export interface LookMark {
   label: string;
 }
 
+export interface LookMetadata {
+  resolution: LookSize;
+  scalePercent: number;
+  devicePixelRatio: number;
+  renderMethod: string;
+  captureMethod: string;
+  targetWindow: string;
+  captureRect: LookRect;
+}
+
 export interface LookPickRequest {
   requestId: number;
   mode: string;
   view: LookView;
   entries: string[];
   variables: string[];
+}
+
+export interface LookRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface LookSize {
+  width: number;
+  height: number;
 }
 
 export interface LookView {
@@ -1381,6 +1403,7 @@ export interface LookView {
   method: string;
   pictureNumber: number;
   pictureCount: number;
+  metadata: LookMetadata | null;
 }
 
 export interface MacroEntry {
@@ -1515,12 +1538,14 @@ export interface RunLook {
   type: string;
   looking: string;
   view: LookView;
+  metadata: LookMetadata | null;
 }
 
 export interface RunLookImage {
   stepId: string;
   image: string;
   needle: string | null;
+  metadata: LookMetadata | null;
 }
 
 export interface RunState {

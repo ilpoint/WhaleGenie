@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import type { LookMark, LookView } from '../../shared/bridge/generated/types.js';
+import type { LookMark, LookMetadata, LookView } from '../../shared/bridge/generated/types.js';
 import { t } from '../../shared/strings/strings.js';
 import { markDetail, markShort, outcomeText, roleLabel, scoreText } from './look-view-model.js';
 
@@ -38,6 +38,26 @@ function markSearch(mark: LookMark): string {
     .toLowerCase();
 }
 
+/**
+ * The name of a capture way. Written as one literal per way rather than composed from the method
+ * name so the word table generator can see every key the page asks for; a method it does not know
+ * is shown as it came.
+ */
+function wayLabel(method: string): string {
+  switch (method) {
+    case 'gdi':
+      return t('Look.Way.gdi');
+    case 'printWindow':
+      return t('Look.Way.printWindow');
+    case 'graphicsCapture':
+      return t('Look.Way.graphicsCapture');
+    case 'desktopDuplication':
+      return t('Look.Way.desktopDuplication');
+    default:
+      return method;
+  }
+}
+
 export function lookViewTemplate(p: LookViewTemplate): TemplateResult {
   const search = p.filter.trim().toLowerCase();
   const shown = p.view.marks.map((mark) => search.length === 0 || markSearch(mark).includes(search));
@@ -61,13 +81,14 @@ function header(p: LookViewTemplate): TemplateResult {
       .replace('{0}', look.source.length > 0
         ? t('Look.Source.window').replace('{0}', look.source)
         : t('Look.Source.desktop'))
-      .replace('{1}', t('Look.Way.' + look.method));
+      .replace('{1}', wayLabel(look.method));
   return html`
     <header>
       <div class="head-copy">
         <h2>${p.title}</h2>
         ${p.looking.length > 0 ? html`<p class="hint">${p.looking}</p>` : nothing}
         ${where.length > 0 ? html`<p class="hint">${where}</p>` : nothing}
+        ${metadataLines(look.metadata)}
         ${look.note.length > 0 ? html`<p class="hint">${t('Look.Note').replace('{0}', look.note)}</p>` : nothing}
         <p class="outcome">${outcomeText(look)}</p>
         ${p.copied ? html`<p class="hint">${t('Look.TextCopied')}</p>` : nothing}
@@ -79,6 +100,37 @@ function header(p: LookViewTemplate): TemplateResult {
         title=${t('Common.Close')} aria-label=${t('Common.Close')}
         @click=${p.onClose}>✕</fluent-button>
     </header>
+  `;
+}
+
+function metadataLines(meta: LookMetadata | null): TemplateResult | typeof nothing {
+  if (meta === null) {
+    return nothing;
+  }
+
+  const unknown = t('Look.Meta.Unknown');
+  const scale = meta.scalePercent > 0 ? `${meta.scalePercent}%` : unknown;
+  const ratio = meta.devicePixelRatio > 0 ? String(meta.devicePixelRatio) : unknown;
+  const way = meta.captureMethod.length > 0 ? wayLabel(meta.captureMethod) : unknown;
+  const window = meta.targetWindow.length > 0 ? meta.targetWindow : t('Look.Source.desktop');
+  const rect = t('Look.Meta.Rect')
+    .replace('{0}', String(meta.captureRect.x))
+    .replace('{1}', String(meta.captureRect.y))
+    .replace('{2}', String(meta.captureRect.width))
+    .replace('{3}', String(meta.captureRect.height));
+
+  return html`
+    <p class="hint">
+      ${t('Look.Meta.Resolution').replace('{0}', String(meta.resolution.width))
+        .replace('{1}', String(meta.resolution.height))}
+      · ${t('Look.Meta.Scale').replace('{0}', scale)}
+      · ${t('Look.Meta.PixelRatio').replace('{0}', ratio)}
+    </p>
+    <p class="hint">
+      ${t('Look.Meta.Render').replace('{0}', meta.renderMethod)}
+      · ${t('Look.Meta.Capture').replace('{0}', way)}
+    </p>
+    <p class="hint">${t('Look.Meta.Window').replace('{0}', window)} · ${rect}</p>
   `;
 }
 

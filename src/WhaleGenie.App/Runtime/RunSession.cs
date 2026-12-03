@@ -131,7 +131,9 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
         {
             var image = Png(look.Frame);
             var needle = look.Needle is { IsEmpty: false } picture ? Png(picture) : null;
-            return new RunLookImage(stepId, image, needle);
+            return new RunLookImage(stepId, image, needle,
+                LookViewProjection.MetadataFor(look, look.Frame.Width, look.Frame.Height,
+                    look.Origin.X, look.Origin.Y));
         });
     }
 
@@ -266,10 +268,10 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
         run.LookTaken += look =>
         {
             var encoded = FrameDataUrl.Encode(look.Frame);
-            var built = new RunLook(look.StepId, look.StepType, look.Looking,
-                LookViewProjection.Create(look, encoded.Image,
-                    look.Frame.Width, look.Frame.Height, encoded.Width, encoded.Height,
-                    look.Origin.X, look.Origin.Y));
+            var view = LookViewProjection.Create(look, encoded.Image,
+                look.Frame.Width, look.Frame.Height, encoded.Width, encoded.Height,
+                look.Origin.X, look.Origin.Y);
+            var built = new RunLook(look.StepId, look.StepType, look.Looking, view, view.Metadata);
             _looks.Keep(built);
             LookChanged?.Invoke(built);
         };

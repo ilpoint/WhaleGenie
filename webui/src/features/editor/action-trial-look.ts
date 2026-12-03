@@ -187,6 +187,7 @@ export class WgTrialLook extends LitElement {
       method: '',
       pictureNumber: 0,
       pictureCount: 0,
+      metadata: null,
     };
   }
 

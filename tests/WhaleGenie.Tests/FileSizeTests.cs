@@ -36,6 +36,7 @@ public class FileSizeTests
     private static readonly HashSet<string> SkippedFolders = new(StringComparer.OrdinalIgnoreCase)
     {
         ".git",
+        ".codeartsdoer",
         "bin",
         "obj",
         "node_modules",

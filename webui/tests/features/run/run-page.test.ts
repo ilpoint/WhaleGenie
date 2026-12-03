@@ -43,16 +43,19 @@ function view(image: string): LookView {
     method: 'gdi',
     pictureNumber: 0,
     pictureCount: 0,
+    metadata: null,
   };
 }
 
 const LOOK_A: RunLook = {
   stepId: 's1', type: 'control.findImage', looking: 'button',
   view: view('data:image/png;base64,AA'),
+  metadata: null,
 };
 const LOOK_B: RunLook = {
   stepId: 's2', type: 'control.findImage', looking: 'confirm',
   view: view('data:image/png;base64,BB'),
+  metadata: null,
 };
 
 function step(id: string, extra: Partial<RunStep> = {}): RunStep {

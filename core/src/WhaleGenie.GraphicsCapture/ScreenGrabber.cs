@@ -128,7 +128,15 @@ public sealed class ScreenGrabber : IDisposable
         {
             try
             {
-                return Take(candidate, window, x, y, width, height);
+                return Completed(Take(candidate, window, x, y, width, height), x, y, width, height);
+            }
+            catch (CaptureFailedException) when (candidate == CaptureWay.GraphicsCapture)
+            {
+                // Graphics Capture opened this window but could not deliver a frame that matches
+                // what it is reading. Falling through to PrintWindow would answer with a half-drawn
+                // or shifted picture of the same window, which is exactly the wrong picture this
+                // path is meant to stop; the session has already been reopened once by Read.
+                throw;
             }
             catch (Exception error)
                 when (error is CaptureUnavailableException or CaptureFailedException)
@@ -140,7 +148,29 @@ public sealed class ScreenGrabber : IDisposable
 
         // The last way is tried without a way out of it: reading the pixels off the screen is the one
         // that always answers something, and a failure there is the failure of what was asked for.
-        return Take(ways[^1], window, x, y, width, height);
+        return Completed(Take(ways[^1], window, x, y, width, height), x, y, width, height);
+    }
+
+    /// <summary>
+    /// The picture with the layout it was taken under beside it. The request is already recorded by
+    /// <see cref="Placement.Of"/>; what the grabber alone knows is how many displays were laid out,
+    /// which is what tells a wrong window apart from a wrong desk.
+    /// </summary>
+    private ScreenGrab Completed(ScreenGrab grab, int x, int y, int width, int height)
+    {
+        if (grab.Diagnostics is not { } diagnostics)
+        {
+            return grab;
+        }
+
+        return grab with
+        {
+            Diagnostics = diagnostics with
+            {
+                Request = new ScreenRect(x, y, width, height),
+                DisplayCount = Math.Max(1, Desktop().Displays.Count),
+            },
+        };
     }
 
     /// <summary>
@@ -235,15 +265,23 @@ public sealed class ScreenGrabber : IDisposable
 
         var pixels = new byte[(long)width * height * 4];
         var way = CaptureWay.GraphicsCapture;
+        CaptureDiagnostics? diagnostics = null;
         foreach (var piece in pieces)
         {
             var picture = Read(SourceKey.OfDisplay(piece.Display));
             Placement.Blit(picture.Grab, piece.SourceX, piece.SourceY, pixels, width,
                 piece.ToX, piece.ToY, piece.Width, piece.Height);
             way = picture.Grab.Used;
+            diagnostics = picture.Grab.Diagnostics;
         }
 
-        return new ScreenGrab(width, height, pixels, way);
+        return new ScreenGrab(width, height, pixels, way, diagnostics is { } known
+            ? known with
+            {
+                Request = new ScreenRect(x, y, width, height),
+                DisplayCount = pieces.Count,
+            }
+            : null);
     }
 
     /// <summary>

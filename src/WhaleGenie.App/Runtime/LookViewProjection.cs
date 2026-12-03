@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using WhaleGenie.Contracts;
 using WhaleGenie.Core.Devices;
@@ -45,6 +46,34 @@ internal static class LookViewProjection
             look.Source,
             look.Method == CaptureWay.Auto ? string.Empty : CaptureWayNames.Written(look.Method),
             look.PictureNumber,
-            look.PictureCount);
+            look.PictureCount,
+            MetadataFor(look, frameWidth, frameHeight, originX, originY));
+    }
+
+    /// <summary>
+    /// The numbers a preview frame carries: the frame's own resolution, the display scaling behind
+    /// it, the way it was rendered and captured, the window it came from and the rectangle that was
+    /// captured. A look from a device that reported no diagnostics still gets the frame's own
+    /// numbers so the viewer can say what it is drawing.
+    /// </summary>
+    public static LookMetadata MetadataFor(StepLook look, int frameWidth, int frameHeight,
+        int originX, int originY)
+    {
+        var capture = look.Capture;
+        var scale = capture?.ScalePercent ?? 0;
+        var method = capture is { Way: not CaptureWay.Auto } ? capture.Way : look.Method;
+        var rect = capture is { } known
+            ? new LookRect(known.Request.Left, known.Request.Top, known.Request.Width,
+                known.Request.Height)
+            : new LookRect(originX, originY, frameWidth, frameHeight);
+
+        return new LookMetadata(
+            new LookSize(frameWidth, frameHeight),
+            scale,
+            scale > 0 ? Math.Round(scale / 100.0, 2) : 0,
+            "bgra",
+            method == CaptureWay.Auto ? string.Empty : CaptureWayNames.Written(method),
+            look.Source,
+            rect);
     }
 }

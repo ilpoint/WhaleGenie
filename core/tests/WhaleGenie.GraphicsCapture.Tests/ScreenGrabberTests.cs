@@ -126,6 +126,23 @@ public class ScreenGrabberTests
     }
 
     /// <summary>
+    /// Graphics Capture can open a window and still fail to deliver a frame that accounts for what
+    /// it reads. Falling through to PrintWindow would answer with a half-drawn or shifted picture
+    /// of the same window, so the failure is reported after the one session reopen instead.
+    /// </summary>
+    [Fact]
+    public void Graphics_capture_that_opens_but_cannot_read_does_not_fall_through_to_print_window()
+    {
+        var sources = new FakeSources { Picture = Solid(4, 4) };
+        sources.Failures[7] = 2;
+        using var grabber = new ScreenGrabber(sources);
+
+        Assert.Throws<CaptureFailedException>(() => grabber.Grab(7, 0, 0, 4, 4, CaptureWay.Auto));
+
+        Assert.Equal([7L, 7L], sources.OpenedWindows);
+    }
+
+    /// <summary>
     /// A window Windows will not open a session on is remembered, because it will not open one the
     /// next time either, and a macro looking at it in a loop has no business paying for the same
     /// failed attempt on every look.

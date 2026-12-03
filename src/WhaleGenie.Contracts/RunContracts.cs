@@ -45,11 +45,13 @@ public sealed record RunState(
 
 /// <summary>The last frame a step looked at, already as a data URL, with every mark on it.</summary>
 [BridgeContract]
-public sealed record RunLook(string StepId, string Type, string Looking, LookView View);
+public sealed record RunLook(string StepId, string Type, string Looking, LookView View,
+    LookMetadata? Metadata = null);
 
 /// <summary>The full-resolution pixels of one kept frame, fetched when the viewer is opened.</summary>
 [BridgeContract]
-public sealed record RunLookImage(string StepId, string Image, string? Needle);
+public sealed record RunLookImage(string StepId, string Image, string? Needle,
+    LookMetadata? Metadata = null);
 
 /// <summary>
 /// One armed trigger as the panel lists it: which macro it starts, what it waits for, whether that

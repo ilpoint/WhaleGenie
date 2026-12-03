@@ -7,4 +7,5 @@ namespace WhaleGenie.GraphicsCapture;
 /// belongs and the rest comes back black; where that corner is on the screen is the caller's
 /// business, because the caller is the one that said where to look.
 /// </summary>
-public sealed record ScreenGrab(int Width, int Height, byte[] Bgra, CaptureWay Used);
+public sealed record ScreenGrab(int Width, int Height, byte[] Bgra, CaptureWay Used,
+    CaptureDiagnostics? Diagnostics = null);

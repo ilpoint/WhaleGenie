@@ -124,6 +124,13 @@ public sealed record StepLook
 
     /// <summary>Which way the picture was taken, once "automatic" has been answered.</summary>
     public CaptureWay Method { get; init; } = CaptureWay.Auto;
+
+    /// <summary>
+    /// The numbers the capture itself reported: the rectangle asked for, the window's rectangles,
+    /// the content size, the row pitch and the way it was read. Empty when the picture did not come
+    /// from a capture this run made.
+    /// </summary>
+    public CaptureDiagnostics? Capture { get; init; }
 }
 
 /// <summary>Where steps hand over what they saw, for a debugger to draw.</summary>

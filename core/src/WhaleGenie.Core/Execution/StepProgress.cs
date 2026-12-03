@@ -41,6 +41,9 @@ internal sealed class StepProgress
 
     public CaptureWay? TakenMethod { get; set; }
 
+    /// <summary>The numbers the last capture reported, for the result and the preview to carry.</summary>
+    public CaptureDiagnostics? TakenCapture { get; set; }
+
     /// <summary>Why the step did not work, or null while it still might.</summary>
     public StepFailure? Failure { get; set; }
 }
