@@ -13,7 +13,7 @@ import type { ProjectState } from './project.js';
 import type { SystemSwitchState } from './system.js';
 import type { McpState } from './mcp.js';
 import type { LibraryState } from './library.js';
-import type { RunLogBatch, RunLook, RunState, RunStep } from './run.js';
+import type { RunLogBatch, RunLook, RunNode, RunState } from './run.js';
 import type { SurfacePanelSnapshot } from './panel.js';
 import type { SurfaceWheelSnapshot } from './wheel.js';
 
@@ -35,7 +35,7 @@ export interface BridgeEvents {
   'editor.leaveAsked': { requestId: number; documents: string[] };
   'editor.leaveCancelled': { requestId: number };
   'run.changed': RunState;
-  'run.steps': RunStep[];
+  'run.steps': RunNode[];
   'run.log': RunLogBatch;
   'run.look': RunLook | null;
   'run.openRequested': { name: string };

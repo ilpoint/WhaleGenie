@@ -93,7 +93,7 @@ internal sealed partial class McpSelfCheck
         _report.Metrics["scenario.responseBytes"] = window.Sum(call => call.ResponseBytes);
         _report.Metrics["scenario.longestCall"] = window.Count == 0 ? 0 : window.Max(call => call.ResponseBytes);
         _report.Facts["scenario.policy"] = _tools.Contains("whalegenie_get_actions")
-            ? "status, open, one batch describe, template, put, validate, apply, save"
-            : "status, open, a search and a describe per key, template, put, validate, apply, save";
+            ? "status, open, one batch describe, template, put, validate, apply"
+            : "status, open, a search and a describe per key, template, put, validate, apply";
     }
 }

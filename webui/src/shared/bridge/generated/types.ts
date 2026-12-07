@@ -1548,39 +1548,7 @@ export interface RunLookImage {
   metadata: LookMetadata | null;
 }
 
-export interface RunState {
-  loaded: string;
-  status: string;
-  statusKind: string;
-  busy: boolean;
-  paused: boolean;
-  canRun: boolean;
-  canStep: boolean;
-  canStop: boolean;
-  question: string;
-  wantsTypedAnswer: boolean;
-  answerText: string;
-  isAskingUser: boolean;
-  isAsking: boolean;
-  arguments: RunArgument[];
-  look: RunLook | null;
-  globals: RunGlobal[];
-  locals: RunLocal[];
-  steps: RunStep[] | null;
-  log: RunLine[];
-  logFrom: number;
-  inputRate: number;
-  inputRateOwner: string;
-  swapNote: string;
-  triggers: RunTrigger[] | null;
-  watches: RunWatch[] | null;
-  looks: RunLook[] | null;
-  activeLook: string;
-  breakpointChoices: string[] | null;
-  lookPinned: boolean;
-}
-
-export interface RunStep {
+export interface RunNode {
   id: string;
   label: string;
   detail: string;
@@ -1599,6 +1567,39 @@ export interface RunStep {
   result: string;
   hasLook: boolean;
   outcomeKind: string;
+  nodeId: string;
+}
+
+export interface RunState {
+  loaded: string;
+  status: string;
+  statusKind: string;
+  busy: boolean;
+  paused: boolean;
+  canRun: boolean;
+  canStep: boolean;
+  canStop: boolean;
+  question: string;
+  wantsTypedAnswer: boolean;
+  answerText: string;
+  isAskingUser: boolean;
+  isAsking: boolean;
+  arguments: RunArgument[];
+  look: RunLook | null;
+  globals: RunGlobal[];
+  locals: RunLocal[];
+  steps: RunNode[] | null;
+  log: RunLine[];
+  logFrom: number;
+  inputRate: number;
+  inputRateOwner: string;
+  swapNote: string;
+  triggers: RunTrigger[] | null;
+  watches: RunWatch[] | null;
+  looks: RunLook[] | null;
+  activeLook: string;
+  breakpointChoices: string[] | null;
+  lookPinned: boolean;
 }
 
 export interface RunTrigger {

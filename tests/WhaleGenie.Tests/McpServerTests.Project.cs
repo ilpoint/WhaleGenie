@@ -24,7 +24,7 @@ namespace WhaleGenie.Tests;
 public partial class McpServerTests
 {
     [Fact]
-    public void A_client_can_open_edit_apply_and_save_a_project()
+    public void A_client_can_open_edit_and_apply_a_project()
     {
         Ui.RunAsync(async () =>
         {
@@ -61,9 +61,6 @@ public partial class McpServerTests
                     new Dictionary<string, object?> { ["draftId"] = draft });
                 Assert.Contains("revision", applied, StringComparison.Ordinal);
                 Assert.Contains(viewModel.Macros, macro => macro.Name == "AI宏");
-
-                await Call(client, "whalegenie_save_project", new Dictionary<string, object?>());
-                Assert.True(File.Exists(MacroPackage.BackupPathFor(path)));
                 await loop.StopAsync();
             }
             finally
@@ -119,10 +116,10 @@ public partial class McpServerTests
 
             // A closed set of values is a set in the schema, not a sentence in a description: a
             // client can then refuse "elbow" before the call instead of after it.
-            var click = tools.Single(tool => tool.Name == "whalegenie_mouse_click");
-            var button = click.JsonSchema.GetProperty("properties").GetProperty("button");
-            Assert.True(button.TryGetProperty("enum", out var allowed), button.GetRawText());
-            Assert.Contains("Right", allowed.EnumerateArray().Select(value => value.ToString()));
+            var instructions = tools.Single(tool => tool.Name == "whalegenie_instructions");
+            var topic = instructions.JsonSchema.GetProperty("properties").GetProperty("topic");
+            Assert.True(topic.TryGetProperty("enum", out var allowed), topic.GetRawText());
+            Assert.Contains("Debug", allowed.EnumerateArray().Select(value => value.ToString()));
 
             // A macro is an object, not JSON written inside a string: nothing is escaped twice.
             var put = tools.Single(tool => tool.Name == "whalegenie_put_macro");

@@ -99,13 +99,12 @@ internal static class McpDoctor
             await using var session = client;
 
             // The check always starts the server it looks at, and that server always gets a copy of
-            // the package, so applying and saving are safe: a doctor that rewrote the person's
-            // package would be the very thing it is meant to catch.
+            // the package, so applying is safe: a doctor that rewrote the person's package would be
+            // the very thing it is meant to catch.
             var report = await new McpSelfCheck(client, new McpSelfCheckOptions
             {
                 Where = "stdio",
                 AllowApply = true,
-                AllowSave = true,
             }).RunAsync(deadline.Token).ConfigureAwait(false);
 
             if (report is null)

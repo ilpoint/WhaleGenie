@@ -44,8 +44,10 @@ public class McpToolCensusTests
 
             // Both scanned assemblies are in the census, not only the one this check owns.
             Assert.Contains("whalegenie_open_project", offered);
-            Assert.Contains("whalegenie_mouse_click", offered);
-            Assert.Contains("whalegenie_run_macro", offered);
+            Assert.Contains("whalegenie_get_run_log", offered);
+            Assert.DoesNotContain("whalegenie_save_project", offered);
+            Assert.DoesNotContain("whalegenie_mouse_click", offered);
+            Assert.DoesNotContain("whalegenie_run_macro", offered);
 
             await loop.StopAsync();
             return true;
@@ -57,7 +59,7 @@ public class McpToolCensusTests
     /// census taken another way would agree with a server that had stopped finding something.
     /// </summary>
     private static IReadOnlyList<MethodInfo> Marked()
-        => new[] { typeof(McpTools).Assembly, typeof(McpRunTools).Assembly }
+        => new[] { typeof(McpTools).Assembly, typeof(McpRunLogTools).Assembly }
             .SelectMany(assembly => assembly.GetTypes())
             .SelectMany(type => type.GetMethods(
                 BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))

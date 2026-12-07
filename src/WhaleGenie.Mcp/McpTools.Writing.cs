@@ -127,7 +127,7 @@ public sealed partial class McpTools
     [McpAudited(Handled = true)]
     [McpServerTool(Name = "whalegenie_delete_macro", Destructive = true,
             Title = "Delete one macro"),
-     Description("Deletes one macro from a draft; nothing is saved until whalegenie_save_project.")]
+     Description("Deletes one macro from a draft; nothing is written to the project until whalegenie_apply.")]
     public Task<CallToolResult> DeleteMacro(
         [Description("The draft id.")] string draftId,
         [Description("The macro name.")] string name)

@@ -19,21 +19,22 @@ WhaleGenie（鲸灵）是 Windows 上的通用宏与自动化工具，游戏与�
   `git subtree` 引入的一份，**不在这里改**：引擎、画面获取、Windows 适配器和它们的三套用例在那边
   提交，再用 `git subtree pull --prefix=core core main --squash` 取回来。
 - `WhaleGenie.Domain` 不依赖 Avalonia、窗口、ViewModel 或 MCP；`WhaleGenie.Mcp` 不依赖 Avalonia、
-  Views 或 Runtime，机器控制、运行宏与运行日志工具留在 `WhaleGenie.App`，由 MCP 宿主扫描两个程序集发现。
+  Views 或 Runtime，只提供读取与草稿辅助编辑工具，不提供机器控制或运行宏工具；应用层工具由 MCP 宿主扫描发现。
 - `WhaleGenie.App` 不依赖 Avalonia 或任何窗口类型：触发器、运行编排、系统开关（`SystemState`）、
   MCP 宿主与工具、两种启动形态共用的组合根都在这里，界面工程只在它上面补窗口与主 ViewModel。
 - 系统开关只有一个写者：`SystemState` 在 `WhaleGenie.App`，页面、热键与窗口写同一个对象；触发宿主
   跟随它启停触发器，声音由宿主播，页面不保存副本也不自行发声。
 - 网页壳是界面层的一部分：桥处理器（`src/WhaleGenie/Bridge/`）不引用 WebView 控件类型，传输细节由
   `src/WhaleGenie/Web/` 的适配器独占；页面用户可见文案只经桥取词表，两条由 `WebUiBoundaryTests`
-  核对。网页源与构建在仓库根的 `webui/`，产物是一个内联的 `index.html`。页面只做视图：编辑、
-  设置、运行与全局变量的草稿、校验和历史留在 C#，桥只传快照与命令。
+  核对。网页源与构建在仓库根的 `webui/`，产物是一个内联的 `index.html`。页面是图编辑的事实来源：
+  画布交互、编辑校验、草稿、撤销与宏图序列化在 `webui/`；C# 负责图执行、文件 I/O、运行时防御校验
+  与 MCP 宿主；桥只传文件、运行与 MCP 确认所需的快照和命令。
 - 网页源必须是严格 UTF-8；页面不写用户可见的中英文字面量，桥错误消息也走 `Strings` 双语表。
 - 除 `App.axaml.cs`、`Program.cs` 与 `SharedDevices.cs` 承担的组合、入口分派和生命周期职责外，
   界面与应用两层不直接引用第三方设备库或 `WhaleGenie.Platform.Windows`；设备能力通过 Core 契约取得。
 - `WhaleGenie.GraphicsCapture` 只取得屏幕像素：读哪里、用哪种抓法由 Core 的设备契约说明，它实现
   这些契约而不定义它们；不识别宏、动作或界面概念，Core 也不引用它。
-- 编辑态与运行态分离；MCP 写入先进入草稿，权限、审计和界面桥接留在应用层。
+- 编辑态与运行态分离；MCP 只读前端快照并写入草稿，应用草稿须经用户在界面确认，权限与审计留在应用层。
 - 具体依赖方向、组合根和例外由架构文档说明，`LayeringTests` 负责检查。
 
 ## 视觉契约

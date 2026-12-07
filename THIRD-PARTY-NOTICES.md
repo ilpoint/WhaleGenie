@@ -43,7 +43,9 @@ Lucide.Avalonia 0.2.33. Lucide is licensed under ISC and Lucide.Avalonia under M
   @fluentui/web-components、@fluentui/tokens、@microsoft/fast-element — MIT
   <https://github.com/microsoft/fluentui>；
   lucide-static — ISC <https://github.com/lucide-icons/lucide>
-  （网页壳只内联实际用到的官方 SVG 图标）
+  （网页壳只内联实际用到的官方 SVG 图标）；
+  @hidemikimura/canvas-flow — MIT <https://github.com/hidemikimura/canvas-flow>
+  （图编辑画布）
 - FluentAvalonia（FluentAvaloniaUI）— MIT
   <https://github.com/amwx/FluentAvalonia>
   它把 WinUI 的控件与模板带到 Avalonia；WinUI 与 Avalonia 均为 MIT。

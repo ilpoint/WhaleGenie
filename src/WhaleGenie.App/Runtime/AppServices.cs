@@ -68,12 +68,12 @@ internal static class AppServices
     }
 
     /// <summary>
-    /// Where the server looks for tools: this server's own project editing tools, and the machine,
-    /// run, run log and project tools the application adds. Both are scanned, so adding a tool on
-    /// either side needs no change here.
+    /// Where the server looks for tools: this server's own project editing tools, and the run log
+    /// tools the application adds. Both are scanned, so adding a tool on either side needs no change
+    /// here.
     /// </summary>
     private static readonly IReadOnlyList<Assembly> ToolAssemblies =
-        [typeof(McpTools).Assembly, typeof(McpRunTools).Assembly];
+        [typeof(McpTools).Assembly, typeof(McpRunLogTools).Assembly];
 
     /// <summary>
     /// Everything a run needs, with the two pieces that differ between a window and no window left
@@ -118,17 +118,6 @@ internal static class AppServices
         // outlives one window and is stopped and released with the run.
         services.AddSingleton(sp => new TriggerRuntime(
             sp.GetRequiredService<IDeviceLayer>(), sp.GetRequiredService<VariableSession>()));
-
-        // The two tool sets that touch the machine take the layer through a function rather than an
-        // instance: a run that never asks for a device never builds one.
-        services.AddSingleton(sp => new McpControlTools(
-            () => sp.GetRequiredService<IDeviceLayer>(),
-            sp.GetRequiredService<IWindowAside>()));
-        services.AddSingleton(sp => new McpRunTools(
-            sp.GetRequiredService<ProjectWorkspace>(),
-            sp.GetRequiredService<McpDraftStore>(),
-            sp.GetRequiredService<IUiDispatcher>(),
-            () => sp.GetRequiredService<IDeviceLayer>()));
 
         services.AddSingleton<McpResources>();
         services.AddSingleton(sp => Host(sp));

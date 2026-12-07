@@ -113,7 +113,7 @@ features/<feature>/
   `editor.*` 方法。
 - 状态类推送在服务端按事件名合并；日志等流式事件必须传 `BridgePushMode.All`，否则中间值会被
   最新值覆盖。
-- C# 仍是唯一事实来源；页面不解析公式、不按动作名推断字段。
+- 图编辑期间页面是编辑文档的事实来源；C# 是执行、文件与 MCP 快照的权威。页面不解析公式、不按动作名推断字段，字段规则来自 `ActionSemantics.json`。
 - 方法名清单由 `BridgeMethodInventoryTests` 对账；新增/改名桥方法要同步 C# 与页面。
 
 ## 6. 状态与 Controller

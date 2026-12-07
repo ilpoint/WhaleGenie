@@ -100,33 +100,4 @@ public sealed partial class McpTools
             });
         });
 
-    [McpAudited(Handled = true)]
-    [McpServerTool(Name = "whalegenie_save_project", Destructive = true,
-            Title = "Save the package"),
-     Description("Saves the open project to its current .wgmacro package, after keeping a .bak copy.")]
-    public Task<CallToolResult> SaveProject()
-        => McpErrors.RunAsync(async () =>
-        {
-            if (RefuseWrite() is { } refused)
-            {
-                return refused;
-            }
-
-            var path = await project.SaveAsync();
-            var status = await project.StatusAsync();
-
-            // Saving writes the project, not a draft: a draft that was never applied is not in the
-            // file, and a client that saved instead of applying would otherwise believe it is.
-            var open = drafts.Open;
-            return open == 0
-                ? McpErrors.Ok(new { path, status.Revision, status.Dirty })
-                : McpErrors.Ok(new
-                {
-                    path,
-                    status.Revision,
-                    status.Dirty,
-                    openDrafts = open,
-                    hint = "This saved the project, not a draft. Call whalegenie_apply first for draft changes to reach the file.",
-                });
-        });
-}
+    }

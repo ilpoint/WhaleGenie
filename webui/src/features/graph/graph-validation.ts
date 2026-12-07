@@ -1,0 +1,300 @@
+import { ACTION_SEMANTICS, type GeneratedActionSemantics } from './action-semantics.generated.js';
+import type { GraphDocument, GraphEdge, GraphNode } from './graph-model.js';
+
+/**
+ * The browser-side counterpart of GraphValidator: same rules, same names. It is a UX gate; the
+ * C# validator remains the authority before a save or a run.
+ */
+
+export const GraphProblemCode = {
+  EntryMissing: 'EntryMissing',
+  EntryNotInGraph: 'EntryNotInGraph',
+  EntryHasIncoming: 'EntryHasIncoming',
+  DuplicateNodeId: 'DuplicateNodeId',
+  DuplicateEdgeId: 'DuplicateEdgeId',
+  UnknownAction: 'UnknownAction',
+  MissingParameter: 'MissingParameter',
+  UnknownChildList: 'UnknownChildList',
+  ChildActionNotAllowed: 'ChildActionNotAllowed',
+  EdgeEndpointMissing: 'EdgeEndpointMissing',
+  ExecPort: 'ExecPort',
+  DataPort: 'DataPort',
+  UnknownEdgeKind: 'UnknownEdgeKind',
+  NoIncomingExec: 'NoIncomingExec',
+  Cycle: 'Cycle',
+  BadOption: 'BadOption',
+  BadNumber: 'BadNumber',
+} as const;
+
+export type GraphProblemCodeValue = typeof GraphProblemCode[keyof typeof GraphProblemCode];
+
+export interface GraphProblem {
+  code: GraphProblemCodeValue;
+  nodeId: string;
+  edgeId: string;
+  detail: string;
+}
+
+const EXEC = 'exec';
+const DATA = 'data';
+const EXEC_IN = 'exec-in';
+const EXEC_OUT = 'exec-out';
+const PARAM = 'param:';
+const RESULT = 'result:';
+
+/** The range a number field gets from its unit when the catalogue gives no narrower one. */
+function unitBounds(unit: string | null): { min: number; max: number } {
+  switch (unit) {
+    case 'Pixels':
+      return { min: -100_000, max: 100_000 };
+    case 'Percent':
+      return { min: 0, max: 100 };
+    case 'Axis':
+      return { min: -100, max: 100 };
+    case 'Milliseconds':
+      return { min: 0, max: 600_000 };
+    case 'Integer':
+      return { min: -1_000_000, max: 1_000_000 };
+    default:
+      return { min: 0, max: 1_000_000 };
+  }
+}
+
+/** A value may flow from a result to a parameter only when their shapes agree. */
+function compatible(left: string, right: string): boolean {
+  return left === right
+    || (left === 'Text' && right === 'Choice')
+    || (left === 'Choice' && right === 'Text');
+}
+
+export function validateGraph(graph: GraphDocument): GraphProblem[] {
+  const problems: GraphProblem[] = [];
+  walk(graph, 'graph', problems);
+  return problems;
+}
+
+function problem(code: GraphProblemCodeValue, values: Partial<GraphProblem> = {}): GraphProblem {
+  return { code, nodeId: '', edgeId: '', detail: '', ...values };
+}
+
+function walk(graph: GraphDocument, path: string, problems: GraphProblem[]): void {
+  const byId = new Map<string, GraphNode>();
+  for (const node of graph.nodes) {
+    if (byId.has(node.id)) {
+      problems.push(problem(GraphProblemCode.DuplicateNodeId, { nodeId: node.id, detail: path }));
+    } else {
+      byId.set(node.id, node);
+    }
+  }
+
+  if (graph.entry.length === 0) {
+    problems.push(problem(GraphProblemCode.EntryMissing, { detail: path }));
+  } else if (!byId.has(graph.entry)) {
+    problems.push(problem(GraphProblemCode.EntryNotInGraph, { nodeId: graph.entry, detail: path }));
+  }
+
+  const edgeIds = new Set<string>();
+  for (const edge of graph.edges) {
+    if (edgeIds.has(edge.id)) {
+      problems.push(problem(GraphProblemCode.DuplicateEdgeId, { edgeId: edge.id, detail: path }));
+    }
+
+    edgeIds.add(edge.id);
+    checkEdge(edge, byId, problems);
+  }
+
+  const hasIncoming = new Set(
+    graph.edges.filter((edge) => edge.kind === EXEC).map((edge) => edge.to.node),
+  );
+  if (graph.entry.length > 0 && hasIncoming.has(graph.entry)) {
+    problems.push(problem(GraphProblemCode.EntryHasIncoming, { nodeId: graph.entry, detail: path }));
+  }
+
+  const dataTargets = new Set(
+    graph.edges.filter((edge) => edge.kind === DATA).map((edge) => `${edge.to.node}\0${edge.to.port}`),
+  );
+
+  for (const [id, node] of byId) {
+    if (id !== graph.entry && !hasIncoming.has(id)) {
+      problems.push(problem(GraphProblemCode.NoIncomingExec, { nodeId: id, detail: path }));
+    }
+
+    checkNode(node, dataTargets, path, problems);
+  }
+
+  if (hasCycle(graph, byId)) {
+    problems.push(problem(GraphProblemCode.Cycle, { detail: path }));
+  }
+}
+
+function checkNode(
+  node: GraphNode,
+  dataTargets: Set<string>,
+  path: string,
+  problems: GraphProblem[],
+): void {
+  const action = ACTION_SEMANTICS[node.type];
+  if (!action) {
+    problems.push(problem(GraphProblemCode.UnknownAction, { nodeId: node.id, detail: node.type }));
+    return;
+  }
+
+  for (const parameter of action.parameters) {
+    if (!parameter.required || parameter.conditional) {
+      continue;
+    }
+
+    const supplied = Object.hasOwn(node.params, parameter.name)
+      || dataTargets.has(`${node.id}\0${PARAM}${parameter.name}`);
+    if (!supplied) {
+      problems.push(problem(GraphProblemCode.MissingParameter, { nodeId: node.id, detail: parameter.name }));
+    }
+  }
+
+  checkParameterValues(node, action, problems);
+
+  const lists = new Map(
+    action.parameters.filter((parameter) => parameter.shape === 'Steps').map((parameter) => [parameter.name, parameter]),
+  );
+  for (const [name, child] of Object.entries(node.lists)) {
+    const list = lists.get(name);
+    if (!list) {
+      problems.push(problem(GraphProblemCode.UnknownChildList, { nodeId: node.id, detail: name }));
+    } else if (list.children.length > 0) {
+      for (const childNode of child.nodes) {
+        if (!list.children.includes(childNode.type)) {
+          problems.push(problem(GraphProblemCode.ChildActionNotAllowed, {
+            nodeId: childNode.id,
+            detail: `${name}:${childNode.type}`,
+          }));
+        }
+      }
+    }
+
+    walk(child, `${path}/${node.id}/${name}`, problems);
+  }
+}
+
+function checkParameterValues(
+  node: GraphNode,
+  action: GeneratedActionSemantics,
+  problems: GraphProblem[],
+): void {
+  for (const parameter of action.parameters) {
+    if (!Object.hasOwn(node.params, parameter.name)) {
+      continue;
+    }
+
+    const value = node.params[parameter.name];
+    if (parameter.options.length > 0
+      && typeof value === 'string'
+      && !parameter.options.includes(value)) {
+      problems.push(problem(GraphProblemCode.BadOption, { nodeId: node.id, detail: parameter.name }));
+    }
+
+    if (parameter.shape === 'Number' && typeof value === 'number') {
+      const bounds = unitBounds(parameter.unit);
+      const minimum = parameter.minimum ?? bounds.min;
+      const maximum = parameter.maximum ?? bounds.max;
+      if (value < minimum || value > maximum) {
+        problems.push(problem(GraphProblemCode.BadNumber, { nodeId: node.id, detail: parameter.name }));
+      }
+    }
+  }
+}
+
+function checkEdge(edge: GraphEdge, byId: Map<string, GraphNode>, problems: GraphProblem[]): void {
+  if (!byId.has(edge.from.node) || !byId.has(edge.to.node)) {
+    problems.push(problem(GraphProblemCode.EdgeEndpointMissing, {
+      edgeId: edge.id,
+      detail: `${edge.from.node} -> ${edge.to.node}`,
+    }));
+    return;
+  }
+
+  if (edge.kind === EXEC) {
+    checkExecEdge(edge, problems);
+    return;
+  }
+
+  if (edge.kind === DATA) {
+    checkDataEdge(edge, byId, problems);
+    return;
+  }
+
+  problems.push(problem(GraphProblemCode.UnknownEdgeKind, { edgeId: edge.id, detail: edge.kind }));
+}
+
+function checkExecEdge(edge: GraphEdge, problems: GraphProblem[]): void {
+  if (edge.from.port !== EXEC_OUT || edge.to.port !== EXEC_IN) {
+    problems.push(problem(GraphProblemCode.ExecPort, {
+      edgeId: edge.id,
+      detail: `${edge.from.port} -> ${edge.to.port}`,
+    }));
+  }
+}
+
+function checkDataEdge(edge: GraphEdge, byId: Map<string, GraphNode>, problems: GraphProblem[]): void {
+  if (!edge.from.port.startsWith(RESULT) || !edge.to.port.startsWith(PARAM)) {
+    problems.push(problem(GraphProblemCode.DataPort, {
+      edgeId: edge.id,
+      detail: `${edge.from.port} -> ${edge.to.port}`,
+    }));
+    return;
+  }
+
+  const sourceAction = ACTION_SEMANTICS[byId.get(edge.from.node)?.type ?? ''];
+  const targetAction = ACTION_SEMANTICS[byId.get(edge.to.node)?.type ?? ''];
+  const resultKey = edge.from.port.slice(RESULT.length);
+  const parameterName = edge.to.port.slice(PARAM.length);
+  const sourceReturn = sourceAction?.returns.find((result) =>
+    result.key.toLowerCase() === resultKey.toLowerCase());
+  const targetParameter = targetAction?.parameters.find((parameter) =>
+    parameter.name === parameterName);
+  const sameType = sourceReturn !== undefined
+    && targetParameter !== undefined
+    && compatible(sourceReturn.type, targetParameter.shape);
+  if (!sameType) {
+    problems.push(problem(GraphProblemCode.DataPort, {
+      edgeId: edge.id,
+      detail: `${edge.from.port} -> ${edge.to.port}`,
+    }));
+  }
+}
+
+function hasCycle(graph: GraphDocument, byId: Map<string, GraphNode>): boolean {
+  const outgoing = new Map<string, string[]>();
+  for (const id of byId.keys()) {
+    outgoing.set(id, []);
+  }
+
+  for (const edge of graph.edges) {
+    if (outgoing.has(edge.from.node) && byId.has(edge.to.node)) {
+      outgoing.get(edge.from.node)?.push(edge.to.node);
+    }
+  }
+
+  const state = new Map<string, number>();
+  const visit = (id: string): boolean => {
+    const current = state.get(id) ?? 0;
+    if (current === 1) {
+      return true;
+    }
+
+    if (current === 2) {
+      return false;
+    }
+
+    state.set(id, 1);
+    for (const next of outgoing.get(id) ?? []) {
+      if (visit(next)) {
+        return true;
+      }
+    }
+
+    state.set(id, 2);
+    return false;
+  };
+
+  return [...byId.keys()].some(visit);
+}

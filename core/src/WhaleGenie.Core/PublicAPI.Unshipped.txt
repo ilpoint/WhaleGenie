@@ -88,3 +88,55 @@ WhaleGenie.Core.Devices.CaptureDiagnostics.FrameSequence.get -> long
 WhaleGenie.Core.Devices.CaptureDiagnostics.FrameSequence.init -> void
 WhaleGenie.Core.Devices.CaptureDiagnostics.Recreated.get -> bool
 WhaleGenie.Core.Devices.CaptureDiagnostics.Recreated.init -> void
+WhaleGenie.Core.Execution.ExecutableGraph
+WhaleGenie.Core.Execution.ExecutableGraph.Edges.get -> System.Collections.Generic.IReadOnlyList<WhaleGenie.Core.Execution.ExecutableGraphEdge!>!
+WhaleGenie.Core.Execution.ExecutableGraph.Edges.init -> void
+WhaleGenie.Core.Execution.ExecutableGraph.EntryId.get -> string!
+WhaleGenie.Core.Execution.ExecutableGraph.EntryId.init -> void
+WhaleGenie.Core.Execution.ExecutableGraph.ExecutableGraph() -> void
+WhaleGenie.Core.Execution.ExecutableGraph.Nodes.get -> System.Collections.Generic.IReadOnlyList<WhaleGenie.Core.Execution.ExecutableGraphNode!>!
+WhaleGenie.Core.Execution.ExecutableGraph.Nodes.init -> void
+WhaleGenie.Core.Execution.ExecutableGraphEdge
+WhaleGenie.Core.Execution.ExecutableGraphEdge.ExecutableGraphEdge() -> void
+WhaleGenie.Core.Execution.ExecutableGraphEdge.FromNode.get -> string!
+WhaleGenie.Core.Execution.ExecutableGraphEdge.FromNode.init -> void
+WhaleGenie.Core.Execution.ExecutableGraphEdge.FromPort.get -> string!
+WhaleGenie.Core.Execution.ExecutableGraphEdge.FromPort.init -> void
+WhaleGenie.Core.Execution.ExecutableGraphEdge.Id.get -> string!
+WhaleGenie.Core.Execution.ExecutableGraphEdge.Id.init -> void
+WhaleGenie.Core.Execution.ExecutableGraphEdge.Kind.get -> string!
+WhaleGenie.Core.Execution.ExecutableGraphEdge.Kind.init -> void
+WhaleGenie.Core.Execution.ExecutableGraphEdge.ToNode.get -> string!
+WhaleGenie.Core.Execution.ExecutableGraphEdge.ToNode.init -> void
+WhaleGenie.Core.Execution.ExecutableGraphEdge.ToPort.get -> string!
+WhaleGenie.Core.Execution.ExecutableGraphEdge.ToPort.init -> void
+WhaleGenie.Core.Execution.ExecutableGraphNode
+WhaleGenie.Core.Execution.ExecutableGraphNode.ExecutableGraphNode() -> void
+WhaleGenie.Core.Execution.ExecutableGraphNode.Lists.get -> System.Collections.Generic.IReadOnlyDictionary<string!, WhaleGenie.Core.Execution.ExecutableGraph!>!
+WhaleGenie.Core.Execution.ExecutableGraphNode.Lists.init -> void
+WhaleGenie.Core.Execution.ExecutableGraphNode.Step.get -> WhaleGenie.Core.Execution.ExecutableStep!
+WhaleGenie.Core.Execution.ExecutableGraphNode.Step.init -> void
+WhaleGenie.Core.Execution.GraphExecutor
+WhaleGenie.Core.Execution.GraphExecutor.GraphExecutor() -> void
+WhaleGenie.Core.Execution.GraphExecutor.RunAsync(WhaleGenie.Core.Execution.ExecutableGraph! graph, WhaleGenie.Core.Execution.GraphNodeRunner! runner, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<WhaleGenie.Core.Execution.GraphRunResult!>!
+WhaleGenie.Core.Execution.GraphNodeResult
+WhaleGenie.Core.Execution.GraphNodeResult.Branch.get -> string?
+WhaleGenie.Core.Execution.GraphNodeResult.Branch.init -> void
+WhaleGenie.Core.Execution.GraphNodeResult.GraphNodeResult() -> void
+WhaleGenie.Core.Execution.GraphNodeResult.Outputs.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+WhaleGenie.Core.Execution.GraphNodeResult.Outputs.init -> void
+WhaleGenie.Core.Execution.GraphNodeResult.Repeat.get -> int
+WhaleGenie.Core.Execution.GraphNodeResult.Repeat.init -> void
+WhaleGenie.Core.Execution.GraphNodeRunner
+WhaleGenie.Core.Execution.GraphPorts
+WhaleGenie.Core.Execution.GraphRunResult
+WhaleGenie.Core.Execution.GraphRunResult.ExecutedNodeIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+WhaleGenie.Core.Execution.GraphRunResult.ExecutedNodeIds.init -> void
+WhaleGenie.Core.Execution.GraphRunResult.GraphRunResult() -> void
+virtual WhaleGenie.Core.Execution.GraphNodeRunner.Invoke(WhaleGenie.Core.Execution.ExecutableStep! step, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! inputs, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<WhaleGenie.Core.Execution.GraphNodeResult!>!
+const WhaleGenie.Core.Execution.GraphPorts.Data = "data" -> string!
+const WhaleGenie.Core.Execution.GraphPorts.Exec = "exec" -> string!
+const WhaleGenie.Core.Execution.GraphPorts.ExecIn = "exec-in" -> string!
+const WhaleGenie.Core.Execution.GraphPorts.ExecOut = "exec-out" -> string!
+const WhaleGenie.Core.Execution.GraphPorts.ParamPrefix = "param:" -> string!
+const WhaleGenie.Core.Execution.GraphPorts.ResultPrefix = "result:" -> string!

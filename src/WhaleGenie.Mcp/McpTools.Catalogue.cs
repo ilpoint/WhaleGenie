@@ -22,7 +22,7 @@ public sealed partial class McpTools
     [McpReadOnly]
     [McpServerTool(Name = "whalegenie_project_status", ReadOnly = true,
             Title = "Project status"),
-     Description("Reports the open WhaleGenie project: package path, revision, dirty state and macro count, and which of the two permissions a client has right now — sending input, and running a macro.")]
+     Description("Reports the open WhaleGenie project: package path, revision, dirty state and macro count, and whether the project may be written right now. Reading and draft editing are always free.")]
     public Task<CallToolResult> ProjectStatus()
         => McpErrors.RunAsync(async () =>
         {
@@ -36,7 +36,7 @@ public sealed partial class McpTools
 
                 // What a client is allowed to do, so it can say "the switch is off" instead of
                 // finding out by being refused.
-                control = new { allowed = McpControl.Allowed, runAllowed = McpControl.AllowsRun },
+                control = new { allowed = McpControl.Allowed },
             });
         });
 

@@ -11,7 +11,6 @@
 | 画面获取 | `WhaleGenie.GraphicsCapture.Tests` | 选路、缓存、复用、矩形越界与图片落位 |
 | 文档与运行期服务 | `WhaleGenie.Domain.Tests` | 包往返、设计期检查、变量、触发器、运行日志与单实例；不开窗口 |
 | 协议与工具 | `WhaleGenie.Mcp.Tests` | 工具清单、拒绝码、审计、命令行与容器生命周期；不经窗口 |
-| 编辑器 | `WhaleGenie.Editor.Tests` | 动作目录契约、菜单规则与主题、宏包与问句、步骤文件与 id、轮盘手势与项目落位的无头交互 |
 | 动作表单 | `WhaleGenie.Actions.Tests` | 动作对话框、页面归属、返回值与拾取器 |
 | 运行与其余界面 | `WhaleGenie.Tests` | 运行与调试、MCP、设置、界面文案与文档对账 |
 | 网页壳协议 | `WhaleGenie.Tests`（`BridgeServerTests`、`ProjectBridgeTests`、`DialogBridgeTests`、`StringsBundleTests`） | 桥路由、错误码、ready 前按事件合并、显式 fetch 清 pending、问话无页/超时失败关闭、系统开关推送、词表快照；内存管道直调处理器，不开窗口 |

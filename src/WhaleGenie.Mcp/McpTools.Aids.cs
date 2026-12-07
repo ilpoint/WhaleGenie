@@ -45,9 +45,9 @@ public sealed partial class McpTools
         => [.. renamed.Select(rename => (object)new { from = rename.Old, to = rename.New })];
 
     /// <summary>
-    /// The two tools that write the project stand behind one door: the switch that allows this
-    /// machine to be changed. Editing a draft is not behind it — a draft is a copy, and looking at
-    /// what it would do costs nothing.
+    /// The tools that write the project or store a picture stand behind one door: the switch that
+    /// allows this machine to be changed. Editing a draft is not behind it — a draft is a copy, and
+    /// looking at what it would do costs nothing.
     /// </summary>
     private static CallToolResult? RefuseWrite()
         => McpControl.Allowed

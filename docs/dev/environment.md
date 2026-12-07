@@ -119,7 +119,6 @@ GitHub Copilot 的 Agent 工具列表里应出现它。`.vscode/` 按 `.gitignor
 | `WhaleGenie.Domain` | 宏文件模型、工程文档、设计期检查、包读写与图片文件；不引用 Avalonia |
 | `WhaleGenie.Mcp` | 协议宿主、草稿、补丁、资源与项目编辑工具；不引用 Avalonia、Views 或 Runtime |
 | `WhaleGenie.GraphicsCapture` | 四种画面获取方式、选路、会话缓存、矩形落位和 BGRA 输出；引用 Core，实现它的画面契约 |
-| `WhaleGenie.Editor.Tests` | 宏编辑窗、步骤树、变量墙、窗口规则与菜单的无头测试 |
 | `WhaleGenie.Actions.Tests` | 动作对话框、页面归属、返回值与拾取器的无头测试 |
 | `WhaleGenie.Tests` | 运行与调试、MCP、设置、界面文案与文档对账，运行于 Avalonia 无头平台 |
 | `WhaleGenie.Domain.Tests` | 宏文档、包格式、设计期检查、变量、触发器与运行期服务；不引用界面工程 |
@@ -190,4 +189,5 @@ act 的宿主工作区里运行，因此 `%TEMP%` 与进程创建不受本机命
 | `ModelContextProtocol`、`Microsoft.Extensions.Hosting` | Mcp：stdio 协议服务、草稿与工具；界面：MCP 宿主与工具发现 |
 | `AvaloniaUI.DiagnosticsSupport` | 仅 Debug：界面诊断支持 |
 | `lit`、`@fluentui/web-components`、`@fluentui/tokens`（npm） | webui：网页壳的组件与设计令牌；以脚本形式内嵌进 `index.html` 随包分发 |
+| `@hidemikimura/canvas-flow`（npm） | webui：图编辑画布的节点、端口、连线、容器子节点、自动布局与撤销；由图编辑器适配层隔离第三方细节 |
 | `vite`、`typescript`、`eslint`、`vitest`、`jsdom`、`@playwright/test`（npm，dev） | webui：构建、类型检查、静态检查、单测与端到端冒烟；只在开发与 CI 使用，不随包分发 |

@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import {
+  applyOutcome,
+  GraphBridge,
+  GraphBridgeMethods,
+} from '../src/features/graph/graph-bridge.js';
+import { parseGraph, type GraphDocument } from '../src/features/graph/graph-model.js';
+
+function graph(): GraphDocument {
+  return parseGraph({
+    entry: 'n1',
+    nodes: [{ id: 'n1', type: 'control.delay' }],
+    edges: [],
+  });
+}
+
+describe('graph bridge', () => {
+  it('asks the host to open a document and parses its graph', async () => {
+    const calls: string[] = [];
+    const bridge = new GraphBridge(async (method) => {
+      calls.push(method);
+      return { documentId: 'd1', revision: 3, graph: { entry: 'n1', nodes: [{ id: 'n1', type: 'control.delay' }], edges: [] } };
+    });
+
+    const snapshot = await bridge.snapshot();
+
+    expect(calls).toEqual([GraphBridgeMethods.Snapshot]);
+    expect(snapshot.documentId).toBe('d1');
+    expect(snapshot.revision).toBe(3);
+    expect(snapshot.graph.nodes[0]?.id).toBe('n1');
+  });
+
+  it('sends the serialized document when saving and returns the new revision', async () => {
+    let sent: unknown = null;
+    const bridge = new GraphBridge(async (method, params) => {
+      if (method === GraphBridgeMethods.Save) {
+        sent = params;
+      }
+
+      return { revision: 5 };
+    });
+
+    const revision = await bridge.save(graph(), 'd1');
+
+    expect(revision).toBe(5);
+    expect(sent).toMatchObject({ documentId: 'd1', graph: { entry: 'n1' } });
+  });
+
+  it('reads a snapshot returned as the answer to project.open', async () => {
+    const bridge = new GraphBridge(async () => ({
+      documentId: 'd2',
+      revision: 9,
+      graph: { entry: 'n1', nodes: [{ id: 'n1', type: 'control.delay' }], edges: [] },
+    }));
+
+    const snapshot = await bridge.open('macro-a');
+
+    expect(snapshot.documentId).toBe('d2');
+    expect(snapshot.revision).toBe(9);
+  });
+
+  it('rejects a malformed graph instead of drawing half of it', async () => {
+    const bridge = new GraphBridge(async () => ({
+      documentId: 'd3',
+      revision: 1,
+      graph: { entry: 'n1', nodes: [{ id: 'n1', type: 'control.delay' }], edges: [{ id: 'e', kind: 'flow' }] },
+    }));
+
+    await expect(bridge.snapshot()).rejects.toThrow();
+  });
+
+  it('separates applied, cancelled and conflicting drafts', () => {
+    expect(applyOutcome(4, 4, true)).toEqual({ status: 'applied', revision: 4 });
+    expect(applyOutcome(5, 4, true)).toEqual({ status: 'conflict', revision: 5 });
+    expect(applyOutcome(4, 4, false)).toEqual({ status: 'cancelled', revision: 4 });
+  });
+});

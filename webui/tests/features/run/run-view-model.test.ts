@@ -7,7 +7,7 @@ import {
   stepStateClass,
 } from '../../../src/features/run/run-view-model.js';
 import { isTextEntryTarget } from '../../../src/shared/input/typing.js';
-import type { RunStep } from '../../../src/shared/bridge/protocol.js';
+import type { RunNode } from '../../../src/shared/bridge/protocol.js';
 
 function state(overrides: Partial<RunState> = {}): RunState {
   return {
@@ -44,9 +44,10 @@ function state(overrides: Partial<RunState> = {}): RunState {
   };
 }
 
-function step(overrides: Partial<RunStep> = {}): RunStep {
+function step(overrides: Partial<RunNode> = {}): RunNode {
   return {
     id: 's1',
+    nodeId: 's1',
     label: 'Step',
     detail: '',
     depth: 0,

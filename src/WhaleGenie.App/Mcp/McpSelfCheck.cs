@@ -23,8 +23,6 @@ internal sealed class McpSelfCheckOptions
     /// using; on when the check owns a throwaway copy of a package.</summary>
     public bool AllowApply { get; init; }
 
-    public bool AllowSave { get; init; }
-
     public string ScratchMacro { get; init; } = "MCP self check";
 
     public TimeSpan CallTimeout { get; init; } = TimeSpan.FromSeconds(30);
@@ -54,7 +52,7 @@ internal sealed partial class McpSelfCheck(McpClient client, McpSelfCheckOptions
     private static readonly string[] RequiredTools =
     [
         "whalegenie_project_status", "whalegenie_open_project", "whalegenie_put_macro",
-        "whalegenie_validate", "whalegenie_apply", "whalegenie_save_project",
+        "whalegenie_validate", "whalegenie_apply",
         "whalegenie_list_actions", "whalegenie_get_action",
     ];
 
@@ -65,17 +63,11 @@ internal sealed partial class McpSelfCheck(McpClient client, McpSelfCheckOptions
     [
         "whalegenie_instructions", "whalegenie_macro_template", "whalegenie_get_actions",
         "whalegenie_list_macros", "whalegenie_get_macro", "whalegenie_delete_macro",
-        "whalegenie_set_globals", "whalegenie_discard", "whalegenie_list_runs",
-        "whalegenie_get_run_log", "whalegenie_get_last_failure_log", "whalegenie_capture_screen",
-        "whalegenie_pixel_at", "whalegenie_cursor", "whalegenie_list_windows",
-        "whalegenie_element_at", "whalegenie_mouse_move", "whalegenie_mouse_click",
-        "whalegenie_mouse_scroll", "whalegenie_mouse_drag", "whalegenie_key",
-        "whalegenie_type_text", "whalegenie_window_activate", "whalegenie_window_move",
-        "whalegenie_window_close", "whalegenie_get_step", "whalegenie_get_globals",
-        "whalegenie_find_elements", "whalegenie_window_info", "whalegenie_clipboard_read",
-        "whalegenie_clipboard_write", "whalegenie_process_list", "whalegenie_read_picture",
-        "whalegenie_put_image",
-        "whalegenie_run_macro", "whalegenie_stop_macro", "whalegenie_run_status",
+        "whalegenie_set_globals", "whalegenie_discard", "whalegenie_list_drafts",
+        "whalegenie_list_runs", "whalegenie_get_run_log",
+        "whalegenie_get_last_failure_log", "whalegenie_get_step", "whalegenie_get_globals",
+        "whalegenie_get_macro_signature", "whalegenie_patch_macro", "whalegenie_preview_apply",
+        "whalegenie_read_picture", "whalegenie_put_image",
     ];
 
     private readonly McpSelfCheckOptions _options = options ?? new McpSelfCheckOptions();
@@ -100,9 +92,9 @@ internal sealed partial class McpSelfCheck(McpClient client, McpSelfCheckOptions
         {
             await DescribeAsync(token).ConfigureAwait(false);
 
-            // What the server says about its own doors decides whether a write is worth trying:
+            // What the server says about its own door decides whether a write is worth trying:
             // otherwise every write below is one refusal that looks like a failure.
-            (_controlAllowed, _) = await PermissionsAsync(token).ConfigureAwait(false);
+            _controlAllowed = await ControlAllowedAsync(token).ConfigureAwait(false);
             _writes = _options.AllowApply && _controlAllowed;
 
             await LoopAsync(token).ConfigureAwait(false);
@@ -110,7 +102,6 @@ internal sealed partial class McpSelfCheck(McpClient client, McpSelfCheckOptions
             await RejectAsync(token).ConfigureAwait(false);
             await ResourcesAsync(token).ConfigureAwait(false);
             await ProjectPagesAsync(token).ConfigureAwait(false);
-            await DoorsAsync(token).ConfigureAwait(false);
             await GateAsync(token).ConfigureAwait(false);
         }
         catch (Exception error)
@@ -122,5 +113,26 @@ internal sealed partial class McpSelfCheck(McpClient client, McpSelfCheckOptions
 
         await DiscardAsync(token).ConfigureAwait(false);
         return _report;
+    }
+
+    private async Task<bool> ControlAllowedAsync(CancellationToken token)
+    {
+        var status = await InvokeAsync("whalegenie_project_status", [], token).ConfigureAwait(false);
+        if (status.Failed)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(status.Text);
+            return document.RootElement.TryGetProperty("control", out var doors)
+                && doors.TryGetProperty("allowed", out var value)
+                && value.ValueKind == JsonValueKind.True;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 }

@@ -24,7 +24,7 @@ public sealed class McpRunLogTools
     [McpReadOnly]
     [McpServerTool(Name = "whalegenie_list_runs", ReadOnly = true,
             Title = "List the last runs"),
-     Description("Lists the last runs WhaleGenie performed, newest first, with the total. A run comes from the person pressing Run, from a trigger, or from whalegenie_run_macro.")]
+     Description("Lists the last runs WhaleGenie performed, newest first, with the total. A run comes from the person pressing Run or from a trigger.")]
     public Task<CallToolResult> ListRuns(
         [Description("How many runs to return, 1 to 20.")] int limit = 10)
     {
@@ -61,8 +61,7 @@ public sealed class McpRunLogTools
                 fromLine = 0,
                 lines = Array.Empty<object>(),
                 outcomes = Array.Empty<object>(),
-                note = "No run has been recorded yet. whalegenie_run_macro runs one (it needs the run "
-                    + "switch in the MCP flyout), or the person presses Run in WhaleGenie; read this "
+                note = "No run has been recorded yet. The person presses Run in WhaleGenie; read this "
                     + "again afterwards.",
             }));
         }

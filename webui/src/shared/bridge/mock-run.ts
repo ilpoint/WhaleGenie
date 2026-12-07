@@ -7,7 +7,7 @@ import type {
   RunLocal,
   RunLook,
   RunState,
-  RunStep,
+  RunNode,
   RunTrigger,
   RunWatch,
 } from './protocol.js';
@@ -31,7 +31,7 @@ interface RunFixtures {
   globals: RunGlobal[];
   locals: RunLocal[];
   steps: { id: string; label: string; outcome: string; result: string }[];
-  stepDefaults: Omit<RunStep, 'id' | 'label' | 'outcome' | 'result'>;
+  stepDefaults: Omit<RunNode, 'id' | 'label' | 'outcome' | 'result'>;
   unload: Partial<RunState>;
 }
 
@@ -132,10 +132,11 @@ function swapNote(was: string, name: string): string {
   return '已停止“' + was + '”的运行，改为调试“' + name + '”。';
 }
 
-function step(id: string, label: string, outcome = '', result = ''): RunStep {
+function step(id: string, label: string, outcome = '', result = ''): RunNode {
   return {
     ...structuredClone(DATA.stepDefaults),
     id,
+    nodeId: id,
     label,
     outcome,
     result,

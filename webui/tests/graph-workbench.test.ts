@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest';
+import { GraphWorkbench, type WorkbenchCanvas } from '../src/features/graph/graph-workbench.js';
+import type { GraphDocument } from '../src/features/graph/graph-model.js';
+import type { NodeHighlight } from '../src/features/graph/run-highlight.js';
+import type { RunNode } from '../src/shared/bridge/generated/types.js';
+
+class FakeCanvas implements WorkbenchCanvas {
+  loaded: GraphDocument | null = null;
+  highlights: Map<string, NodeHighlight> | null = null;
+  handler: ((document: GraphDocument) => void) | null = null;
+  disposed = false;
+
+  load(document: GraphDocument): void {
+    this.loaded = document;
+  }
+
+  onChange(handler: ((document: GraphDocument) => void) | null): void {
+    this.handler = handler;
+  }
+
+  setRunHighlights(highlights: Map<string, NodeHighlight>): void {
+    this.highlights = highlights;
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.handler = null;
+  }
+
+  emit(document: GraphDocument): void {
+    this.handler?.(document);
+  }
+}
+
+function graph(times = 2): GraphDocument {
+  return {
+    entry: 'repeat',
+    nodes: [
+      { id: 'repeat', type: 'control.repeat', title: '', x: 0, y: 0, params: { times, intervalMs: 10 }, meta: {}, lists: {} },
+      { id: 'delay', type: 'control.delay', title: '', x: 120, y: 0, params: {}, meta: {}, lists: {} },
+    ],
+    edges: [
+      { id: 'e1', kind: 'exec', from: { node: 'repeat', port: 'exec-out' }, to: { node: 'delay', port: 'exec-in' } },
+    ],
+    groups: [],
+    viewport: { tx: 0, ty: 0, zoom: 1 },
+  };
+}
+
+describe('graph workbench', () => {
+  it('shows the initial document on the canvas', () => {
+    const canvas = new FakeCanvas();
+    const workbench = new GraphWorkbench(canvas, graph());
+
+    expect(canvas.loaded).toBe(workbench.document);
+    expect(workbench.canUndo).toBe(false);
+  });
+
+  it('records a canvas edit in history and tells the host', () => {
+    const canvas = new FakeCanvas();
+    const seen: GraphDocument[] = [];
+    const workbench = new GraphWorkbench(canvas, graph(), { changed: (document) => seen.push(document) });
+
+    const edited = graph(5);
+    canvas.emit(edited);
+
+    expect(workbench.document).toBe(edited);
+    expect(workbench.canUndo).toBe(true);
+    expect(seen).toContain(edited);
+  });
+
+  it('undoes and redoes between documents', () => {
+    const canvas = new FakeCanvas();
+    const workbench = new GraphWorkbench(canvas, graph());
+    const edited = graph(5);
+    canvas.emit(edited);
+
+    expect(workbench.undo()).toBe(true);
+    expect(workbench.document.nodes[0]?.params['times']).toBe(2);
+    expect(workbench.canRedo).toBe(true);
+
+    expect(workbench.redo()).toBe(true);
+    expect(workbench.document.nodes[0]?.params['times']).toBe(5);
+  });
+
+  it('lists the selected node parameters', () => {
+    const canvas = new FakeCanvas();
+    const workbench = new GraphWorkbench(canvas, graph());
+
+    const fields = workbench.select('repeat');
+
+    expect(workbench.selected).toBe('repeat');
+    expect(fields.map((field) => field.name)).toContain('times');
+    expect(workbench.select(null)).toEqual([]);
+  });
+
+  it('applies parameter edits onto an undoable document', () => {
+    const canvas = new FakeCanvas();
+    const workbench = new GraphWorkbench(canvas, graph());
+
+    workbench.applyParams('repeat', { times: 7 });
+    expect(workbench.document.nodes[0]?.params['times']).toBe(7);
+
+    workbench.undo();
+    expect(workbench.document.nodes[0]?.params['times']).toBe(2);
+  });
+
+  it('projects run rows onto the canvas highlights', () => {
+    const canvas = new FakeCanvas();
+    const workbench = new GraphWorkbench(canvas, graph());
+    const rows = [{ id: 'repeat', current: true, breakpoint: false, outcome: '', result: '' }] as unknown as RunNode[];
+
+    workbench.setRun(rows);
+
+    expect(canvas.highlights?.get('repeat')?.current).toBe(true);
+  });
+
+  it('reports the validation problems of the current graph', () => {
+    const canvas = new FakeCanvas();
+    const workbench = new GraphWorkbench(canvas, graph());
+    canvas.emit({
+      ...graph(),
+      nodes: [{ id: 'x', type: 'missing.action', title: '', x: 0, y: 0, params: {}, meta: {}, lists: {} }],
+      entry: 'x',
+      edges: [],
+    });
+
+    expect(workbench.problems.some((entry) => entry.code === 'UnknownAction')).toBe(true);
+  });
+});

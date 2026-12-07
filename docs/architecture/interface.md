@@ -185,8 +185,9 @@ ProjectSession、NativeSurfaceHost 与 TriggerHost，工作台只共享 `BridgeS
 旧值），流式事件用 `BridgePushMode.All` 保序全部送出；队列由一把锁和一个泵串行处理。页面注册好
 收信口后发 `bridge.ready`，宿主在此之前缓存推送，语言或主题的早到变化不会丢。
 
-方向只有一条：**C# 是唯一事实来源**。文档态（`ProjectWorkspace`）、系统开关、触发状态、语言与
-主题都在程序侧，页面只做呈现与命令；程序侧的变化以事件推给页面（`strings.changed`、
+编辑权威按 [ADR 0004](../adr/0004-frontend-graph-editor.md) 迁移：图编辑文档与编辑校验在页面，
+C# 保留执行、文件与 MCP 快照的权威。当前过渡期内 `ProjectWorkspace` 仍是程序侧文档模型；
+系统开关、触发状态、语言与主题仍在程序侧，页面只做呈现与命令；程序侧的变化以事件推给页面（`strings.changed`、
 `theme.changed`、`window.changed`、`project.changed`）。系统开关不在页面或窗口里：
 `SystemState` 在 `WhaleGenie.App`，页面、热键与窗口写同一个对象，触发宿主跟随它启停触发器；
 声音由宿主播，页面不自行发声。词表由 `Strings.Snapshot()` 按当前语言解析成
@@ -246,7 +247,7 @@ ReturnsRows/CallArguments/Meta` 投影成快照，页面按 `rows` 的块与格�
 `features/look/` 共用。`RunLook` 随 `run.look` 推 320px 缩略图与全部元数据；打开查看器时
 `run.lookImage` 按 `stepId` 取一次全分辨率 PNG 和参考图，`run.lookSave` 走原生文件对话框保存带标记或
 原图。`run.lookSelect` 固定一帧，`run.lookLatest` 清除固定；失败步骤强制回到它自己的帧。步骤行的
-`hasLook` 由 `RunStep` 推出，`OutcomeKind` 保留引擎的稳定结局标记供页面着色，显示文字仍由
+`hasLook` 由 `RunNode` 推出，`OutcomeKind` 保留引擎的稳定结局标记供页面着色，显示文字仍由
 `Outcome` 提供。运行调试页的宏列表、命令条、步骤、变量/取景检查器和日志共用同一份 `RunState` 快照；
 页面只保留一份由推送合并出的当前帧列表，历史归属和淘汰仍以 C# 的 `LookHistory` 为准。断点条件不借用
 编辑器动作表单：`run.breakpointValue` 用同一套 `ValuePickerViewModel`/`wg-value-editor` 打开和回写，
