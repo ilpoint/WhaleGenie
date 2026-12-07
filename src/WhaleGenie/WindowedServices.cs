@@ -104,6 +104,8 @@ internal static class WindowedServices
             sp.GetRequiredService<IPackageStore>(),
             sp.GetRequiredService<AppSettings>()))
         .AddSingleton<IEditorDocuments>(sp => sp.GetRequiredService<EditorDocumentService>())
+        .AddSingleton<GraphDocumentService>()
+        .AddSingleton(sp => new GraphSessionBridge(sp.GetRequiredService<GraphDocumentService>()))
         .AddSingleton(sp => new EditorLeavePrompt(null,
             () => sp.GetService<WorkbenchWindowHost>() is { IsOpen: true }
                 ? BridgeSurface.Workbench
@@ -180,6 +182,7 @@ internal static class WindowedServices
                 ui: new AvaloniaUiPost()));
             var devices = sp.GetRequiredService<TriggerRuntime>().Devices;
             server.Register(sp.GetRequiredService<EditorSessionBridge>());
+            server.Register(sp.GetRequiredService<GraphSessionBridge>());
             server.Register(new LibraryBridge(sp.GetRequiredService<ProjectWorkspace>(), dialogs,
                 store: sp.GetRequiredService<IPublicLibraryStore>(),
                 packages: sp.GetRequiredService<IPackageStore>()));

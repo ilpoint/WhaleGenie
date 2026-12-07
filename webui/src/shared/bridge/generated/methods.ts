@@ -45,6 +45,8 @@ export type BridgeMethod =
   | 'editor.unsavedDocuments'
   | 'editor.value'
   | 'editor.variable'
+  | 'graph.apply'
+  | 'graph.snapshot'
   | 'icon.names'
   | 'icon.path'
   | 'library.create'
