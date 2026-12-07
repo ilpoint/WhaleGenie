@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Text.Json.Nodes;
 using WhaleGenie.Models;
 
 namespace WhaleGenie.Editor;
@@ -46,4 +48,14 @@ public sealed class GraphDocumentService
         Changed?.Invoke();
         return GraphApplyResult.Applied;
     }
+
+    public void LoadFromFile(string path)
+    {
+        var json = JsonNode.Parse(File.ReadAllText(path)) as JsonObject
+            ?? throw new InvalidDataException("graph file is not a JSON object");
+        Load(GraphFile.Read(json));
+    }
+
+    public void SaveToFile(string path)
+        => File.WriteAllText(path, _current.ToJson().ToJsonString());
 }
