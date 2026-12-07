@@ -78,8 +78,7 @@ internal static class WindowedServices
             sp.GetRequiredService<ProjectWorkspace>(),
             sp.GetRequiredService<IUiDispatcher>(),
             sp.GetRequiredService<IPackageStore>(),
-            sp.GetRequiredService<ProjectSaver>(),
-            sp.GetRequiredService<IEditorDocuments>()))
+            sp.GetRequiredService<ProjectSaver>()))
         .AddSingleton(sp => new SystemBridge(
             sp.GetRequiredService<SystemState>(), sp.GetRequiredService<AppSettings>()))
         .AddSingleton(sp => new EditorDocumentService(

@@ -15,8 +15,7 @@ namespace WhaleGenie.Mcp;
 /// answers on the calling thread.
 /// </summary>
 public sealed class McpLiveProject(ProjectWorkspace project, IUiDispatcher ui,
-    IPackageStore packages, IProjectSaver? autoSave = null,
-    WhaleGenie.Editor.IEditorDocuments? editor = null)
+    IPackageStore packages, IProjectSaver? autoSave = null)
     : IProjectGateway
 {
     public async Task<McpProjectStatus> StatusAsync()
@@ -48,15 +47,6 @@ public sealed class McpLiveProject(ProjectWorkspace project, IUiDispatcher ui,
         IReadOnlyList<VariableDefinition> globals)
         => await ui.InvokeAsync(() =>
         {
-            if (editor is { HasOpenDocuments: true })
-            {
-                throw new McpFailure(McpErrors.RevisionConflict,
-                    "The editor has open macro documents, so the project cannot be replaced.",
-                    "Close the macro tabs in WhaleGenie, then open the draft again and apply it. " +
-                    "Nothing was written.",
-                    retryable: true);
-            }
-
             if (project.Revision != basis.Revision)
             {
                 throw new McpFailure(McpErrors.RevisionConflict,
