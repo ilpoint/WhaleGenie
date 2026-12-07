@@ -46,6 +46,8 @@ export type BridgeMethod =
   | 'editor.value'
   | 'editor.variable'
   | 'graph.apply'
+  | 'graph.open'
+  | 'graph.save'
   | 'graph.snapshot'
   | 'icon.names'
   | 'icon.path'

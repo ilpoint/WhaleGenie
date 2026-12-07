@@ -15,14 +15,34 @@ internal sealed class GraphSessionBridge(GraphDocumentService graphs) : IBridgeH
 {
     public void Register(BridgeServer server)
     {
-        server.Register("graph.snapshot", _ => Task.FromResult<object?>(new
-        {
-            documentId = "graph",
-            revision = graphs.Revision,
-            graph = graphs.Current.ToJson(),
-        }));
+        server.Register("graph.snapshot", _ => Task.FromResult<object?>(Snapshot()));
         server.Register("graph.apply", Apply);
+        server.Register("graph.open", Open);
+        server.Register("graph.save", Save);
     }
+
+    private object Snapshot() => new
+    {
+        documentId = "graph",
+        revision = graphs.Revision,
+        graph = graphs.Current.ToJson(),
+    };
+
+    private Task<object?> Open(JsonElement parameters)
+    {
+        graphs.LoadFromFile(Path(parameters));
+        return Task.FromResult<object?>(Snapshot());
+    }
+
+    private Task<object?> Save(JsonElement parameters)
+    {
+        graphs.SaveToFile(Path(parameters));
+        return Task.FromResult<object?>(new { revision = graphs.Revision });
+    }
+
+    private static string Path(JsonElement parameters)
+        => parameters.GetProperty("path").GetString()
+            ?? throw new BridgeFailureException(BridgeErrors.BadArgument, "path is required");
 
     private Task<object?> Apply(JsonElement parameters)
     {

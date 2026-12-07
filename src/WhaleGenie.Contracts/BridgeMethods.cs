@@ -65,6 +65,8 @@ public static class BridgeMethods
         "editor.session",
         "editor.value",
         "graph.apply",
+        "graph.open",
+        "graph.save",
         "graph.snapshot",
         "icon.names",
         "icon.path",
