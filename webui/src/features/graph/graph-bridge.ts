@@ -11,7 +11,8 @@ export const GraphBridgeMethods = {
   RunStart: 'run.start',
   RunStop: 'run.stop',
   RunState: 'run.state',
-  Snapshot: 'mcp.snapshot',
+  Snapshot: 'graph.snapshot',
+  Apply: 'graph.apply',
   ApplyPreview: 'mcp.applyPreview',
   ApplyResult: 'mcp.applyResult',
 } as const;
@@ -67,6 +68,15 @@ export class GraphBridge {
   /** The current document with its revision, which MCP reads even while edits are unsaved. */
   async snapshot(): Promise<GraphSnapshot> {
     return readSnapshot(await this.call(GraphBridgeMethods.Snapshot));
+  }
+
+  /** Applies a draft against the revision it was read from; a stale draft is a conflict. */
+  async apply(document: GraphDocument, baseRevision: number): Promise<ApplyOutcome> {
+    const answer = await this.call(GraphBridgeMethods.Apply, {
+      baseRevision,
+      graph: serializeGraph(document),
+    }) as { status: ApplyStatus; revision: number };
+    return { status: answer.status, revision: answer.revision };
   }
 }
 

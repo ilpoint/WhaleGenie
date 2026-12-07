@@ -17,6 +17,7 @@ internal sealed class GraphSessionBridge(GraphDocumentService graphs) : IBridgeH
     {
         server.Register("graph.snapshot", _ => Task.FromResult<object?>(new
         {
+            documentId = "graph",
             revision = graphs.Revision,
             graph = graphs.Current.ToJson(),
         }));
