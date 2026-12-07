@@ -6,9 +6,9 @@ using System.Threading.Tasks;
 using WhaleGenie.Contracts;
 using WhaleGenie.Core.Devices;
 using WhaleGenie.Core.Execution;
-using WhaleGenie.Editing;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
+using WhaleGenie.RunValues;
 using WhaleGenie.ViewModels;
 
 namespace WhaleGenie.Runtime;
@@ -24,7 +24,7 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
     private readonly IUiPost _ui = ui ?? InlineUiPost.Instance;
     private readonly LookHistory _looks = new();
     private RunViewModel? _run;
-    private HeadlessValueSession? _breakpointValue;
+    private BreakpointValueSession? _breakpointValue;
     private Timer? _timer;
 
     /// <summary>The run model this session drives, or null before a macro is loaded and after unload.</summary>
@@ -143,55 +143,26 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
     /// <summary>
     /// Opens the shared value picker on a breakpoint condition. A condition belongs to the run, not
     /// to a step parameter, so it gets its own small value session instead of borrowing the editor's
-    /// action form; the picker still receives the same names and functions the viewer offers.
+    /// action form; the picker still receives the same names and functions the viewer offers. The
+    /// session lives in <see cref="BreakpointValueSession"/> so this runtime class does not name the
+    /// editing layer's value types.
     /// </summary>
     public EditorValueSnapshot OpenBreakpointValue(string stepId)
     {
         var run = _run ?? throw new InvalidOperationException(Strings.Get("Run.NotLoaded"));
         var row = run.Steps.FirstOrDefault(step => string.Equals(step.Id, stepId, StringComparison.Ordinal))
             ?? throw new InvalidOperationException(Strings.Get("Run.UnknownStep"));
-        var rule = run.BreakpointRuleOf(row);
-        var picker = new ValuePickerViewModel(rule.Expression, run.Choices,
-            ActionValueForm.Value, row.Label);
-        _breakpointValue = new HeadlessValueSession(picker, expression =>
-        {
-            var current = run.BreakpointRuleOf(row);
-            run.SetBreakpointRule(row, new BreakpointRule
-            {
-                Expression = expression,
-                HitTimes = current.HitTimes,
-            });
-        }, () => { });
-        return _breakpointValue.Snapshot();
+        _breakpointValue = new BreakpointValueSession(run, row);
+        return _breakpointValue.Open();
     }
 
     /// <summary>One key from the breakpoint's value picker, translated into its headless command.</summary>
     public EditorValueSnapshot BreakpointValueCommand(EditorValueKeyCommand command)
-    {
-        var session = _breakpointValue
-            ?? throw new InvalidOperationException(Strings.Get("Run.NotLoaded"));
-        return session.Execute(new ValueEditorCommand(
-            command.Action,
-            Token: command.Token,
-            Name: command.Name,
-            Sign: command.Sign,
-            Group: command.Group,
-            Text: command.Text,
-            Path: command.Path,
-            Target: command.Target,
-            After: command.After,
-            Number: command.Number,
-            Direction: command.Direction,
-            At: command.At,
-            Width: command.Width,
-            Append: command.Append));
-    }
+        => RequiredBreakpointValue().Execute(command);
 
     public EditorValueOutcome ConfirmBreakpointValue()
     {
-        var session = _breakpointValue
-            ?? throw new InvalidOperationException(Strings.Get("Run.NotLoaded"));
-        var outcome = session.Confirm();
+        var outcome = RequiredBreakpointValue().Confirm();
         if (outcome.Closed)
         {
             _breakpointValue = null;
@@ -202,11 +173,13 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
 
     public EditorValueOutcome CancelBreakpointValue()
     {
-        var session = _breakpointValue
-            ?? throw new InvalidOperationException(Strings.Get("Run.NotLoaded"));
+        var session = RequiredBreakpointValue();
         _breakpointValue = null;
         return session.Cancel();
     }
+
+    private BreakpointValueSession RequiredBreakpointValue()
+        => _breakpointValue ?? throw new InvalidOperationException(Strings.Get("Run.NotLoaded"));
 
     /// <summary>Leaving the panel ends the debugger session: stop the clock and release the run.</summary>
     public void Unload()
