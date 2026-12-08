@@ -40,7 +40,7 @@ export class WgGraphPage extends LitElement {
       gap: var(--spacingHorizontalS);
       padding: 0 var(--spacingHorizontalM);
       border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
-      background: var(--colorNeutralBackground2);
+      background: color-mix(in srgb, var(--colorNeutralBackground2) 92%, transparent);
     }
     input,
     button,
