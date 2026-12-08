@@ -16,6 +16,9 @@
   <Project Path="src/WhaleGenie.Editing/WhaleGenie.Editing.csproj">
     <Platform Solution="*|x64" Project="x64" />
   </Project>
+  <Project Path="src/WhaleGenie.ValueEditing/WhaleGenie.ValueEditing.csproj">
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
   <Project Path="tools/WhaleGenie.ContractsGen/WhaleGenie.ContractsGen.csproj">
     <Platform Solution="*|x64" Project="x64" />
   </Project>

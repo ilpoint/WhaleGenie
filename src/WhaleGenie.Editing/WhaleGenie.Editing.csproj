@@ -19,6 +19,7 @@
     <ProjectReference Include="..\WhaleGenie.Contracts\WhaleGenie.Contracts.csproj" />
     <ProjectReference Include="..\WhaleGenie.Domain\WhaleGenie.Domain.csproj" />
     <ProjectReference Include="..\WhaleGenie.Localization\WhaleGenie.Localization.csproj" />
+    <ProjectReference Include="..\WhaleGenie.ValueEditing\WhaleGenie.ValueEditing.csproj" />
     <ProjectReference Include="..\..\core\src\WhaleGenie.Core\WhaleGenie.Core.csproj" />
   </ItemGroup>
 
