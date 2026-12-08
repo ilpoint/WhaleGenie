@@ -9,46 +9,38 @@
 | 状态 | 主要持有者 |
 | --- | --- |
 | 项目文档态 | `ProjectWorkspace`（Domain）：宏、触发器、路径、修订号、`Changed` 与整体替换 `Replaced`；`ProjectSaver`（App）是工程包唯一队列，`IPackageStore`/`FilePackageStore` 是它和导入导出共用的原子读写边界；`ProjectSaver` 用 `ReplaceAsync` 把打开/重载与在途写串行化 |
-| 编辑态 | `EditorDocumentSet` 与 `HeadlessEditorSession`：稳定文档标识、打开的页签、父子关系、录制与编辑操作，以及每份文档「这次编辑有未保存内容」；`EditorDocumentService`（App）是桥、退出询问和工程替换共同使用的文档门面 |
+| 图编辑态 | 网页图页（`graph-page.ts`/`graph-workbench.ts`）：画布、草稿、撤销与图 JSON；`GraphDocumentService`（App）持有当前图、修订号与未保存状态，`GraphEditorDocuments` 把它交给退出询问与工程替换 |
 | 运行期态 | `TriggerRuntime`、运行宿主和窗口字段：触发快照、浮动界面、恢复和运行显示 |
 | 系统开关 | `SystemState`（App）：页面、热键与窗口读写同一个对象，触发宿主跟随它启停 |
 | 纯界面态 | 窗口与控件：拖动、落点、滚动、焦点和弹出层 |
 
-编辑器里的改动由会话记一次：页面自己知道内容变没变，会话把它们与「新增了文档、抬出了子宏」这类
-没有页面承载的改动合成一个答案，窗口再把它发布到项目文档态。关闭与关闭确认问的是同一个答案，不会
-各自拼一遍。自动保存只覆盖工程包：宏提交进项目之后由 `ProjectSaver` 写盘；单个宏的编辑不会自己
-提交，关闭页签、关闭工作台或退出时仍问“保存 / 不保存 / 取消”。恢复快照只保存工程
-包和共享变量，打开而未提交的编辑器草稿不进入恢复文件。
+图页是图的编辑事实来源：画布交互、草稿、撤销与图 JSON 序列化在 `webui/`；`GraphDocumentService`
+（App）持有当前图、修订号与未保存状态，`GraphEditorDocuments` 把它交给退出询问与工程替换。
+`graph.apply` 用 `baseRevision` 拒绝过期应用；文件打开/保存由页面自己的文件选择与 `graph.open`/
+`graph.save` 完成。
 
-一次保存由 `ProjectMacroCommit` 回答：不能写的页面先被挡住、什么都还没构建，构建出的宏先问项目、
-收下之后才清脏。它给出四种结局——页面挡住了、项目没收（目标已不在工程里）、未改动、已经进包；
-`EditorDocumentSet` 把逐文档结局交给页面，页面只负责显示原因并保留脏状态。子宏保存只写回父宏
-编辑模型，父宏保存才把整份宏提交给项目，因此工程对象不会在编辑器背后被改掉。新建子宏先开一份
-草稿文档，保存成功才进入父宏的子宏列表；草稿被放弃时父宏没有留下半成品。页签身份由
-`EditorDocumentSet` 的 `documentId` 回答：保存、改名、保存后重开、子宏打开都复用同一个文档；
-关掉当前页签时激活左侧邻居，父宏关闭会连同它的子文档。子宏文档的 `rootSubMacros` 始终给出所属
-根宏的已保存子宏名，页面在子宏页签上仍能显示这份列表。
-
-工程替换（打开/重载/关闭全部）先经 `ProjectSession.PrepareProjectChangeAsync`：有脏文档就问一次
-保存/放弃/取消，工程本身脏时再问工程保存；取消则原工程不动。MCP 在仍有打开的编辑文档时拒绝应用
-草稿并要求重试。
+工程替换（打开/重载/关闭全部）先经 `ProjectSession.PrepareProjectChangeAsync`：图有未保存改动时
+问一次保存/放弃/取消，工程本身脏时再问工程保存；取消则原工程不动。MCP 在 `IEditorDocuments`
+报告有未保存/打开的图文档时拒绝应用草稿并要求重试。
 
 窗口与视图按功能分目录：`Views/Pickers`（取色/区域/点位/UIA 覆盖层与拾取宿主）、
 `Views/Common`（跨窗口的画法辅助与元素测试框）、`Views/Run`（元素测试的闪烁框）、`Views/Settings`
 （主题探针）与 `Views/Shell`（窗口外壳与包文件保存）；`ViewModels` 只剩 `Mcp` 与 `Shell`。
-宏编辑器、动作表单、步骤树、条件与取值构建器、悬浮菜单、轮盘、窗口悬浮按钮与后台问话都已迁入网页壳
-（§7.6），原生侧只保留要抓桌面或透明置顶的拾取器与网页宿主。命名空间仍是
-`WhaleGenie.Views` 与 `WhaleGenie.ViewModels`，所以搬文件不改类型名，XAML 也只改资源字典那几条
-`avares` 路径。
+图编辑、值编辑与运行界面都在网页壳（§7.6）或 `WhaleGenie.ValueEditing`；原生侧只保留要抓桌面或
+透明置顶的拾取器与网页宿主。命名空间仍是 `WhaleGenie.Views` 与 `WhaleGenie.ViewModels`，所以搬文件
+不改类型名，XAML 也只改资源字典那几条 `avares` 路径。
 
 XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口后置代码继续处理拖放、窗口生命周期
 和控件交互，不以“窗口零逻辑”为目标；项目与设备等有状态服务仍由组合根提供。
 
-### 7.2 宏编辑模型与取值
+### 7.2 图编辑与共享值编辑
 
-宏编辑器的界面在网页壳（§7.6）；C# 侧由 `MacroEditorViewModel`、`HeadlessEditorSession` 与
-`EditorDocumentSet` 提供文档、步骤树、动作表单、条件与取值模型，`EditorDocumentService` 把它们交给
-桥、退出询问和工程替换。桥只传快照与命令。`MacroStep.Detail`/`InputMark`/`MetaSummary`、`StepLists` 与 `ActionSemantics` 是步骤行、分节和字段的读法来源；页面不另写第二套。步骤 id 仍由 `StepIds` 发号，重复时在载入或合并处重发并报告。取值构建器在网页里只是文本框加变量/函数片，最终值仍由 C# 的 `Formula` 读回。
+图编辑的界面在网页壳（§7.6）：`graph-page.ts` 读取/保存独立 `.graph.json`，`graph-workbench.ts`
+组合画布与参数面板；C# 只保留 `GraphSessionBridge` 的 `graph.snapshot/apply/open/save` 与文件 I/O。
+`MacroStep.Detail`/`InputMark`/`MetaSummary`、`StepLists` 与 `ActionSemantics` 仍是运行与防御校验的
+读法来源；页面不另写第二套字段规则，字段规则来自 `ActionSemantics.json`。共享值编辑仍在 C#：
+`WhaleGenie.ValueEditing` 的 `ValuePickerViewModel`/`HeadlessValueSession` 服务运行断点，页面只画
+`EditorValueSnapshot` 并回传值命令。
 
 ### 7.3 主题资源
 
@@ -194,36 +186,19 @@ C# 保留执行、文件与 MCP 快照的权威。当前过渡期内 `ProjectWor
 整包下发，页面没有回退逻辑；主题经 `ThemeController` 应用并落盘，页面用 Fluent 令牌铺色，不读
 设置文件。页面文案硬编码由同一条测试拦住（见 `WebUiBoundaryTests`）。
 
-编辑器在同一方向：`EditorDocumentSet` 持有多个 `HeadlessEditorSession`，每个会话持有
-`MacroEditorViewModel` 与 `ProjectMacroCommit`；每份文档有一个稳定 `documentId`，页签、激活、
-关闭和子宏归属都按它而不是按会改名的宏名来寻址。`EditorDocumentService`（App）把文档集包成桥、
-退出询问和工程替换共用的门面。桥只传快照与命令：`editor.session`（open/new/subOpen/macroSetting/
-activate/patch/undo/redo/deactivate/close/publicMacroAdd/subMacroCreate/subMacroCopy/subMacroImport/
-subMacroDelete）、`editor.save`、`editor.saveAll`、`editor.discardAll`、`editor.unsavedDocuments`，以及
-`editor.steps`（多选/复制/粘贴/分组/移动/删除）、`editor.step`（单步/参数/落点）、`editor.condition`、
-`editor.trigger`、`editor.variable`、`editor.declaration`、`editor.record`、`editor.action`（page/
-field/rowAdd/rowRemove/rowMove/rowCell/returns/returnsFixName/callArgument/meta/global/branch/window/
-windowRule/padKey）、`editor.value`（open/command/confirm/cancel）。只读快照
-`editor.sessionState` 与 `editor.sessionActions` 返回正文、页签和静态目录；静态目录（函数、变量
-类型、比较符、触发种类、系统变量）只随 `editor.sessionActions` 发送一次，快照不再重复。保存回答是
-`EditorSaveResponse`，逐文档给出 `saved/unchanged/blocked/conflict/missing` 与原因，只有前两种算
-成功。快照的 `revision` 由 `EditorSessionBridge` 在整条编辑器线上递增，页面因此可以跨页签比较
-先后；`editor.changed` 用于宿主侧关闭文档等没有对应命令的变化。`editor.step` 的 `kind` 带
-`parentId`/`list`/`index` 与 `parameters`（预置字段），用来把动作放进指定分节或在加入时就写好字段。
+## 图编辑与共享值编辑
 
-取值走的是同一条方向：`ValueDraft`/`SlotNodes` 和恢复的 `ValuePickerViewModel` 在 C# 里持有
-Token 结构、光标、撤销与检查；`editor.value` 的 open/command/confirm/cancel 只传
-`EditorValueSnapshot` 和一组插入/摘除/换运算符/包裹/移动/常量输入命令。网页的
-`wg-value-editor` 只画结构带、符号/变量/函数三盘；确认时 C# 通过 `StepParameterViewModel.WriteValue`
-把形状写回字段，页面从不解析或重写公式文本。值字段本身是只读显示加框内「取值」按钮（数字可直接
-输入），这部分也是 C# 快照驱动的。
+图编辑的交互、布局、命中测试、草稿与撤销在 `webui/`：`features/graph/graph-page.ts` 提供独立
+`.graph.json` 的读取与保存，`graph-workbench.ts` 组合画布与参数面板，`graph-editor.ts` 是唯一
+接触 `@hidemikimura/canvas-flow` 的适配层，校验规则来自 `action-semantics.generated.ts`。C# 只保留
+`GraphSessionBridge` 的 `graph.snapshot/apply/open/save`：它携带当前图与 `revision`，保存前由
+`GraphValidator` 做运行时防御校验。工作台不再有 `editor.*` 命令，也没有宏页签；主窗口打开图页
+只是把工作台带到前面。
 
-动作表单走同一条路：`HeadlessActionSession` 包住原生的 `AddActionViewModel`，草稿的字段、行表、
-条件、返回值、实参、全局声明、窗口规则与步骤设置都写在这个实例上；`editor.action` 用 `kind` 区分
-page/field/rowAdd/rowRemove/rowMove/rowCell/returns/returnsFixName/callArgument/meta/global/branch/
-window/windowRule/padKey，只传命令，`EditorActionSnapshotFactory` 把 `Pages/Rows/AdvancedRows/
-ReturnsRows/CallArguments/Meta` 投影成快照，页面按 `rows` 的块与格排版，不按动作名或参数名推断。
-确认时 `BuildStepForSave` 才把草稿变成 `MacroStep` 并插入树；取消只丢掉会话。
+取值编辑仍在 C#：`HeadlessValueSession` 与恢复的 `ValuePickerViewModel` 在 `WhaleGenie.ValueEditing`
+里持有 Token 结构、光标、撤销与检查；运行断点的 `run.breakpointValue` 只传 `EditorValueSnapshot`
+和插入/摘除/换运算符/包裹/移动/常量输入命令。网页的 `wg-value-editor` 只画结构带、符号/变量/函数
+三盘，页面从不解析或重写公式文本。
 
 桌面拾取由 `IEditorPickerHost` 承接：会话的 `PreparePick` 从字段、动作目录和当前窗口算出请求，
 `EditorPickerHost` 打开原生窗口拾取（`WindowPickWindow` + `PickerBubbleHost`）或原生的颜色/区域/点位/UIA/BrowserPicker，
@@ -236,10 +211,10 @@ ReturnsRows/CallArguments/Meta` 投影成快照，页面按 `rows` 的块与格�
 `BridgeSurface.Workbench`，由工作台页面内的 `wg-look-pick` 模态承接；冻结画面、框与颜色行仍由页面
 绘制，行的新增/编辑/删除在 `wg-look-entries`。它是工作台内的卡片，不另开窗口，卡片外的桌面保持活动。
 打开拾取器只查找基准色锚点，不执行保存用的完整 `points` 行——空行或半填行不能阻止补全。
-`PrepareLook` 在窗口让开后用 `MacroRunner.LookOnce` 取景，`ApplyLook` 写偏移或颜色点；偏移是相对
-命中中心的差值，不是屏幕坐标。颜色行在拾取期间对应动作草稿的可回滚快照，取消会恢复。行单元格的右键
-编辑调用同一个 `wg-value-editor`，不另造行文本窗口。`WorkbenchLookPickPresenter` 只负责把工作台窗口
-带到前面，不再创建第二块 WebView。
+`PrepareLook` 已随旧编辑会话删除；`LookPickBridge` 仍保留请求/应答通道，图参数面板接入前由值编辑
+草稿与运行断点共用同一套快照。颜色行在拾取期间对应值编辑草稿的可回滚快照，取消会恢复。行单元格的
+右键编辑调用同一个 `wg-value-editor`，不另造行文本窗口。`WorkbenchLookPickPresenter` 只负责把工作台
+窗口带到前面，不再创建第二块 WebView。
 
 编辑器拾取与运行查看共用 `LookView`/`LookMark`：图像、原图尺寸、发送图尺寸、屏幕原点、中心、标记的
 位置/尺寸/角色/分数/文字和 `Kind`/`Minimum`/`Note`/`Source`/`Method`/图片序号。合同只带原始值，网页按
@@ -253,20 +228,11 @@ ReturnsRows/CallArguments/Meta` 投影成快照，页面按 `rows` 的块与格�
 编辑器动作表单：`run.breakpointValue` 用同一套 `ValuePickerViewModel`/`wg-value-editor` 打开和回写，
 `run.breakpointRule` 只写命中次数时保留原表达式。
 
-添加动作窗口的试运行结果由 `wg-trial-look` 用同一套画布/标记/缩放函数绘制：它只读，不带拾取行编辑；
-取 `EditorTrialResult` 的图、框与屏幕原点，滚轮以指针为中心缩放、按住拖动平移、右下角适应窗口。
-这样找图、点图、找色、点字等所有会产生 `StepLook` 的动作都共用同一套查看手势，而不是各自维护一张
-`<img>`。
-虚拟键盘由 C# 的 `EditorKeyPad` 生成完整键表（含 `KeyNames.Names` 未覆盖项的兜底），
-热字串字符键盘由 `EditorCharacterPad` 生成，结束键由 `HotstringEndKeys` 快照渲染；树的分节
-引导线仍由 `step-tree.ts` 绘制
-
-网页侧的页面状态在 `features/editor/state/`，规格见 [dev/webui.md](../dev/webui.md)。
-`editor-store.ts` 只做组合根：`editor-core` 持有快照、监听、错误与通用请求助手，
-session/action/steps/value/triggers/declarations/variables/recording/ui 各是一个命令族 service；
-`wg-editor` 及其子组件只渲染并把编辑命令交回。订阅与 window 监听由 `shared/lit/` 的 controller
-绑定到元素生命周期。右侧是变量中心与宏设置上下双面板；步骤参数在独立编辑窗里；C# 编辑模型与桥
-仍是唯一模型。mock 宿主的编辑器域拆在 `mock-editor*.ts`，与真桥同形，供 `e2e/editor.spec.ts` 驱动。
+网页侧的页面状态在 `features/graph/`：`graph-page.ts` 负责文件选择与下载，`graph-workbench.ts`
+组合画布、参数面板与运行描边，`graph-model.ts`/`graph-adapter.ts`/`graph-commands.ts` 承担形状、
+映射与文档命令，`graph-validation.ts` 即时校验，`node-params.ts`/`node-params-panel.ts` 是图参数
+面板。订阅与 window 监听由 `shared/lit/` 的 controller 绑定到元素生命周期。mock 宿主不再复刻编辑器
+会话；图页的文件读写走浏览器自己的文件选择与下载。
 
 桥推送的时序也是契约：ready 前同一事件只留最新一份；页面显式取 `project.state`、`theme.get` 或
 `strings.bundle` 时清掉同域 pending；所有发送串行。页面问话在无页时立即答否，页内应答超时也

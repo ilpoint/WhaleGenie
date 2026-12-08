@@ -8,7 +8,6 @@ import type {
   ThemeState,
   WindowState,
 } from './app.js';
-import type { EditorPublicMacroSnapshot, EditorSnapshot } from './editor.js';
 import type { ProjectState } from './project.js';
 import type { SystemSwitchState } from './system.js';
 import type { McpState } from './mcp.js';
@@ -29,11 +28,6 @@ export interface BridgeEvents {
   'picker.bubble': PickerBubbleState;
   'mcp.changed': McpState;
   'library.changed': LibraryState;
-  'editor.openRequested': { name: string };
-  'editor.changed': EditorSnapshot | null;
-  'editor.publicMacros': EditorPublicMacroSnapshot[];
-  'editor.leaveAsked': { requestId: number; documents: string[] };
-  'editor.leaveCancelled': { requestId: number };
   'run.changed': RunState;
   'run.steps': RunNode[];
   'run.log': RunLogBatch;

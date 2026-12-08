@@ -1,44 +1,36 @@
-# 退役 WhaleGenie.Editing 的执行计划
+# WhaleGenie.Editing 退役记录
 
-所属：[WhaleGenie 开发说明](../dev.md)。目标与验收见 `.codeartsdoer/specs/macro_graph_editor/tasks.md` 的 T13/T15。
+所属：[WhaleGenie 开发说明](../dev.md)。目标与验收见 `.codeartsdoer/specs/macro_graph_editor/tasks.md`
+的 T13/T15。
 
-## 依赖现状
+## 结果
 
-`WhaleGenie.Editing` 不是只被旧编辑器使用。删除前必须移走以下消费方：
+`WhaleGenie.Editing` 工程已删除，仓库中不再有该程序集、项目引用或代码命名空间。
 
-| 消费方 | 依赖 | 归属阶段 |
-| --- | --- | --- |
-| 运行调试 | `RunSession` 的断点取值编排（已抽到 `RunValues/BreakpointValueSession.cs`）；`ValuePickerViewModel`、`HeadlessValueSession`、`ValueEditorCommand` | A |
-| MCP 草稿 | `McpLiveProject`、`EditorDocumentService` 的 `HeadlessEditorSession`/`EditorDocumentSet` | B |
-| 触发器/热键 | 触发器值编辑与 `LookPickBridge` 的值选择 | A |
-| 前端编辑 | `EditorSessionBridge.*` 的 `editor.*` 命令与 `EditorSessionContracts` | C |
-| 测试 | `WhaleGenie.Tests` 中仍引用 `WhaleGenie.Editing` 的用例 | A/B |
+| 范围 | 处理 |
+| --- | --- |
+| 工程与构建 | 删除 `src/WhaleGenie.Editing`；从 `WhaleGenie.slnx`、三个 `.csproj`、`tools/stryker.ps1` 与账本中移除引用 |
+| 前端旧编辑器 | 删除 `webui/src/features/editor` 与 `webui/tests/features/editor`；工作台编辑页签换成 `wg-graph-page` |
+| 前端编辑契约 | 删除 `protocol/editor.ts`、`protocol/editor-action.ts` 与 `mock-editor*` 家族；`editor-value.ts` 只保留共享值编辑类型 |
+| 桥与契约 | 删除 `EditorSessionBridge.*`、`EditorSessionContracts` 及其余旧会话契约文件；`BridgeMethods.All` 无 `editor.*`，生成器已重跑 |
+| 文档服务 | 删除 `EditorDocumentService`；`IEditorDocuments` 由 `GraphEditorDocuments` 实现，DI 指向它 |
+| 退出询问 | 删除 `EditorLeavePrompt`/`IEditorLeavePrompt`；工作台关闭只问图的未保存状态，走 web 提示层 |
 
-`ValuePickerViewModel` 与 `HeadlessValueSession` 同时被运行层和编辑层使用；App 不能反向引用 Editing，所以不能先把它们直接搬进 App。必须先把编辑会话整体迁出，再迁移值编辑闭包。
+## 迁入位置
 
-## 阶段
+- `WhaleGenie.ValueEditing`：`ValuePickerViewModel`、`HeadlessValueSession`、`ValueEditorCommand`、
+  形状树、变量墙、`EditorLook*` 契约与 `ViewModelBase`。命名空间为 `WhaleGenie.ValueEditing`。
+- `WhaleGenie.App`：`JsonTreeNode`、`FramePlace`、`DelayScaleViewModel`、`IrreversiblePrompt`、
+  `NarrowWay` 与 `BreakpointValueSession`。
+- `WhaleGenie.Contracts`：`EditorValueContracts.cs` 与 `EditorValueCommands.cs` 保留共享值编辑载荷；
+  `EditorValueOutcome` 随契约保留。
 
-### A. 运行值编辑脱钩
+## 验收
 
-1. 把 `ValuePickerViewModel`、`HeadlessValueSession`、`ValueEditorCommand` 及其值闭包迁到一个不依赖编辑会话的共享位置；迁移前先确认编辑层只剩 `EditorDocumentService`/`EditorSessionBridge` 对它们的引用。
-2. 让 `RunSession`、`RunViewModel`、触发器与 `LookPickBridge` 只依赖迁出后的类型。
-3. 验收：`RunSession`/`RunViewModel` 无 `using WhaleGenie.Editing`；完整解决方案测试通过。
+2026-12-08 实测：
 
-### B. MCP 草稿脱钩
-
-1. 用基于 `GraphFile` 的 `GraphDocumentService` 取代 `EditorDocumentService`/`McpLiveProject` 对 `HeadlessEditorSession` 的依赖；草稿仍遵守只读 + 用户确认。
-2. 更新 MCP 工具（`open_project` 读前端快照、`apply` 用户确认）与对账测试。
-3. 验收：MCP 测试通过；MCP 工具清单不含控制/运行/保存工具。
-
-### C. 编辑器桥与旧编辑器退役
-
-1. 图编辑页接入主工作台（`wg-graph-workbench`），读取/保存图文档。
-2. 薄桥只保留 `project.open/save`、`run.start/stop/state`、`mcp.snapshot/applyPreview/applyResult`。
-3. 删除 `EditorSessionBridge.*`、`EditorSessionContracts`、前端 `features/editor` 中仅服务旧树编辑的部分与 `editor.*` 命令。
-4. 删除 `src/WhaleGenie.Editing` 与项目引用，更新 `WhaleGenie.slnx`、`AGENTS.md`、`docs/architecture.md`。
-5. 验收：完整解决方案与前端检查通过；`src/WhaleGenie.Editing` 不存在；`rg "WhaleGenie\.Editing"` 无代码引用。
-
-## 禁止事项
-
-- 不得把 `WhaleGenie.Editing` 的类型直接搬进 `WhaleGenie.App` 以绕过阶段 A/B；那会让 App 变成新的编辑层，并保留循环依赖。
-- 不得为保持测试通过而保留旧 `editor.*` 命令或双份编辑模型。
+- `dotnet build WhaleGenie.slnx -c Release -p:WhaleGenieSkipWebUi=true --nologo`：通过，无警告。
+- `dotnet test WhaleGenie.slnx -c Release -p:WhaleGenieSkipWebUi=true --nologo`：通过。
+- `webui` 内 `npm run check`：通过。
+- `git diff --check` 与 Markdown 相对链接检查：通过。
+- `src/WhaleGenie.Editing` 不存在；`rg "WhaleGenie\.Editing" src tests webui tools core` 无代码引用。

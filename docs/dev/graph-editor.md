@@ -1,11 +1,12 @@
-# 图编辑前端（开发中）
+# 图编辑前端
 
 所属：[WhaleGenie 开发说明](../dev.md)。规格见 `.codeartsdoer/specs/macro_graph_editor/`，架构决策见
 [ADR 0004](../adr/0004-frontend-graph-editor.md)。
 
 ## 现状
 
-图编辑的纯前端组合层已经可用，但尚未挂到主工作台；主窗口仍显示旧的步骤树编辑器。
+图编辑已经挂到主工作台：`webui/src/app/workbench.ts` 的编辑页签是 `wg-graph-page`，它读取与保存
+独立的 `.graph.json`；旧的步骤树编辑器、`editor.*` 桥与 `WhaleGenie.Editing` 工程均已删除。
 
 | 模块 | 职责 |
 | --- | --- |
@@ -17,7 +18,8 @@
 | `node-params.ts` / `node-params-panel.ts` | 参数面板模型与 Lit 组件；连线参数只读 |
 | `run-highlight.ts` | 运行行到图节点的当前/断点/结果映射 |
 | `graph-workbench.ts` | 组合以上模块的页面控制器与 `wg-graph-workbench` 组件 |
-| `graph-bridge.ts` | 薄桥客户端契约；C# 端路由尚未提供图语义 |
+| `graph-page.ts` | 编辑页签：文件选择、下载与挂载画布 |
+| `graph-bridge.ts` | 薄桥客户端契约；C# 端由 `GraphSessionBridge` 提供 `graph.*` |
 
 ## 约束
 
@@ -28,9 +30,9 @@
 
 ## 未完成
 
-- 把 `wg-graph-workbench` 挂到主工作台并替换旧编辑页。
-- C# 薄桥：`project.open/save` 图语义、`run.*`、`mcp.snapshot/applyPreview/applyResult`。
-- 删除 `WhaleGenie.Editing` 前先完成运行调试、MCP 草稿、触发器值编辑与 LookPick 的脱钩。
+- 图参数面板接入 `LookPickBridge` 与共享值编辑（`wg-value-editor`）；当前只有只读连线参数。
+- 工作台从主窗口打开时仍不携带宏名；图页以独立文件为编辑对象。
+- MCP 读取图快照与确认式应用的前端入口尚未接入。
 
 ## 验证
 

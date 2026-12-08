@@ -8,8 +8,8 @@
 
 动作的字段在模型里是形状（`ExpressionNode`），在表单和桥上是给人看的行。两者的边界没有守住：
 
-- [RegionRowViewModel](../../src/WhaleGenie.Editing/Actions/RegionRowViewModel.cs) 的 `ToRow` 用 `cell.Text`（显示行）和 `SetLine` 重建区域行。变量 `{"name":"区域"}` 变成字符串 `"区域"`，公式 `{"op":"+","left":{"name":"x"},"right":10}` 变成字符串 `"x + 10"`。
-- [HeadlessActionSession](../../src/WhaleGenie.Editing/Actions/HeadlessActionSession.cs) 的 `PatchRow` 直接给 `row.X.Text` 赋值，不更新 `_shape`；页面拿到的是 [EditorRegionRowSnapshot](../../src/WhaleGenie.Contracts/EditorActionContracts.cs) 的五个字符串。
+- `RegionRowViewModel` 的 `ToRow` 用 `cell.Text`（显示行）和 `SetLine` 重建区域行。变量 `{"name":"区域"}` 变成字符串 `"区域"`，公式 `{"op":"+","left":{"name":"x"},"right":10}` 变成字符串 `"x + 10"`。
+- `HeadlessActionSession` 的 `PatchRow` 直接给 `row.X.Text` 赋值，不更新 `_shape`；页面拿到的是 `EditorRegionRowSnapshot` 的五个字符串。
 - [FormulaJson](../../core/src/WhaleGenie.Core/Expressions/FormulaJson.cs) 的 `Read` 对 `JsonValuePrimitive<decimal>` 的 `TryGetValue<string>` 与 `TryGetValue<double>` 都失败，落到 `Formula.Text(value.ToJsonString())`。从文本读（文件）正常，从内存节点读（保存计划、导入、库、恢复的 `MacroItem.FromJson(macro.ToJson())`）把数字变成 `TextNode`。
 
 这不是一个孤立的笔误，而是两类结构问题：
@@ -22,7 +22,7 @@
 ## 决策
 
 1. **模型只收形状。** `StepParameter.Written` 与 `StepParameterRow.Cells` 只接受 `ExpressionNode`。`Value`/`Text` 是渲染，永远不作为模型输入。`StepParameterRow.SetLine` 删除；需要文字时在输入适配器里显式写 `Formula.Text`。
-2. **一行字变成形状只发生一次。** 只在输入适配器（表单输入、页面补丁）里发生，且只变成 `Formula.Text`。名字只能来自取值窗口，落成 `VariableNode`。区域 `text` 列按内容判断：看起来像矩形字面量 → `Formula.Text`，否则 → `Formula.Name`；照 [ColourRowViewModel](../../src/WhaleGenie.Editing/Actions/ColourRowViewModel.cs) 的 `Stored()` 写法。
+2. **一行字变成形状只发生一次。** 只在输入适配器（表单输入、页面补丁）里发生，且只变成 `Formula.Text`。名字只能来自取值窗口，落成 `VariableNode`。区域 `text` 列按内容判断：看起来像矩形字面量 → `Formula.Text`，否则 → `Formula.Name`；照 `ColourRowViewModel` 的 `Stored()` 写法。
 3. **线缆表达力必须不小于模型表达力。** 能持有名字或公式的行单元格，载荷必须带 `EditorValuePartSnapshot`（已有类型）或等价的 {kind, text, name}；只有纯文字字段可以只传字符串。命令回传同样的结构，未编辑的单元格不重写。
 4. **纯变换与表单分开。** `ToRow`、`ToStep`、`ApplyValue` 一类放进 `Editing/Value` 的纯函数（区域与调用参数的
    行变换在 `RowShapes`，parts 在 `EditorValueParts`）；表单 VM 只持有草稿与显示，不产出模型。页面只渲染

@@ -6,13 +6,12 @@ import { go } from '../../shared/navigation/router.js';
 import { icon } from '../../shared/icons.js';
 import { strings, t } from '../../shared/strings/strings.js';
 import { StoreController } from '../../shared/lit/store-controller.js';
-import { usePublicMacro } from '../editor/index.js';
 import { startLibraryImport, transfer } from '../transfer/index.js';
 
 /**
  * The public macro library. Entries are callable macros with no trigger of their own; the page
- * manages them and hands one to the editor, where it becomes a sub-macro of the document in
- * front. It never turns an entry into a project macro: that is the editor's call step.
+ * manages them. Turning an entry into a project macro is the editor's call step, which the graph
+ * page does not have yet.
  */
 @customElement('wg-library')
 export class WgLibrary extends LitElement {
@@ -141,11 +140,6 @@ export class WgLibrary extends LitElement {
                   <div class="version">v${entry.version}</div>
                 </div>
                 <div class="entry-actions">
-                  <fluent-button appearance="accent"
-                    ?disabled=${this.busy.length > 0}
-                    @click=${() => void this.use(entry.id, entry.version)}>
-                    ${t('Library.Use')}
-                  </fluent-button>
                   <fluent-button appearance="subtle"
                     title=${t('Library.Delete')}
                     aria-label=${t('Library.Delete')}
@@ -158,20 +152,6 @@ export class WgLibrary extends LitElement {
             `)}
           </div>`}
     `;
-  }
-
-  private async use(id: string, version: number): Promise<void> {
-    this.busy = id;
-    this.error = '';
-    try {
-      if (!(await usePublicMacro(id, version, 'local'))) {
-        this.error = t('Library.UseFailed');
-      }
-    } catch (error) {
-      this.error = String(error);
-    } finally {
-      this.busy = '';
-    }
   }
 
   private async removeEntry(id: string): Promise<void> {

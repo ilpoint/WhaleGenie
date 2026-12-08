@@ -4,7 +4,7 @@ using WhaleGenie.Core.Devices;
 using WhaleGenie.Core.Execution;
 using WhaleGenie.Models;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ValueEditing;
 
 internal enum EditorLookMode
 {

@@ -45,13 +45,13 @@ features/<feature>/
 | 角色 | 约定 | 例子 |
 | --- | --- | --- |
 | 页面 | `<feature>-page.ts` | `settings-page.ts` |
-| store | `<feature>-store.ts` | `editor-store.ts` |
-| service | `<feature>-service.ts` 或 `<family>-service.ts` | `session-service.ts` |
+| store | `<feature>-store.ts` | `project/store.ts` |
+| service | `<feature>-service.ts` 或 `<family>-service.ts` | `graph-bridge.ts` |
 | controller | `*-controller.ts` | `settings-capture-controller.ts` |
-| 纯逻辑 | `*-model.ts` | `editor-model.ts` |
+| 纯逻辑 | `*-model.ts` | `graph-model.ts` |
 | 样式 | `*-css.ts` | `settings-page-css.ts` |
-| 协议 | `protocol/<domain>.ts` | `protocol/editor.ts` |
-| 单元测试 | `tests/**/<name>.test.ts` | `tests/features/editor/editor-model.test.ts` |
+| 协议 | `protocol/<domain>.ts` | `protocol/run.ts` |
+| 单元测试 | `tests/**/<name>.test.ts` | `tests/features/run/run-page.test.ts` |
 
 组件文件 kebab-case，自定义元素 `wg-<feature>-<part>`，类名 PascalCase；保留 `wg-` 前缀。
 不建全局 `utils.ts`、`types.ts`、`helpers.ts`；按业务关注点命名。
@@ -85,32 +85,16 @@ features/<feature>/
   `BridgeMethod`；`client.call` 的方法名因此由编译器检查。
 - **同一聚合的命令用判别联合**：C# 的 `[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]` +
   `[JsonDerivedType]` 会生成 TypeScript 判别联合；派生记录的可空字段是 `field?: T | null`
-  （命令请求可省略）。首批是 `editor.value`（open/command/confirm/cancel）与
-  `editor.trigger`（add/remove/field 等）、`editor.action`（page/field/row 等）、
-  `editor.declaration`（family/kind 矩阵）、`editor.condition`（行/组/join）、
-  `editor.variable`（local/global × add/patch/remove）、`editor.session`（open/new/activate/close/…）、
-  `editor.steps`（多选/复制/粘贴）、`editor.step`（单步/参数）、
-  `editor.record`（start/stop/state/option/delayScale）。保存不是会话联合的一员：
-  `editor.save` / `editor.saveAll` 返回 `EditorSaveResponse`，逐文档给出
-  `saved/unchanged/blocked/conflict/missing` 与原因；只有前两种算成功。`editor.discardAll`、
-  `editor.unsavedDocuments` 与 `editor.session { kind:'deactivate' }` 分别负责离开时的丢弃、名单与草稿收尾。
-- 编辑命令的返回值是带 `documentId`/`tabs`/`activeDocumentId`/`actionForm` 的完整快照；页签身份
-  是稳定 `documentId`，不是宏名。宿主在命令之外关闭文档时用事件 `editor.changed` 推同一形状的
-  快照（没有活动文档时为 `null`），页面按 revision 应用。
-- 快照带单调 `revision`，由桥在整条编辑器线上递增，不是每个文档各自递增；页面可以跨页签
-  比较它。页面丢弃 revision 不大于当前值的快照，迟到的响应不会覆盖新状态。页面自己的编辑命令
-  串行执行（`EditorCore` 队列），不与激活、保存互相穿插。
-- 宿主关闭窗口/退出时问“这些宏还没保存”的通道是事件 `editor.leaveAsked`（带 `requestId` 与
-  `documents`）与命令 `editor.leaveAnswered`（`{ requestId, leave }`）。页面用同一个
-  `wg-editor-unsaved` 回答；事件用 `BridgePushMode.All`，两个询问不会互相覆盖。超时由宿主推
-  `editor.leaveCancelled` 让页面关闭同一请求。
-- 编辑器反馈只有一层对话框：`EditorDialogService` 统一处理关闭文档、离开编辑器与宿主询问，
-  保存失败/冲突的逐条原因留在对话框里；页面没有第二个 `closeRequest` 副本。C# 对“页面以为干净、
-  实际脏”的关闭回 `Editor.Unsaved`，页面识别后打开同一三选一，禁止写成红色横幅。空状态不渲染
-  文档级 notice/error。
-  矩阵型命令用一条 `[BridgeRequest]` 记录，可空字段生成
-  `?:`，不必为每个 kind 建派生记录。新增编辑器命令时优先扩展现有联合，不再加一条按字段拆的
-  `editor.*` 方法。
+  （命令请求可省略）。图编辑的 `graph.apply` 只传 `baseRevision` 与整份图；运行断点的
+  `run.breakpointValue` 用 `kind` 区分 open/command/confirm/cancel，值命令仍是插入/摘除/换运算符/
+  包裹/移动/常量输入。新增命令时扩展对应联合，不再加一条按字段拆的方法。
+- 图命令的返回值是 `graph.snapshot` 形状：`documentId`、单调 `revision` 与当前图 JSON；页面丢弃
+  过期 revision 的应用结果。工作台关闭时宿主只问图的未保存状态，没有页签或 `editor.changed` 事件。
+- 图快照带单调 `revision`（`graph.snapshot` 与 `graph.apply`），页面丢弃过期的应用结果；图页的
+  文件打开与保存走浏览器自己的文件选择与下载，编辑命令串行执行，不与文件读写穿插。
+- 工作台关闭时宿主只问图的未保存状态；图页没有页签与宏文档，也没有 `editor.leaveAsked` 通道，
+  问题由 web 提示层承接。
+- 桥命令按聚合记录：新增图或运行命令时扩展现有联合，不再加按字段拆的旧 `editor.*` 方法。
 - 状态类推送在服务端按事件名合并；日志等流式事件必须传 `BridgePushMode.All`，否则中间值会被
   最新值覆盖。
 - 图编辑期间页面是编辑文档的事实来源；C# 是执行、文件与 MCP 快照的权威。页面不解析公式、不按动作名推断字段，字段规则来自 `ActionSemantics.json`。

@@ -4,7 +4,7 @@ using WhaleGenie.Contracts;
 using WhaleGenie.Core.Expressions;
 using WhaleGenie.ViewModels;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ValueEditing;
 
 /// <summary>One command from the token band or one of its panels.</summary>
 internal sealed record ValueEditorCommand(

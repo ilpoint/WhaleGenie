@@ -14,7 +14,5 @@ export * from './protocol/surface.js';
 export * from './protocol/wheel.js';
 export * from './protocol/panel.js';
 export * from './protocol/mcp.js';
-export * from './protocol/editor.js';
 export * from './protocol/editor-value.js';
-export * from './protocol/editor-action.js';
 export * from './protocol/events.js';

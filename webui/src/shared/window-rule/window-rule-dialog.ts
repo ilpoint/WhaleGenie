@@ -3,7 +3,6 @@ import { windowRuleDialogCss } from './window-rule-dialog-css.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import { bridge } from '../bridge/bridge.js';
 import type {
-  EditorWindowPreview,
   WindowEntryState,
   WindowRulePickerState,
   WindowRuleState,
@@ -20,6 +19,14 @@ import {
   type WindowCompare,
   type WindowField,
 } from './window-rule-mode.js';
+
+/** The preview the settings page draws while a window rule is being filled in. */
+interface EditorWindowPreview {
+  summary: string;
+  note: string;
+  more: string;
+  rows: { title: string; part: string }[];
+}
 
 export function emptyRule(): WindowRuleState {
   return {

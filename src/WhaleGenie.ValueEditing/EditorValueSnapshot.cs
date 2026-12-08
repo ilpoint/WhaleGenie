@@ -5,7 +5,7 @@ using WhaleGenie.Contracts;
 using WhaleGenie.Models;
 using WhaleGenie.ViewModels;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ValueEditing;
 
 /// <summary>
 /// A serialisable picture of the restored value picker. The C# view model owns every token, caret

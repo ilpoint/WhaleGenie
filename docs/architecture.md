@@ -47,13 +47,13 @@ WhaleGenie
 `[BridgeContract]` 记录与 `BridgeMethods.All` 由 `tools/WhaleGenie.ContractsGen` 写成
 `webui/src/shared/bridge/generated/types.ts` 与 `generated/methods.ts`，页面不手写线缆类型，
 `client.call` 的方法名由编译器检查；`ContractGenerationTests` 在没有重新生成时失败。图化改造按
-[ADR 0004](adr/0004-frontend-graph-editor.md) 推进：图模型、编辑校验与宏图序列化由 `webui/` 承担，
-C# 保留图执行、文件 I/O 与运行时防御校验；`WhaleGenie.Editing` 的编辑会话在改造完成后退役。
-当前代码仍处过渡期，下面的工程引用表描述现有实现。
+[ADR 0004](adr/0004-frontend-graph-editor.md) 已落地：图模型、编辑校验与宏图序列化由 `webui/` 承担，
+C# 保留图执行、文件 I/O 与运行时防御校验；`WhaleGenie.Editing` 工程已删除，共享值编辑在
+`WhaleGenie.ValueEditing`。
 
-`WhaleGenie.App` 引用 Mcp、Domain、Localization、Contracts、Editing、GraphicsCapture、Core 与 Platform.Windows，不引用
-Avalonia；界面工程引用 `WhaleGenie.App`、`WhaleGenie.Contracts` 与 `WhaleGenie.Editing`，没有任何产品
-工程反向引用它。`WhaleGenie.Editing` 引用 Contracts、Domain、Localization 与 Core。
+`WhaleGenie.App` 引用 Mcp、Domain、Localization、Contracts、ValueEditing、GraphicsCapture、Core 与
+Platform.Windows，不引用 Avalonia；界面工程引用 `WhaleGenie.App`、`WhaleGenie.Contracts` 等产品工程，
+没有任何产品工程反向引用它。`WhaleGenie.ValueEditing` 引用 Contracts、Domain、Localization 与 Core。
 Mcp 与 Domain 都引用 Localization 和 Core；Contracts 不引用任何产品工程；Localization 只引用 Core；
 Platform 与 GraphicsCapture 都引用 Core。
 
@@ -80,7 +80,7 @@ OpenCV、Playwright、FlaUI 等原生依赖，这条边界由工程引用直接�
 | `WhaleGenie` | 窗口、原生选择器/遮罩适配、应用生命周期、窗口化组合根与 WebView 适配 | 在组合根之外直接选择第三方设备实现；把界面类型传入 Core/Domain/Mcp/App |
 | `WhaleGenie.App` | 触发器、运行编排、录制翻译、项目服务（含 `ProjectSaver`、`ProjectStartup`、包的默认项目与唯一写入口）、系统开关（`SystemState`）与 `SystemBridge`、MCP 宿主与读取/草稿工具、全部桥处理器与推送队列（应用信息、字符串、MCP、库、窗口、主题、壳门、对话框、项目、系统、编辑器、设置、运行）、运行与设置模型、窗口化与 `--mcp` 共用的组合根 | Avalonia 与任何窗口类型；把应用状态放进界面线程 |
 | `WhaleGenie.Contracts` | 桥的请求/应答/事件记录、方法与端口；只依赖 BCL，页面类型由它生成 | Avalonia、Domain/Core 类型、设备或文件读写 |
-| `WhaleGenie.Editing` | 编辑模型与无头会话（按 ADR 0004 将退役；键位表、字符面板、`ViewModelBase`、取值选择器、形状树、变量墙、参数/条件/动作行模型、窗口预览、动作表单/快照、动作页/返回/时长/热字串选项、变量中心/局部变量草稿、延迟刻度、宏编辑器模型、`HeadlessActionSession`、`HeadlessValueSession`、`HeadlessEditorSession` 与工作区已迁入）；`net10.0-windows10.0.19041`，引用 Contracts、Domain、Localization 与 Core | Avalonia、窗口、WebView、项目文档读写 |
+| `WhaleGenie.ValueEditing` | 共享值编辑：值拾取器与快照、无头值会话、形状树、变量墙、窗口规则选择与 look-pick 契约；`net10.0-windows10.0.19041`，引用 Contracts、Domain、Localization 与 Core | Avalonia、窗口、WebView、项目文档读写 |
 | `WhaleGenie.Domain` | 宏文档模型、工程文档、设计期检查、包读写、图片文件与尺寸、热字串识别与录制步骤构建 | Avalonia、窗口、ViewModel、MCP、设备控制 |
 | `WhaleGenie.Mcp` | 协议宿主、草稿、补丁、预览与读取/辅助编辑工具；不含机器控制与运行宏工具 | Avalonia、Views、Runtime、设备控制、运行桥 |
 | `WhaleGenie.Core` | 宏运行、动作语义、变量与表达式、设备契约、键词汇表、录制事件翻译；`net10.0`，是仓库里唯一可打包的工程 | Avalonia、FluentAvalonia、MCP、项目文件读写、`WhaleGenie.Platform.Windows`；除 BCL 与 `CsvHelper` 之外的任何引用 |
@@ -140,7 +140,7 @@ DXGI、Direct3D、GDI 与 SharpHook 的调用留在各自工程。引擎与界�
 启动时后台预热三样，都只花一次的钱：驱动与 OCR（按设置）由 `Runtime/SharedDevices.cs` 负责，
 网页壳的整份词表由 `App.axaml.cs` 构建一次。词表的第一次构建要碰动作目录（内嵌的 177 个动作），
 本机实测 175 ms（5896 个键），之后约 1 ms；预热让页面第一次要词表时不必等这一下。同一个动作目录
-本身冷启约 140 ms，词表构建顺带把它碰热了，所以编辑器的第一张表单不必再等它。
+本身冷启约 140 ms，词表构建顺带把它碰热了，所以值编辑器的第一张表单不必再等它。
 
 表达式的求值本机实测约 1.2 µs 一次（命中缓存约 0.7 µs），换不来一次缓存的复杂度，因此不缓存：
 一个字段的值可能在同一次运行里被后面的步骤改掉，缓存只有键正确才安全。
@@ -158,7 +158,7 @@ load 94–131 ms（多次）。这两段都不含 WebView2 的创建与首帧。
 跑真机那一段（会短暂开出鲸灵窗口再关掉，要求先构建 Debug）。页面测法在
 `webui/tools/measure-page.mjs`，真机测法在 `webui/tools/measure-desktop.mjs`：连上 CDP 后取页面
 `performance` 的 paint 与 navigation 计时，按 `timeOrigin + startTime − 进程开始` 换算，再用
-Playwright 点开第一个宏、等 `wg-editor input` 可见。
+Playwright 点开第一个宏、等 `wg-graph-page` 可见。
 
 设备层内部按需要延迟创建输入、OCR、浏览器和脚本等设备。共享会话在退出时统一释放；录制器等单次
 任务对象在使用结束后释放。全局钩子属于进程资源，不能由单次运行单独释放。

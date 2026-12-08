@@ -35,6 +35,7 @@ WhaleGenie（鲸灵）是 Windows 上的通用宏与自动化工具，游戏与�
 - `WhaleGenie.GraphicsCapture` 只取得屏幕像素：读哪里、用哪种抓法由 Core 的设备契约说明，它实现
   这些契约而不定义它们；不识别宏、动作或界面概念，Core 也不引用它。
 - 编辑态与运行态分离；MCP 只读前端快照并写入草稿，应用草稿须经用户在界面确认，权限与审计留在应用层。
+- `WhaleGenie.Editing` 已退役：图编辑与 `editor.*` 命令不在 C#，共享值编辑在 `WhaleGenie.ValueEditing`。
 - 具体依赖方向、组合根和例外由架构文档说明，`LayeringTests` 负责检查。
 
 ## 视觉契约

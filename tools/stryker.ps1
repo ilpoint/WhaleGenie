@@ -22,20 +22,6 @@ try {
             Mutate = @('**/StepParameter.File.cs')
             Filter = 'FullyQualifiedName~StepShapeRoundTripTests|FullyQualifiedName~StepPackageShapeTests'
             Output = Join-Path $root 'TestResults/Stryker/domain'
-        },
-        @{
-            Name = 'editing'
-            Project = Join-Path $root 'src/WhaleGenie.Editing/WhaleGenie.Editing.csproj'
-            Tests = @(
-                Join-Path $root 'tests/WhaleGenie.Editor.Tests/WhaleGenie.Editor.Tests.csproj'
-                Join-Path $root 'tests/WhaleGenie.Tests/WhaleGenie.Tests.csproj'
-            )
-            Mutate = @(
-                '**/RowShapes.cs'
-                '**/EditorValueParts.cs'
-            )
-            Filter = 'FullyQualifiedName~ShapeDraftTests|FullyQualifiedName~EditorValuePartsTests|FullyQualifiedName~HeadlessActionSessionTests'
-            Output = Join-Path $root 'TestResults/Stryker/editing'
         }
     )
 

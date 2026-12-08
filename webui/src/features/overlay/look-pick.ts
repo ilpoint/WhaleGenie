@@ -3,8 +3,6 @@ import { customElement, state } from 'lit/decorators.js';
 import { bridge } from '../../shared/bridge/bridge.js';
 import { strings, t } from '../../shared/strings/strings.js';
 import { StoreController } from '../../shared/lit/store-controller.js';
-import { editor } from '../editor/index.js';
-import { LookEditorSync } from './look-pick-editor-sync.js';
 import { lookPickTemplate } from './look-pick-template.js';
 import { SubscriptionController } from '../../shared/lit/subscription-controller.js';
 import type { LookPickRequest } from '../../shared/bridge/generated/types.js';
@@ -75,18 +73,6 @@ export class WgLookPick extends LitElement {
 
   static styles = lookPickStyles;
   protected readonly stringsController = new StoreController(this, strings);
-  protected readonly editorController = new StoreController<void>(this, editor);
-
-  private readonly entryEditor = new LookEditorSync({
-    request: () => this.request,
-    entries: () => this.entries,
-    selected: () => this.selected,
-    setEntries: (entries, selected) => {
-      this.entries = entries;
-      this.selected = selected;
-    },
-    draw: () => this.draw(),
-  });
 
   protected readonly requestController = new SubscriptionController(this, () =>
     bridge.value.on('lookpick.request', (request) => {
@@ -355,14 +341,20 @@ export class WgLookPick extends LitElement {
     this.select(event.detail.index);
   }
 
-  private onAddEntry = (): void => this.entryEditor.add();
+  private onAddEntry = (): void => {
+    const request = this.request;
+    if (request === null) {
+      return;
+    }
 
-  private onEditEntry = (event: CustomEvent<{ index: number; column: string }>): void =>
-    this.entryEditor.edit(event);
+    this.entries = [...this.entries, entryAt('', request.view)];
+    this.selected = this.entries.length - 1;
+    this.draw();
+  };
 
-  protected updated(): void {
-    this.entryEditor.update();
-  }
+  private onEditEntry = (event: CustomEvent<{ index: number; column: string }>): void => {
+    void event;
+  };
 
   private onRemoveEntry(event: CustomEvent<{ index: number }>): void {
     this.removeEntry(event.detail.index);

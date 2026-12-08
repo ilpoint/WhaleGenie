@@ -32,6 +32,9 @@ public class BridgeMethodInventoryTests
     {
         ["graph.open"] = "T13 图编辑页读取图文件",
         ["graph.save"] = "T13 图编辑页保存图文件",
+        ["library.publish"] = "T13 图编辑页接入公共宏库的发布入口",
+        ["project.importPlan"] = "T13 图编辑页接入导入向导",
+        ["workbench.focusMain"] = "T13 图编辑页接入返回主窗口的入口",
     };
 
     private static readonly Regex[] CallSitePatterns =

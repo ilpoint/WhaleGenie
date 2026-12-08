@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using WhaleGenie.Bridge;
 using WhaleGenie.Core.Devices;
-using WhaleGenie.Editing;
 using WhaleGenie.Editor;
 using WhaleGenie.Localization;
 using WhaleGenie.Mcp;
@@ -82,36 +81,11 @@ internal static class WindowedServices
             sp.GetRequiredService<IEditorDocuments>()))
         .AddSingleton(sp => new SystemBridge(
             sp.GetRequiredService<SystemState>(), sp.GetRequiredService<AppSettings>()))
-        .AddSingleton(sp => new EditorDocumentService(
-            sp.GetRequiredService<ProjectWorkspace>(),
-            sp.GetRequiredService<TriggerRuntime>().Devices,
-            new LocalEditorSettings(sp.GetRequiredService<AppSettings>()),
-            sp.GetRequiredService<IPublicLibraryStore>()))
         .AddSingleton<ShellWindowRegistry>()
-        .AddSingleton(sp => new EditorSessionBridge(
-            sp.GetRequiredService<EditorDocumentService>(),
-            sp.GetRequiredService<ProjectWorkspace>(),
-            sp.GetRequiredService<TriggerRuntime>().Devices,
-            new LocalEditorSettings(sp.GetRequiredService<AppSettings>()),
-            new EditorPickerHost(() => sp.GetRequiredService<ShellWindowRegistry>().ActiveShell,
-                sp.GetRequiredService<TriggerRuntime>().Devices,
-                sp.GetRequiredService<WindowPickHostHolder>(),
-                sp.GetRequiredService<LookPickBridge>()),
-            new EditorWindowAside(() => sp.GetRequiredService<ShellWindowRegistry>().ActiveShell),
-            new EditorBrowserTestHost(),
-            new EditorElementTestHost(() => sp.GetRequiredService<ShellWindowRegistry>().ActiveShell),
-            sp.GetRequiredService<IPublicLibraryStore>(),
-            sp.GetRequiredService<IPackageStore>(),
-            sp.GetRequiredService<AppSettings>()))
         .AddSingleton<GraphDocumentService>()
         .AddSingleton<GraphEditorDocuments>()
         .AddSingleton<IEditorDocuments>(sp => sp.GetRequiredService<GraphEditorDocuments>())
         .AddSingleton(sp => new GraphSessionBridge(sp.GetRequiredService<GraphDocumentService>()))
-        .AddSingleton(sp => new EditorLeavePrompt(null,
-            () => sp.GetService<WorkbenchWindowHost>() is { IsOpen: true }
-                ? BridgeSurface.Workbench
-                : BridgeSurface.Main))
-        .AddSingleton<IEditorLeavePrompt>(sp => sp.GetRequiredService<EditorLeavePrompt>())
         .AddSingleton(sp => new ShellHostFactory(sp.GetRequiredService<ProjectWorkspace>(),
             sp.GetRequiredService<SystemState>(), sp.GetRequiredService<TriggerRuntime>(),
             sp.GetRequiredService<RunQuestionHost>(),
@@ -122,7 +96,6 @@ internal static class WindowedServices
             sp.GetRequiredService<IProjectSaver>(),
             sp.GetRequiredService<ProjectFileService>(),
             sp.GetRequiredService<IEditorDocuments>(),
-            sp.GetRequiredService<IEditorLeavePrompt>(),
             sp.GetRequiredService<ShellWindowRegistry>(),
             sp.GetRequiredService<PromptBridge>(),
             sp.GetRequiredService<WindowPickHostHolder>(),
@@ -170,8 +143,6 @@ internal static class WindowedServices
             var autoSave = sp.GetRequiredService<ProjectSaver>();
             var systemBridge = sp.GetRequiredService<SystemBridge>();
             server.Register(systemBridge);
-            var editorPrompt = sp.GetRequiredService<EditorLeavePrompt>();
-            server.Register(editorPrompt);
             server.Register(new ProjectBridge(project,
                 sp.GetRequiredService<TriggerRuntime>(), sp.GetRequiredService<SystemState>(),
                 new ProjectDialogs(() => sp.GetService<WebShellWindow>()),
@@ -182,7 +153,6 @@ internal static class WindowedServices
                 changeGuard: sp.GetRequiredService<IProjectChangeGuard>(),
                 ui: new AvaloniaUiPost()));
             var devices = sp.GetRequiredService<TriggerRuntime>().Devices;
-            server.Register(sp.GetRequiredService<EditorSessionBridge>());
             server.Register(sp.GetRequiredService<GraphSessionBridge>());
             server.Register(new LibraryBridge(sp.GetRequiredService<ProjectWorkspace>(), dialogs,
                 store: sp.GetRequiredService<IPublicLibraryStore>(),
@@ -205,7 +175,6 @@ internal static class WindowedServices
 
                     systemBridge.Publish();
                     autoSave.OnSettingsChanged();
-                    sp.GetService<EditorSessionBridge>()?.PublishPublicMacros();
                 }));
             server.Register(new RunBridge(sp.GetRequiredService<ProjectWorkspace>(),
                 sp.GetRequiredService<TriggerRuntime>(), new AvaloniaUiPost(),
@@ -215,7 +184,6 @@ internal static class WindowedServices
         .AddSingleton(sp => new WorkbenchWindowHost(
             sp.GetRequiredService<BridgeServer>(),
             sp.GetRequiredService<IEditorDocuments>(),
-            sp.GetRequiredService<EditorLeavePrompt>(),
             sp.GetRequiredService<ShellWindowRegistry>(),
             sp.GetRequiredService<IUserPrompt>(),
             sp.GetRequiredService<AppSettings>()))

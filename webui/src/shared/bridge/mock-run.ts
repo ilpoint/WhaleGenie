@@ -1,6 +1,5 @@
 import type {
-  EditorParameter,
-  EditorSnapshot,
+  EditorValueFunction,
   LookView,
   RunArgument,
   RunGlobal,
@@ -12,7 +11,6 @@ import type {
   RunWatch,
 } from './protocol.js';
 import { MockValueEditor } from './mock-value-editor.js';
-import { defaultValueFunctions } from './mock-editor-fixtures.js';
 import type { MockRunContext } from './mock-context.js';
 import raw from './data/run.json';
 
@@ -224,9 +222,11 @@ const VALUE_PARAMETER = {
   value: '',
   valueForm: 'Value',
   isNumber: false,
-} as unknown as EditorParameter;
+};
 
-const VALUE_DOCUMENT = { valueChoices: [] } as unknown as EditorSnapshot;
+const VALUE_DOCUMENT = { valueChoices: [] };
+
+const VALUE_FUNCTIONS: EditorValueFunction[] = [];
 
 function breakpointValue(host: MockRunContext, params: Record<string, unknown>): unknown {
   const kind = String(params['kind'] ?? '');
@@ -245,7 +245,7 @@ function openBreakpointValue(host: MockRunContext, params: Record<string, unknow
   host.breakpointValue = new MockValueEditor(
     VALUE_DOCUMENT,
     { ...VALUE_PARAMETER, value: step?.expression ?? '' },
-    defaultValueFunctions(),
+    VALUE_FUNCTIONS,
     (value) => {
       host.runState = {
         ...host.runState,

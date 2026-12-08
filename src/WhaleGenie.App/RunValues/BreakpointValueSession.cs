@@ -1,7 +1,7 @@
 using System;
 using WhaleGenie.Contracts;
 using WhaleGenie.Core.Execution;
-using WhaleGenie.Editing;
+using WhaleGenie.ValueEditing;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
 using WhaleGenie.ViewModels;

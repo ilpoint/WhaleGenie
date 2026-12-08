@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using WhaleGenie.Bridge;
 using WhaleGenie.Core.Devices;
 using WhaleGenie.Core.Execution;
-using WhaleGenie.Editing;
+using WhaleGenie.ValueEditing;
 
 namespace WhaleGenie.Tests;
 

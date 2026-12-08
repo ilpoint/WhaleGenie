@@ -69,5 +69,5 @@
 改由网页 `wg-transfer` 向导承担，窗口列表由 `window.list` 与 `wg-window-list` 提供，图标选择由页面内的
 `wg-icon-picker` 承担。动作字段的桌面拾取器随后以覆盖层形式恢复，入口仍由网页桥命令打开；偏差点选、
 颜色点行编辑与 UIA 元素测试框也保留在同一侧。
-对应的窗口用例随窗口退役；编辑、设置、轮盘规则与运行行为由 `HeadlessEditorSession`、
+对应的窗口用例随窗口退役；图编辑由 `webui` 的图页用例覆盖，设置、轮盘规则与运行行为由
 `SettingsViewModel`、`RunViewModel` 的 C# 用例和网页用例覆盖。

@@ -6,13 +6,11 @@ import { handleRun } from './mock-run.js';
 import { handleShell } from './mock-shell.js';
 import { handleSurfaceMenu } from './mock-menu.js';
 import type { BridgeTransport } from './transport.js';
-import { MockEditor } from './mock-editor.js';
 import type { MockValueEditor } from './mock-value-editor.js';
 import { MockTransfer } from './mock-transfer.js';
 import { applyProjectReplacement } from './mock-replacements.js';
 import type {
   AppInfo,
-  EditorSnapshot,
   LibraryEntry,
   MacroEntry,
   McpState,
@@ -97,13 +95,6 @@ export class MockTransport implements BridgeTransport {
 
   projectState: ProjectState = structuredClone(STATE.project);
 
-  /** 编辑器域的假宿主：多文档、步骤树与录制都在 MockEditor 里。 */
-  private readonly mockEditor = new MockEditor(
-    () => this.projectState.macros,
-    () => this.info.language,
-    (document, previousName) => this.macroSaved(document, previousName),
-  );
-
   constructor() {
     const asked = new URLSearchParams(window.location.search).get('lang');
     if (asked === 'en') {
@@ -123,42 +114,6 @@ export class MockTransport implements BridgeTransport {
         ? this.settingsState.systemHotkey
         : wordTables.zh['Common.None']!,
     };
-  }
-
-  /** The editor saved a macro: the mock project really takes the new name and contents. */
-  private macroSaved(document: EditorSnapshot, previousName: string | null): void {
-    if (document.isSubMacro) {
-      return;
-    }
-
-    const macros = [...this.projectState.macros];
-    const at = macros.findIndex((entry) => entry.name === previousName
-      || entry.name === document.name);
-    const existing = at >= 0 ? macros[at] : undefined;
-    const entry: MacroEntry = {
-      name: document.name,
-      group: document.group,
-      description: document.description,
-      enabled: existing?.enabled ?? true,
-      running: false,
-      triggerSummary: existing?.triggerSummary ?? '',
-      triggerActions: existing?.triggerActions ?? '',
-      triggerPreview: existing?.triggerPreview ?? '',
-      views: existing?.views ?? ['All'],
-    };
-    if (at >= 0) {
-      macros[at] = entry;
-    } else {
-      macros.push(entry);
-    }
-
-    this.projectState = {
-      ...this.projectState,
-      macros,
-      dirty: !this.projectState.autoSave,
-      revision: this.projectState.revision + 1,
-    };
-    this.push('project.changed', this.projectState);
   }
 
   /** 测试与演练用：假装宿主推来一个事件。 */
@@ -413,11 +368,6 @@ export class MockTransport implements BridgeTransport {
         case 'mcp.openAudit':
           break;
         default:
-          if (method.startsWith('editor.')) {
-            result = this.mockEditor.run(method, params);
-            break;
-          }
-
           this.answer({ id: request.id, ok: false, error: { code: 'NoSuchMethod', message: method } });
           return;
       }

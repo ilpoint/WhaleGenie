@@ -144,82 +144,6 @@ public class ProjectSessionTests
     }
 
     [Fact]
-    public async Task The_page_question_is_used_before_the_native_one()
-    {
-        var editor = new OpenMacros { Dirty = true };
-        var prompt = new LeavePrompt { Answer = true, OnAnswer = () => editor.Dirty = false };
-        var nativeAsked = 0;
-        var session = new ProjectSession(new ProjectWorkspace(),
-            () => Task.FromResult(true), _ => { }, editor, editorPrompt: prompt)
-        {
-            AskToSaveEditor = () =>
-            {
-                nativeAsked++;
-                return Task.FromResult(ConfirmChoice.Cancel);
-            },
-        };
-
-        Assert.True(await session.AskToLeaveEditorAsync());
-        Assert.Equal(1, prompt.Asked);
-        Assert.Equal(0, nativeAsked);
-        Assert.Equal(["open"], prompt.Documents);
-    }
-
-    [Fact]
-    public async Task The_page_cancel_keeps_the_window()
-    {
-        var editor = new OpenMacros { Dirty = true };
-        var prompt = new LeavePrompt { Answer = false };
-        var nativeAsked = 0;
-        var session = new ProjectSession(new ProjectWorkspace(),
-            () => Task.FromResult(true), _ => { }, editor, editorPrompt: prompt)
-        {
-            AskToSaveEditor = () =>
-            {
-                nativeAsked++;
-                return Task.FromResult(ConfirmChoice.Primary);
-            },
-        };
-
-        Assert.False(await session.AskToLeaveEditorAsync());
-        Assert.Equal(0, nativeAsked);
-        Assert.True(session.HasUnsavedEditorWork);
-    }
-
-    [Fact]
-    public async Task No_page_answer_falls_back_to_the_native_question()
-    {
-        var editor = new OpenMacros { Dirty = true };
-        var prompt = new LeavePrompt { Answer = null };
-        var nativeAsked = 0;
-        var session = new ProjectSession(new ProjectWorkspace(),
-            () => Task.FromResult(true), _ => { }, editor, editorPrompt: prompt)
-        {
-            AskToSaveEditor = () =>
-            {
-                nativeAsked++;
-                return Task.FromResult(ConfirmChoice.Primary);
-            },
-        };
-
-        Assert.True(await session.AskToLeaveEditorAsync());
-        Assert.Equal(1, nativeAsked);
-        Assert.Equal(1, editor.Saved);
-    }
-
-    [Fact]
-    public async Task A_page_that_says_leave_over_a_still_dirty_macro_keeps_the_window()
-    {
-        var editor = new OpenMacros { Dirty = true };
-        var prompt = new LeavePrompt { Answer = true };
-        var session = new ProjectSession(new ProjectWorkspace(),
-            () => Task.FromResult(true), _ => { }, editor, editorPrompt: prompt);
-
-        Assert.False(await session.AskToLeaveEditorAsync());
-        Assert.True(session.HasUnsavedEditorWork);
-    }
-
-    [Fact]
     public void A_window_with_nothing_to_lose_closes_without_a_question()
     {
         Ui.Run(() =>
@@ -290,26 +214,6 @@ public class ProjectSessionTests
         };
 
         Assert.True(await session.PrepareProjectChangeAsync(ProjectChangeKind.Open));
-    }
-
-    /// <summary>A page prompt a check can answer without a browser.</summary>
-    private sealed class LeavePrompt : IEditorLeavePrompt
-    {
-        public bool? Answer { get; init; }
-
-        public Action? OnAnswer { get; init; }
-
-        public int Asked { get; private set; }
-
-        public IReadOnlyList<string> Documents { get; private set; } = [];
-
-        public Task<bool?> AskAsync(IReadOnlyList<string> documents)
-        {
-            Asked++;
-            Documents = documents;
-            OnAnswer?.Invoke();
-            return Task.FromResult(Answer);
-        }
     }
 
     /// <summary>Macros whose save result a check can decide.</summary>
