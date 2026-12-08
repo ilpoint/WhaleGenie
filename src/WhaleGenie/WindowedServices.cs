@@ -103,8 +103,9 @@ internal static class WindowedServices
             sp.GetRequiredService<IPublicLibraryStore>(),
             sp.GetRequiredService<IPackageStore>(),
             sp.GetRequiredService<AppSettings>()))
-        .AddSingleton<IEditorDocuments>(sp => sp.GetRequiredService<EditorDocumentService>())
         .AddSingleton<GraphDocumentService>()
+        .AddSingleton<GraphEditorDocuments>()
+        .AddSingleton<IEditorDocuments>(sp => sp.GetRequiredService<GraphEditorDocuments>())
         .AddSingleton(sp => new GraphSessionBridge(sp.GetRequiredService<GraphDocumentService>()))
         .AddSingleton(sp => new EditorLeavePrompt(null,
             () => sp.GetService<WorkbenchWindowHost>() is { IsOpen: true }
