@@ -62,7 +62,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="$(WebUiRoot)\dist\index.html" Link="webui\index.html" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <Content Include="$(WebUiRoot)\dist\index.html" Link="webui\index.html"
+             CopyToOutputDirectory="Always" CopyToPublishDirectory="Always" Visible="false" />
   </ItemGroup>
 
   <!--
