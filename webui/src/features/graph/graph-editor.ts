@@ -16,19 +16,24 @@ export class GraphEditor {
   private changeHandler: ((document: GraphDocument) => void) | null = null;
   private readyHandler: (() => void) | null = null;
   private suppressChange = false;
+  private ready = false;
 
   constructor(host: HTMLElement) {
     this.element = document.createElement('canvas-flow-editor') as CanvasFlowEditor;
-    this.element.setAttribute('toolbar', 'false');
-    this.element.setAttribute('context-menu', 'false');
-    this.element.setAttribute('minimap', 'true');
+    this.element.toolbar = false;
+    this.element.contextMenu = false;
+    this.element.minimap = true;
     this.element.style.display = 'block';
     this.element.style.width = '100%';
     this.element.style.height = '100%';
     host.append(this.element);
 
     this.element.addEventListener('ready', () => {
+      this.ready = true;
       this.applyTheme();
+      if (this.document) {
+        this.loadIntoCanvas(this.document);
+      }
       this.readyHandler?.();
     });
 
@@ -44,7 +49,7 @@ export class GraphEditor {
 
   onReady(handler: () => void): void {
     this.readyHandler = handler;
-    if (this.element.editor) {
+    if (this.ready) {
       handler();
     }
   }
@@ -55,8 +60,21 @@ export class GraphEditor {
 
   load(document: GraphDocument): void {
     this.document = document;
+    if (this.ready) {
+      this.loadIntoCanvas(document);
+    }
+  }
+
+  private loadIntoCanvas(document: GraphDocument): void {
     const canvas = toCanvasGraph(document);
-    this.element.load({ nodes: canvas.nodes as never, edges: canvas.edges as never, groups: canvas.groups });
+    // A programmatic load also raises the canvas component's graph-change; without this guard the
+    // page would treat its own load as an edit and rebuild the workbench again.
+    this.suppressChange = true;
+    try {
+      this.element.load({ nodes: canvas.nodes as never, edges: canvas.edges as never, groups: canvas.groups });
+    } finally {
+      this.suppressChange = false;
+    }
     this.applyTheme();
   }
 

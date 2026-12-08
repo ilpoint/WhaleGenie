@@ -106,6 +106,7 @@ export class WgGraphPage extends LitElement {
     }
     .action {
       justify-content: flex-start;
+      flex: 0 0 26px;
       width: 100%;
       height: 26px;
       padding: 0 var(--spacingHorizontalS);
@@ -193,13 +194,21 @@ export class WgGraphPage extends LitElement {
   }
 
   private onChanged(event: CustomEvent<GraphDocument>): void {
-    this.document = event.detail;
+    const detail = event.detail as GraphDocument | null | undefined;
+    // The canvas component's own bubbling graph-change has no detail; only the workbench's
+    // document event may replace the page document.
+    if (detail && Array.isArray(detail.nodes)) {
+      this.document = detail;
+    }
   }
 
   private async loadSnapshot(): Promise<void> {
     try {
       const snapshot = await this.graphs.snapshot();
-      this.document = snapshot.graph;
+      if (this.document.nodes.length === 0 && this.document.edges.length === 0
+        && this.document.entry.length === 0) {
+        this.document = snapshot.graph;
+      }
       this.problem = '';
     } catch {
       // The host may not have a graph yet; an empty canvas is the honest first frame.

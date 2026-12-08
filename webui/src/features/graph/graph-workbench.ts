@@ -1,5 +1,6 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { GraphEditor } from './graph-editor.js';
 import { addNode } from './graph-commands.js';
 import { GraphUndoStack } from './graph-undo.js';
 import { editNodeParams, parameterFields, type ParamField } from './node-params.js';
@@ -206,7 +207,6 @@ export class WgGraphWorkbench extends LitElement {
       return;
     }
 
-    const { GraphEditor } = await import('./graph-editor.js');
     this.workbench = new GraphWorkbench(new GraphEditor(host), initial, {
       changed: (document) => {
         this.dispatchEvent(new CustomEvent('graph-change', { detail: document }));
