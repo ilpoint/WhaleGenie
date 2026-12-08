@@ -34,3 +34,7 @@
 - `webui` 内 `npm run check`：通过。
 - `git diff --check` 与 Markdown 相对链接检查：通过。
 - `src/WhaleGenie.Editing` 不存在；`rg "WhaleGenie\.Editing" src tests webui tools core` 无代码引用。
+
+## 范围外
+
+本轮不切换 `.wgmacro` 包格式、不实现 `MacroItem` 图字段与引擎图执行接入；这些属于后续宏包图化迁移，见 `docs/roadmap.md`。图编辑页当前只读写独立 `.graph.json`。
