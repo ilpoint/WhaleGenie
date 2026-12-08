@@ -34,7 +34,7 @@ export class WgGraphPage extends LitElement {
       background: var(--colorNeutralBackground1);
       font-family: var(--fontFamilyBase);
     }
-    .bar {
+    .graph-bar {
       display: flex;
       align-items: center;
       gap: var(--spacingHorizontalS);
@@ -83,7 +83,7 @@ export class WgGraphPage extends LitElement {
 
   render() {
     return html`
-      <div class="bar">
+      <div class="graph-bar">
         <label>
           ${t('Common.Open')}
           <input type="text" .value=${this.path} @change=${this.onPath} />
@@ -124,7 +124,7 @@ export class WgGraphPage extends LitElement {
       this.document = snapshot.graph;
       this.problem = '';
     } catch {
-      this.problem = 'Cannot open the graph file.';
+      this.problem = t('Graph.OpenFailed');
     }
   }
 
@@ -133,7 +133,7 @@ export class WgGraphPage extends LitElement {
       await this.graphs.save(this.document, this.path);
       this.problem = '';
     } catch {
-      this.problem = 'Cannot save the graph file.';
+      this.problem = t('Graph.SaveFailed');
     }
   }
 }
