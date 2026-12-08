@@ -118,7 +118,7 @@ public class GraphFileTests
     [Fact]
     public void Package_format_version_is_raised_for_the_graph_shape()
     {
-        Assert.Equal(35, WhaleGenie.Storage.MacroPackage.FormatVersion);
+        Assert.Equal(36, WhaleGenie.Storage.MacroPackage.FormatVersion);
     }
 
     [Fact]

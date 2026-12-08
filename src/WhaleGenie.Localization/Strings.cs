@@ -2357,6 +2357,8 @@ public sealed class Strings : INotifyPropertyChanged
         ["Package.SaveFailed"] = "This file could not be saved",
         ["Package.BadDeclaration"] =
             "The macro \"{0}\" has a declaration that cannot be called (\"{1}\"): fix its parameters or results before saving.",
+        ["Package.GraphInvalid"] =
+            "The macro \"{0}\" has a graph that cannot run (\"{1}\"): {2}.",
         ["Package.LibraryNotProject"] =
             "This is a public macro library package, not a project package.",
         ["Package.ProjectNotLibrary"] =
@@ -2557,6 +2559,7 @@ public sealed class Strings : INotifyPropertyChanged
         ["Log.LetGoFailed"] = "Could not let go of {0}: {1}",
         ["Log.Message"] = "{0}",
         ["Run.Unsupported"] = "The engine does not support this action yet: {0}",
+        ["Run.GraphInvalid"] = "This macro's graph cannot run (\"{0}\"): {1}",
         ["Run.VariableTableFull"] = "This run is already holding {0} names, which is as many as it may keep. A name built while the macro runs is kept until the run ends: clear the names that are done with, or reuse one name each round.",
         ["Run.VariableTypeMismatch"] = "The value written to \"{0}\" is not the type it was declared as. A number takes numbers, a list takes lists, and a flag takes true or false.",
         ["Run.BadExpression"] = "The value is not a valid expression: {0}",
@@ -5538,6 +5541,7 @@ public sealed class Strings : INotifyPropertyChanged
             "该文件使用格式 {0} 写入，本版本鲸灵读取格式 {1}；请用写入它的版本导出后再打开。",
         ["Package.SaveFailed"] = "无法保存该文件",
         ["Package.BadDeclaration"] = "宏「{0}」的声明「{1}」不能用来调用：先修正形参或结果，再保存。",
+        ["Package.GraphInvalid"] = "宏「{0}」的图「{1}」不能运行：{2}。",
         ["Package.LibraryNotProject"] = "这个文件是公共宏库包，不是工程包。",
         ["Package.ProjectNotLibrary"] = "这个文件是工程包，不是公共宏库包。",
         ["Package.LibraryEntriesMissing"] = "这个包有 library/ 目录，但缺少 library/entries.json。",
@@ -5723,6 +5727,7 @@ public sealed class Strings : INotifyPropertyChanged
         ["Log.LetGoFailed"] = "无法松开 {0}：{1}",
         ["Log.Message"] = "{0}",
         ["Run.Unsupported"] = "引擎尚不支持这个动作：{0}",
+        ["Run.GraphInvalid"] = "这个宏的图「{0}」不能运行：{1}",
         ["Run.VariableTableFull"] = "这次运行自己的变量表已经装到上限（{0} 个名字）。运行期拼出来的名字会一直留到运行结束；用「清除变量」放掉不再需要的名字，或改成每轮复用同一个名字。",
         ["Run.VariableTypeMismatch"] = "写进「{0}」的值与它声明的类型不符。数字变量只收数字，列表只收列表，布尔只收真假。",
         ["Run.BadExpression"] = "这个值不是有效的表达式：{0}",

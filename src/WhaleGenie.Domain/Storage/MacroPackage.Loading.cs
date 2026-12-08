@@ -120,6 +120,7 @@ public static partial class MacroPackage
 
             RewriteAssets(node, assets.Expand);
             var macro = MacroItem.FromJson(node);
+            CheckGraph(macro);
 
             if (macro.Name.Length == 0)
             {
@@ -214,6 +215,7 @@ public static partial class MacroPackage
 
             RewriteAssets(node, assets.Expand);
             var macro = MacroItem.FromJson(node);
+            CheckGraph(macro);
             macro.Name = ReadString(descriptor, "name").Trim() is { Length: > 0 } name
                 ? name
                 : macro.Name.Trim();

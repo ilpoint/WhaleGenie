@@ -30,8 +30,6 @@ public class BridgeMethodInventoryTests
     /// </summary>
     private static readonly Dictionary<string, string> DoorsWithoutCallers = new(StringComparer.Ordinal)
     {
-        ["graph.open"] = "T13 图编辑页读取图文件",
-        ["graph.save"] = "T13 图编辑页保存图文件",
         ["library.publish"] = "T13 图编辑页接入公共宏库的发布入口",
         ["project.importPlan"] = "T13 图编辑页接入导入向导",
         ["workbench.focusMain"] = "T13 图编辑页接入返回主窗口的入口",

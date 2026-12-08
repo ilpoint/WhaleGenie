@@ -57,6 +57,12 @@ public partial class MacroItem : ObservableObject, ILanguageAware
     public List<MacroStep> Steps { get; } = [];
 
     /// <summary>
+    /// The macro as a graph. A package written from a graph carries this instead of <see cref="Steps"/>:
+    /// the graph is the document, and the step tree is rebuilt from it when the package is read.
+    /// </summary>
+    public MacroGraph Graph { get; set; } = new();
+
+    /// <summary>
     /// Callable macros owned by this macro. They travel inside the parent document, are not listed
     /// as project macros, and are reached by name from the parent or from one another.
     /// </summary>

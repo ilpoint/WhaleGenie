@@ -23,6 +23,7 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
 {
     private readonly IUiPost _ui = ui ?? InlineUiPost.Instance;
     private readonly LookHistory _looks = new();
+    private readonly MacroGraphExecutor _graphs = new();
     private RunViewModel? _run;
     private BreakpointValueSession? _breakpointValue;
     private Timer? _timer;
@@ -54,6 +55,19 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
     /// <summary>Points the session at a macro without running it; the bridge says how to start it.</summary>
     public async Task LoadAsync(MacroItem macro)
     {
+        // A graph that cannot execute is refused before it reaches the run panel. A tree macro has
+        // no graph nodes yet, so only a graph document is checked here.
+        if (macro.Graph.Nodes.Count > 0 || macro.Graph.Edges.Count > 0
+            || macro.Graph.Entry.Length > 0)
+        {
+            var problems = GraphValidator.Validate(macro.Graph);
+            if (problems.Count > 0)
+            {
+                throw new InvalidOperationException(Strings.Format("Run.GraphInvalid",
+                    problems[0].Code, problems[0].Detail));
+            }
+        }
+
         if (_run is null)
         {
             _run = NewRun();
@@ -67,6 +81,15 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
         // list read once at load time would be about a moment that has passed.
         run.RefreshTriggers();
     }
+
+    /// <summary>
+    /// Runs a graph document through the engine's scheduler. The debugger keeps driving the tree
+    /// path; this is the graph path a caller takes when the macro it holds carries a graph, and it
+    /// refuses a graph the validator rejects rather than letting it start.
+    /// </summary>
+    public Task<GraphRunResult> RunGraphAsync(MacroItem macro, GraphNodeRunner runner,
+        CancellationToken cancellationToken = default)
+        => _graphs.RunAsync(macro.Graph, runner, cancellationToken);
 
     /// <summary>
     /// Carries out one of the panel's words — run, step, stop, continue or skip — and says whether it

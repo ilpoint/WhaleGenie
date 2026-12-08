@@ -20,12 +20,6 @@ public partial class MacroItem : ObservableObject, ILanguageAware
     /// </summary>
     public JsonObject ToJson()
     {
-        var steps = new JsonArray();
-        foreach (var step in Steps)
-        {
-            steps.Add(step.ToJson());
-        }
-
         var node = new JsonObject
         {
             ["name"] = Name,
@@ -44,9 +38,19 @@ public partial class MacroItem : ObservableObject, ILanguageAware
             ["arguments"] = ArgumentsJson(),
             ["returns"] = ResultsJson(),
             [FieldNames.Locals] = LocalsJson(),
-            ["steps"] = steps,
             [FieldNames.SubMacros] = SubMacrosJson(),
         };
+
+        // A graph document carries the graph instead of a step list: one macro has one body, and
+        // reading a graph package rebuilds the tree from it rather than trusting two copies.
+        if (HasGraph)
+        {
+            node[GraphFields.Graph] = GraphFile.Write(Graph);
+        }
+        else
+        {
+            node["steps"] = StepsJson();
+        }
 
         // Only a macro that was actually put in a group carries the field: an empty one would say
         // "in no group" where the file could simply not mention it.
@@ -76,12 +80,6 @@ public partial class MacroItem : ObservableObject, ILanguageAware
     /// </summary>
     public JsonObject ToSubMacroJson()
     {
-        var steps = new JsonArray();
-        foreach (var step in Steps)
-        {
-            steps.Add(step.ToJson());
-        }
-
         var node = new JsonObject
         {
             ["name"] = Name.Trim(),
@@ -89,8 +87,16 @@ public partial class MacroItem : ObservableObject, ILanguageAware
             ["arguments"] = ArgumentsJson(),
             ["returns"] = ResultsJson(),
             [FieldNames.Locals] = LocalsJson(),
-            ["steps"] = steps,
         };
+
+        if (HasGraph)
+        {
+            node[GraphFields.Graph] = GraphFile.Write(Graph);
+        }
+        else
+        {
+            node["steps"] = StepsJson();
+        }
 
         if (Origin is { } origin)
         {
@@ -114,6 +120,20 @@ public partial class MacroItem : ObservableObject, ILanguageAware
         }
 
         return children;
+    }
+
+    /// <summary>Whether this macro has a graph body rather than a step list.</summary>
+    private bool HasGraph => Graph.Nodes.Count > 0 || Graph.Edges.Count > 0 || Graph.Entry.Length > 0;
+
+    private JsonArray StepsJson()
+    {
+        var steps = new JsonArray();
+        foreach (var step in Steps)
+        {
+            steps.Add(step.ToJson());
+        }
+
+        return steps;
     }
 
     /// <summary>
