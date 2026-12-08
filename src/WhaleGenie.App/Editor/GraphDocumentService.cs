@@ -20,6 +20,7 @@ public sealed class GraphDocumentService
 {
     private MacroGraph _current = new();
     private long _revision;
+    private bool _hasDocument;
 
     public event Action? Changed;
 
@@ -27,11 +28,19 @@ public sealed class GraphDocumentService
 
     public long Revision => _revision;
 
+    public string? Path { get; private set; }
+
+    public bool IsDirty { get; private set; }
+
+    public bool HasDocument => _hasDocument;
+
     public void Load(MacroGraph graph)
     {
         ArgumentNullException.ThrowIfNull(graph);
         _current = graph;
         _revision++;
+        _hasDocument = true;
+        IsDirty = true;
         Changed?.Invoke();
     }
 
@@ -45,6 +54,8 @@ public sealed class GraphDocumentService
 
         _current = graph;
         _revision++;
+        _hasDocument = true;
+        IsDirty = true;
         Changed?.Invoke();
         return GraphApplyResult.Applied;
     }
@@ -54,8 +65,45 @@ public sealed class GraphDocumentService
         var json = JsonNode.Parse(File.ReadAllText(path)) as JsonObject
             ?? throw new InvalidDataException("graph file is not a JSON object");
         Load(GraphFile.Read(json));
+        Path = System.IO.Path.GetFullPath(path);
+        IsDirty = false;
     }
 
     public void SaveToFile(string path)
-        => File.WriteAllText(path, _current.ToJson().ToJsonString());
+    {
+        File.WriteAllText(path, _current.ToJson().ToJsonString());
+        Path = System.IO.Path.GetFullPath(path);
+        IsDirty = false;
+    }
+
+    public void Save()
+    {
+        if (Path is null)
+        {
+            throw new InvalidOperationException("graph has no file path");
+        }
+
+        SaveToFile(Path);
+    }
+
+    public void Discard()
+    {
+        if (Path is not null)
+        {
+            LoadFromFile(Path);
+            return;
+        }
+
+        Clear();
+    }
+
+    public void Clear()
+    {
+        _current = new MacroGraph();
+        _revision++;
+        _hasDocument = false;
+        Path = null;
+        IsDirty = false;
+        Changed?.Invoke();
+    }
 }
