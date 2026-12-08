@@ -127,4 +127,17 @@ describe('graph workbench', () => {
 
     expect(workbench.problems.some((entry) => entry.code === 'UnknownAction')).toBe(true);
   });
+
+  it('adds an action node and makes it the entry of an empty graph', () => {
+    const canvas = new FakeCanvas();
+    const workbench = new GraphWorkbench(canvas, {
+      entry: '', nodes: [], edges: [], groups: [], viewport: { tx: 0, ty: 0, zoom: 1 },
+    });
+
+    workbench.addNode('control.delay', 'Delay');
+
+    expect(workbench.document.nodes).toHaveLength(1);
+    expect(workbench.document.nodes[0]).toMatchObject({ type: 'control.delay', title: 'Delay' });
+    expect(workbench.document.entry).toBe(workbench.document.nodes[0]?.id);
+  });
 });

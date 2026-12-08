@@ -4,6 +4,8 @@ import { keyed } from 'lit/directives/keyed.js';
 import { bridge } from '../../shared/bridge/bridge.js';
 import { t } from '../../shared/strings/strings.js';
 import { GraphBridge } from './graph-bridge.js';
+import { addNode } from './graph-commands.js';
+import { ACTION_SEMANTICS } from './action-semantics.generated.js';
 import type { GraphDocument } from './graph-model.js';
 import './graph-workbench.js';
 
@@ -23,6 +25,9 @@ export class WgGraphPage extends LitElement {
 
   @state()
   private problem = '';
+
+  @state()
+  private search = '';
 
   static styles = css`
     :host {
@@ -72,8 +77,47 @@ export class WgGraphPage extends LitElement {
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .graph-body {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      min-height: 0;
+      overflow: hidden;
+    }
+    .palette {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacingVerticalXS);
+      min-height: 0;
+      padding: var(--spacingVerticalS);
+      overflow: auto;
+      border-right: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
+    }
+    .palette-title {
+      color: var(--colorNeutralForeground2);
+      font-size: var(--fontSizeBase200);
+      padding: 0 var(--spacingHorizontalXS);
+    }
+    .palette .search {
+      width: 100%;
+      min-width: 0;
+      height: 26px;
+      position: sticky;
+      top: 0;
+    }
+    .action {
+      justify-content: flex-start;
+      width: 100%;
+      height: 26px;
+      padding: 0 var(--spacingHorizontalS);
+      font-size: var(--fontSizeBase200);
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .canvas {
       min-height: 0;
+      overflow: hidden;
     }
   `;
 
@@ -92,18 +136,60 @@ export class WgGraphPage extends LitElement {
         <button type="button" @click=${this.onSave}>${t('Common.Save')}</button>
         <button type="button" @click=${this.onOpenMacro}>${t('Graph.OpenMacro')}</button>
         <button type="button" @click=${this.onSaveMacro}>${t('Graph.SaveMacro')}</button>
+        <span class="node-count" data-count=${this.document.nodes.length}></span>
         <span class="problem">${this.problem}</span>
       </div>
-      <div class="canvas">
-        ${keyed(this.document, html`
-          <wg-graph-workbench .initial=${this.document} @graph-change=${this.onChanged}></wg-graph-workbench>
-        `)}
+      <div class="graph-body">
+        <aside class="palette">
+          <div class="palette-title">${t('Graph.Actions')}</div>
+          <input class="search" type="search" placeholder=${t('Graph.SearchActions')}
+            .value=${this.search} @input=${this.onSearch} />
+          ${this.actions.map((key) => html`
+            <button type="button" class="action" title=${key} @click=${() => this.addAction(key)}>${key}</button>
+          `)}
+        </aside>
+        <div class="canvas">
+          ${keyed(this.document, html`
+            <wg-graph-workbench .initial=${this.document} @graph-change=${this.onChanged}></wg-graph-workbench>
+          `)}
+        </div>
       </div>
     `;
   }
 
   private onPath(event: Event): void {
     this.path = (event.target as HTMLInputElement).value;
+  }
+
+  private onSearch(event: Event): void {
+    this.search = (event.target as HTMLInputElement).value;
+  }
+
+  private get actions(): string[] {
+    const needle = this.search.trim().toLowerCase();
+    return Object.entries(ACTION_SEMANTICS)
+      .filter(([key, action]) => !action.hidden
+        && (needle.length === 0 || key.toLowerCase().includes(needle)))
+      .map(([key]) => key)
+      .sort();
+  }
+
+  private addAction(type: string): void {
+    let index = this.document.nodes.length + 1;
+    while (this.document.nodes.some((node) => node.id === `n${index}`)) {
+      index++;
+    }
+
+    this.document = addNode(this.document, {
+      id: `n${index}`,
+      type,
+      title: type,
+      x: 80 + (this.document.nodes.length % 4) * 220,
+      y: 80 + Math.floor(this.document.nodes.length / 4) * 120,
+      params: {},
+      meta: {},
+      lists: {},
+    });
   }
 
   private onChanged(event: CustomEvent<GraphDocument>): void {

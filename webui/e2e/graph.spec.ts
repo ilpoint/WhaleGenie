@@ -41,3 +41,9 @@ test('把项目宏读进图页保存回宏包并重开', async ({ page }) => {
     window as unknown as { __mock: { graphState: { graph: { entry: string } } } }
   ).__mock.graphState.graph.entry)).toBe('m2');
 });
+
+test('图编辑页可以从动作面板添加节点', async ({ page }) => {
+  await page.goto('/?bridge=mock&window=workbench#editor');
+  await page.locator('wg-graph-page .palette .action', { hasText: 'control.delay' }).first().click();
+  await expect(page.locator('wg-graph-page .node-count')).toHaveAttribute('data-count', '1');
+});

@@ -1,5 +1,6 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { addNode } from './graph-commands.js';
 import { GraphUndoStack } from './graph-undo.js';
 import { editNodeParams, parameterFields, type ParamField } from './node-params.js';
 import { validateGraph, type GraphProblem } from './graph-validation.js';
@@ -66,6 +67,29 @@ export class GraphWorkbench {
   /** The field rows of the selected node, or nothing while no node is picked. */
   get params(): ParamField[] {
     return this.selectedId === null ? [] : parameterFields(this.history.document, this.selectedId);
+  }
+
+  /** Adds one action node at a free spot; the first node becomes the graph entry. */
+  addNode(type: string, title = type): void {
+    const document = this.history.document;
+    let index = document.nodes.length + 1;
+    while (document.nodes.some((node) => node.id === `n${index}`)) {
+      index++;
+    }
+
+    const next = addNode(document, {
+      id: `n${index}`,
+      type,
+      title,
+      x: 80 + (document.nodes.length % 4) * 220,
+      y: 80 + Math.floor(document.nodes.length / 4) * 120,
+      params: {},
+      meta: {},
+      lists: {},
+    });
+    this.history.push(next);
+    this.reload(next);
+    this.hooks.changed?.(next);
   }
 
   /** Picks a node for the parameter panel and reports its fields back. */
@@ -155,6 +179,11 @@ export class WgGraphWorkbench extends LitElement {
       height: 100%;
     }
   `;
+
+  /** The page's action palette adds through the same workbench history as a canvas edit. */
+  addNode(type: string, title = type): void {
+    this.workbench?.addNode(type, title);
+  }
 
   protected firstUpdated(): void {
     void this.mount();
