@@ -24,6 +24,7 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
     private readonly IUiPost _ui = ui ?? InlineUiPost.Instance;
     private readonly LookHistory _looks = new();
     private readonly MacroGraphExecutor _graphs = new();
+    private readonly MacroGraphRunner _graphRuns = new();
     private RunViewModel? _run;
     private BreakpointValueSession? _breakpointValue;
     private Timer? _timer;
@@ -90,6 +91,15 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
     public Task<GraphRunResult> RunGraphAsync(MacroItem macro, GraphNodeRunner runner,
         CancellationToken cancellationToken = default)
         => _graphs.RunAsync(macro.Graph, runner, cancellationToken);
+
+    /// <summary>
+    /// The production graph run: the same guard as above, carried out by the tree runner the
+    /// application already has. A caller holding a macro with a graph takes this road, so the
+    /// engine's scheduler decides the order rather than the file's node list.
+    /// </summary>
+    public Task<GraphRunOutcome> RunGraphAsync(MacroItem macro, MacroRunner runner,
+        CancellationToken cancellationToken = default)
+        => _graphRuns.RunAsync(macro.Graph, runner, cancellationToken);
 
     /// <summary>
     /// Carries out one of the panel's words — run, step, stop, continue or skip — and says whether it

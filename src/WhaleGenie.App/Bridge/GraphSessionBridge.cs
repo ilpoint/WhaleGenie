@@ -1,17 +1,27 @@
 using System;
+using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using WhaleGenie.Editor;
+using WhaleGenie.Localization;
 using WhaleGenie.Models;
+using WhaleGenie.Projects;
+using WhaleGenie.Storage;
 
 namespace WhaleGenie.Bridge;
 
 /// <summary>
-/// The graph document over the thin bridge. It only carries the current graph and a revision; file
-/// opening/saving and the run panel stay in their own bridges.
+/// The graph document over the thin bridge. It carries the current graph and a revision; a loose
+/// graph file and a macro's own body are both documents here, and the macro commands write the
+/// edited graph back to the package that carries it.
 /// </summary>
-internal sealed class GraphSessionBridge(GraphDocumentService graphs) : IBridgeHandler
+internal sealed class GraphSessionBridge(
+    GraphDocumentService graphs,
+    ProjectWorkspace? workspace = null,
+    ProjectFileService? files = null,
+    IPackageStore? packages = null) : IBridgeHandler
 {
     public void Register(BridgeServer server)
     {
@@ -19,13 +29,17 @@ internal sealed class GraphSessionBridge(GraphDocumentService graphs) : IBridgeH
         server.Register("graph.apply", Apply);
         server.Register("graph.open", Open);
         server.Register("graph.save", Save);
+        server.Register("graph.openMacro", OpenMacro);
+        server.Register("graph.saveMacro", SaveMacro);
     }
 
     private object Snapshot() => new
     {
-        documentId = "graph",
+        documentId = graphs.Macro?.Name ?? "graph",
         revision = graphs.Revision,
         graph = graphs.Current.ToJson(),
+        macro = graphs.Macro?.Name ?? string.Empty,
+        packagePath = graphs.PackagePath ?? string.Empty,
     };
 
     private Task<object?> Open(JsonElement parameters)
@@ -36,13 +50,228 @@ internal sealed class GraphSessionBridge(GraphDocumentService graphs) : IBridgeH
 
     private Task<object?> Save(JsonElement parameters)
     {
+        Adopt(parameters);
         graphs.SaveToFile(Path(parameters));
         return Task.FromResult<object?>(new { revision = graphs.Revision });
     }
 
+    /// <summary>
+    /// Opens a macro body by project name or by package path. A package path is read without
+    /// replacing the open project, so a page can edit one macro out of a package it was handed.
+    /// </summary>
+    private async Task<object?> OpenMacro(JsonElement parameters)
+    {
+        var name = Given(parameters, "name");
+        var path = Given(parameters, "path");
+        var wanted = Given(parameters, "macro");
+
+        if (path is { Length: > 0 } packagePath && IsPackagePath(packagePath))
+        {
+            await OpenFromPackage(packagePath, wanted ?? name);
+            return Snapshot();
+        }
+
+        var locator = wanted ?? name ?? path;
+        if (workspace is not null && locator is { Length: > 0 } wantedName)
+        {
+            var macro = workspace.Macros.FirstOrDefault(candidate =>
+                string.Equals(candidate.Name.Trim(), wantedName.Trim(),
+                    StringComparison.OrdinalIgnoreCase));
+            if (macro is not null)
+            {
+                graphs.LoadMacro(macro, workspace.CurrentPath);
+                return Snapshot();
+            }
+        }
+
+        throw new BridgeFailureException(BridgeErrors.NoSuchMacro,
+            Strings.Format("Bridge.NoSuchMacro", locator ?? string.Empty));
+    }
+
+    private async Task OpenFromPackage(string path, string? wanted)
+    {
+        var store = packages ?? throw new BridgeFailureException(BridgeErrors.PackageOpenFailed,
+            Strings.Format("Bridge.PackageOpenFailed", System.IO.Path.GetFileName(path),
+                Strings.Get("Bridge.BadArgument")));
+
+        var read = await store.ReadAsync(path, MacroPackage.AssetFolderFor(path));
+        if (!read.Ok || read.Value is null)
+        {
+            throw new BridgeFailureException(BridgeErrors.PackageOpenFailed,
+                Strings.Format("Bridge.PackageOpenFailed", System.IO.Path.GetFileName(path),
+                    read.Message ?? read.Error?.Message ?? string.Empty));
+        }
+
+        var macro = FindPackageMacro(read.Value, wanted, path);
+        graphs.LoadMacro(macro, System.IO.Path.GetFullPath(path));
+    }
+
+    /// <summary>
+    /// Writes the page's graph back to the macro it came from: the open project's macro when that
+    /// is the one on the page, or a single macro inside a package path when the page opened one.
+    /// </summary>
+    private async Task<object?> SaveMacro(JsonElement parameters)
+    {
+        Adopt(parameters);
+        var graph = graphs.Current;
+        var name = Given(parameters, "name") ?? graphs.Macro?.Name ?? "graph";
+        RefuseInvalid(graph, name);
+
+        var target = Given(parameters, "path");
+        if (workspace is not null && graphs.Macro is { } macro && workspace.Macros.Contains(macro))
+        {
+            macro.Graph = Clone(graph);
+            workspace.ReplaceMacro(macro, macro);
+            return await SaveProjectMacro(workspace, target ?? workspace.CurrentPath, name);
+        }
+
+        if (graphs.Macro is { } packaged)
+        {
+            return await SavePackageMacro(graphs.PackagePath ?? target, name, graph);
+        }
+
+        return await SaveNewPackage(target, name, graph);
+    }
+
+    private async Task<object?> SaveProjectMacro(ProjectWorkspace project, string? path, string name)
+    {
+        if (files is null || path is not { Length: > 0 })
+        {
+            throw new BridgeFailureException(BridgeErrors.BadArgument,
+                Strings.Get("Bridge.TransferNeedsPath"));
+        }
+
+        var saved = await files.SaveAsync(project, path);
+        if (!saved.Ok)
+        {
+            throw new BridgeFailureException(BridgeErrors.PackageSaveFailed,
+                Strings.Format("Bridge.PackageSaveFailed", System.IO.Path.GetFileName(path),
+                    saved.Error?.Message ?? string.Empty));
+        }
+
+        return new { revision = graphs.Revision, macro = name, path };
+    }
+
+    private async Task<object?> SavePackageMacro(string? path, string name, MacroGraph graph)
+    {
+        if (path is not { Length: > 0 } packagePath)
+        {
+            throw new BridgeFailureException(BridgeErrors.BadArgument,
+                Strings.Get("Bridge.TransferNeedsPath"));
+        }
+
+        var store = packages ?? throw new BridgeFailureException(BridgeErrors.BadArgument,
+            Strings.Get("Bridge.TransferNeedsPath"));
+
+        var read = await store.ReadAsync(packagePath, MacroPackage.AssetFolderFor(packagePath));
+        if (!read.Ok || read.Value is null)
+        {
+            throw new BridgeFailureException(BridgeErrors.PackageOpenFailed,
+                Strings.Format("Bridge.PackageOpenFailed",
+                    System.IO.Path.GetFileName(packagePath), read.Message ?? string.Empty));
+        }
+
+        var macro = FindPackageMacro(read.Value, graphs.Macro?.Name ?? name, packagePath);
+        macro.Graph = Clone(graph);
+        await WritePackage(store, packagePath, read.Value, name);
+        graphs.LoadMacro(macro, System.IO.Path.GetFullPath(packagePath));
+        return new { revision = graphs.Revision, macro = name, path = packagePath };
+    }
+
+    private async Task<object?> SaveNewPackage(string? path, string name, MacroGraph graph)
+    {
+        if (path is not { Length: > 0 } packagePath)
+        {
+            throw new BridgeFailureException(BridgeErrors.BadArgument,
+                Strings.Get("Bridge.TransferNeedsPath"));
+        }
+
+        var store = packages ?? throw new BridgeFailureException(BridgeErrors.BadArgument,
+            Strings.Get("Bridge.TransferNeedsPath"));
+        var macro = new MacroItem { Name = name };
+        macro.Graph = Clone(graph);
+        await store.WriteAsync(new PackageWriteRequest(packagePath, [macro],
+            new ProjectTriggers(), [], AppVersion.Text, MacroPackage.AssetFolderFor(packagePath)));
+        graphs.LoadMacro(macro, System.IO.Path.GetFullPath(packagePath));
+        return new { revision = graphs.Revision, macro = name, path = packagePath };
+    }
+
+    private async Task WritePackage(IPackageStore store, string path, PackageContents contents,
+        string name)
+    {
+        var write = await store.WriteAsync(new PackageWriteRequest(path, contents.Macros,
+            contents.Triggers, contents.Globals, AppVersion.Text,
+            MacroPackage.AssetFolderFor(path),
+            contents.Library.Count == 0 ? null : contents.Library));
+        if (!write.Ok)
+        {
+            throw new BridgeFailureException(BridgeErrors.PackageSaveFailed,
+                Strings.Format("Bridge.PackageSaveFailed", System.IO.Path.GetFileName(path),
+                    write.Message ?? write.Error?.Message ?? string.Empty));
+        }
+    }
+
+    private static MacroItem FindPackageMacro(PackageContents contents, string? wanted, string path)
+    {
+        var candidates = new[] { wanted, System.IO.Path.GetFileNameWithoutExtension(path) };
+        foreach (var candidate in candidates)
+        {
+            if (candidate is not { Length: > 0 })
+            {
+                continue;
+            }
+
+            var found = contents.Macros.FirstOrDefault(macro =>
+                string.Equals(macro.Name.Trim(), candidate.Trim(),
+                    StringComparison.OrdinalIgnoreCase));
+            if (found is not null)
+            {
+                return found;
+            }
+        }
+
+        return contents.Macros.FirstOrDefault()
+            ?? throw new BridgeFailureException(BridgeErrors.NoSuchMacro,
+                Strings.Format("Bridge.NoSuchMacro", wanted ?? string.Empty));
+    }
+
+    private static void RefuseInvalid(MacroGraph graph, string name)
+    {
+        var problems = GraphValidator.Validate(graph);
+        if (problems.Count > 0)
+        {
+            throw new BridgeFailureException(BridgeErrors.BadArgument,
+                Strings.Format("Package.GraphInvalid", name, problems[0].Code, problems[0].Detail));
+        }
+    }
+
+    private static MacroGraph Clone(MacroGraph graph) => GraphFile.Read(graph.ToJson());
+
+    private void Adopt(JsonElement parameters)
+    {
+        if (!parameters.TryGetProperty("graph", out var given)
+            || given.ValueKind != JsonValueKind.Object)
+        {
+            return;
+        }
+
+        var node = JsonNode.Parse(given.GetRawText()) as JsonObject
+            ?? throw new BridgeFailureException(BridgeErrors.BadArgument, "graph must be an object");
+        graphs.Adopt(GraphFile.Read(node));
+    }
+
+    private static bool IsPackagePath(string path)
+        => path.EndsWith(MacroPackage.Extension, StringComparison.OrdinalIgnoreCase)
+            || File.Exists(path);
+
     private static string Path(JsonElement parameters)
         => parameters.GetProperty("path").GetString()
             ?? throw new BridgeFailureException(BridgeErrors.BadArgument, "path is required");
+
+    private static string? Given(JsonElement parameters, string name)
+        => parameters.TryGetProperty(name, out var given) && given.ValueKind == JsonValueKind.String
+            ? given.GetString()
+            : null;
 
     private Task<object?> Apply(JsonElement parameters)
     {

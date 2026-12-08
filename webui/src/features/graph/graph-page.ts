@@ -90,6 +90,8 @@ export class WgGraphPage extends LitElement {
         </label>
         <button type="button" @click=${this.onOpen}>${t('Common.Open')}</button>
         <button type="button" @click=${this.onSave}>${t('Common.Save')}</button>
+        <button type="button" @click=${this.onOpenMacro}>${t('Graph.OpenMacro')}</button>
+        <button type="button" @click=${this.onSaveMacro}>${t('Graph.SaveMacro')}</button>
         <span class="problem">${this.problem}</span>
       </div>
       <div class="canvas">
@@ -131,6 +133,25 @@ export class WgGraphPage extends LitElement {
   private async onSave(): Promise<void> {
     try {
       await this.graphs.save(this.document, this.path);
+      this.problem = '';
+    } catch {
+      this.problem = t('Graph.SaveFailed');
+    }
+  }
+
+  private async onOpenMacro(): Promise<void> {
+    try {
+      const snapshot = await this.graphs.openMacro(this.path);
+      this.document = snapshot.graph;
+      this.problem = '';
+    } catch {
+      this.problem = t('Graph.OpenFailed');
+    }
+  }
+
+  private async onSaveMacro(): Promise<void> {
+    try {
+      await this.graphs.saveMacro(this.document, this.path);
       this.problem = '';
     } catch {
       this.problem = t('Graph.SaveFailed');

@@ -29,6 +29,7 @@ public sealed partial class MacroTriggerService : IDisposable, ITriggerRunner
     private readonly Timer _programs;
     private readonly Timer _pad;
     private readonly Dictionary<string, RunSlot> _running = new(StringComparer.OrdinalIgnoreCase);
+    private readonly MacroGraphRunner _graphRuns = new();
     private readonly object _gate = new();
 
     private IInputHook? _hook;

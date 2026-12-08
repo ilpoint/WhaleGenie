@@ -85,7 +85,10 @@ internal static class WindowedServices
         .AddSingleton<GraphDocumentService>()
         .AddSingleton<GraphEditorDocuments>()
         .AddSingleton<IEditorDocuments>(sp => sp.GetRequiredService<GraphEditorDocuments>())
-        .AddSingleton(sp => new GraphSessionBridge(sp.GetRequiredService<GraphDocumentService>()))
+        .AddSingleton(sp => new GraphSessionBridge(sp.GetRequiredService<GraphDocumentService>(),
+            sp.GetRequiredService<ProjectWorkspace>(),
+            sp.GetRequiredService<ProjectFileService>(),
+            sp.GetRequiredService<IPackageStore>()))
         .AddSingleton(sp => new ShellHostFactory(sp.GetRequiredService<ProjectWorkspace>(),
             sp.GetRequiredService<SystemState>(), sp.GetRequiredService<TriggerRuntime>(),
             sp.GetRequiredService<RunQuestionHost>(),

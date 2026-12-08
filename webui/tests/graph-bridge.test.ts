@@ -59,6 +59,43 @@ describe('graph bridge', () => {
     expect(snapshot.revision).toBe(9);
   });
 
+  it('opens a macro body by name and by package path', async () => {
+    const calls: { method: string; params?: unknown }[] = [];
+    const bridge = new GraphBridge(async (method, params) => {
+      calls.push({ method, params });
+      return {
+        documentId: 'd4',
+        revision: 1,
+        graph: { entry: 'n1', nodes: [{ id: 'n1', type: 'control.delay' }], edges: [] },
+      };
+    });
+
+    await bridge.openMacro('演示宏');
+    await bridge.openMacro('C:/macros/demo.wgmacro');
+
+    expect(calls[0]).toEqual({ method: GraphBridgeMethods.OpenMacro, params: { name: '演示宏' } });
+    expect(calls[1]).toEqual({
+      method: GraphBridgeMethods.OpenMacro,
+      params: { path: 'C:/macros/demo.wgmacro' },
+    });
+  });
+
+  it('writes the edited graph back to the macro body it came from', async () => {
+    let sent: unknown = null;
+    const bridge = new GraphBridge(async (method, params) => {
+      if (method === GraphBridgeMethods.SaveMacro) {
+        sent = params;
+      }
+
+      return { revision: 7 };
+    });
+
+    const revision = await bridge.saveMacro(graph(), '演示宏');
+
+    expect(revision).toBe(7);
+    expect(sent).toMatchObject({ name: '演示宏', graph: { entry: 'n1' } });
+  });
+
   it('rejects a malformed graph instead of drawing half of it', async () => {
     const bridge = new GraphBridge(async () => ({
       documentId: 'd3',

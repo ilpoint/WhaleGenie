@@ -63,6 +63,18 @@ public static class MacroGraphConverter
             step.Parameters.Add(StepParameter.FromJson(name, value, definition));
         }
 
+        // The child lists travel with the step: the graph executor orders the top-level nodes, and
+        // the tree runner inside one node still owns the branch it chose.
+        foreach (var (name, child) in node.Lists)
+        {
+            step.Parameters.Add(new StepParameter
+            {
+                Name = name,
+                Kind = ActionParameterKind.Steps,
+                Steps = MacroGraphSteps.ToSteps(child),
+            });
+        }
+
         return new[] { step }.ToExecutable()[0];
     }
 }

@@ -3,6 +3,8 @@ import wordTables from './generated/strings.json';
 import { handleSettings } from './mock-settings.js';
 import { handleWindow } from './mock-window.js';
 import { handleRun } from './mock-run.js';
+import { handleGraph } from './mock-graph.js';
+import type { MockGraphDocument, MockGraphSnapshot } from './mock-graph.js';
 import { handleShell } from './mock-shell.js';
 import { handleSurfaceMenu } from './mock-menu.js';
 import type { BridgeTransport } from './transport.js';
@@ -95,6 +97,24 @@ export class MockTransport implements BridgeTransport {
 
   projectState: ProjectState = structuredClone(STATE.project);
 
+  /** A macro body as the graph page reads and writes it; keyed by project macro name. */
+  readonly macroGraphs: Record<string, MockGraphDocument> = {
+    '演示宏': {
+      entry: 'm1',
+      nodes: [{ id: 'm1', type: 'control.delay', x: 0, y: 0, params: { ms: 10 } }],
+      edges: [],
+    },
+  };
+
+  /** The graph document the page sees, with the macro it was opened from when there is one. */
+  graphState: MockGraphSnapshot = {
+    documentId: 'graph',
+    revision: 0,
+    macro: '',
+    packagePath: '',
+    graph: { entry: '', nodes: [], edges: [] },
+  };
+
   constructor() {
     const asked = new URLSearchParams(window.location.search).get('lang');
     if (asked === 'en') {
@@ -139,6 +159,8 @@ export class MockTransport implements BridgeTransport {
         result = handleWindow(method);
       } else if (method.startsWith('run.')) {
         result = handleRun(this, method, params);
+      } else if (method.startsWith('graph.')) {
+        result = handleGraph(this, method, params);
       } else if (method === 'surface.panel.view') {
         this.surfacePanel = {
           ...this.surfacePanel,

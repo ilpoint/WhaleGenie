@@ -5,8 +5,9 @@
 
 ## 现状
 
-图编辑已经挂到主工作台：`webui/src/app/workbench.ts` 的编辑页签是 `wg-graph-page`，它读取与保存
-独立的 `.graph.json`；旧的步骤树编辑器、`editor.*` 桥与 `WhaleGenie.Editing` 工程均已删除。
+图编辑已经挂到主工作台：`webui/src/app/workbench.ts` 的编辑页签是 `wg-graph-page`。它既能读写
+独立的 `.graph.json`，也能通过 `graph.openMacro`/`graph.saveMacro` 打开工程宏名或 `.wgmacro`
+包里的 `MacroItem.Graph`，保存时写回同一个宏体并落盘；独立文件保留为离线兜底。
 
 | 模块 | 职责 |
 | --- | --- |
@@ -18,7 +19,7 @@
 | `node-params.ts` / `node-params-panel.ts` | 参数面板模型与 Lit 组件；连线参数只读 |
 | `run-highlight.ts` | 运行行到图节点的当前/断点/结果映射 |
 | `graph-workbench.ts` | 组合以上模块的页面控制器与 `wg-graph-workbench` 组件 |
-| `graph-page.ts` | 编辑页签：文件选择、下载与挂载画布 |
+| `graph-page.ts` | 编辑页签：文件/宏选择、打开与保存、挂载画布 |
 | `graph-bridge.ts` | 薄桥客户端契约；C# 端由 `GraphSessionBridge` 提供 `graph.*` |
 
 ## 约束
@@ -31,7 +32,7 @@
 ## 未完成
 
 - 图参数面板接入 `LookPickBridge` 与共享值编辑（`wg-value-editor`）；当前只有只读连线参数。
-- 工作台从主窗口打开时仍不携带宏名；图页以独立文件为编辑对象。
+- 图运行的数据边尚未把上游返回值注入下游参数；执行顺序、容器子图和运行时防御校验已接通。
 - MCP 读取图快照与确认式应用的前端入口尚未接入。
 
 ## 验证

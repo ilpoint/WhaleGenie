@@ -8,6 +8,8 @@ import { parseGraph, serializeGraph, type GraphDocument } from './graph-model.js
 export const GraphBridgeMethods = {
   Open: 'graph.open',
   Save: 'graph.save',
+  OpenMacro: 'graph.openMacro',
+  SaveMacro: 'graph.saveMacro',
   RunStart: 'run.load',
   RunStop: 'run.unload',
   RunState: 'run.state',
@@ -51,6 +53,23 @@ export class GraphBridge {
     const answer = await this.call(GraphBridgeMethods.Save, {
       path: documentId,
       documentId,
+      graph: serializeGraph(document),
+    }) as { revision: number };
+    return answer.revision;
+  }
+
+  /** Opens a macro body by project name or by `.wgmacro` package path. */
+  async openMacro(locator: string): Promise<GraphSnapshot> {
+    const answer = await this.call(GraphBridgeMethods.OpenMacro,
+      locator.endsWith('.wgmacro') ? { path: locator } : { name: locator });
+    return readSnapshot(answer);
+  }
+
+  /** Writes the current graph back to the macro body the page was opened on. */
+  async saveMacro(document: GraphDocument, locator: string): Promise<number> {
+    const target = locator.endsWith('.wgmacro') ? { path: locator } : { name: locator };
+    const answer = await this.call(GraphBridgeMethods.SaveMacro, {
+      ...target,
       graph: serializeGraph(document),
     }) as { revision: number };
     return answer.revision;

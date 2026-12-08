@@ -55,7 +55,14 @@ public partial class RunViewModel
         }
 
         _callable = macro.Callable;
-        Load(macro.Steps);
+        if (HasGraph(macro))
+        {
+            LoadGraph(macro.Graph);
+        }
+        else
+        {
+            Load(macro.Steps);
+        }
         Debugged = macro.Name;
         _inputRate = macro.InputRate;
         OnPropertyChanged(nameof(ShowsInputOwner));
@@ -74,6 +81,11 @@ public partial class RunViewModel
     /// the switch on its trigger, not whether the macro itself can be run.
     /// </summary>
     public IReadOnlyList<MacroItem> DebugChoices => _listed;
+
+    /// <summary>Whether a macro carries a graph body rather than a step tree.</summary>
+    private static bool HasGraph(MacroItem macro)
+        => macro.Graph.Nodes.Count > 0 || macro.Graph.Edges.Count > 0
+            || macro.Graph.Entry.Length > 0;
 
     /// <summary>The macro the picker is standing on, or null while nobody has chosen one.</summary>
     [ObservableProperty]

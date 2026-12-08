@@ -17,7 +17,9 @@
 图页是图的编辑事实来源：画布交互、草稿、撤销与图 JSON 序列化在 `webui/`；`GraphDocumentService`
 （App）持有当前图、修订号与未保存状态，`GraphEditorDocuments` 把它交给退出询问与工程替换。
 `graph.apply` 用 `baseRevision` 拒绝过期应用；文件打开/保存由页面自己的文件选择与 `graph.open`/
-`graph.save` 完成。
+`graph.save` 完成。宏包里的图走 `graph.openMacro`/`graph.saveMacro`：按工程宏名读当前
+`MacroItem.Graph`，或按 `.wgmacro` 路径读包里的一份宏体；保存写回同一个宏并落盘到包，独立
+`.graph.json` 仍作为离线兜底。
 
 工程替换（打开/重载/关闭全部）先经 `ProjectSession.PrepareProjectChangeAsync`：图有未保存改动时
 问一次保存/放弃/取消，工程本身脏时再问工程保存；取消则原工程不动。MCP 在 `IEditorDocuments`
@@ -35,8 +37,9 @@ XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口�
 
 ### 7.2 图编辑与共享值编辑
 
-图编辑的界面在网页壳（§7.6）：`graph-page.ts` 读取/保存独立 `.graph.json`，`graph-workbench.ts`
-组合画布与参数面板；C# 只保留 `GraphSessionBridge` 的 `graph.snapshot/apply/open/save` 与文件 I/O。
+图编辑的界面在网页壳（§7.6）：`graph-page.ts` 读取/保存独立 `.graph.json` 与宏包里的
+`MacroItem.Graph`，`graph-workbench.ts` 组合画布与参数面板；C# 只保留 `GraphSessionBridge` 的
+`graph.snapshot/apply/open/save/openMacro/saveMacro` 与文件 I/O。
 `MacroStep.Detail`/`InputMark`/`MetaSummary`、`StepLists` 与 `ActionSemantics` 仍是运行与防御校验的
 读法来源；页面不另写第二套字段规则，字段规则来自 `ActionSemantics.json`。共享值编辑仍在 C#：
 `WhaleGenie.ValueEditing` 的 `ValuePickerViewModel`/`HeadlessValueSession` 服务运行断点，页面只画
@@ -189,11 +192,16 @@ C# 保留执行、文件与 MCP 快照的权威。当前过渡期内 `ProjectWor
 ## 图编辑与共享值编辑
 
 图编辑的交互、布局、命中测试、草稿与撤销在 `webui/`：`features/graph/graph-page.ts` 提供独立
-`.graph.json` 的读取与保存，`graph-workbench.ts` 组合画布与参数面板，`graph-editor.ts` 是唯一
-接触 `@hidemikimura/canvas-flow` 的适配层，校验规则来自 `action-semantics.generated.ts`。C# 只保留
-`GraphSessionBridge` 的 `graph.snapshot/apply/open/save`：它携带当前图与 `revision`，保存前由
-`GraphValidator` 做运行时防御校验。工作台不再有 `editor.*` 命令，也没有宏页签；主窗口打开图页
-只是把工作台带到前面。
+`.graph.json` 与宏包宏体的读取与保存，`graph-workbench.ts` 组合画布与参数面板，`graph-editor.ts`
+是唯一接触 `@hidemikimura/canvas-flow` 的适配层，校验规则来自 `action-semantics.generated.ts`。C#
+只保留 `GraphSessionBridge` 的 `graph.snapshot/apply/open/save` 与
+`graph.openMacro/saveMacro`：它携带当前图与 `revision`，保存前由 `GraphValidator` 做运行时防御
+校验；宏包写入经 `IPackageStore`，不把归档格式带到桥里。工作台不再有 `editor.*` 命令，也没有宏页签；
+主窗口打开图页只是把工作台带到前面。
+
+图宏的默认运行由 `RunViewModel` 交给 `MacroGraphRunner`：`MacroGraphExecutor` 先校验并用
+`GraphExecutor` 排出执行顺序，随后同一 `MacroRunner` 按该顺序执行节点与子列表；非法图与环在
+任何设备动作开始前被拒绝。树宏仍走原步骤树路径。
 
 取值编辑仍在 C#：`HeadlessValueSession` 与恢复的 `ValuePickerViewModel` 在 `WhaleGenie.ValueEditing`
 里持有 Token 结构、光标、撤销与检查；运行断点的 `run.breakpointValue` 只传 `EditorValueSnapshot`

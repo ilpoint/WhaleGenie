@@ -30,6 +30,12 @@ public sealed class GraphDocumentService
 
     public string? Path { get; private set; }
 
+    /// <summary>The package the macro came from, when this document is a macro rather than a file.</summary>
+    public string? PackagePath { get; private set; }
+
+    /// <summary>The macro this document edits, or null for a standalone graph file.</summary>
+    public MacroItem? Macro { get; private set; }
+
     public bool IsDirty { get; private set; }
 
     public bool HasDocument => _hasDocument;
@@ -37,10 +43,33 @@ public sealed class GraphDocumentService
     public void Load(MacroGraph graph)
     {
         ArgumentNullException.ThrowIfNull(graph);
+        Macro = null;
+        PackagePath = null;
+        Adopt(graph);
+        IsDirty = true;
+    }
+
+    /// <summary>
+    /// Points the document at a macro's graph. The macro stays attached so a save can write the
+    /// graph back to the same body rather than to a loose file.
+    /// </summary>
+    public void LoadMacro(MacroItem macro, string? packagePath)
+    {
+        ArgumentNullException.ThrowIfNull(macro);
+        Macro = macro;
+        PackagePath = packagePath;
+        Path = null;
+        Adopt(macro.Graph);
+        IsDirty = false;
+    }
+
+    /// <summary>Replaces the graph with a draft the page just sent, without touching the revision rule.</summary>
+    public void Adopt(MacroGraph graph)
+    {
+        ArgumentNullException.ThrowIfNull(graph);
         _current = graph;
         _revision++;
         _hasDocument = true;
-        IsDirty = true;
         Changed?.Invoke();
     }
 
@@ -94,6 +123,13 @@ public sealed class GraphDocumentService
             return;
         }
 
+        if (Macro is { } macro)
+        {
+            Adopt(macro.Graph);
+            IsDirty = false;
+            return;
+        }
+
         Clear();
     }
 
@@ -102,6 +138,8 @@ public sealed class GraphDocumentService
         _current = new MacroGraph();
         _revision++;
         _hasDocument = false;
+        Macro = null;
+        PackagePath = null;
         Path = null;
         IsDirty = false;
         Changed?.Invoke();

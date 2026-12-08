@@ -15,3 +15,29 @@ test('图编辑页的路径可编辑并保留在输入框里', async ({ page }) 
   await path.fill('demo.graph.json');
   await expect(path).toHaveValue('demo.graph.json');
 });
+
+test('把项目宏读进图页保存回宏包并重开', async ({ page }) => {
+  await page.goto('/?bridge=mock&window=workbench#editor');
+  const path = page.locator('wg-graph-page .graph-bar input');
+  await path.fill('演示宏');
+
+  await page.getByRole('button', { name: '打开宏' }).click();
+  await expect.poll(() => page.evaluate(() => (
+    window as unknown as { __mock: { graphState: { graph: { entry: string } } } }
+  ).__mock.graphState.graph.entry)).toBe('m1');
+
+  await page.getByRole('button', { name: '保存宏' }).click();
+  await expect.poll(() => page.evaluate(() => (
+    window as unknown as { __mock: { macroGraphs: Record<string, { entry: string }> } }
+  ).__mock.macroGraphs['演示宏']?.entry)).toBe('m1');
+
+  await page.evaluate(() => {
+    (window as unknown as {
+      __mock: { macroGraphs: Record<string, { entry: string; nodes: unknown[]; edges: unknown[] }> };
+    }).__mock.macroGraphs['演示宏'] = { entry: 'm2', nodes: [], edges: [] };
+  });
+  await page.getByRole('button', { name: '打开宏' }).click();
+  await expect.poll(() => page.evaluate(() => (
+    window as unknown as { __mock: { graphState: { graph: { entry: string } } } }
+  ).__mock.graphState.graph.entry)).toBe('m2');
+});

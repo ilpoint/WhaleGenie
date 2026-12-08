@@ -18,7 +18,9 @@
 
 把宏编辑从有序步骤树改为允许任意连线的数据流节点图。前端（`webui/`）承担图编辑与编辑校验，
 C# 保留图执行、文件 I/O 与运行时防御校验；MCP 收缩为只读与草稿辅助编辑，`apply` 前由用户确认。
-架构决策见 [ADR 0004](adr/0004-frontend-graph-editor.md)。本轮已完成独立 `.graph.json` 图编辑页、旧编辑栈删除与 `WhaleGenie.Editing` 退役；`.wgmacro` 包格式、`MacroItem` 图字段与引擎图执行接入显式列为后续迁移，不属于本轮完成范围。
+架构决策见 [ADR 0004](adr/0004-frontend-graph-editor.md)。已完成独立 `.graph.json` 图编辑页、旧编辑栈
+删除、`WhaleGenie.Editing` 退役、`.wgmacro` 包格式与 `MacroItem.Graph` 图字段，以及引擎图执行接入；
+图页可以按工程宏名或包路径打开宏体并保存回包。剩余工作是数据边把上游返回值注入下游参数。
 
 ## 待评估
 
