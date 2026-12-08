@@ -6,15 +6,13 @@ import { parseGraph, serializeGraph, type GraphDocument } from './graph-model.js
  * stored or a run is scheduled.
  */
 export const GraphBridgeMethods = {
-  Open: 'project.open',
-  Save: 'project.save',
-  RunStart: 'run.start',
-  RunStop: 'run.stop',
+  Open: 'graph.open',
+  Save: 'graph.save',
+  RunStart: 'run.load',
+  RunStop: 'run.unload',
   RunState: 'run.state',
   Snapshot: 'graph.snapshot',
   Apply: 'graph.apply',
-  ApplyPreview: 'mcp.applyPreview',
-  ApplyResult: 'mcp.applyResult',
 } as const;
 
 export type GraphBridgeMethod = typeof GraphBridgeMethods[keyof typeof GraphBridgeMethods];
@@ -43,14 +41,15 @@ export interface ApplyOutcome {
 export class GraphBridge {
   constructor(private readonly call: GraphBridgeCall) {}
 
-  async open(name: string): Promise<GraphSnapshot> {
-    const answer = await this.call(GraphBridgeMethods.Open, { name });
+  async open(path: string): Promise<GraphSnapshot> {
+    const answer = await this.call(GraphBridgeMethods.Open, { path, name: path });
     return readSnapshot(answer);
   }
 
   /** Files the current graph and returns the revision the host stored it at. */
   async save(document: GraphDocument, documentId: string): Promise<number> {
     const answer = await this.call(GraphBridgeMethods.Save, {
+      path: documentId,
       documentId,
       graph: serializeGraph(document),
     }) as { revision: number };
@@ -58,7 +57,7 @@ export class GraphBridge {
   }
 
   async startRun(documentId: string): Promise<void> {
-    await this.call(GraphBridgeMethods.RunStart, { documentId });
+    await this.call(GraphBridgeMethods.RunStart, { name: documentId });
   }
 
   async stopRun(): Promise<void> {

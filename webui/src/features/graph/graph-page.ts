@@ -1,21 +1,28 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
+import { bridge } from '../../shared/bridge/bridge.js';
 import { t } from '../../shared/strings/strings.js';
-import { parseGraph, serializeGraph, type GraphDocument } from './graph-model.js';
+import { GraphBridge } from './graph-bridge.js';
+import type { GraphDocument } from './graph-model.js';
 import './graph-workbench.js';
 
 /**
- * The editor tab for a standalone graph file. The page owns only the file choice and download;
- * the canvas and document edits live in `wg-graph-workbench`.
+ * The editor tab for a standalone graph file. Opening, saving and the snapshot all go through the
+ * thin graph bridge; the canvas and document edits live in `wg-graph-workbench`.
  */
 @customElement('wg-graph-page')
 export class WgGraphPage extends LitElement {
+  private readonly graphs = new GraphBridge((method, params) => bridge.value.call(method, params));
+
   @state()
   private document: GraphDocument = emptyGraph();
 
   @state()
-  private fileName = 'graph.json';
+  private path = 'graph.json';
+
+  @state()
+  private problem = '';
 
   static styles = css`
     :host {
@@ -35,9 +42,7 @@ export class WgGraphPage extends LitElement {
       border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
       background: var(--colorNeutralBackground2);
     }
-    input[type='file'] {
-      display: none;
-    }
+    input,
     button,
     label {
       display: inline-flex;
@@ -49,11 +54,19 @@ export class WgGraphPage extends LitElement {
       background: var(--colorNeutralBackground3);
       color: var(--colorNeutralForeground1);
       font: inherit;
+    }
+    input {
+      min-width: 180px;
+    }
+    label {
+      gap: var(--spacingHorizontalS);
+    }
+    button {
       cursor: default;
     }
-    .name {
+    .problem {
       flex: 1;
-      color: var(--colorNeutralForeground2);
+      color: var(--colorStatusDangerForeground1);
       font-size: var(--fontSizeBase200);
       overflow: hidden;
       text-overflow: ellipsis;
@@ -64,15 +77,20 @@ export class WgGraphPage extends LitElement {
     }
   `;
 
+  protected firstUpdated(): void {
+    void this.loadSnapshot();
+  }
+
   render() {
     return html`
       <div class="bar">
         <label>
           ${t('Common.Open')}
-          <input type="file" accept=".json,application/json" @change=${this.onOpen} />
+          <input type="text" .value=${this.path} @change=${this.onPath} />
         </label>
+        <button type="button" @click=${this.onOpen}>${t('Common.Open')}</button>
         <button type="button" @click=${this.onSave}>${t('Common.Save')}</button>
-        <span class="name">${this.fileName}</span>
+        <span class="problem">${this.problem}</span>
       </div>
       <div class="canvas">
         ${keyed(this.document, html`
@@ -82,32 +100,41 @@ export class WgGraphPage extends LitElement {
     `;
   }
 
+  private onPath(event: Event): void {
+    this.path = (event.target as HTMLInputElement).value;
+  }
+
   private onChanged(event: CustomEvent<GraphDocument>): void {
     this.document = event.detail;
   }
 
-  private async onOpen(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) {
-      return;
+  private async loadSnapshot(): Promise<void> {
+    try {
+      const snapshot = await this.graphs.snapshot();
+      this.document = snapshot.graph;
+      this.problem = '';
+    } catch {
+      // The host may not have a graph yet; an empty canvas is the honest first frame.
     }
-
-    this.document = parseGraph(JSON.parse(await file.text()) as unknown);
-    this.fileName = file.name;
-    input.value = '';
   }
 
-  private onSave(): void {
-    const blob = new Blob([JSON.stringify(serializeGraph(this.document), null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = this.fileName;
-    link.click();
-    URL.revokeObjectURL(url);
+  private async onOpen(): Promise<void> {
+    try {
+      const snapshot = await this.graphs.open(this.path);
+      this.document = snapshot.graph;
+      this.problem = '';
+    } catch {
+      this.problem = 'Cannot open the graph file.';
+    }
+  }
+
+  private async onSave(): Promise<void> {
+    try {
+      await this.graphs.save(this.document, this.path);
+      this.problem = '';
+    } catch {
+      this.problem = 'Cannot save the graph file.';
+    }
   }
 }
 
