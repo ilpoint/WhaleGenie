@@ -29,6 +29,9 @@ export class WgGraphPage extends LitElement {
   @state()
   private search = '';
 
+  @state()
+  private graphKey = 0;
+
   static styles = css`
     :host {
       display: grid;
@@ -150,7 +153,7 @@ export class WgGraphPage extends LitElement {
           `)}
         </aside>
         <div class="canvas">
-          ${keyed(this.document, html`
+          ${keyed(this.graphKey, html`
             <wg-graph-workbench .initial=${this.document} @graph-change=${this.onChanged}></wg-graph-workbench>
           `)}
         </div>
@@ -176,6 +179,13 @@ export class WgGraphPage extends LitElement {
   }
 
   private addAction(type: string): void {
+    const workbench = this.renderRoot.querySelector('wg-graph-workbench') as
+      (Element & { addNode?: (kind: string, title?: string) => void }) | null;
+    if (workbench?.addNode) {
+      workbench.addNode(type, type);
+      return;
+    }
+
     let index = this.document.nodes.length + 1;
     while (this.document.nodes.some((node) => node.id === `n${index}`)) {
       index++;
@@ -191,6 +201,7 @@ export class WgGraphPage extends LitElement {
       meta: {},
       lists: {},
     });
+    this.graphKey++;
   }
 
   private onChanged(event: CustomEvent<GraphDocument>): void {
@@ -208,6 +219,7 @@ export class WgGraphPage extends LitElement {
       if (this.document.nodes.length === 0 && this.document.edges.length === 0
         && this.document.entry.length === 0) {
         this.document = snapshot.graph;
+        this.graphKey++;
       }
       this.problem = '';
     } catch {
@@ -219,6 +231,7 @@ export class WgGraphPage extends LitElement {
     try {
       const snapshot = await this.graphs.open(this.path);
       this.document = snapshot.graph;
+      this.graphKey++;
       this.problem = '';
     } catch {
       this.problem = t('Graph.OpenFailed');
@@ -238,6 +251,7 @@ export class WgGraphPage extends LitElement {
     try {
       const snapshot = await this.graphs.openMacro(this.path);
       this.document = snapshot.graph;
+      this.graphKey++;
       this.problem = '';
     } catch {
       this.problem = t('Graph.OpenFailed');
