@@ -18,6 +18,7 @@ export interface WorkbenchCanvas {
   sync(document: GraphDocument): void;
   onChange(handler: ((document: GraphDocument) => void) | null): void;
   onSelect(handler: ((nodeId: string | null) => void) | null): void;
+  focus(nodeId: string): void;
   setRunHighlights(highlights: Map<string, NodeHighlight>): void;
   dispose(): void;
 }
@@ -103,6 +104,12 @@ export class GraphWorkbench {
     this.selectedId = nodeId;
     this.hooks.selected?.(nodeId);
     return this.params;
+  }
+
+  /** Selects a node and brings it into view; a problem list points at one this way. */
+  focus(nodeId: string): void {
+    this.select(nodeId);
+    this.canvas.focus(nodeId);
   }
 
   /** Applies edited parameter values; a value fed by a data edge is refused rather than shadowed. */
@@ -201,6 +208,11 @@ export class WgGraphWorkbench extends LitElement {
   /** The page's action palette adds through the same workbench history as a canvas edit. */
   addNode(type: string, title = type): void {
     this.workbench?.addNode(type, title);
+  }
+
+  /** Brings a node into view and opens its parameters; the page calls this from a problem. */
+  revealNode(nodeId: string): void {
+    this.workbench?.focus(nodeId);
   }
 
   protected firstUpdated(): void {

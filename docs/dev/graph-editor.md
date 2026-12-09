@@ -10,7 +10,8 @@
 窗口进入。图页既能读写独立的 `.graph.json`，也能通过 `graph.openMacro`/`graph.saveMacro` 打开工程宏名
 或 `.wgmacro` 包里的 `MacroItem.Graph`，保存时写回同一个宏体并落盘；独立文件保留为离线兜底。选中节点会在
 画布右侧挂出参数面板：值参数可编辑并立即写回文档，连线参数只读并标明「连线传入」；子列表与行声明不在
-面板里，它们需要各自的编辑器。
+面板里，它们需要各自的编辑器。图有问题时画布上方列出问题，点一条指明节点的问题会把该节点带到眼前并
+打开它的参数；有问题时两个保存按钮不可用。
 
 | 模块 | 职责 |
 | --- | --- |
@@ -20,6 +21,7 @@
 | `graph-sync.ts` | 把画布现状变成目标文档所需的最小操作序列（纯函数）与应用入口 |
 | `graph-commands.ts` / `graph-undo.ts` | 文档级命令与撤销 |
 | `graph-validation.ts` | 即时校验；规则来自 `action-semantics.generated.ts` |
+| `graph-problems.ts` / `graph-problems-panel.ts` | 问题码到文案的映射与问题列表组件；点问题把节点带到眼前 |
 | `node-params.ts` / `node-params-panel.ts` | 参数面板模型与 Lit 组件；连线参数只读 |
 | `run-highlight.ts` | 运行行到图节点的当前/断点/结果映射 |
 | `graph-workbench.ts` | 组合以上模块的页面控制器与 `wg-graph-workbench` 组件 |

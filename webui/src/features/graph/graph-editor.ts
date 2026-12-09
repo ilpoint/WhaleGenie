@@ -134,6 +134,11 @@ export class GraphEditor {
     return this.document;
   }
 
+  /** Brings a node into view; a problem that names one points at it this way. */
+  focus(nodeId: string): void {
+    this.element.focusNode(nodeId, { animate: true });
+  }
+
   /** Outlines the running node and any armed breakpoints; colours come from Fluent tokens. */
   setRunHighlights(highlights: Map<string, NodeHighlight>): void {
     const style = getComputedStyle(document.documentElement);

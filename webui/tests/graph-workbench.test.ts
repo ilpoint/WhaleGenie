@@ -9,6 +9,7 @@ class FakeCanvas implements WorkbenchCanvas {
   highlights: Map<string, NodeHighlight> | null = null;
   handler: ((document: GraphDocument) => void) | null = null;
   selectHandler: ((nodeId: string | null) => void) | null = null;
+  focused: string | null = null;
   disposed = false;
 
   sync(document: GraphDocument): void {
@@ -21,6 +22,10 @@ class FakeCanvas implements WorkbenchCanvas {
 
   onSelect(handler: ((nodeId: string | null) => void) | null): void {
     this.selectHandler = handler;
+  }
+
+  focus(nodeId: string): void {
+    this.focused = nodeId;
   }
 
   setRunHighlights(highlights: Map<string, NodeHighlight>): void {
@@ -136,6 +141,16 @@ describe('graph workbench', () => {
 
     expect(workbench.params.find((field) => field.name === 'times')?.value).toBe(7);
     expect(canvas.synced).toBe(workbench.document);
+  });
+
+  it('brings a node the problem list points at into view and selects it', () => {
+    const canvas = new FakeCanvas();
+    const workbench = new GraphWorkbench(canvas, graph());
+
+    workbench.focus('delay');
+
+    expect(workbench.selected).toBe('delay');
+    expect(canvas.focused).toBe('delay');
   });
 
   it('applies parameter edits onto an undoable document', () => {

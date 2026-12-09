@@ -7,8 +7,10 @@ import { t } from '../../shared/strings/strings.js';
 import { GraphBridge } from './graph-bridge.js';
 import { addNode } from './graph-commands.js';
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
+import { validateGraph, type GraphProblem } from './graph-validation.js';
 import type { GraphDocument } from './graph-model.js';
 import './graph-workbench.js';
+import './graph-problems-panel.js';
 
 /**
  * The editor tab for a standalone graph file. Opening, saving and the snapshot all go through the
@@ -33,10 +35,13 @@ export class WgGraphPage extends LitElement {
   @state()
   private graphKey = 0;
 
+  @state()
+  private problems: GraphProblem[] = [];
+
   static styles = css`
     :host {
       display: grid;
-      grid-template-rows: 40px minmax(0, 1fr);
+      grid-template-rows: 40px auto minmax(0, 1fr);
       height: 100%;
       min-height: 0;
       color: var(--colorNeutralForeground1);
@@ -72,6 +77,11 @@ export class WgGraphPage extends LitElement {
     }
     button {
       cursor: default;
+    }
+    button:disabled {
+      color: var(--colorNeutralForeground3);
+      background: var(--colorNeutralBackground1);
+      cursor: not-allowed;
     }
     .problem {
       flex: 1;
@@ -138,12 +148,13 @@ export class WgGraphPage extends LitElement {
           <input type="text" .value=${this.path} @change=${this.onPath} />
         </label>
         <button type="button" @click=${this.onOpen}>${t('Common.Open')}</button>
-        <button type="button" @click=${this.onSave}>${t('Common.Save')}</button>
+        <button type="button" ?disabled=${this.blocked} @click=${this.onSave}>${t('Common.Save')}</button>
         <button type="button" @click=${this.onOpenMacro}>${t('Graph.OpenMacro')}</button>
-        <button type="button" @click=${this.onSaveMacro}>${t('Graph.SaveMacro')}</button>
+        <button type="button" ?disabled=${this.blocked} @click=${this.onSaveMacro}>${t('Graph.SaveMacro')}</button>
         <span class="node-count" data-count=${this.document.nodes.length}></span>
         <span class="problem">${this.problem}</span>
       </div>
+      <wg-graph-problems .problems=${this.problems} @problem-focus=${this.onProblemFocus}></wg-graph-problems>
       <div class="graph-body">
         <aside class="palette">
           <div class="palette-title">${t('Graph.Actions')}</div>
@@ -192,7 +203,7 @@ export class WgGraphPage extends LitElement {
       index++;
     }
 
-    this.document = addNode(this.document, {
+    this.adopt(addNode(this.document, {
       id: `n${index}`,
       type,
       title: type,
@@ -201,7 +212,7 @@ export class WgGraphPage extends LitElement {
       params: {},
       meta: {},
       lists: {},
-    });
+    }));
     this.graphKey++;
   }
 
@@ -210,8 +221,30 @@ export class WgGraphPage extends LitElement {
     // The canvas component's own bubbling graph-change has no detail; only the workbench's
     // document event may replace the page document.
     if (detail && Array.isArray(detail.nodes)) {
-      this.document = detail;
+      this.adopt(detail);
     }
+  }
+
+  /** A problem the list points at: bring that node into view and open its parameters. */
+  private onProblemFocus(event: CustomEvent<{ nodeId: string; edgeId: string }>): void {
+    const nodeId = event.detail.nodeId;
+    if (nodeId.length === 0) {
+      return;
+    }
+
+    const workbench = this.renderRoot.querySelector('wg-graph-workbench') as
+      (Element & { revealNode?: (id: string) => void }) | null;
+    workbench?.revealNode?.(nodeId);
+  }
+
+  /** Whether saving is refused: the validator found something, and the host would refuse it too. */
+  private get blocked(): boolean {
+    return this.problems.length > 0;
+  }
+
+  private adopt(document: GraphDocument): void {
+    this.document = document;
+    this.problems = validateGraph(document);
   }
 
   private async loadSnapshot(): Promise<void> {
@@ -219,7 +252,7 @@ export class WgGraphPage extends LitElement {
       const snapshot = await this.graphs.snapshot();
       if (this.document.nodes.length === 0 && this.document.edges.length === 0
         && this.document.entry.length === 0) {
-        this.document = snapshot.graph;
+        this.adopt(snapshot.graph);
         this.graphKey++;
       }
       this.problem = '';
@@ -231,7 +264,7 @@ export class WgGraphPage extends LitElement {
   private async onOpen(): Promise<void> {
     try {
       const snapshot = await this.graphs.open(this.path);
-      this.document = snapshot.graph;
+      this.adopt(snapshot.graph);
       this.graphKey++;
       this.problem = '';
     } catch (error) {
@@ -240,6 +273,11 @@ export class WgGraphPage extends LitElement {
   }
 
   private async onSave(): Promise<void> {
+    if (this.blocked) {
+      this.problem = t('Graph.SaveBlocked');
+      return;
+    }
+
     try {
       await this.graphs.save(this.document, this.path);
       this.problem = '';
@@ -251,7 +289,7 @@ export class WgGraphPage extends LitElement {
   private async onOpenMacro(): Promise<void> {
     try {
       const snapshot = await this.graphs.openMacro(this.path);
-      this.document = snapshot.graph;
+      this.adopt(snapshot.graph);
       this.graphKey++;
       this.problem = '';
     } catch (error) {
@@ -260,6 +298,11 @@ export class WgGraphPage extends LitElement {
   }
 
   private async onSaveMacro(): Promise<void> {
+    if (this.blocked) {
+      this.problem = t('Graph.SaveBlocked');
+      return;
+    }
+
     try {
       await this.graphs.saveMacro(this.document, this.path);
       this.problem = '';

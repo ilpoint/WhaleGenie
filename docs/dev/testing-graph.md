@@ -12,6 +12,7 @@
 | 数据边把上游返回值交给下游参数（顶层） | `GraphRunTests` |
 | if 容器执行 | `MacroGraphExecutorTests` |
 | 非法图阻止保存/运行 | `GraphValidatorTests`、`graph-validation.test.ts` |
+| 问题列表的措辞与点问题定位节点 | `graph-problems.test.ts`、`graph-problems-panel.test.ts`、`graph-workbench.test.ts` |
 | 仍是步骤树的宏被拒绝打开与保存 | `GraphSessionBridgeTests` |
 | MCP 只读与工具清单 | `McpToolCensusTests`、`McpSelfCheckTests`、`McpGrantsTests` |
 | 旧包拒绝 | `PackageKindTests`、`MacroGraphPackageTests` |
