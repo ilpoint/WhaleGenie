@@ -63,6 +63,12 @@ public partial class MacroItem : ObservableObject, ILanguageAware
     public MacroGraph Graph { get; set; } = new();
 
     /// <summary>
+    /// Whether this macro's body is a graph. A package written from the graph editor carries one; a
+    /// macro that still holds a step tree has none, and writing a graph over it would drop the steps.
+    /// </summary>
+    public bool HasGraph => Graph.Nodes.Count > 0 || Graph.Edges.Count > 0 || Graph.Entry.Length > 0;
+
+    /// <summary>
     /// Callable macros owned by this macro. They travel inside the parent document, are not listed
     /// as project macros, and are reached by name from the parent or from one another.
     /// </summary>

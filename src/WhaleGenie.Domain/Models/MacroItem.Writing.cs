@@ -122,9 +122,6 @@ public partial class MacroItem : ObservableObject, ILanguageAware
         return children;
     }
 
-    /// <summary>Whether this macro has a graph body rather than a step list.</summary>
-    private bool HasGraph => Graph.Nodes.Count > 0 || Graph.Edges.Count > 0 || Graph.Entry.Length > 0;
-
     private JsonArray StepsJson()
     {
         var steps = new JsonArray();

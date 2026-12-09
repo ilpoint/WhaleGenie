@@ -99,8 +99,7 @@ public static partial class MacroPackage
     /// </summary>
     internal static void CheckGraph(MacroItem macro)
     {
-        if (macro.Graph.Nodes.Count == 0 && macro.Graph.Edges.Count == 0
-            && macro.Graph.Entry.Length == 0)
+        if (!macro.HasGraph)
         {
             return;
         }
