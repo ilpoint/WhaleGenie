@@ -18,6 +18,7 @@ export class GraphEditor {
   private selectHandler: ((nodeId: string | null) => void) | null = null;
   private gestureHandler: ((active: boolean) => void) | null = null;
   private displayName: ((type: string) => string) | null = null;
+  private highlights: Map<string, NodeHighlight> | null = null;
   private readyHandler: (() => void) | null = null;
   private suppressChange = false;
   private ready = false;
@@ -160,18 +161,33 @@ export class GraphEditor {
 
   /** Outlines the running node and any armed breakpoints; colours come from Fluent tokens. */
   setRunHighlights(highlights: Map<string, NodeHighlight>): void {
+    this.highlights = highlights;
+    this.paintHighlights();
+  }
+
+  /**
+   * Paints the outlines from the tokens as they are now. A token the theme does not define leaves
+   * the stroke alone rather than falling back to a colour of the page's own.
+   */
+  private paintHighlights(): void {
+    const highlights = this.highlights;
+    if (!highlights) {
+      return;
+    }
+
     const style = getComputedStyle(document.documentElement);
-    const current = style.getPropertyValue('--colorStrokeFocus2').trim() || '#d13438';
-    const breakpoint = style.getPropertyValue('--colorPaletteMarigoldBorder2').trim() || '#f7a501';
-    const neutral = style.getPropertyValue('--colorNeutralStroke1').trim() || '#444';
+    const current = style.getPropertyValue('--colorStrokeFocus2').trim();
+    const breakpoint = style.getPropertyValue('--colorPaletteMarigoldBorder2').trim();
+    const neutral = style.getPropertyValue('--colorNeutralStroke1').trim();
 
     this.suppressChange = true;
     try {
       for (const node of this.document?.nodes ?? []) {
         const kind = highlightKind(highlights.get(node.id));
+        const stroke = kind === 'current' ? current : kind === 'breakpoint' ? breakpoint : neutral;
         this.element.updateNode(node.id, {
           style: {
-            stroke: kind === 'current' ? current : kind === 'breakpoint' ? breakpoint : neutral,
+            ...(stroke.length > 0 ? { stroke } : {}),
             strokeWidth: kind ? 3 : 1,
           },
         });
@@ -196,6 +212,8 @@ export class GraphEditor {
         titleColor: style.getPropertyValue('--colorNeutralForeground1').trim(),
       },
     });
+    // The outlines were painted with the tokens of the previous theme; paint them again.
+    this.paintHighlights();
   }
 
   dispose(): void {

@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { bridge } from '../../shared/bridge/bridge.js';
 import { GraphEditor } from './graph-editor.js';
 import { addNode } from './graph-commands.js';
 import { GraphUndoStack } from './graph-undo.js';
@@ -8,7 +9,7 @@ import type { ActionNames } from './graph-actions.js';
 import { validateGraph, type GraphProblem } from './graph-validation.js';
 import { highlightFromSteps, type NodeHighlight } from './run-highlight.js';
 import type { GraphDocument } from './graph-model.js';
-import type { RunNode } from '../../shared/bridge/generated/types.js';
+import type { RunNode, RunState } from '../../shared/bridge/generated/types.js';
 import './node-params-panel.js';
 
 /**
@@ -207,7 +208,11 @@ export class WgGraphWorkbench extends LitElement {
   private fields: ParamField[] = [];
 
   private workbench: GraphWorkbench | null = null;
+  private editor: GraphEditor | null = null;
   private selectedId: string | null = null;
+  private steps: RunNode[] = [];
+  private stopRun: (() => void) | null = null;
+  private stopTheme: (() => void) | null = null;
 
   static styles = css`
     :host {
@@ -272,8 +277,13 @@ export class WgGraphWorkbench extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.stopRun?.();
+    this.stopRun = null;
+    this.stopTheme?.();
+    this.stopTheme = null;
     this.workbench?.dispose();
     this.workbench = null;
+    this.editor = null;
   }
 
   render() {
@@ -297,6 +307,7 @@ export class WgGraphWorkbench extends LitElement {
 
     const editor = new GraphEditor(host);
     editor.setDisplayName((type) => this.names?.nameOf(type) ?? type);
+    this.editor = editor;
     this.workbench = new GraphWorkbench(editor, initial, {
       changed: (document) => {
         this.refreshFields();
@@ -310,6 +321,33 @@ export class WgGraphWorkbench extends LitElement {
       },
     });
     this.announce();
+    this.followRun();
+  }
+
+  /**
+   * The run panel's rows outline the nodes they belong to, and a theme change repaints them: both
+   * arrive as host events, so the canvas follows them without the page having to relay anything.
+   */
+  private followRun(): void {
+    this.stopRun = bridge.value.on('run.steps', (steps) => {
+      this.steps = steps;
+      this.workbench?.setRun(steps);
+    });
+    this.stopTheme = bridge.value.on('theme.changed', () => {
+      this.editor?.applyTheme();
+    });
+    void this.loadRunState();
+  }
+
+  /** A run that is already going when the page opens still outlines its node. */
+  private async loadRunState(): Promise<void> {
+    try {
+      const state = await bridge.value.call<RunState>('run.state');
+      this.steps = state.steps ?? [];
+      this.workbench?.setRun(this.steps);
+    } catch {
+      // No run to show yet; the first run.steps event paints the canvas.
+    }
   }
 
   /** Tells the page what the history can do now, so its undo and redo buttons stay honest. */
