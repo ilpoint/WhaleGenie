@@ -2,6 +2,7 @@ import { LitElement, css, html } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { bridge } from '../../shared/bridge/bridge.js';
+import { bridgeErrorCode } from '../../shared/errors.js';
 import { t } from '../../shared/strings/strings.js';
 import { GraphBridge } from './graph-bridge.js';
 import { addNode } from './graph-commands.js';
@@ -233,8 +234,8 @@ export class WgGraphPage extends LitElement {
       this.document = snapshot.graph;
       this.graphKey++;
       this.problem = '';
-    } catch {
-      this.problem = t('Graph.OpenFailed');
+    } catch (error) {
+      this.problem = bridgeMessage(error, t('Graph.OpenFailed'));
     }
   }
 
@@ -242,8 +243,8 @@ export class WgGraphPage extends LitElement {
     try {
       await this.graphs.save(this.document, this.path);
       this.problem = '';
-    } catch {
-      this.problem = t('Graph.SaveFailed');
+    } catch (error) {
+      this.problem = bridgeMessage(error, t('Graph.SaveFailed'));
     }
   }
 
@@ -253,8 +254,8 @@ export class WgGraphPage extends LitElement {
       this.document = snapshot.graph;
       this.graphKey++;
       this.problem = '';
-    } catch {
-      this.problem = t('Graph.OpenFailed');
+    } catch (error) {
+      this.problem = bridgeMessage(error, t('Graph.OpenFailed'));
     }
   }
 
@@ -262,11 +263,28 @@ export class WgGraphPage extends LitElement {
     try {
       await this.graphs.saveMacro(this.document, this.path);
       this.problem = '';
-    } catch {
-      this.problem = t('Graph.SaveFailed');
+    } catch (error) {
+      this.problem = bridgeMessage(error, t('Graph.SaveFailed'));
     }
   }
 }
+
+/**
+ * A refusal the host worded in its own strings is the honest answer: "the macro has nowhere to
+ * go" says more than "saving failed". Only a bridge refusal carries a code and words of its own;
+ * anything else — a transport failure, a thrown `Error` — falls back to the page's own key, so the
+ * page never shows raw noise it cannot translate.
+ */
+function bridgeMessage(error: unknown, fallback: string): string {
+  if (bridgeErrorCode(error) === null) {
+    return fallback;
+  }
+
+  const message = (error as { message?: unknown } | null)?.message;
+  return typeof message === 'string' && message.length > 0 ? message : fallback;
+}
+
+export { bridgeMessage };
 
 function emptyGraph(): GraphDocument {
   return {
