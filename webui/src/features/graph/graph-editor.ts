@@ -15,6 +15,7 @@ export class GraphEditor {
 
   private document: GraphDocument | null = null;
   private changeHandler: ((document: GraphDocument) => void) | null = null;
+  private selectHandler: ((nodeId: string | null) => void) | null = null;
   private readyHandler: (() => void) | null = null;
   private suppressChange = false;
   private ready = false;
@@ -46,6 +47,10 @@ export class GraphEditor {
       this.document = fromCanvasGraph(this.document, this.element.toJSON() as CanvasGraph);
       this.changeHandler?.(this.document);
     });
+
+    this.element.addEventListener('selection-change', (event) => {
+      this.selectHandler?.(event.detail.nodes[0] ?? null);
+    });
   }
 
   onReady(handler: () => void): void {
@@ -57,6 +62,11 @@ export class GraphEditor {
 
   onChange(handler: ((document: GraphDocument) => void) | null): void {
     this.changeHandler = handler;
+  }
+
+  /** The node the canvas has selected, or null while nothing is; the first one when several are. */
+  onSelect(handler: ((nodeId: string | null) => void) | null): void {
+    this.selectHandler = handler;
   }
 
   /**

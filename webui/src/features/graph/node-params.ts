@@ -22,6 +22,9 @@ export class ConnectedParamError extends Error {
   }
 }
 
+/** A child list or a row declaration is not a value: a text box would write something wrong into it. */
+const STRUCTURED = new Set(['Steps', 'Rows']);
+
 export function parameterFields(document: GraphDocument, nodeId: string): ParamField[] {
   const node = document.nodes.find((candidate) => candidate.id === nodeId);
   if (!node) {
@@ -39,14 +42,16 @@ export function parameterFields(document: GraphDocument, nodeId: string): ParamF
       .map((edge) => (edge.to.port.startsWith('param:') ? edge.to.port.slice('param:'.length) : edge.to.port)),
   );
 
-  return action.parameters.map((parameter) => ({
-    name: parameter.name,
-    shape: parameter.shape,
-    required: parameter.required,
-    options: parameter.options,
-    connected: connected.has(parameter.name),
-    value: node.params[parameter.name],
-  }));
+  return action.parameters
+    .filter((parameter) => !STRUCTURED.has(parameter.shape))
+    .map((parameter) => ({
+      name: parameter.name,
+      shape: parameter.shape,
+      required: parameter.required,
+      options: parameter.options,
+      connected: connected.has(parameter.name),
+      value: node.params[parameter.name],
+    }));
 }
 
 /** Applies edited values; a connected parameter is refused instead of silently shadowed. */
@@ -63,11 +68,6 @@ export function editNodeParams(
   }
 
   return updateParams(document, nodeId, values);
-}
-
-/** Cancelling is simply keeping the original document; this exists so the caller has one verb. */
-export function cancelNodeParams(document: GraphDocument): GraphDocument {
-  return document;
 }
 
 export function nodeById(document: GraphDocument, nodeId: string): GraphNode | undefined {

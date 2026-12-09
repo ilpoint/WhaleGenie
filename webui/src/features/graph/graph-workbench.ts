@@ -1,5 +1,5 @@
-import { LitElement, css, html } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { LitElement, css, html, nothing } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
 import { GraphEditor } from './graph-editor.js';
 import { addNode } from './graph-commands.js';
 import { GraphUndoStack } from './graph-undo.js';
@@ -8,6 +8,7 @@ import { validateGraph, type GraphProblem } from './graph-validation.js';
 import { highlightFromSteps, type NodeHighlight } from './run-highlight.js';
 import type { GraphDocument } from './graph-model.js';
 import type { RunNode } from '../../shared/bridge/generated/types.js';
+import './node-params-panel.js';
 
 /**
  * The canvas surface the workbench drives. `GraphEditor` is the production adapter; a test hands
@@ -16,6 +17,7 @@ import type { RunNode } from '../../shared/bridge/generated/types.js';
 export interface WorkbenchCanvas {
   sync(document: GraphDocument): void;
   onChange(handler: ((document: GraphDocument) => void) | null): void;
+  onSelect(handler: ((nodeId: string | null) => void) | null): void;
   setRunHighlights(highlights: Map<string, NodeHighlight>): void;
   dispose(): void;
 }
@@ -42,6 +44,9 @@ export class GraphWorkbench {
     this.history = new GraphUndoStack(initial);
     this.hooks = hooks;
     this.canvas.onChange((document) => this.accept(document));
+    this.canvas.onSelect((nodeId) => {
+      this.select(nodeId);
+    });
     this.reload(initial);
   }
 
@@ -167,17 +172,29 @@ export class GraphWorkbench {
 export class WgGraphWorkbench extends LitElement {
   @property({ attribute: false }) initial: GraphDocument | null = null;
 
+  @state()
+  private fields: ParamField[] = [];
+
   private workbench: GraphWorkbench | null = null;
+  private selectedId: string | null = null;
 
   static styles = css`
     :host {
-      display: block;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
       height: 100%;
       min-height: 0;
     }
     .canvas {
       width: 100%;
       height: 100%;
+      min-width: 0;
+    }
+    .params {
+      width: 280px;
+      height: 100%;
+      overflow: auto;
+      border-left: 1px solid var(--colorNeutralStroke2);
     }
   `;
 
@@ -197,7 +214,15 @@ export class WgGraphWorkbench extends LitElement {
   }
 
   render() {
-    return html`<div class="canvas"></div>`;
+    return html`
+      <div class="canvas"></div>
+      ${this.fields.length > 0 ? html`
+        <aside class="params">
+          <wg-node-params .fields=${this.fields} .label=${this.selectedLabel}
+            @param-change=${this.onParamChange} @close=${this.onClose}></wg-node-params>
+        </aside>
+      ` : nothing}
+    `;
   }
 
   private async mount(): Promise<void> {
@@ -209,12 +234,40 @@ export class WgGraphWorkbench extends LitElement {
 
     this.workbench = new GraphWorkbench(new GraphEditor(host), initial, {
       changed: (document) => {
+        this.refreshFields();
         this.dispatchEvent(new CustomEvent('graph-change', { detail: document }));
       },
       selected: (nodeId) => {
+        this.selectedId = nodeId;
+        this.refreshFields();
         this.dispatchEvent(new CustomEvent('node-selected', { detail: nodeId }));
       },
     });
+  }
+
+  private get selectedLabel(): string {
+    const node = this.workbench?.document.nodes.find((candidate) => candidate.id === this.selectedId);
+    if (!node) {
+      return '';
+    }
+
+    return node.title.length > 0 ? node.title : node.type;
+  }
+
+  private refreshFields(): void {
+    this.fields = this.workbench?.params ?? [];
+  }
+
+  private onParamChange(event: CustomEvent<{ name: string; value: unknown }>): void {
+    if (this.selectedId === null) {
+      return;
+    }
+
+    this.workbench?.applyParams(this.selectedId, { [event.detail.name]: event.detail.value });
+  }
+
+  private onClose(): void {
+    this.workbench?.select(null);
   }
 }
 

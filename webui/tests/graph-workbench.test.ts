@@ -8,6 +8,7 @@ class FakeCanvas implements WorkbenchCanvas {
   synced: GraphDocument | null = null;
   highlights: Map<string, NodeHighlight> | null = null;
   handler: ((document: GraphDocument) => void) | null = null;
+  selectHandler: ((nodeId: string | null) => void) | null = null;
   disposed = false;
 
   sync(document: GraphDocument): void {
@@ -18,6 +19,10 @@ class FakeCanvas implements WorkbenchCanvas {
     this.handler = handler;
   }
 
+  onSelect(handler: ((nodeId: string | null) => void) | null): void {
+    this.selectHandler = handler;
+  }
+
   setRunHighlights(highlights: Map<string, NodeHighlight>): void {
     this.highlights = highlights;
   }
@@ -25,10 +30,15 @@ class FakeCanvas implements WorkbenchCanvas {
   dispose(): void {
     this.disposed = true;
     this.handler = null;
+    this.selectHandler = null;
   }
 
   emit(document: GraphDocument): void {
     this.handler?.(document);
+  }
+
+  select(nodeId: string | null): void {
+    this.selectHandler?.(nodeId);
   }
 }
 
@@ -103,6 +113,29 @@ describe('graph workbench', () => {
     expect(workbench.selected).toBe('repeat');
     expect(fields.map((field) => field.name)).toContain('times');
     expect(workbench.select(null)).toEqual([]);
+  });
+
+  it('opens the parameters of the node the canvas selects', () => {
+    const canvas = new FakeCanvas();
+    const seen: Array<string | null> = [];
+    const workbench = new GraphWorkbench(canvas, graph(), { selected: (nodeId) => seen.push(nodeId) });
+
+    canvas.select('delay');
+
+    expect(workbench.selected).toBe('delay');
+    expect(workbench.params.map((field) => field.name)).toEqual(['ms']);
+    expect(seen).toEqual(['delay']);
+  });
+
+  it('applies a panel edit to the selected node and tells the canvas', () => {
+    const canvas = new FakeCanvas();
+    const workbench = new GraphWorkbench(canvas, graph());
+    canvas.select('repeat');
+
+    workbench.applyParams('repeat', { times: 7 });
+
+    expect(workbench.params.find((field) => field.name === 'times')?.value).toBe(7);
+    expect(canvas.synced).toBe(workbench.document);
   });
 
   it('applies parameter edits onto an undoable document', () => {

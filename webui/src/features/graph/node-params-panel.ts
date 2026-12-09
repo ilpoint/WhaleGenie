@@ -4,8 +4,9 @@ import { t } from '../../shared/strings/strings.js';
 import type { ParamField } from './node-params.js';
 
 /**
- * The parameter panel for one node. It only renders the fields the model hands it and reports
- * edits upward; the document and undo stack stay outside, so cancelling is simply not applying.
+ * The parameter panel for one node. It only renders the fields the model hands it and reports each
+ * edit upward as the field commits; the document and undo stack stay outside, so closing the panel
+ * changes nothing by itself.
  */
 @customElement('wg-node-params')
 export class NodeParamsPanel extends LitElement {
@@ -77,7 +78,7 @@ export class NodeParamsPanel extends LitElement {
       <div class="title">${this.label}</div>
       ${this.fields.map((field) => this.renderField(field))}
       <div class="actions">
-        <button type="button" data-action="cancel" @click=${this.cancel}>${t('Common.Cancel')}</button>
+        <button type="button" data-action="close" @click=${this.close}>${t('Common.Close')}</button>
       </div>
     `;
   }
@@ -130,8 +131,8 @@ export class NodeParamsPanel extends LitElement {
     this.dispatchEvent(new CustomEvent('param-change', { detail: { name, value } }));
   }
 
-  private cancel(): void {
-    this.dispatchEvent(new CustomEvent('cancel'));
+  private close(): void {
+    this.dispatchEvent(new CustomEvent('close'));
   }
 }
 

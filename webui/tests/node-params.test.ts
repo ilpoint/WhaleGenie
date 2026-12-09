@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GraphDocument } from '../src/features/graph/graph-model.js';
 import {
-  cancelNodeParams,
   ConnectedParamError,
   editNodeParams,
   parameterFields,
@@ -33,10 +32,11 @@ function document(): GraphDocument {
 }
 
 describe('node parameter panel model', () => {
-  it('lists the fields of the node and their current values', () => {
+  it('lists the value fields of the node and their current values', () => {
     const fields = parameterFields(document(), 'repeat');
 
-    expect(fields.map((field) => field.name)).toEqual(['times', 'intervalMs', 'returns', 'body']);
+    // `returns` is a row declaration and `body` a child list: neither is a value a text box can hold.
+    expect(fields.map((field) => field.name)).toEqual(['times', 'intervalMs']);
     expect(fields[0]).toMatchObject({ shape: 'Number', required: true, value: 2 });
   });
 
@@ -55,10 +55,5 @@ describe('node parameter panel model', () => {
 
   it('refuses to edit a connected parameter', () => {
     expect(() => editNodeParams(document(), 'delay', { ms: 10 })).toThrow(ConnectedParamError);
-  });
-
-  it('cancel keeps the document exactly as it was', () => {
-    const original = document();
-    expect(cancelNodeParams(original)).toBe(original);
   });
 });

@@ -53,14 +53,14 @@ describe('node parameter panel', () => {
     expect(panel.shadowRoot!.querySelector('.connected')).not.toBeNull();
   });
 
-  it('emits cancel without changing anything', async () => {
+  it('emits close without changing anything', async () => {
     const panel = await mount([field({})]);
-    let cancelled = false;
-    panel.addEventListener('cancel', () => {
-      cancelled = true;
+    let closed = false;
+    panel.addEventListener('close', () => {
+      closed = true;
     });
 
-    panel.shadowRoot!.querySelector<HTMLButtonElement>('button[data-action="cancel"]')!.click();
-    expect(cancelled).toBe(true);
+    panel.shadowRoot!.querySelector<HTMLButtonElement>('button[data-action="close"]')!.click();
+    expect(closed).toBe(true);
   });
 });
