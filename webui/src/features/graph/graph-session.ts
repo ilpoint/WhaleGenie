@@ -14,6 +14,8 @@ export type HostCall = (method: BridgeMethod, params?: unknown) => Promise<unkno
 export class GraphSession {
   private macro = '';
   private packagePath = '';
+  private edited = false;
+  private pending: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly graphs: GraphBridge, private readonly host: HostCall) {}
 
@@ -22,10 +24,39 @@ export class GraphSession {
     return this.packagePath.length > 0 ? this.packagePath : this.macro;
   }
 
+  /** Whether the page holds changes the host has not written. */
+  get dirty(): boolean {
+    return this.edited;
+  }
+
   /** Remembers where a snapshot says the document lives. */
   adopt(snapshot: GraphSnapshot): void {
     this.macro = snapshot.macro;
     this.packagePath = snapshot.packagePath;
+    this.edited = false;
+  }
+
+  /**
+   * The page changed something: tell the host a moment later, so a burst of edits is one message
+   * and the host's copy follows the canvas without every step crossing the bridge.
+   */
+  push(document: GraphDocument): void {
+    this.edited = true;
+    if (this.pending !== null) {
+      clearTimeout(this.pending);
+    }
+
+    this.pending = setTimeout(() => {
+      this.pending = null;
+      void this.graphs.current(document).catch(() => {
+        // The next change tries again; the page keeps its own record of what is unsaved.
+      });
+    }, 400);
+  }
+
+  /** What the page showed is written; nothing is left to lose. */
+  markSaved(): void {
+    this.edited = false;
   }
 
   /** Writes the graph back to the macro it came from, asking where it goes when there is nowhere yet. */
@@ -58,6 +89,7 @@ export class GraphSession {
     const saved = await this.graphs.saveMacro(document, locator);
     this.macro = saved.macro;
     this.packagePath = saved.path;
+    this.edited = false;
   }
 
   private async askWhere(): Promise<string | null> {

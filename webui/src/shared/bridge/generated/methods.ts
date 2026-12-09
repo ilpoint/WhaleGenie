@@ -17,6 +17,7 @@ export type BridgeMethod =
   | 'dialog.respond'
   | 'graph.actions'
   | 'graph.apply'
+  | 'graph.current'
   | 'graph.open'
   | 'graph.openMacro'
   | 'graph.save'

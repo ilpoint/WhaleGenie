@@ -33,6 +33,7 @@ internal sealed class GraphSessionBridge(
         server.Register("graph.openMacro", OpenMacro);
         server.Register("graph.saveMacro", SaveMacro);
         server.Register("graph.actions", _ => Task.FromResult<object?>(Actions()));
+        server.Register("graph.current", Current);
     }
 
     /// <summary>
@@ -162,6 +163,8 @@ internal sealed class GraphSessionBridge(
                     saved.Error?.Message ?? string.Empty));
         }
 
+        graphs.MarkSaved();
+
         return new { revision = graphs.Revision, macro = name, path };
     }
 
@@ -287,6 +290,17 @@ internal sealed class GraphSessionBridge(
     }
 
     private static MacroGraph Clone(MacroGraph graph) => GraphFile.Read(graph.ToJson());
+
+    /// <summary>
+    /// The page tells the host what it is showing. The host keeps that as the current document, so it
+    /// knows there is unsaved work to ask about and MCP reads the same graph the author sees.
+    /// </summary>
+    private Task<object?> Current(JsonElement parameters)
+    {
+        Adopt(parameters);
+        graphs.MarkDirty();
+        return Task.FromResult<object?>(new { revision = graphs.Revision });
+    }
 
     private void Adopt(JsonElement parameters)
     {

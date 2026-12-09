@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { GraphBridge, GraphBridgeMethods, type GraphSnapshot } from '../src/features/graph/graph-bridge.js';
 import { GraphSession } from '../src/features/graph/graph-session.js';
 import { parseGraph } from '../src/features/graph/graph-model.js';
@@ -110,5 +110,54 @@ describe('graph session', () => {
     session.adopt(snapshot('演示宏', 'C:/macros/demo.wgmacro'));
 
     await expect(session.saveMacro(graph())).rejects.toMatchObject({ code: 'PackageSaveFailed' });
+  });
+
+  it('tells the host what the page shows once the changes have settled', async () => {
+    vi.useFakeTimers();
+    try {
+      const sent: unknown[] = [];
+      const graphs = new GraphBridge(async (method, params) => {
+        sent.push({ method, params });
+        return { revision: 1 };
+      });
+      const session = new GraphSession(graphs, host(null).call);
+      session.adopt(snapshot('', ''));
+
+      session.push(graph());
+      session.push(graph());
+      await vi.advanceTimersByTimeAsync(399);
+      expect(sent).toEqual([]);
+
+      await vi.advanceTimersByTimeAsync(1);
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toMatchObject({ method: GraphBridgeMethods.Current });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('counts the page as holding unsaved work from the first change until it is written', async () => {
+    const graphs = new GraphBridge(async () => ({ revision: 1, macro: '演示宏', path: 'C:/macros/demo.wgmacro' }));
+    const session = new GraphSession(graphs, host(null).call);
+    session.adopt(snapshot('演示宏', 'C:/macros/demo.wgmacro'));
+    expect(session.dirty).toBe(false);
+
+    session.push(graph());
+    expect(session.dirty).toBe(true);
+
+    await session.saveMacro(graph());
+    expect(session.dirty).toBe(false);
+  });
+
+  it('forgets the unsaved work when another document is opened', () => {
+    const graphs = new GraphBridge(async () => ({ revision: 1 }));
+    const session = new GraphSession(graphs, host(null).call);
+    session.adopt(snapshot('', ''));
+    session.push(graph());
+    expect(session.dirty).toBe(true);
+
+    session.adopt(snapshot('别的宏', ''));
+
+    expect(session.dirty).toBe(false);
   });
 });

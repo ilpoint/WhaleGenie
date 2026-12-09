@@ -267,6 +267,7 @@ export class WgGraphPage extends LitElement {
     // document event may replace the page document.
     if (detail && Array.isArray(detail.nodes)) {
       this.adopt(detail);
+      this.session.push(detail);
     }
   }
 
@@ -349,6 +350,11 @@ export class WgGraphPage extends LitElement {
   }
 
   private async onOpen(): Promise<void> {
+    if (this.session.dirty) {
+      this.problem = t('Graph.UnsavedSwitchBlocked');
+      return;
+    }
+
     try {
       const snapshot = await this.graphs.open(this.path);
       this.session.adopt(snapshot);
@@ -368,6 +374,7 @@ export class WgGraphPage extends LitElement {
 
     try {
       await this.graphs.save(this.document, this.path);
+      this.session.markSaved();
       this.problem = '';
     } catch (error) {
       this.problem = bridgeMessage(error, t('Graph.SaveFailed'));
@@ -375,6 +382,11 @@ export class WgGraphPage extends LitElement {
   }
 
   private async onOpenMacro(): Promise<void> {
+    if (this.session.dirty) {
+      this.problem = t('Graph.UnsavedSwitchBlocked');
+      return;
+    }
+
     try {
       const snapshot = await this.graphs.openMacro(this.path);
       this.session.adopt(snapshot);

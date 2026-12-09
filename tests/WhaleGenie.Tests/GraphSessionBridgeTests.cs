@@ -95,7 +95,12 @@ public class GraphSessionBridgeTests
 
             await server.AcceptAsync("""{"id":1,"method":"graph.openMacro","params":{"name":"graphed"}}""");
             await server.AcceptAsync("""
-                {"id":2,"method":"graph.saveMacro","params":{"name":"graphed","graph":
+                {"id":2,"method":"graph.current","params":{"graph":
+                {"entry":"c","nodes":[{"id":"c","type":"control.sequence"}],"edges":[]}}}
+                """);
+            Assert.True(graphs.IsDirty);
+            await server.AcceptAsync("""
+                {"id":3,"method":"graph.saveMacro","params":{"name":"graphed","graph":
                 {"entry":"b","nodes":[{"id":"b","type":"control.sequence"}],"edges":[]}}}
                 """);
 
@@ -107,6 +112,7 @@ public class GraphSessionBridgeTests
             var read = MacroPackage.Preview(path);
             Assert.Equal("b", Assert.Single(read.Macros).Graph.Entry);
             Assert.Equal("b", macro.Graph.Entry);
+            Assert.False(graphs.IsDirty);
         }
         finally
         {
@@ -351,6 +357,27 @@ public class GraphSessionBridgeTests
         Assert.False(string.IsNullOrWhiteSpace(delay.GetProperty("name").GetString()));
         Assert.DoesNotContain(actions.EnumerateArray(),
             entry => entry.GetProperty("key").GetString() == "control.sequence");
+    }
+
+    [Fact]
+    public async Task Telling_the_host_what_the_page_shows_marks_the_document_unsaved()
+    {
+        // The page owns the edits; until it says what it is showing, the host has nothing to protect.
+        var graphs = new GraphDocumentService();
+        var server = new BridgeServer();
+        var channel = new RecordingChannel();
+        server.Attach(channel);
+        server.Register(new GraphSessionBridge(graphs));
+
+        await server.AcceptAsync("""
+            {"id":1,"method":"graph.current","params":{"graph":
+            {"entry":"b","nodes":[{"id":"b","type":"control.sequence"}],"edges":[]}}}
+            """);
+
+        var answer = JsonDocument.Parse(channel.Sent[0]).RootElement;
+        Assert.True(answer.GetProperty("ok").GetBoolean());
+        Assert.True(graphs.IsDirty);
+        Assert.Equal("b", graphs.Current.Entry);
     }
 
     private static string TempFolder()

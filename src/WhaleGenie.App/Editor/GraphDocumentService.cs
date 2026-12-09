@@ -63,6 +63,12 @@ public sealed class GraphDocumentService
         IsDirty = false;
     }
 
+    /// <summary>The page is showing something the host has not written: there is work to lose.</summary>
+    public void MarkDirty() => IsDirty = true;
+
+    /// <summary>The host wrote what it holds, so nothing is left to lose.</summary>
+    public void MarkSaved() => IsDirty = false;
+
     /// <summary>Replaces the graph with a draft the page just sent, without touching the revision rule.</summary>
     public void Adopt(MacroGraph graph)
     {

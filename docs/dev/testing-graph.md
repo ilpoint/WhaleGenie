@@ -17,6 +17,7 @@
 | 运行行到节点的映射与描边 | `run-highlight.test.ts`、`graph-workbench.test.ts` |
 | 动作名称来自宿主、隐藏动作不出现 | `GraphSessionBridgeTests`、`graph-actions.test.ts` |
 | 没有位置时问保存对话框、取消不写、已占用的位置拒绝 | `graph-session.test.ts`、`GraphSessionBridgeTests` |
+| 未保存修改：宿主知道、退出路径发问、页面拒绝换文档 | `graph-session.test.ts`、`GraphDocumentServiceTests`、`GraphSessionBridgeTests` |
 | 仍是步骤树的宏被拒绝打开与保存 | `GraphSessionBridgeTests` |
 | MCP 只读与工具清单 | `McpToolCensusTests`、`McpSelfCheckTests`、`McpGrantsTests` |
 | 旧包拒绝 | `PackageKindTests`、`MacroGraphPackageTests` |

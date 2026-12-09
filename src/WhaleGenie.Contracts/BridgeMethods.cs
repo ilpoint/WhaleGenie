@@ -36,6 +36,7 @@ public static class BridgeMethods
         "dialog.respond",
         "graph.actions",
         "graph.apply",
+        "graph.current",
         "graph.open",
         "graph.openMacro",
         "graph.save",

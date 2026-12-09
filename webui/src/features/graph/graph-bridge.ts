@@ -12,6 +12,7 @@ export const GraphBridgeMethods = {
   OpenMacro: 'graph.openMacro',
   SaveMacro: 'graph.saveMacro',
   Actions: 'graph.actions',
+  Current: 'graph.current',
   RunStart: 'run.load',
   RunStop: 'run.unload',
   RunState: 'run.state',
@@ -91,6 +92,11 @@ export class GraphBridge {
   /** The actions a new macro may use, with the name and group the current language gives them. */
   async actions(): Promise<ActionCatalogue> {
     return await this.call(GraphBridgeMethods.Actions) as ActionCatalogue;
+  }
+
+  /** Tells the host what the page is showing, so it knows there is unsaved work to ask about. */
+  async current(document: GraphDocument): Promise<void> {
+    await this.call(GraphBridgeMethods.Current, { graph: serializeGraph(document) });
   }
 
   async startRun(documentId: string): Promise<void> {
