@@ -79,6 +79,7 @@ internal sealed class GraphSessionBridge(
                     StringComparison.OrdinalIgnoreCase));
             if (macro is not null)
             {
+                RefuseStepTree(macro);
                 graphs.LoadMacro(macro, workspace.CurrentPath);
                 return Snapshot();
             }
@@ -103,6 +104,7 @@ internal sealed class GraphSessionBridge(
         }
 
         var macro = FindPackageMacro(read.Value, wanted, path);
+        RefuseStepTree(macro);
         graphs.LoadMacro(macro, System.IO.Path.GetFullPath(path));
     }
 
@@ -120,6 +122,7 @@ internal sealed class GraphSessionBridge(
         var target = Given(parameters, "path");
         if (workspace is not null && graphs.Macro is { } macro && workspace.Macros.Contains(macro))
         {
+            RefuseStepTree(macro);
             macro.Graph = Clone(graph);
             workspace.ReplaceMacro(macro, macro);
             return await SaveProjectMacro(workspace, target ?? workspace.CurrentPath, name);
@@ -138,7 +141,7 @@ internal sealed class GraphSessionBridge(
         if (files is null || path is not { Length: > 0 })
         {
             throw new BridgeFailureException(BridgeErrors.BadArgument,
-                Strings.Get("Bridge.TransferNeedsPath"));
+                Strings.Get("Bridge.SaveMacroNeedsPath"));
         }
 
         var saved = await files.SaveAsync(project, path);
@@ -157,7 +160,7 @@ internal sealed class GraphSessionBridge(
         if (path is not { Length: > 0 } packagePath)
         {
             throw new BridgeFailureException(BridgeErrors.BadArgument,
-                Strings.Get("Bridge.TransferNeedsPath"));
+                Strings.Get("Bridge.SaveMacroNeedsPath"));
         }
 
         var store = packages ?? throw new BridgeFailureException(BridgeErrors.BadArgument,
@@ -172,6 +175,7 @@ internal sealed class GraphSessionBridge(
         }
 
         var macro = FindPackageMacro(read.Value, graphs.Macro?.Name ?? name, packagePath);
+        RefuseStepTree(macro);
         macro.Graph = Clone(graph);
         await WritePackage(store, packagePath, read.Value, name);
         graphs.LoadMacro(macro, System.IO.Path.GetFullPath(packagePath));
@@ -183,11 +187,12 @@ internal sealed class GraphSessionBridge(
         if (path is not { Length: > 0 } packagePath)
         {
             throw new BridgeFailureException(BridgeErrors.BadArgument,
-                Strings.Get("Bridge.TransferNeedsPath"));
+                Strings.Get("Bridge.SaveMacroNeedsPath"));
         }
 
         var store = packages ?? throw new BridgeFailureException(BridgeErrors.BadArgument,
             Strings.Get("Bridge.TransferNeedsPath"));
+
         var macro = new MacroItem { Name = name };
         macro.Graph = Clone(graph);
         await store.WriteAsync(new PackageWriteRequest(packagePath, [macro],
@@ -242,6 +247,20 @@ internal sealed class GraphSessionBridge(
         {
             throw new BridgeFailureException(BridgeErrors.BadArgument,
                 Strings.Format("Package.GraphInvalid", name, problems[0].Code, problems[0].Detail));
+        }
+    }
+
+    /// <summary>
+    /// A macro whose body is still a step tree has no graph to open and none to write back: saving a
+    /// graph over it would drop its steps, so both are refused with words that say so rather than
+    /// answered with an empty graph.
+    /// </summary>
+    private static void RefuseStepTree(MacroItem macro)
+    {
+        if (macro.Steps.Count > 0 && !macro.HasGraph)
+        {
+            throw new BridgeFailureException(BridgeErrors.BadArgument,
+                Strings.Format("Bridge.MacroIsStepTree", macro.Name));
         }
     }
 

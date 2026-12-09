@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using WhaleGenie.Bridge;
 using WhaleGenie.Editor;
+using WhaleGenie.Localization;
 using WhaleGenie.Models;
 using WhaleGenie.Projects;
 using WhaleGenie.Storage;
@@ -205,6 +206,94 @@ public class GraphSessionBridgeTests
         {
             Directory.Delete(folder, true);
         }
+    }
+
+    [Fact]
+    public async Task Saving_a_project_macro_before_the_project_has_a_path_says_where_to_write()
+    {
+        // The workbench starts from "new macro": the workspace holds the macro but has never been
+        // filed anywhere, so saving the macro has nowhere to go — and the refusal has to say that
+        // rather than a generic "saving failed".
+        var workspace = new ProjectWorkspace();
+        var macro = new MacroItem { Name = "unfiled" };
+        macro.Graph.Entry = "a";
+        macro.Graph.Nodes.Add(new GraphNode { Id = "a", Type = "control.sequence" });
+        workspace.AddMacro(macro);
+
+        var graphs = new GraphDocumentService();
+        var server = new BridgeServer();
+        var channel = new RecordingChannel();
+        server.Attach(channel);
+        server.Register(new GraphSessionBridge(graphs, workspace,
+            TestProjectFiles.Service, new FilePackageStore()));
+
+        await server.AcceptAsync("""{"id":1,"method":"graph.openMacro","params":{"name":"unfiled"}}""");
+        await server.AcceptAsync("""
+            {"id":2,"method":"graph.saveMacro","params":{"name":"unfiled","graph":
+            {"entry":"b","nodes":[{"id":"b","type":"control.sequence"}],"edges":[]}}}
+            """);
+
+        var answer = JsonDocument.Parse(channel.Sent[1]).RootElement;
+        Assert.False(answer.GetProperty("ok").GetBoolean());
+        Assert.Equal(Strings.Get("Bridge.SaveMacroNeedsPath"),
+            answer.GetProperty("error").GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task Opening_a_macro_that_still_holds_a_step_tree_is_refused()
+    {
+        // A recorded or imported macro still has a step tree and no graph. The page would show an
+        // empty canvas, and the first save would drop the steps, so the open itself says no.
+        var workspace = new ProjectWorkspace();
+        var macro = new MacroItem { Name = "recorded" };
+        macro.Steps.Add(new MacroStep { Type = "control.delay", Id = "s1" });
+        workspace.AddMacro(macro);
+
+        var graphs = new GraphDocumentService();
+        var server = new BridgeServer();
+        var channel = new RecordingChannel();
+        server.Attach(channel);
+        server.Register(new GraphSessionBridge(graphs, workspace,
+            TestProjectFiles.Service, new FilePackageStore()));
+
+        await server.AcceptAsync("""{"id":1,"method":"graph.openMacro","params":{"name":"recorded"}}""");
+
+        var answer = JsonDocument.Parse(channel.Sent[0]).RootElement;
+        Assert.False(answer.GetProperty("ok").GetBoolean());
+        Assert.Equal(Strings.Format("Bridge.MacroIsStepTree", "recorded"),
+            answer.GetProperty("error").GetProperty("message").GetString());
+        Assert.False(graphs.HasDocument);
+    }
+
+    [Fact]
+    public async Task Saving_a_graph_over_a_macro_that_still_holds_a_step_tree_is_refused()
+    {
+        // The document can be pointed at such a macro by something other than this bridge; the save
+        // is the last place the steps could still be lost, so it refuses too.
+        var workspace = new ProjectWorkspace();
+        var macro = new MacroItem { Name = "recorded" };
+        macro.Steps.Add(new MacroStep { Type = "control.delay", Id = "s1" });
+        workspace.AddMacro(macro);
+
+        var graphs = new GraphDocumentService();
+        graphs.LoadMacro(macro, null);
+        var server = new BridgeServer();
+        var channel = new RecordingChannel();
+        server.Attach(channel);
+        server.Register(new GraphSessionBridge(graphs, workspace,
+            TestProjectFiles.Service, new FilePackageStore()));
+
+        await server.AcceptAsync("""
+            {"id":1,"method":"graph.saveMacro","params":{"name":"recorded","graph":
+            {"entry":"b","nodes":[{"id":"b","type":"control.sequence"}],"edges":[]}}}
+            """);
+
+        var answer = JsonDocument.Parse(channel.Sent[0]).RootElement;
+        Assert.False(answer.GetProperty("ok").GetBoolean());
+        Assert.Equal(Strings.Format("Bridge.MacroIsStepTree", "recorded"),
+            answer.GetProperty("error").GetProperty("message").GetString());
+        Assert.Single(macro.Steps);
+        Assert.False(macro.HasGraph);
     }
 
     private static string TempFolder()
