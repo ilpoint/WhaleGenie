@@ -13,6 +13,10 @@ export interface ParamField {
   options: readonly string[];
   connected: boolean;
   value: unknown;
+  /** Set on the rows that name a node's results: they are edited as rows, not as a text box. */
+  rows?: 'returns';
+  /** The result keys the node can hand back, for those rows. */
+  resultKeys?: readonly string[];
 }
 
 export class ConnectedParamError extends Error {
@@ -22,8 +26,8 @@ export class ConnectedParamError extends Error {
   }
 }
 
-/** A child list or a row declaration is not a value: a text box would write something wrong into it. */
-const STRUCTURED = new Set(['Steps', 'Rows']);
+/** The rows that say where a node's results go; every other row table still waits for its editor. */
+const RETURNS = 'returns';
 
 export function parameterFields(document: GraphDocument, nodeId: string): ParamField[] {
   const node = document.nodes.find((candidate) => candidate.id === nodeId);
@@ -43,7 +47,8 @@ export function parameterFields(document: GraphDocument, nodeId: string): ParamF
   );
 
   return action.parameters
-    .filter((parameter) => !STRUCTURED.has(parameter.shape))
+    .filter((parameter) => parameter.shape !== 'Steps'
+      && (parameter.shape !== 'Rows' || parameter.name === RETURNS))
     .map((parameter) => ({
       name: parameter.name,
       shape: parameter.shape,
@@ -51,6 +56,9 @@ export function parameterFields(document: GraphDocument, nodeId: string): ParamF
       options: parameter.options,
       connected: connected.has(parameter.name),
       value: node.params[parameter.name],
+      ...(parameter.shape === 'Rows' && parameter.name === RETURNS
+        ? { rows: 'returns' as const, resultKeys: action.returns.map((result) => result.key) }
+        : {}),
     }));
 }
 

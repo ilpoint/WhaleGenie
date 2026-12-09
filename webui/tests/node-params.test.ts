@@ -32,12 +32,19 @@ function document(): GraphDocument {
 }
 
 describe('node parameter panel model', () => {
-  it('lists the value fields of the node and their current values', () => {
+  it('lists the value fields of the node and the rows that name its results', () => {
     const fields = parameterFields(document(), 'repeat');
 
-    // `returns` is a row declaration and `body` a child list: neither is a value a text box can hold.
-    expect(fields.map((field) => field.name)).toEqual(['times', 'intervalMs']);
+    // `body` is a child list: it is not a value a text box can hold, so it is not a field at all.
+    expect(fields.map((field) => field.name)).toEqual(['times', 'intervalMs', 'returns']);
     expect(fields[0]).toMatchObject({ shape: 'Number', required: true, value: 2 });
+    expect(fields[2]).toMatchObject({ shape: 'Rows', rows: 'returns', resultKeys: ['ended'] });
+  });
+
+  it('offers no result rows for an action that hands nothing back', () => {
+    const fields = parameterFields(document(), 'delay');
+
+    expect(fields.map((field) => field.name)).toEqual(['ms']);
   });
 
   it('marks a parameter fed by a data edge as connected', () => {

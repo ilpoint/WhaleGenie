@@ -13,6 +13,7 @@
 | if 容器执行 | `MacroGraphExecutorTests` |
 | 非法图阻止保存/运行 | `GraphValidatorTests`、`graph-validation.test.ts` |
 | 数据边：上游命名、形状匹配、源节点先执行、容器内生效 | `GraphValidatorTests`、`GraphRunTests`、`MacroGraphPatchTests`、`graph-validation.test.ts` |
+| 参数面板与返回值命名行 | `node-params.test.ts`、`node-params-panel.test.ts` |
 | 问题列表的措辞与点问题定位节点 | `graph-problems.test.ts`、`graph-problems-panel.test.ts`、`graph-workbench.test.ts` |
 | 撤销栈与「一次拖动一步」 | `graph-undo.test.ts`、`graph-workbench.test.ts` |
 | 运行行到节点的映射与描边 | `run-highlight.test.ts`、`graph-workbench.test.ts` |

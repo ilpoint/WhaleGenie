@@ -51,6 +51,24 @@ export class NodeParamsPanel extends LitElement {
       color: var(--colorNeutralForeground3);
       font-style: italic;
     }
+    .rows-field {
+      align-items: start;
+    }
+    .rows {
+      display: grid;
+      gap: 6px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+      gap: 6px;
+      align-items: center;
+    }
+    .hint {
+      margin: 0;
+      color: var(--colorNeutralForeground3);
+      font-size: 12px;
+    }
     .actions {
       display: flex;
       justify-content: flex-end;
@@ -93,12 +111,83 @@ export class NodeParamsPanel extends LitElement {
       `;
     }
 
+    if (field.rows === 'returns') {
+      return html`
+        <div class="field rows-field">
+          <label>${t('Graph.Returns')}</label>
+          ${this.renderReturns(field)}
+        </div>
+      `;
+    }
+
     return html`
       <div class="field">
         <label for=${field.name}>${field.name}</label>
         ${this.renderInput(field)}
       </div>
     `;
+  }
+
+  /** The rows that say where this node's results go: one row per result the author wants to use. */
+  private renderReturns(field: ParamField) {
+    const rows = this.rowsOf(field);
+    const keys = field.resultKeys ?? [];
+    return html`
+      <div class="rows" data-field=${field.name}>
+        ${rows.length === 0 ? html`<p class="hint">${t('Graph.ReturnsHint')}</p>` : nothing}
+        ${rows.map((row, index) => html`
+          <div class="row">
+            <select data-role="key" @change=${(event: Event) =>
+              this.emitRow(field, rows, index, 'key', (event.target as HTMLSelectElement).value)}>
+              ${keys.map((key) => html`<option value=${key} ?selected=${key === row.key}>${key}</option>`)}
+            </select>
+            <input data-role="name" .value=${row.name}
+              @change=${(event: Event) =>
+                this.emitRow(field, rows, index, 'name', (event.target as HTMLInputElement).value)} />
+            <button type="button" data-action="remove-row"
+              @click=${() => this.emit(field.name, rows.filter((_, at) => at !== index))}>
+              ${t('Editor.Delete')}
+            </button>
+          </div>
+        `)}
+        <button type="button" data-action="add-row" ?disabled=${keys.length === 0}
+          @click=${() => this.emit(field.name, [...rows, { key: this.nextKey(keys, rows), name: '' }])}>
+          ${t('Editor.AddRow')}
+        </button>
+      </div>
+    `;
+  }
+
+  private rowsOf(field: ParamField): Array<{ key: string; name: string }> {
+    const value = field.value;
+    if (!Array.isArray(value)) {
+      return [];
+    }
+
+    return value.map((row) => {
+      const record = row as { key?: unknown; name?: unknown };
+      return {
+        key: typeof record.key === 'string' ? record.key : '',
+        name: typeof record.name === 'string' ? record.name : '',
+      };
+    });
+  }
+
+  /** The first result nobody has named yet, so adding a row does not repeat one that exists. */
+  private nextKey(keys: readonly string[], rows: ReadonlyArray<{ key: string }>): string {
+    const taken = new Set(rows.map((row) => row.key));
+    return keys.find((key) => !taken.has(key)) ?? keys[0] ?? '';
+  }
+
+  private emitRow(
+    field: ParamField,
+    rows: ReadonlyArray<{ key: string; name: string }>,
+    index: number,
+    column: 'key' | 'name',
+    value: string,
+  ): void {
+    const next = rows.map((row, at) => (at === index ? { ...row, [column]: value } : row));
+    this.emit(field.name, next);
   }
 
   private renderInput(field: ParamField) {
