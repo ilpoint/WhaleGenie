@@ -19,7 +19,13 @@ describe('graph bridge', () => {
     const calls: string[] = [];
     const bridge = new GraphBridge(async (method) => {
       calls.push(method);
-      return { documentId: 'd1', revision: 3, graph: { entry: 'n1', nodes: [{ id: 'n1', type: 'control.delay' }], edges: [] } };
+      return {
+        documentId: 'd1',
+        revision: 3,
+        graph: { entry: 'n1', nodes: [{ id: 'n1', type: 'control.delay' }], edges: [] },
+        macro: '演示宏',
+        packagePath: 'C:/macros/demo.wgmacro',
+      };
     });
 
     const snapshot = await bridge.snapshot();
@@ -28,6 +34,21 @@ describe('graph bridge', () => {
     expect(snapshot.documentId).toBe('d1');
     expect(snapshot.revision).toBe(3);
     expect(snapshot.graph.nodes[0]?.id).toBe('n1');
+    expect(snapshot.macro).toBe('演示宏');
+    expect(snapshot.packagePath).toBe('C:/macros/demo.wgmacro');
+  });
+
+  it('treats a snapshot without a macro as a loose graph file', async () => {
+    const bridge = new GraphBridge(async () => ({
+      documentId: 'graph',
+      revision: 1,
+      graph: { entry: '', nodes: [], edges: [] },
+    }));
+
+    const snapshot = await bridge.snapshot();
+
+    expect(snapshot.macro).toBe('');
+    expect(snapshot.packagePath).toBe('');
   });
 
   it('sends the serialized document when saving and returns the new revision', async () => {
@@ -87,13 +108,20 @@ describe('graph bridge', () => {
         sent = params;
       }
 
-      return { revision: 7 };
+      return { revision: 7, macro: '演示宏', path: 'C:/macros/demo.wgmacro' };
     });
 
-    const revision = await bridge.saveMacro(graph(), '演示宏');
+    const saved = await bridge.saveMacro(graph(), '演示宏');
 
-    expect(revision).toBe(7);
+    expect(saved).toEqual({ revision: 7, macro: '演示宏', path: 'C:/macros/demo.wgmacro' });
     expect(sent).toMatchObject({ name: '演示宏', graph: { entry: 'n1' } });
+  });
+
+  it('says where a saved macro went even when the host answers with the revision alone', async () => {
+    const bridge = new GraphBridge(async () => ({ revision: 2 }));
+
+    expect(await bridge.saveMacro(graph(), 'C:/macros/demo.wgmacro'))
+      .toEqual({ revision: 2, macro: '', path: '' });
   });
 
   it('rejects a malformed graph instead of drawing half of it', async () => {

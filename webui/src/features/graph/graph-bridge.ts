@@ -29,6 +29,17 @@ export interface GraphSnapshot {
   documentId: string;
   revision: number;
   graph: GraphDocument;
+  /** The macro this document edits, or empty for a loose graph file. */
+  macro: string;
+  /** The package the macro came from, or empty while it has none. */
+  packagePath: string;
+}
+
+/** Where a saved macro ended up: the revision, the macro's name and the package path. */
+export interface MacroSaveOutcome {
+  revision: number;
+  macro: string;
+  path: string;
 }
 
 export type ApplyStatus = 'applied' | 'cancelled' | 'conflict';
@@ -68,13 +79,13 @@ export class GraphBridge {
   }
 
   /** Writes the current graph back to the macro body the page was opened on. */
-  async saveMacro(document: GraphDocument, locator: string): Promise<number> {
+  async saveMacro(document: GraphDocument, locator: string): Promise<MacroSaveOutcome> {
     const target = locator.endsWith('.wgmacro') ? { path: locator } : { name: locator };
     const answer = await this.call(GraphBridgeMethods.SaveMacro, {
       ...target,
       graph: serializeGraph(document),
-    }) as { revision: number };
-    return answer.revision;
+    }) as Partial<MacroSaveOutcome>;
+    return { revision: answer.revision ?? 0, macro: answer.macro ?? '', path: answer.path ?? '' };
   }
 
   /** The actions a new macro may use, with the name and group the current language gives them. */
@@ -106,11 +117,19 @@ export class GraphBridge {
 }
 
 function readSnapshot(value: unknown): GraphSnapshot {
-  const answer = value as { documentId: string; revision: number; graph: unknown };
+  const answer = value as {
+    documentId: string;
+    revision: number;
+    graph: unknown;
+    macro?: string;
+    packagePath?: string;
+  };
   return {
     documentId: answer.documentId,
     revision: answer.revision,
     graph: parseGraph(answer.graph),
+    macro: answer.macro ?? '',
+    packagePath: answer.packagePath ?? '',
   };
 }
 

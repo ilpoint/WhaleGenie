@@ -5,6 +5,7 @@ import { bridge } from '../../shared/bridge/bridge.js';
 import { bridgeErrorCode } from '../../shared/errors.js';
 import { strings, t } from '../../shared/strings/strings.js';
 import { GraphBridge } from './graph-bridge.js';
+import { GraphSession } from './graph-session.js';
 import { ActionNames } from './graph-actions.js';
 import { addNode } from './graph-commands.js';
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
@@ -20,6 +21,9 @@ import './graph-problems-panel.js';
 @customElement('wg-graph-page')
 export class WgGraphPage extends LitElement {
   private readonly graphs = new GraphBridge((method, params) => bridge.value.call(method, params));
+
+  private readonly session = new GraphSession(this.graphs,
+    (method, params) => bridge.value.call(method, params));
 
   @state()
   private document: GraphDocument = emptyGraph();
@@ -332,6 +336,7 @@ export class WgGraphPage extends LitElement {
   private async loadSnapshot(): Promise<void> {
     try {
       const snapshot = await this.graphs.snapshot();
+      this.session.adopt(snapshot);
       if (this.document.nodes.length === 0 && this.document.edges.length === 0
         && this.document.entry.length === 0) {
         this.adopt(snapshot.graph);
@@ -346,6 +351,7 @@ export class WgGraphPage extends LitElement {
   private async onOpen(): Promise<void> {
     try {
       const snapshot = await this.graphs.open(this.path);
+      this.session.adopt(snapshot);
       this.adopt(snapshot.graph);
       this.graphKey++;
       this.problem = '';
@@ -371,6 +377,7 @@ export class WgGraphPage extends LitElement {
   private async onOpenMacro(): Promise<void> {
     try {
       const snapshot = await this.graphs.openMacro(this.path);
+      this.session.adopt(snapshot);
       this.adopt(snapshot.graph);
       this.graphKey++;
       this.problem = '';
@@ -386,7 +393,7 @@ export class WgGraphPage extends LitElement {
     }
 
     try {
-      await this.graphs.saveMacro(this.document, this.path);
+      await this.session.saveMacro(this.document);
       this.problem = '';
     } catch (error) {
       this.problem = bridgeMessage(error, t('Graph.SaveFailed'));

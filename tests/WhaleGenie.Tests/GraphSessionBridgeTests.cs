@@ -235,8 +235,43 @@ public class GraphSessionBridgeTests
 
         var answer = JsonDocument.Parse(channel.Sent[1]).RootElement;
         Assert.False(answer.GetProperty("ok").GetBoolean());
+        Assert.Equal(BridgeErrors.NeedsPath, answer.GetProperty("error").GetProperty("code").GetString());
         Assert.Equal(Strings.Get("Bridge.SaveMacroNeedsPath"),
             answer.GetProperty("error").GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task A_new_macro_refuses_a_package_path_that_already_exists()
+    {
+        // A new macro is written as a package of its own; a path that is taken would lose every
+        // macro in it, so the save says no and leaves the file exactly as it was.
+        var folder = TempFolder();
+        var path = Path.Combine(folder, "taken.wgmacro");
+        try
+        {
+            await File.WriteAllTextAsync(path, "not a package");
+            var server = new BridgeServer();
+            var channel = new RecordingChannel();
+            server.Attach(channel);
+            server.Register(new GraphSessionBridge(new GraphDocumentService(), null, null,
+                new FilePackageStore()));
+
+            var json = "{\"id\":1,\"method\":\"graph.saveMacro\",\"params\":{\"path\":"
+                + JsonSerializer.Serialize(path)
+                + ",\"name\":\"fresh\",\"graph\":{\"entry\":\"b\",\"nodes\":[{\"id\":\"b\","
+                + "\"type\":\"control.sequence\"}],\"edges\":[]}}}";
+            await server.AcceptAsync(json);
+
+            var answer = JsonDocument.Parse(channel.Sent[0]).RootElement;
+            Assert.False(answer.GetProperty("ok").GetBoolean());
+            Assert.Equal(Strings.Format("Bridge.NewMacroPackageExists", "taken.wgmacro"),
+                answer.GetProperty("error").GetProperty("message").GetString());
+            Assert.Equal("not a package", await File.ReadAllTextAsync(path));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
     }
 
     [Fact]

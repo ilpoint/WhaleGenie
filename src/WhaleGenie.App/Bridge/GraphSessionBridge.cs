@@ -126,7 +126,7 @@ internal sealed class GraphSessionBridge(
     {
         Adopt(parameters);
         var graph = graphs.Current;
-        var name = Given(parameters, "name") ?? graphs.Macro?.Name ?? "graph";
+        var name = Given(parameters, "name") ?? graphs.Macro?.Name ?? string.Empty;
         RefuseInvalid(graph, name);
 
         var target = Given(parameters, "path");
@@ -150,7 +150,7 @@ internal sealed class GraphSessionBridge(
     {
         if (files is null || path is not { Length: > 0 })
         {
-            throw new BridgeFailureException(BridgeErrors.BadArgument,
+            throw new BridgeFailureException(BridgeErrors.NeedsPath,
                 Strings.Get("Bridge.SaveMacroNeedsPath"));
         }
 
@@ -169,7 +169,7 @@ internal sealed class GraphSessionBridge(
     {
         if (path is not { Length: > 0 } packagePath)
         {
-            throw new BridgeFailureException(BridgeErrors.BadArgument,
+            throw new BridgeFailureException(BridgeErrors.NeedsPath,
                 Strings.Get("Bridge.SaveMacroNeedsPath"));
         }
 
@@ -196,19 +196,31 @@ internal sealed class GraphSessionBridge(
     {
         if (path is not { Length: > 0 } packagePath)
         {
-            throw new BridgeFailureException(BridgeErrors.BadArgument,
+            throw new BridgeFailureException(BridgeErrors.NeedsPath,
                 Strings.Get("Bridge.SaveMacroNeedsPath"));
         }
 
         var store = packages ?? throw new BridgeFailureException(BridgeErrors.BadArgument,
             Strings.Get("Bridge.TransferNeedsPath"));
 
-        var macro = new MacroItem { Name = name };
+        // A new macro is written as a package of its own; replacing an existing one would drop
+        // every macro in it, so a path that is taken is refused rather than overwritten.
+        if (File.Exists(packagePath))
+        {
+            throw new BridgeFailureException(BridgeErrors.PackageSaveFailed,
+                Strings.Format("Bridge.NewMacroPackageExists", System.IO.Path.GetFileName(packagePath)));
+        }
+
+        // A package written for one new macro names it after the file when nobody said otherwise.
+        var macro = new MacroItem
+        {
+            Name = name.Length > 0 ? name : System.IO.Path.GetFileNameWithoutExtension(packagePath),
+        };
         macro.Graph = Clone(graph);
         await store.WriteAsync(new PackageWriteRequest(packagePath, [macro],
             new ProjectTriggers(), [], AppVersion.Text, MacroPackage.AssetFolderFor(packagePath)));
         graphs.LoadMacro(macro, System.IO.Path.GetFullPath(packagePath));
-        return new { revision = graphs.Revision, macro = name, path = packagePath };
+        return new { revision = graphs.Revision, macro = macro.Name, path = packagePath };
     }
 
     private async Task WritePackage(IPackageStore store, string path, PackageContents contents,
