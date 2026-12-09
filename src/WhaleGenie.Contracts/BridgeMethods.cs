@@ -34,6 +34,7 @@ public static class BridgeMethods
         "dialog.pickOpenPackage",
         "dialog.pickSavePackage",
         "dialog.respond",
+        "graph.actions",
         "graph.apply",
         "graph.open",
         "graph.openMacro",

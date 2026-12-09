@@ -239,4 +239,15 @@ describe('graph workbench', () => {
     expect(workbench.document.nodes[0]).toMatchObject({ type: 'control.delay', title: 'Delay' });
     expect(workbench.document.entry).toBe(workbench.document.nodes[0]?.id);
   });
+
+  it('leaves a node the author has not named without a title', () => {
+    const canvas = new FakeCanvas();
+    const workbench = new GraphWorkbench(canvas, {
+      entry: '', nodes: [], edges: [], groups: [], viewport: { tx: 0, ty: 0, zoom: 1 },
+    });
+
+    workbench.addNode('control.delay');
+
+    expect(workbench.document.nodes[0]?.title).toBe('');
+  });
 });

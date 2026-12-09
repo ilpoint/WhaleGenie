@@ -1,4 +1,5 @@
 import { parseGraph, serializeGraph, type GraphDocument } from './graph-model.js';
+import type { ActionCatalogue } from '../../shared/bridge/generated/types.js';
 
 /**
  * The thin bridge the graph page speaks: files, runs and MCP confirmation only. The names are the
@@ -10,6 +11,7 @@ export const GraphBridgeMethods = {
   Save: 'graph.save',
   OpenMacro: 'graph.openMacro',
   SaveMacro: 'graph.saveMacro',
+  Actions: 'graph.actions',
   RunStart: 'run.load',
   RunStop: 'run.unload',
   RunState: 'run.state',
@@ -73,6 +75,11 @@ export class GraphBridge {
       graph: serializeGraph(document),
     }) as { revision: number };
     return answer.revision;
+  }
+
+  /** The actions a new macro may use, with the name and group the current language gives them. */
+  async actions(): Promise<ActionCatalogue> {
+    return await this.call(GraphBridgeMethods.Actions) as ActionCatalogue;
   }
 
   async startRun(documentId: string): Promise<void> {

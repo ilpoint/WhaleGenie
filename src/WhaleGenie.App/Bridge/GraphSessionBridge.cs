@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
+using WhaleGenie.Contracts;
 using WhaleGenie.Editor;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
@@ -31,7 +32,16 @@ internal sealed class GraphSessionBridge(
         server.Register("graph.save", Save);
         server.Register("graph.openMacro", OpenMacro);
         server.Register("graph.saveMacro", SaveMacro);
+        server.Register("graph.actions", _ => Task.FromResult<object?>(Actions()));
     }
+
+    /// <summary>
+    /// The actions a new macro may use, each with the name and group the current language gives it.
+    /// Hidden and retired actions are not in the list: the palette offers what a new macro may use.
+    /// </summary>
+    private static ActionCatalogue Actions() => new(
+        [.. ActionCatalog.RunnableActions.Select(action =>
+            new ActionDisplayEntry(action.Key, action.LocalName, action.Group))]);
 
     private object Snapshot() => new
     {

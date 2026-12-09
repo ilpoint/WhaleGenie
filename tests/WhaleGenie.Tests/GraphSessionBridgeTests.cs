@@ -296,6 +296,28 @@ public class GraphSessionBridgeTests
         Assert.False(macro.HasGraph);
     }
 
+    [Fact]
+    public async Task The_action_catalogue_names_every_action_a_new_macro_may_use()
+    {
+        // The palette shows names, not keys, and it must not offer what a new macro may not use.
+        var server = new BridgeServer();
+        var channel = new RecordingChannel();
+        server.Attach(channel);
+        server.Register(new GraphSessionBridge(new GraphDocumentService()));
+
+        await server.AcceptAsync("""{"id":1,"method":"graph.actions"}""");
+
+        var answer = JsonDocument.Parse(channel.Sent[0]).RootElement;
+        Assert.True(answer.GetProperty("ok").GetBoolean());
+        var actions = answer.GetProperty("result").GetProperty("actions");
+        Assert.True(actions.GetArrayLength() > 100);
+        var delay = actions.EnumerateArray()
+            .First(entry => entry.GetProperty("key").GetString() == "control.delay");
+        Assert.False(string.IsNullOrWhiteSpace(delay.GetProperty("name").GetString()));
+        Assert.DoesNotContain(actions.EnumerateArray(),
+            entry => entry.GetProperty("key").GetString() == "control.sequence");
+    }
+
     private static string TempFolder()
     {
         var folder = Path.Combine(Path.GetTempPath(), "whalegenie-tests",

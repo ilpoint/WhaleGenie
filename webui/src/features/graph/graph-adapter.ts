@@ -104,7 +104,7 @@ function dataPorts(node: GraphNode, edges: GraphEdge[]): { inputs: string[]; out
   return { inputs: [...inputs], outputs: [...outputs] };
 }
 
-function toCanvasNode(node: GraphNode, edges: GraphEdge[]): CanvasNode {
+function toCanvasNode(node: GraphNode, edges: GraphEdge[], nameOf?: (type: string) => string): CanvasNode {
   const ports = dataPorts(node, edges);
   const items: CanvasItem[] = [];
   for (const name of ports.inputs) {
@@ -122,7 +122,7 @@ function toCanvasNode(node: GraphNode, edges: GraphEdge[]): CanvasNode {
     items.push({ id: RESULT_ITEM + name, label: name, output: true, data: { result: name } });
   }
 
-  const shownTitle = node.title.length > 0 ? node.title : node.type;
+  const shownTitle = node.title.length > 0 ? node.title : (nameOf?.(node.type) ?? node.type);
   return {
     id: node.id,
     type: node.type,
@@ -138,9 +138,9 @@ function toCanvasNode(node: GraphNode, edges: GraphEdge[]): CanvasNode {
   };
 }
 
-export function toCanvasGraph(document: GraphDocument): CanvasGraph {
+export function toCanvasGraph(document: GraphDocument, nameOf?: (type: string) => string): CanvasGraph {
   return {
-    nodes: document.nodes.map((node) => toCanvasNode(node, document.edges)),
+    nodes: document.nodes.map((node) => toCanvasNode(node, document.edges, nameOf)),
     edges: document.edges.map((edge): CanvasEdge => ({
       id: edge.id,
       source: edge.from.node,

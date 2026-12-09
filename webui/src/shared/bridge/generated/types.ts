@@ -5,6 +5,16 @@ export interface AboutState {
   notices: string;
 }
 
+export interface ActionCatalogue {
+  actions: ActionDisplayEntry[];
+}
+
+export interface ActionDisplayEntry {
+  key: string;
+  name: string;
+  group: string;
+}
+
 export interface AppInfo {
   name: string;
   version: string;

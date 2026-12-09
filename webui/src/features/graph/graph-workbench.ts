@@ -1,9 +1,10 @@
-import { LitElement, css, html, nothing } from 'lit';
+import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { GraphEditor } from './graph-editor.js';
 import { addNode } from './graph-commands.js';
 import { GraphUndoStack } from './graph-undo.js';
 import { editNodeParams, parameterFields, type ParamField } from './node-params.js';
+import type { ActionNames } from './graph-actions.js';
 import { validateGraph, type GraphProblem } from './graph-validation.js';
 import { highlightFromSteps, type NodeHighlight } from './run-highlight.js';
 import type { GraphDocument } from './graph-model.js';
@@ -86,7 +87,7 @@ export class GraphWorkbench {
   }
 
   /** Adds one action node at a free spot; the first node becomes the graph entry. */
-  addNode(type: string, title = type): void {
+  addNode(type: string, title = ''): void {
     const document = this.history.document;
     let index = document.nodes.length + 1;
     while (document.nodes.some((node) => node.id === `n${index}`)) {
@@ -156,6 +157,11 @@ export class GraphWorkbench {
     this.canvas.setRunHighlights(highlightFromSteps(steps));
   }
 
+  /** Puts the canvas back in line with the current document, e.g. after the names it shows changed. */
+  refresh(): void {
+    this.reload(this.history.document);
+  }
+
   dispose(): void {
     this.canvas.dispose();
   }
@@ -195,6 +201,8 @@ export class GraphWorkbench {
 export class WgGraphWorkbench extends LitElement {
   @property({ attribute: false }) initial: GraphDocument | null = null;
 
+  @property({ attribute: false }) names: ActionNames | null = null;
+
   @state()
   private fields: ParamField[] = [];
 
@@ -222,7 +230,7 @@ export class WgGraphWorkbench extends LitElement {
   `;
 
   /** The page's action palette adds through the same workbench history as a canvas edit. */
-  addNode(type: string, title = type): void {
+  addNode(type: string, title = ''): void {
     this.workbench?.addNode(type, title);
   }
 
@@ -255,6 +263,13 @@ export class WgGraphWorkbench extends LitElement {
     void this.mount();
   }
 
+  protected updated(changed: PropertyValues): void {
+    // The names the titles show arrived or the language changed: redraw what the canvas shows.
+    if (changed.has('names') && this.workbench) {
+      this.workbench.refresh();
+    }
+  }
+
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.workbench?.dispose();
@@ -280,7 +295,9 @@ export class WgGraphWorkbench extends LitElement {
       return;
     }
 
-    this.workbench = new GraphWorkbench(new GraphEditor(host), initial, {
+    const editor = new GraphEditor(host);
+    editor.setDisplayName((type) => this.names?.nameOf(type) ?? type);
+    this.workbench = new GraphWorkbench(editor, initial, {
       changed: (document) => {
         this.refreshFields();
         this.announce();
@@ -308,7 +325,11 @@ export class WgGraphWorkbench extends LitElement {
       return '';
     }
 
-    return node.title.length > 0 ? node.title : node.type;
+    if (node.title.length > 0) {
+      return node.title;
+    }
+
+    return this.names?.nameOf(node.type) ?? node.type;
   }
 
   private refreshFields(): void {

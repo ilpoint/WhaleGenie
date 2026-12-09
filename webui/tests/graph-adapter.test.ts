@@ -157,6 +157,15 @@ describe('graph adapter round trip', () => {
     expect(fromCanvasGraph(original, toCanvasGraph(original)).nodes[0]?.title).toBe('');
   });
 
+  it('shows the name the host gives an action for a node with no title, and keeps the title empty', () => {
+    const original = document([node({ id: 'wait', type: 'control.delay' })]);
+
+    const canvas = toCanvasGraph(original, (type) => (type === 'control.delay' ? '延时' : type));
+
+    expect(canvas.nodes[0]?.title).toBe('延时');
+    expect(fromCanvasGraph(original, canvas).nodes[0]?.title).toBe('');
+  });
+
   it('keeps a title the user typed on the canvas', () => {
     const original = document([node({ id: 'wait', type: 'control.delay', title: 'Pause' })]);
 

@@ -15,6 +15,7 @@ export type BridgeMethod =
   | 'dialog.pickOpenPackage'
   | 'dialog.pickSavePackage'
   | 'dialog.respond'
+  | 'graph.actions'
   | 'graph.apply'
   | 'graph.open'
   | 'graph.openMacro'

@@ -17,6 +17,7 @@ export class GraphEditor {
   private changeHandler: ((document: GraphDocument) => void) | null = null;
   private selectHandler: ((nodeId: string | null) => void) | null = null;
   private gestureHandler: ((active: boolean) => void) | null = null;
+  private displayName: ((type: string) => string) | null = null;
   private readyHandler: (() => void) | null = null;
   private suppressChange = false;
   private ready = false;
@@ -82,6 +83,11 @@ export class GraphEditor {
     this.gestureHandler = handler;
   }
 
+  /** The name a node without a title of its own shows; the page hands over the localized one. */
+  setDisplayName(nameOf: ((type: string) => string) | null): void {
+    this.displayName = nameOf;
+  }
+
   /**
    * Brings the canvas in line with a document. Nothing is reloaded: the component keeps its
    * selection, its viewport and its own history, and only what differs is touched.
@@ -99,7 +105,7 @@ export class GraphEditor {
     }
 
     const current = this.element.toJSON() as CanvasGraph;
-    const ops = planSync(current, toCanvasGraph(document));
+    const ops = planSync(current, toCanvasGraph(document, this.displayName ?? undefined));
     // A change made through the component's API raises its graph-change as well; without this guard
     // the page would treat its own sync as an edit and record an undo step for it.
     this.suppressChange = true;

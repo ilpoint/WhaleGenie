@@ -3,8 +3,9 @@ import { customElement, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { bridge } from '../../shared/bridge/bridge.js';
 import { bridgeErrorCode } from '../../shared/errors.js';
-import { t } from '../../shared/strings/strings.js';
+import { strings, t } from '../../shared/strings/strings.js';
 import { GraphBridge } from './graph-bridge.js';
+import { ActionNames } from './graph-actions.js';
 import { addNode } from './graph-commands.js';
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
 import { validateGraph, type GraphProblem } from './graph-validation.js';
@@ -39,18 +40,29 @@ export class WgGraphPage extends LitElement {
   private problems: GraphProblem[] = [];
 
   @state()
+  private names = new ActionNames();
+
+  @state()
   private canUndo = false;
 
   @state()
   private canRedo = false;
 
+  private stopStrings: (() => void) | null = null;
+
   connectedCallback(): void {
     super.connectedCallback();
     window.addEventListener('keydown', this.onKeyDown, true);
+    // The names come from the host in the current language, so a language switch asks again.
+    this.stopStrings = strings.subscribe(() => {
+      void this.loadActions();
+    });
   }
 
   disconnectedCallback(): void {
     window.removeEventListener('keydown', this.onKeyDown, true);
+    this.stopStrings?.();
+    this.stopStrings = null;
     super.disconnectedCallback();
   }
 
@@ -154,6 +166,7 @@ export class WgGraphPage extends LitElement {
 
   protected firstUpdated(): void {
     void this.loadSnapshot();
+    void this.loadActions();
   }
 
   render() {
@@ -179,12 +192,12 @@ export class WgGraphPage extends LitElement {
           <input class="search" type="search" placeholder=${t('Graph.SearchActions')}
             .value=${this.search} @input=${this.onSearch} />
           ${this.actions.map((key) => html`
-            <button type="button" class="action" title=${key} @click=${() => this.addAction(key)}>${key}</button>
+            <button type="button" class="action" title=${key} @click=${() => this.addAction(key)}>${this.names.nameOf(key)}</button>
           `)}
         </aside>
         <div class="canvas">
           ${keyed(this.graphKey, html`
-            <wg-graph-workbench .initial=${this.document} @graph-change=${this.onChanged}
+            <wg-graph-workbench .initial=${this.document} .names=${this.names} @graph-change=${this.onChanged}
               @history-change=${this.onHistory}></wg-graph-workbench>
           `)}
         </div>
@@ -201,19 +214,28 @@ export class WgGraphPage extends LitElement {
   }
 
   private get actions(): string[] {
-    const needle = this.search.trim().toLowerCase();
     return Object.entries(ACTION_SEMANTICS)
-      .filter(([key, action]) => !action.hidden
-        && (needle.length === 0 || key.toLowerCase().includes(needle)))
+      .filter(([key, action]) => !action.hidden && this.names.matches(key, this.search))
       .map(([key]) => key)
       .sort();
+  }
+
+  /** The names the palette and the node titles show; the host owns them in the current language. */
+  private async loadActions(): Promise<void> {
+    try {
+      const catalogue = await this.graphs.actions();
+      this.names = new ActionNames(catalogue.actions);
+    } catch {
+      // Without the host's words the palette shows the action keys, which is what it showed before.
+    }
   }
 
   private addAction(type: string): void {
     const workbench = this.renderRoot.querySelector('wg-graph-workbench') as
       (Element & { addNode?: (kind: string, title?: string) => void }) | null;
     if (workbench?.addNode) {
-      workbench.addNode(type, type);
+      // A node the author has not named shows the action's name; the file keeps no title for it.
+      workbench.addNode(type);
       return;
     }
 
@@ -225,7 +247,7 @@ export class WgGraphPage extends LitElement {
     this.adopt(addNode(this.document, {
       id: `n${index}`,
       type,
-      title: type,
+      title: '',
       x: 80 + (this.document.nodes.length % 4) * 220,
       y: 80 + Math.floor(this.document.nodes.length / 4) * 120,
       params: {},
