@@ -35,31 +35,30 @@ ZIP、资源解包、临时文件和备份仍留在 `FilePackageStore`/`MacroPac
 工程文档状态由 `src/WhaleGenie.Domain/Models/ProjectWorkspace` 持有：宏、触发入口、共享变量、包路径、脏标记、修订号、
 `Changed` 与整体替换 `Replaced` 事件都在这一处更新。`MainViewModel` 只保留系统开关并把文档转发给原生
 菜单、轮盘与设置；宏列表的搜索、分组与视图过滤由页面自己持有，宏的项目顺序属于 `ProjectWorkspace`
-并由 `project.reorder` 写回，编辑器与 `RunFactory` 直接读 `ProjectWorkspace`。`McpLiveProject` 实现 `Mcp/IProjectGateway`，负责把读写切到界面线程；MCP 工具与
+并由 `project.reorder` 写回，图页桥（`GraphSessionBridge`）与 `RunFactory` 直接读 `ProjectWorkspace`。`McpLiveProject` 实现 `Mcp/IProjectGateway`，负责把读写切到界面线程；MCP 工具与
 资源只依赖这个接口，不依赖窗口模型。
 
 `ProjectSaver`（App）是包文件的唯一写入口：工程文档变更后按短防抖复制计划、在工作线程写 zip，再按
 `ProjectSavePlan.Revision` 决定能否清脏；显式保存、退出和 MCP 保存也走同一个写者。打开/重载用
-`ReplaceAsync` 等待在途写并暂停新的自动保存，避免旧文档覆盖刚打开的包。宏编辑器自己的未保存改动不算
-工程变更；它要在关闭页签、离开编辑器或退出时被明确提交进工程之后，才轮到自动保存写盘。首次启动没有
+`ReplaceAsync` 等待在途写并暂停新的自动保存，避免旧文档覆盖刚打开的包。图页里还没保存的改动不算
+工程变更；它要在图页保存或退出时被明确提交进工程之后，才轮到自动保存写盘。首次启动没有
 上次项目时，`ProjectStartup` 落到 `%APPDATA%\WhaleGenie\projects\default.wgmacro`；文件在第一次真正
 保存前不创建。
 
-编辑器保存是一次“项目先说接受不接受”的提交：`EditorDocumentService` 按稳定 `documentId` 找到文档，
-`ProjectMacroCommit` 只在目标宏仍在列表中时写入并回答 `replaced/added/unchanged`；目标已被草稿替换或
-删除时回答 `conflict`。页面收到逐文档结局，只把 `saved/unchanged` 当成功；`blocked/conflict` 保留脏
-状态并显示原因，避免把用户编辑静默写丢。子宏保存先写入父宏编辑模型，父宏保存才提交整个宏。工程替换
-前由 `ProjectSession.PrepareProjectChangeAsync` 处理打开的文档和工程未保存改动；有打开的编辑文档时
-MCP 应用草稿返回可重试拒绝。
+图页保存走 `GraphSessionBridge` 的 `graph.saveMacro`：宏包写入经 `IPackageStore`；页面有未解决的问题时
+不让保存，保存前宿主再由 `GraphValidator` 做运行时防御校验。草稿式写入用 `graph.apply`：
+页面交出 `baseRevision`，宿主按修订号回答 `applied` 或 `conflict`，页面只在 `applied` 时清脏，
+`conflict` 保留页面上的改动，不静默覆盖。工程替换前由 `ProjectSession.PrepareProjectChangeAsync`
+先问图页里未保存的文档（`GraphEditorDocuments`），再问工程本身。
 
 包外状态分为：
 
 | 状态 | 位置 | 说明 |
 | --- | --- | --- |
 | 本机设置 | `%LOCALAPPDATA%\WhaleGenie\settings.json` | 主题、捕获、MCP 权限、自动保存和启动行为等 |
-| 全局变量（声明与当前值） | 内存 | `VariableSession`：组合根建一个，`ProjectWorkspace` 持有，编辑器、运行面板、触发器和 MCP 从它读写；项目包保存声明，值只在本进程内共享，不随包走 |
+| 全局变量（声明与当前值） | 内存 | `VariableSession`：组合根建一个，`ProjectWorkspace` 持有，运行面板、触发器和 MCP 从它读写；项目包保存声明，值只在本进程内共享，不随包走 |
 | 持久化全局变量值 | `%LOCALAPPDATA%\WhaleGenie\persistent-variables.json` | 只保存声明为持久化的值；声明仍在包内。文件版本 2 按名字保存、值写成 JSON；更旧的形状不迁移，更高版本只读不覆盖。由 `PersistedVariables` 实例持有路径、定时器与索引，经容器注入；勾选只在保存时显式写入，运行期写入由表的变更事件补写 |
-| 崩溃恢复 | `%LOCALAPPDATA%\WhaleGenie\recovery.json` | `RecoveryStore` 与 `RecoveryWriter` 保存未提交编辑状态 |
+| 崩溃恢复 | `%LOCALAPPDATA%\WhaleGenie\recovery.json` | `RecoveryStore` 与 `RecoveryWriter` 保存还没写进包的宏、全局变量与触发入口 |
 | 脚本包 | 程序目录 `packages/`，必要时回退到 `%LOCALAPPDATA%\WhaleGenie\packages` | Python 与 NuGet 包的独立缓存 |
 
 ## 9. MCP
@@ -77,16 +76,18 @@ MCP 应用草稿返回可重试拒绝。
 
 ### 9.2 权限、草稿与工具
 
-权限只有本机设置文件一个来源：直接控制与运行宏分别由开关控制，默认关闭。服务在每次调用前读取
-`McpGrants`；文件缺失、不可读或只写入一半时按未授权处理。只读项目、读取状态和读取日志不需要开启
-控制权限。
+权限只有本机设置文件一个来源：设置里仍有两个开关（允许直接控制、允许 AI 运行宏），默认关闭。服务在
+每次调用前读取 `McpGrants`；文件缺失、不可读或只写入一半时按未授权处理。机器控制与运行宏工具已删除，
+所以“允许 AI 运行宏”现在没有任何工具受它约束；只有会写项目或存图片的调用需要打开“允许直接控制”，
+读写草稿、读取状态和读取日志都不需要。
 
 `WhaleGenie.Mcp` 保存协议宿主、草稿、补丁、预览与项目编辑工具，不引用 Avalonia；`McpLiveProject`
 是 `IProjectGateway` 的调度器实现，留在应用层（`WhaleGenie.App`），`McpPreview` 提供应用前差异。
 `McpTolerantTool` 统一处理参数形状错误，`McpErrors` 提供稳定拒绝码。工具靠扫描发现：`McpServerHost`
 接收要扫描的两个程序集（`WhaleGenie.Mcp` 与 `WhaleGenie.App`），反射找出带 `[McpServerTool]` 方法的
 类型并逐个从容器取实例——容器里有就取注册的那份，没有就用 `ActivatorUtilities.CreateInstance` 按
-构造参数现建，同一类型只取一次。机器控制、运行宏与运行日志工具留在应用层（`WhaleGenie.App`），
+构造参数现建，同一类型只取一次。机器控制与运行宏工具已删除（见 [ADR 0004](../adr/0004-frontend-graph-editor.md)）；
+读取运行日志的工具（`McpRunLogTools`）留在应用层（`WhaleGenie.App`），
 项目编辑工具在 `WhaleGenie.Mcp`；组合根只登记它们需要的依赖，不再维护 owner 清单。新增工具就是写
 方法与声明：方法上加 `[McpReadOnly]`（只看不记）或 `[McpAudited(...)]`（记一行），两者都没有或同时
 出现时宿主拒绝启动，`tools.list` 由对账用例核对。
@@ -95,8 +96,8 @@ MCP 应用草稿返回可重试拒绝。
 与“没有窗口可让”的实现，因此协议、草稿与控制工具都不需要启动界面框架。
 
 `McpResources` 提供动作目录、动作矩阵、项目与宏资源。当前不声明资源订阅，客户端通过修订号判断
-缓存是否失效。`RunFactory` 复用普通运行路径，MCP 运行宏仍受单运行限制。工具拒绝统一返回稳定 `code`、
-本地化 `message`、`hint`、`retryable` 与 `details`；客户端按 `code` 分支，不比较说明文字。
+缓存是否失效。MCP 不再运行宏，也不提供机器控制工具；`RunFactory` 只服务界面与热键触发的运行。
+工具拒绝统一返回稳定 `code`、本地化 `message`、`hint`、`retryable` 与 `details`；客户端按 `code` 分支，不比较说明文字。
 
 ### 9.3 写入与读取契约
 
@@ -115,13 +116,12 @@ JSON 读成宏、触发器节点与全局声明，不生成 id、不碰草稿或
 
 ### 9.4 自检与审计
 
-`--mcp-doctor` 使用真实 MCP 客户端驱动协议检查，覆盖发现、草稿、补丁、资源、权限和运行入口。
+`--mcp-doctor` 使用真实 MCP 客户端驱动协议检查，覆盖发现、草稿、补丁、资源与权限。
 它验证协议面，不替代引擎测试或真实桌面验收。
 
-`McpAudit` 将改变状态、操作机器或导出完整图像的调用写入 `logs/mcp-YYYY-MM-DD.log`。文本输入只记录
+`McpAudit` 将改变状态或导出完整图像的调用（写草稿、应用草稿、存取图片、开草稿与丢草稿）写入 `logs/mcp-YYYY-MM-DD.log`。文本输入只记录
 长度，只读调用不写行；格式是时间、工具、摘要、结果四段制表符分隔，失败日志与 MCP 审计按文件名前缀区分。
-审计靠声明：`[McpAudited("run {name}")]` 由统一拦截器 `McpAuditedTool` 在 `McpTolerantTool` 外层调用后补一行，
+审计靠声明：`[McpAudited("opened a draft")]` 由统一拦截器 `McpAuditedTool` 在 `McpTolerantTool` 外层调用后补一行，
 模板里的 `{参数名}` 取本次请求的参数，数组与对象写成数量、字符串截短，失败时结果写拒绝码；
 `[McpAudited(Handled = true)]` 表示工具体内自己写行、拦截器不重复写。`McpToolCensusTests` 核对每个方法恰好
-一种声明并与 `tools.list` 对账，`McpAuditTests` 核对拦截器写行与声明规则，`McpRunTests` 核对 run 与
-stop 各写一行。
+一种声明并与 `tools.list` 对账，`McpAuditTests` 核对拦截器写行与声明规则。

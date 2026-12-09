@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('domain', 'editing', 'all')]
+    [ValidateSet('domain', 'all')]
     [string]$Target = 'all'
 )
 

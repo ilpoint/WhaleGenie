@@ -22,7 +22,7 @@ WhaleGenie
     │
     └──► WhaleGenie.App
            触发器、运行编排、录制翻译、
-           项目服务、MCP 宿主与设备控制工具
+           项目服务、MCP 宿主与读取/草稿工具
              │
     ├──► WhaleGenie.Mcp ────────────┐
     │      协议、草稿、补丁、资源    │
@@ -78,7 +78,7 @@ OpenCV、Playwright、FlaUI 等原生依赖，这条边界由工程引用直接�
 | 工程 | 主要职责 | 不得承担 |
 | --- | --- | --- |
 | `WhaleGenie` | 窗口、原生选择器/遮罩适配、应用生命周期、窗口化组合根与 WebView 适配 | 在组合根之外直接选择第三方设备实现；把界面类型传入 Core/Domain/Mcp/App |
-| `WhaleGenie.App` | 触发器、运行编排、录制翻译、项目服务（含 `ProjectSaver`、`ProjectStartup`、包的默认项目与唯一写入口）、系统开关（`SystemState`）与 `SystemBridge`、MCP 宿主与读取/草稿工具、全部桥处理器与推送队列（应用信息、字符串、MCP、库、窗口、主题、壳门、对话框、项目、系统、编辑器、设置、运行）、运行与设置模型、窗口化与 `--mcp` 共用的组合根 | Avalonia 与任何窗口类型；把应用状态放进界面线程 |
+| `WhaleGenie.App` | 触发器、运行编排、录制翻译、项目服务（含 `ProjectSaver`、`ProjectStartup`、包的默认项目与唯一写入口）、系统开关（`SystemState`）与 `SystemBridge`、MCP 宿主与读取/草稿工具、全部桥处理器与推送队列（应用信息、字符串、MCP、库、窗口、主题、壳门、对话框、项目、系统、图、设置、运行）、运行与设置模型、窗口化与 `--mcp` 共用的组合根 | Avalonia 与任何窗口类型；把应用状态放进界面线程 |
 | `WhaleGenie.Contracts` | 桥的请求/应答/事件记录、方法与端口；只依赖 BCL，页面类型由它生成 | Avalonia、Domain/Core 类型、设备或文件读写 |
 | `WhaleGenie.ValueEditing` | 共享值编辑：值拾取器与快照、无头值会话、形状树、变量墙、窗口规则选择与 look-pick 契约；`net10.0-windows10.0.19041`，引用 Contracts、Domain、Localization 与 Core | Avalonia、窗口、WebView、项目文档读写 |
 | `WhaleGenie.Domain` | 宏文档模型、工程文档、设计期检查、包读写、图片文件与尺寸、热字串识别与录制步骤构建 | Avalonia、窗口、ViewModel、MCP、设备控制 |
@@ -102,7 +102,7 @@ OpenCV、Playwright、FlaUI 等原生依赖，这条边界由工程引用直接�
 应用层走，因为运行、触发器和无窗口服务都要读它们。`LanguageRefresh.cs`（驱动 Avalonia 绑定刷新）
 留在界面工程，因为它依赖窗口。
 
-`WhaleGenie.Mcp` 不引用界面工程。直接控制、运行宏和读运行日志这三类工具留在
+`WhaleGenie.Mcp` 不引用界面工程。机器控制与运行宏工具已删除，读运行日志的工具留在
 `src/WhaleGenie.App/Mcp/`；`McpServerHost` 扫描 `WhaleGenie.Mcp` 与 `WhaleGenie.App` 两个程序集，
 按类型从容器取实例，组合根不再列 owner 清单。协议与草稿本身因此可以脱离窗口编译和测试。
 `--mcp` 在 Avalonia 之前分派：窗口化运行由界面工程注册 Avalonia 的调度器与窗口让位，无窗口运行
@@ -130,7 +130,7 @@ DXGI、Direct3D、GDI 与 SharpHook 的调用留在各自工程。引擎与界�
 | `AppServices` | 应用层组合根；注册项目、设备层、触发器、草稿、MCP 服务与工具，窗口与无窗口两种形态共用 |
 | `WindowedServices` | 窗口化组合根；在应用层图上补窗口与主 ViewModel |
 | `Runtime/SharedDevices.cs` | 持有进程共享的 `WindowsDeviceLayer`，负责预热与最终释放 |
-| `Runtime/RunFactory.cs` | 调试、触发器和 MCP 共用的 `MacroRunner` 装配入口 |
+| `Runtime/RunFactory.cs` | 调试运行与触发器共用的 `MacroRunner` 装配入口 |
 | `Runtime/SystemState.cs` | 全程序唯一的系统开关；页面、热键与窗口写同一个对象，触发宿主跟随它启停触发器 |
 | `Runtime/TriggerRuntime.cs` | 持有触发器服务、共享设备层及不可变运行快照 |
 
@@ -145,7 +145,7 @@ DXGI、Direct3D、GDI 与 SharpHook 的调用留在各自工程。引擎与界�
 表达式的求值本机实测约 1.2 µs 一次（命中缓存约 0.7 µs），换不来一次缓存的复杂度，因此不缓存：
 一个字段的值可能在同一次运行里被后面的步骤改掉，缓存只有键正确才安全。
 
-无界面启动到自检完成（`--mcp-doctor`，49 个工具、32 项检查，Release）本机实测约 1.55 s；网页壳本身
+无界面启动到自检完成（`--mcp-doctor`，26 个工具、33 项检查，Release）本机实测约 1.55 s；网页壳本身
 （构建产物 `webui/dist/index.html`，headless Edge 从本地静态服务加载）DOMContentLoaded 73–101 ms、
 load 94–131 ms（多次）。这两段都不含 WebView2 的创建与首帧。
 
@@ -169,7 +169,7 @@ Playwright 点开第一个宏、等 `wg-graph-page` 可见。
 | --- | --- |
 | [architecture/execution-and-devices.md](architecture/execution-and-devices.md) | 运行、草稿与录制链路；执行引擎、动作目录、变量与并发；设备契约和画面获取 |
 | [architecture/core-api.md](architecture/core-api.md) | 引擎的公共面分档、公共 API 基线的维护、打包与 XML 文档债务 |
-| [architecture/interface.md](architecture/interface.md) | 状态边界、步骤与条件编辑器、主题资源、窗口覆盖层、网页设置页与关于页 |
+| [architecture/interface.md](architecture/interface.md) | 状态边界、图编辑与共享值编辑、主题资源、窗口覆盖层、网页设置页与关于页 |
 | [architecture/surfaces-migration.md](architecture/surfaces-migration.md) | 轮盘、宏菜单与界面宏浮层迁往 Lit 的记录：透明宿主、桥多通道、契约、阶段与真机验收清单 |
 | [architecture/native-surfaces.md](architecture/native-surfaces.md) | 永久保留的原生窗口、契约与退役清单 |
 | [architecture/state-and-mcp.md](architecture/state-and-mcp.md) | 宏包与项目模型、包外状态、MCP 传输、权限、草稿、读写契约和审计 |

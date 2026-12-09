@@ -39,11 +39,12 @@ XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口�
 
 图编辑的界面在网页壳（§7.6）：`graph-page.ts` 读取/保存独立 `.graph.json` 与宏包里的
 `MacroItem.Graph`，`graph-workbench.ts` 组合画布与参数面板；C# 只保留 `GraphSessionBridge` 的
-`graph.snapshot/apply/open/save/openMacro/saveMacro` 与文件 I/O。
+`graph.snapshot/apply/open/save/current/actions/openMacro/saveMacro` 与文件 I/O。
 `MacroStep.Detail`/`InputMark`/`MetaSummary`、`StepLists` 与 `ActionSemantics` 仍是运行与防御校验的
 读法来源；页面不另写第二套字段规则，字段规则来自 `ActionSemantics.json`。共享值编辑仍在 C#：
 `WhaleGenie.ValueEditing` 的 `ValuePickerViewModel`/`HeadlessValueSession` 服务运行断点，页面只画
-`EditorValueSnapshot` 并回传值命令。
+`EditorValueSnapshot` 并回传值命令。桥方法、运行与取值编辑的实现细节见文末的
+[实现记录](#图编辑与共享值编辑的实现记录)。
 
 ### 7.3 主题资源
 
@@ -107,8 +108,7 @@ XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口�
 打开前用 `ProjectTriggers.HasContextMenuRule` 判定，默认页和通用页不算程序规则，未命中时调用键保留
 普通按键行为。置顶记忆同样走 `settings.menu.rememberPin`。
 
-悬浮菜单规则、轮盘场景和编辑器/宏触发里的窗口规则字段共用一个 `wg-window-rule` 对话框；编辑器里只写
-标题的字段用较短的 `wg-window-list` 列表。两者都从 `window.list` 取当前打开的窗口，`window.pick`
+悬浮菜单规则与轮盘场景共用一个 `wg-window-rule` 对话框。两者都从 `window.list` 取当前打开的窗口，`window.pick`
 经 `WindowPickHostHolder` 打开原生 `WindowPickWindow` 框和共享 `picker-bubble` 取得一个窗口。规则本身由页面编辑后经
 `settings.menu.rule.*` / `settings.wheel.scene.*` 写回项目。轮盘的扇区动作在网页里选宏、备注和图标，
 位置坐标与扇区几何由 C# 的 `WheelGeometry` 算好后随快照返回，保证编辑器和实时轮盘不会各画一套。
@@ -136,37 +136,34 @@ XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口�
 > 已落地：桥按 `Main/Menu/Wheel/Panel/Workbench` 路由；`surface.menu.*`、`surface.wheel.*`、
 > `surface.panel.*` 的命令、快照与页面类型已生成；工作台是第二个网页壳窗口，不是浮层。
 
-网页壳是程序的主界面：主壳放标题栏、导航、宏列表、公共宏库、按键替换与设置；编辑器与运行调试在独立的
+网页壳是程序的主界面：主壳放标题栏、导航、宏列表、公共宏库、按键替换与设置；图页与运行调试在独立的
 **宏工作台**窗口，两个窗口都绘制网页，由各自的 WebView 控件承载。系统开关、触发器、悬浮菜单、轮盘、
 浮层、后台问话、恢复/未保存流程以及文件与导入/导出编排都不再挂在一个原生主窗上；主壳接管
-ProjectSession、NativeSurfaceHost 与 TriggerHost，工作台只共享 `BridgeServer`、工程、编辑器文档集
-与运行会话。设置页、运行面板、编辑器、关于与帮助都已走网页入口；`MainViewModel` 只为原生拾取器
+ProjectSession、NativeSurfaceHost 与 TriggerHost，工作台只共享 `BridgeServer`、工程、未保存的图文档集
+与运行会话。设置页、运行面板、图页、关于与帮助都已走网页入口；`MainViewModel` 只为原生拾取器
 转发项目视图，项目替换与未保存询问由
 `ProjectSession`/`ShellProjectChangeGuard` 负责。窗口本体 `WebShellWindow` 只保留外框
 职责——尺寸、窗口状态、拖动与缩放——其余全部是页面的事；页面画的四边/角手柄经
 `window.resize` 把方向交回来，窗口换成对应 `HT*` 的边框消息，网页视图盖住客户区时也能拉伸。
 
-关闭窗口或退出时有未保存宏，原生侧不再直接弹 `ConfirmDialog`，而是通过
-`editor.leaveAsked` 请网页画同一个“保存 / 不保存 / 取消”对话框，页面以 `editor.leaveAnswered`
-交回结果；页面未 ready 或重载时由 `PromptBridge`/`overlay/prompt` 的网页问话浮层接住，不再回退原生框。
+关闭窗口或退出时有未保存的修改，宿主通过问话层（`IUserPrompt`）问「保存 / 不保存 / 取消」，网页侧由
+`prompt.respond` / `dialog.respond` 交回答案；页面未 ready 或重载时由 `PromptBridge`/`overlay/prompt` 的
+网页问话浮层接住，不再回退原生框。图页的未保存状态由 `graph.current` 告诉宿主（见文末的[实现记录](#图编辑与共享值编辑的实现记录)），
+没有 `editor.leaveAsked` 这样的通道。
 
 导航默认落在宏列表，`#home` 只作为旧地址的别名，不保留第二个页面。活动栏主区固定宏、公共宏库与
 按键替换，底部常驻系统开关与
 开关键：`system.state` 给初始快照，`system.changed` 在开关、设置快捷键或配置变化后推送；组合键由
 页面按 `+` 拆行显示，但键名与“未设置”的说法由程序给出。公共宏库按“无触发的可调用宏”工作：库页
-管理本机条目、可新建空白条目并从宏包导入；工程包的内嵌库随工程打开。编辑器把两处条目都作为当前宏
-的子宏候选，按「来源 + id + 版本」成行；同 id 不同版本全部显示，点哪一行复制哪一行，不自动取高版本。
-子宏页签的“新建”只开草稿，确认保存后才进入父宏列表；旁边的“导入”从公共宏库、当前工程或配置文件
-取一份，作为子宏打开。子宏命名、复制、调用步骤、保存时替换/追加及“是否还能删除”的判断由
-`SubMacroEditor` 的纯规则给出；步骤树的查找、深拷贝与剪贴板数组由 `StepTree` 给出。会话本身只负责在确认
-后修改文档和换列表。
+管理本机条目、可新建空白条目并从宏包导入；工程包的内嵌库随工程打开。宏编辑只有图页一种形态：它一次编辑
+一个宏体（工程宏或包里的宏），没有文档页签，也没有子宏页签；子宏的声明与调用步骤随宏体一起保存。
 
 分层是一条硬边界：
 
 | 层 | 位置 | 职责 |
 | --- | --- | --- |
 | 宿主适配 | `src/WhaleGenie/Web/` | `WebShellWindow`（主壳与工作台共用的外框与网页装载）、`WorkbenchWindowHost`（工作台窗口、关闭询问与焦点回主壳）、`ShellWindowRegistry`（活动窗口/拾取器）、`WebOverlayWindow`（透明浮层与问话宿主）、`PromptOverlayHost`（固定 520×400 问话窗口）、`OverlayProbeWindow`（Debug 首帧探针）各自持有 `NativeWebView`；`WebBridge` 只做网页消息与桥之间的管道 |
-| 桥协议与处理器 | `src/WhaleGenie.App/Bridge/` | `BridgeServer` 路由请求/应答/事件；全部处理器（应用、字符串、主题、窗口、项目、系统、公共宏库、编辑器、设置、运行、问话）与端口在此；UI 只实现端口 |
+| 桥协议与处理器 | `src/WhaleGenie.App/Bridge/` | `BridgeServer` 路由请求/应答/事件；全部处理器（应用、字符串、主题、窗口、项目、系统、公共宏库、图、设置、运行、问话）与端口在此；UI 只实现端口 |
 | 触发会话与原生面 | `src/WhaleGenie/Runtime/` | `TriggerHost` 持系统热键、计划与声音（只在主壳）；`NativeSurfaceHost` 持菜单、轮盘、浮层与前台订阅；`RunQuestionHost` 编排后台问话；`ProjectSession` 持恢复与未保存流程；`SystemState`（App）是页面/热键/窗口共写的开关 |
 | 网页前端 | `webui/` | Lit 组件、桥客户端、词表与主题 store、mock 宿主 |
 
@@ -189,14 +186,15 @@ C# 保留执行、文件与 MCP 快照的权威。当前过渡期内 `ProjectWor
 整包下发，页面没有回退逻辑；主题经 `ThemeController` 应用并落盘，页面用 Fluent 令牌铺色，不读
 设置文件。页面文案硬编码由同一条测试拦住（见 `WebUiBoundaryTests`）。
 
-## 图编辑与共享值编辑
+## 图编辑与共享值编辑的实现记录
 
 图编辑的交互、布局、命中测试、草稿与撤销在 `webui/`：`features/graph/graph-page.ts` 提供独立
 `.graph.json` 与宏包宏体的读取与保存，`graph-workbench.ts` 组合画布与参数面板，`graph-editor.ts`
 是唯一接触 `@hidemikimura/canvas-flow` 的适配层，校验规则来自 `action-semantics.generated.ts`。C#
-只保留 `GraphSessionBridge` 的 `graph.snapshot/apply/open/save` 与
+只保留 `GraphSessionBridge` 的 `graph.snapshot/apply/open/save/current/actions` 与
 `graph.openMacro/saveMacro`：它携带当前图与 `revision`，保存前由 `GraphValidator` 做运行时防御
-校验；宏包写入经 `IPackageStore`，不把归档格式带到桥里。工作台不再有 `editor.*` 命令，也没有宏页签；
+校验；宏包写入经 `IPackageStore`，不把归档格式带到桥里。页面停手后经 `graph.current` 把当前图推给
+宿主，宿主据此置脏并在退出路径发问；`graph.actions` 下发动作的本地化名称与分类。工作台不再有 `editor.*` 命令，也没有宏页签；
 主窗口打开图页只是把工作台带到前面。
 
 图宏的默认运行由 `RunViewModel` 交给 `MacroGraphRunner`：`MacroGraphExecutor` 先校验并用
@@ -213,9 +211,7 @@ C# 保留执行、文件与 MCP 快照的权威。当前过渡期内 `ProjectWor
 `ApplyPick` 把结果写回同一个 `StepParameterViewModel`。窗口规则表单、元素候选、键位和浏览器选择器
 文本都在网页；原生拾取器打开前仍由 `AppWindows.StepAside` 让开鲸灵窗口。
 
-动作表单的图片字段由 `ActionImagePreviews` 把文件读成 `data:` 预览，页面只显示缩略图和不可读
-原因；区域/颜色点/键位序列通过索引把结果写回对应行。窗口规则对话框复用 `wg-window-rule`，
-`editor.actionWindowPreview` 返回“现在会认到”的窗口列表。偏差点选由 `LookPickBridge` 把请求推到
+偏差点选由 `LookPickBridge` 把请求推到
 `BridgeSurface.Workbench`，由工作台页面内的 `wg-look-pick` 模态承接；冻结画面、框与颜色行仍由页面
 绘制，行的新增/编辑/删除在 `wg-look-entries`。它是工作台内的卡片，不另开窗口，卡片外的桌面保持活动。
 打开拾取器只查找基准色锚点，不执行保存用的完整 `points` 行——空行或半填行不能阻止补全。
@@ -224,7 +220,7 @@ C# 保留执行、文件与 MCP 快照的权威。当前过渡期内 `ProjectWor
 右键编辑调用同一个 `wg-value-editor`，不另造行文本窗口。`WorkbenchLookPickPresenter` 只负责把工作台
 窗口带到前面，不再创建第二块 WebView。
 
-编辑器拾取与运行查看共用 `LookView`/`LookMark`：图像、原图尺寸、发送图尺寸、屏幕原点、中心、标记的
+取值编辑的拾取与运行查看共用 `LookView`/`LookMark`：图像、原图尺寸、发送图尺寸、屏幕原点、中心、标记的
 位置/尺寸/角色/分数/文字和 `Kind`/`Minimum`/`Note`/`Source`/`Method`/图片序号。合同只带原始值，网页按
 `Look.*` 词表格式化。`wg-look-pick` 是编辑壳，`wg-look-view` 是只读壳；画布、缩放、标记与命中模型由
 `features/look/` 共用。`RunLook` 随 `run.look` 推 320px 缩略图与全部元数据；打开查看器时
@@ -232,8 +228,8 @@ C# 保留执行、文件与 MCP 快照的权威。当前过渡期内 `ProjectWor
 原图。`run.lookSelect` 固定一帧，`run.lookLatest` 清除固定；失败步骤强制回到它自己的帧。步骤行的
 `hasLook` 由 `RunNode` 推出，`OutcomeKind` 保留引擎的稳定结局标记供页面着色，显示文字仍由
 `Outcome` 提供。运行调试页的宏列表、命令条、步骤、变量/取景检查器和日志共用同一份 `RunState` 快照；
-页面只保留一份由推送合并出的当前帧列表，历史归属和淘汰仍以 C# 的 `LookHistory` 为准。断点条件不借用
-编辑器动作表单：`run.breakpointValue` 用同一套 `ValuePickerViewModel`/`wg-value-editor` 打开和回写，
+页面只保留一份由推送合并出的当前帧列表，历史归属和淘汰仍以 C# 的 `LookHistory` 为准。断点条件用
+`run.breakpointValue`：同一套 `ValuePickerViewModel`/`wg-value-editor` 打开和回写，
 `run.breakpointRule` 只写命中次数时保留原表达式。
 
 网页侧的页面状态在 `features/graph/`：`graph-page.ts` 负责文件选择与下载，`graph-workbench.ts`

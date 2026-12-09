@@ -59,8 +59,8 @@
 
 两个等式不要混：文件用 `JsonNode.DeepEquals`，模型用测试侧的结构比较器。`ToJson` 相等分不清
 `Formula.Text("{\"name\":\"窗口\"}")` 与 `Formula.Name("窗口")`，窗口规则写成变量与写成字面量
-在文件里都是对象。行单元格的载荷由 `EditorValueParts` 在快照与命令之间双向转换，页面只收发 parts；行本身在
-`Editing/Value/RowShapes` 里完成数字/名字/矩形与 parts 的纯变换。
+在文件里都是对象。值编辑的模型现在在 `WhaleGenie.ValueEditing`（`Value/` 的拾取器、`Editor/` 的形状树、
+`Variables/` 的变量墙）；旧编辑栈的 `EditorValueParts` 与 `Editing/Value/RowShapes` 已随它一起删除。
 
 改了字段形状、行表列或 `ValueOf` 一类读取路径时，先加一条会失败的生成器断言，再改实现。
 已保存的项目包用 `tools/WhaleGenie.ProjectScan` 只读扫描，报告不自动修。
@@ -70,7 +70,7 @@
 Stryker.NET 5.1.0 由 `.config/dotnet-tools.json` 固定；先 `dotnet tool restore`，再按要跑的范围：
 
 ```powershell
-pwsh tools/stryker.ps1 -Target domain   # 或 editing / all
+pwsh tools/stryker.ps1 -Target domain   # 或 all
 ```
 
 脚本把配置生成到 `TestResults/Stryker/run`，报告写到 `TestResults/Stryker/`，两者都不提交。它只在
@@ -92,10 +92,8 @@ pwsh tools/stryker.ps1 -Target domain   # 或 editing / all
 | 库仓的 `devices-window`（`WindowRule`、`WindowHow`） | 39 | 89.74% |
 | 库仓的 `devices-files`（`DelimitedFile`） | 47 | 74.47% |
 | 库仓的 `rules`（`StepMeta`、`HitSort`、`StepChecks`、`CallBinder`、`RetryPolicy`、`WheelPlan`、`CountPlan`、`LoopControl`、`FileOrder`、`TableColumns` 等） | 566 | 85.16% |
-| Editing 的 `RowShapes.cs`、`EditorValueParts.cs` | 67 | 100% |
 
-Editing 只变异纯行变换与 parts 转换（67 个计分变异，100%）；行 VM 里的显示、占位、`Prepare`/`Remove`
-不在变异范围。Stryker 的 CompileError 与 Ignored 不计分。
+Stryker 的 CompileError 与 Ignored 不计分。
 
 库仓的 `tools/stryker.ps1` 按区域跑（`formula-json`、`recording`、`expressions-value`、
 `expressions-writer`、`rules`、`devices-names`、`devices-colour`、`devices-window`、
