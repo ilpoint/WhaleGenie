@@ -200,7 +200,6 @@ export class WgRun extends LitElement {
               })}
             </div>
             <wg-value-editor
-              .controlled=${true}
               .snapshot=${this.breakpointValue}
               .onCommand=${(action: string, params?: Record<string, unknown>) =>
                 void this.breakpointValueCommand(action, params ?? {})}

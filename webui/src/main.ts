@@ -32,6 +32,7 @@ import './features/overlay/panel.js';
 import './features/overlay/picker-bubble.js';
 import './features/overlay/look-pick.js';
 import './features/dialogs/prompt.js';
+import './shared/value-editor/value-editor.js';
 import { installFocusReporting } from './shared/focus/focus.js';
 import './app/shell.js';
 import './app/workbench.js';
