@@ -5,13 +5,13 @@ import type { NodeHighlight } from '../src/features/graph/run-highlight.js';
 import type { RunNode } from '../src/shared/bridge/generated/types.js';
 
 class FakeCanvas implements WorkbenchCanvas {
-  loaded: GraphDocument | null = null;
+  synced: GraphDocument | null = null;
   highlights: Map<string, NodeHighlight> | null = null;
   handler: ((document: GraphDocument) => void) | null = null;
   disposed = false;
 
-  load(document: GraphDocument): void {
-    this.loaded = document;
+  sync(document: GraphDocument): void {
+    this.synced = document;
   }
 
   onChange(handler: ((document: GraphDocument) => void) | null): void {
@@ -52,8 +52,19 @@ describe('graph workbench', () => {
     const canvas = new FakeCanvas();
     const workbench = new GraphWorkbench(canvas, graph());
 
-    expect(canvas.loaded).toBe(workbench.document);
+    expect(canvas.synced).toBe(workbench.document);
     expect(workbench.canUndo).toBe(false);
+  });
+
+  it('leaves the canvas alone when the edit came from the canvas', () => {
+    const canvas = new FakeCanvas();
+    const workbench = new GraphWorkbench(canvas, graph());
+    const shown = canvas.synced;
+
+    canvas.emit(graph(5));
+
+    expect(workbench.document.nodes[0]?.params['times']).toBe(5);
+    expect(canvas.synced).toBe(shown);
   });
 
   it('records a canvas edit in history and tells the host', () => {

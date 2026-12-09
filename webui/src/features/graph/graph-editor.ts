@@ -1,6 +1,7 @@
 import '@hidemikimura/canvas-flow/lit';
 import type { CanvasFlowEditor } from '@hidemikimura/canvas-flow/lit';
-import { fromCanvasGraph, toCanvasGraph } from './graph-adapter.js';
+import { fromCanvasGraph, toCanvasGraph, type CanvasGraph } from './graph-adapter.js';
+import { applyOps, planSync, type CanvasSurface } from './graph-sync.js';
 import type { GraphDocument } from './graph-model.js';
 import { highlightKind, type NodeHighlight } from './run-highlight.js';
 
@@ -32,7 +33,7 @@ export class GraphEditor {
       this.ready = true;
       this.applyTheme();
       if (this.document) {
-        this.loadIntoCanvas(this.document);
+        this.syncIntoCanvas(this.document);
       }
       this.readyHandler?.();
     });
@@ -42,7 +43,7 @@ export class GraphEditor {
         return;
       }
 
-      this.document = fromCanvasGraph(this.document, this.element.toJSON() as never);
+      this.document = fromCanvasGraph(this.document, this.element.toJSON() as CanvasGraph);
       this.changeHandler?.(this.document);
     });
   }
@@ -58,24 +59,65 @@ export class GraphEditor {
     this.changeHandler = handler;
   }
 
-  load(document: GraphDocument): void {
+  /**
+   * Brings the canvas in line with a document. Nothing is reloaded: the component keeps its
+   * selection, its viewport and its own history, and only what differs is touched.
+   */
+  sync(document: GraphDocument): void {
     this.document = document;
     if (this.ready) {
-      this.loadIntoCanvas(document);
+      this.syncIntoCanvas(document);
     }
   }
 
-  private loadIntoCanvas(document: GraphDocument): void {
-    const canvas = toCanvasGraph(document);
-    // A programmatic load also raises the canvas component's graph-change; without this guard the
-    // page would treat its own load as an edit and rebuild the workbench again.
+  private syncIntoCanvas(document: GraphDocument): void {
+    if (!this.element.editor) {
+      return;
+    }
+
+    const current = this.element.toJSON() as CanvasGraph;
+    const ops = planSync(current, toCanvasGraph(document));
+    // A change made through the component's API raises its graph-change as well; without this guard
+    // the page would treat its own sync as an edit and record an undo step for it.
     this.suppressChange = true;
     try {
-      this.element.load({ nodes: canvas.nodes as never, edges: canvas.edges as never, groups: canvas.groups });
+      applyOps(this.surface(), ops);
     } finally {
       this.suppressChange = false;
     }
-    this.applyTheme();
+  }
+
+  private surface(): CanvasSurface {
+    const element = this.element;
+    return {
+      addNode: (node) => {
+        element.addNode(node);
+      },
+      removeNode: (id) => {
+        element.removeNode(id);
+      },
+      updateNode: (id, patch) => {
+        element.updateNode(id, patch);
+      },
+      addEdge: (edge) => {
+        element.addEdge(edge);
+      },
+      removeEdge: (id) => {
+        element.removeEdge(id);
+      },
+      addGroup: (group) => {
+        element.addGroup(group);
+      },
+      updateGroup: (id, patch) => {
+        element.updateGroup(id, patch);
+      },
+      removeGroup: (id) => {
+        element.removeGroup(id);
+      },
+      requestRender: () => {
+        element.editor?.requestRender();
+      },
+    };
   }
 
   read(): GraphDocument | null {

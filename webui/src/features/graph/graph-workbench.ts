@@ -14,7 +14,7 @@ import type { RunNode } from '../../shared/bridge/generated/types.js';
  * in a recording stub instead. Keeping this seam means the document logic never imports the canvas.
  */
 export interface WorkbenchCanvas {
-  load(document: GraphDocument): void;
+  sync(document: GraphDocument): void;
   onChange(handler: ((document: GraphDocument) => void) | null): void;
   setRunHighlights(highlights: Map<string, NodeHighlight>): void;
   dispose(): void;
@@ -151,7 +151,7 @@ export class GraphWorkbench {
   private reload(document: GraphDocument): void {
     this.suppress = true;
     try {
-      this.canvas.load(document);
+      this.canvas.sync(document);
     } finally {
       this.suppress = false;
     }
