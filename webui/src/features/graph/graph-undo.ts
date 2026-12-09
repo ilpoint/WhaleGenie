@@ -28,6 +28,11 @@ export class GraphUndoStack {
     this.future.length = 0;
   }
 
+  /** Replaces the current document without adding a step: one gesture is one undo step. */
+  replace(next: GraphDocument): void {
+    this.current = next;
+  }
+
   undo(): GraphDocument | null {
     const previous = this.past.pop();
     if (!previous) {

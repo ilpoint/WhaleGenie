@@ -16,6 +16,7 @@ export class GraphEditor {
   private document: GraphDocument | null = null;
   private changeHandler: ((document: GraphDocument) => void) | null = null;
   private selectHandler: ((nodeId: string | null) => void) | null = null;
+  private gestureHandler: ((active: boolean) => void) | null = null;
   private readyHandler: (() => void) | null = null;
   private suppressChange = false;
   private ready = false;
@@ -29,6 +30,10 @@ export class GraphEditor {
     this.element.style.width = '100%';
     this.element.style.height = '100%';
     host.append(this.element);
+
+    this.element.addEventListener('pointerdown', this.onPointerDown);
+    window.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('pointercancel', this.onPointerUp);
 
     this.element.addEventListener('ready', () => {
       this.ready = true;
@@ -67,6 +72,14 @@ export class GraphEditor {
   /** The node the canvas has selected, or null while nothing is; the first one when several are. */
   onSelect(handler: ((nodeId: string | null) => void) | null): void {
     this.selectHandler = handler;
+  }
+
+  /**
+   * Whether a pointer gesture on the canvas is open. A drag reports a change for every step; the
+   * document history wants one step for the whole gesture.
+   */
+  onGesture(handler: ((active: boolean) => void) | null): void {
+    this.gestureHandler = handler;
   }
 
   /**
@@ -180,6 +193,17 @@ export class GraphEditor {
   }
 
   dispose(): void {
+    this.element.removeEventListener('pointerdown', this.onPointerDown);
+    window.removeEventListener('pointerup', this.onPointerUp);
+    window.removeEventListener('pointercancel', this.onPointerUp);
     this.element.remove();
   }
+
+  private readonly onPointerDown = (): void => {
+    this.gestureHandler?.(true);
+  };
+
+  private readonly onPointerUp = (): void => {
+    this.gestureHandler?.(false);
+  };
 }

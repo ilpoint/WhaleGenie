@@ -38,6 +38,22 @@ export class WgGraphPage extends LitElement {
   @state()
   private problems: GraphProblem[] = [];
 
+  @state()
+  private canUndo = false;
+
+  @state()
+  private canRedo = false;
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    window.addEventListener('keydown', this.onKeyDown, true);
+  }
+
+  disconnectedCallback(): void {
+    window.removeEventListener('keydown', this.onKeyDown, true);
+    super.disconnectedCallback();
+  }
+
   static styles = css`
     :host {
       display: grid;
@@ -151,6 +167,8 @@ export class WgGraphPage extends LitElement {
         <button type="button" ?disabled=${this.blocked} @click=${this.onSave}>${t('Common.Save')}</button>
         <button type="button" @click=${this.onOpenMacro}>${t('Graph.OpenMacro')}</button>
         <button type="button" ?disabled=${this.blocked} @click=${this.onSaveMacro}>${t('Graph.SaveMacro')}</button>
+        <button type="button" ?disabled=${!this.canUndo} @click=${this.onUndo}>${t('Graph.Undo')}</button>
+        <button type="button" ?disabled=${!this.canRedo} @click=${this.onRedo}>${t('Graph.Redo')}</button>
         <span class="node-count" data-count=${this.document.nodes.length}></span>
         <span class="problem">${this.problem}</span>
       </div>
@@ -166,7 +184,8 @@ export class WgGraphPage extends LitElement {
         </aside>
         <div class="canvas">
           ${keyed(this.graphKey, html`
-            <wg-graph-workbench .initial=${this.document} @graph-change=${this.onChanged}></wg-graph-workbench>
+            <wg-graph-workbench .initial=${this.document} @graph-change=${this.onChanged}
+              @history-change=${this.onHistory}></wg-graph-workbench>
           `)}
         </div>
       </div>
@@ -236,6 +255,47 @@ export class WgGraphPage extends LitElement {
       (Element & { revealNode?: (id: string) => void }) | null;
     workbench?.revealNode?.(nodeId);
   }
+
+  private onHistory(event: CustomEvent<{ canUndo: boolean; canRedo: boolean }>): void {
+    this.canUndo = event.detail.canUndo;
+    this.canRedo = event.detail.canRedo;
+  }
+
+  private onUndo(): void {
+    this.workbench()?.undo?.();
+  }
+
+  private onRedo(): void {
+    this.workbench()?.redo?.();
+  }
+
+  private workbench(): (Element & { undo?: () => boolean; redo?: () => boolean }) | null {
+    return this.renderRoot.querySelector('wg-graph-workbench');
+  }
+
+  /**
+   * Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y undo and redo the document. The canvas library answers the same
+   * keys with its own history, so the event is marked handled before it reaches the document; a text
+   * field keeps its own undo and is left alone.
+   */
+  private readonly onKeyDown = (event: KeyboardEvent): void => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || isEditable(event)) {
+      return;
+    }
+
+    const key = event.key.toLowerCase();
+    const redo = (key === 'z' && event.shiftKey) || key === 'y';
+    if (!redo && key !== 'z') {
+      return;
+    }
+
+    event.preventDefault();
+    if (redo) {
+      this.onRedo();
+    } else {
+      this.onUndo();
+    }
+  };
 
   /** Whether saving is refused: the validator found something, and the host would refuse it too. */
   private get blocked(): boolean {
@@ -328,6 +388,27 @@ function bridgeMessage(error: unknown, fallback: string): string {
 }
 
 export { bridgeMessage };
+
+/** Whether the key belongs to a text field, which keeps its own undo. */
+function isEditable(event: Event): boolean {
+  const path = event.composedPath();
+  for (const entry of path) {
+    if (!(entry instanceof Element)) {
+      continue;
+    }
+
+    const tag = entry.tagName.toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+      return true;
+    }
+
+    if (entry instanceof HTMLElement && entry.isContentEditable) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 function emptyGraph(): GraphDocument {
   return {

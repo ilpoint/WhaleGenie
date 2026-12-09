@@ -18,6 +18,7 @@ export interface WorkbenchCanvas {
   sync(document: GraphDocument): void;
   onChange(handler: ((document: GraphDocument) => void) | null): void;
   onSelect(handler: ((nodeId: string | null) => void) | null): void;
+  onGesture(handler: ((active: boolean) => void) | null): void;
   focus(nodeId: string): void;
   setRunHighlights(highlights: Map<string, NodeHighlight>): void;
   dispose(): void;
@@ -39,6 +40,8 @@ export class GraphWorkbench {
   private readonly hooks: GraphWorkbenchHooks;
   private selectedId: string | null = null;
   private suppress = false;
+  private gesture = false;
+  private stepped = false;
 
   constructor(canvas: WorkbenchCanvas, initial: GraphDocument, hooks: GraphWorkbenchHooks = {}) {
     this.canvas = canvas;
@@ -47,6 +50,12 @@ export class GraphWorkbench {
     this.canvas.onChange((document) => this.accept(document));
     this.canvas.onSelect((nodeId) => {
       this.select(nodeId);
+    });
+    this.canvas.onGesture((active) => {
+      this.gesture = active;
+      if (!active) {
+        this.stepped = false;
+      }
     });
     this.reload(initial);
   }
@@ -156,7 +165,14 @@ export class GraphWorkbench {
       return;
     }
 
-    this.history.push(document);
+    // A drag reports a change for every step it takes; the whole gesture is one undo step.
+    if (this.gesture && this.stepped) {
+      this.history.replace(document);
+    } else {
+      this.history.push(document);
+      this.stepped = this.gesture;
+    }
+
     this.hooks.changed?.(document);
   }
 
@@ -215,6 +231,26 @@ export class WgGraphWorkbench extends LitElement {
     this.workbench?.focus(nodeId);
   }
 
+  get canUndo(): boolean {
+    return this.workbench?.canUndo ?? false;
+  }
+
+  get canRedo(): boolean {
+    return this.workbench?.canRedo ?? false;
+  }
+
+  undo(): boolean {
+    const done = this.workbench?.undo() ?? false;
+    this.announce();
+    return done;
+  }
+
+  redo(): boolean {
+    const done = this.workbench?.redo() ?? false;
+    this.announce();
+    return done;
+  }
+
   protected firstUpdated(): void {
     void this.mount();
   }
@@ -247,6 +283,7 @@ export class WgGraphWorkbench extends LitElement {
     this.workbench = new GraphWorkbench(new GraphEditor(host), initial, {
       changed: (document) => {
         this.refreshFields();
+        this.announce();
         this.dispatchEvent(new CustomEvent('graph-change', { detail: document }));
       },
       selected: (nodeId) => {
@@ -255,6 +292,14 @@ export class WgGraphWorkbench extends LitElement {
         this.dispatchEvent(new CustomEvent('node-selected', { detail: nodeId }));
       },
     });
+    this.announce();
+  }
+
+  /** Tells the page what the history can do now, so its undo and redo buttons stay honest. */
+  private announce(): void {
+    this.dispatchEvent(new CustomEvent('history-change', {
+      detail: { canUndo: this.canUndo, canRedo: this.canRedo },
+    }));
   }
 
   private get selectedLabel(): string {

@@ -9,6 +9,7 @@ class FakeCanvas implements WorkbenchCanvas {
   highlights: Map<string, NodeHighlight> | null = null;
   handler: ((document: GraphDocument) => void) | null = null;
   selectHandler: ((nodeId: string | null) => void) | null = null;
+  gestureHandler: ((active: boolean) => void) | null = null;
   focused: string | null = null;
   disposed = false;
 
@@ -22,6 +23,10 @@ class FakeCanvas implements WorkbenchCanvas {
 
   onSelect(handler: ((nodeId: string | null) => void) | null): void {
     this.selectHandler = handler;
+  }
+
+  onGesture(handler: ((active: boolean) => void) | null): void {
+    this.gestureHandler = handler;
   }
 
   focus(nodeId: string): void {
@@ -44,6 +49,10 @@ class FakeCanvas implements WorkbenchCanvas {
 
   select(nodeId: string | null): void {
     this.selectHandler?.(nodeId);
+  }
+
+  gesture(active: boolean): void {
+    this.gestureHandler?.(active);
   }
 }
 
@@ -151,6 +160,37 @@ describe('graph workbench', () => {
 
     expect(workbench.selected).toBe('delay');
     expect(canvas.focused).toBe('delay');
+  });
+
+  it('keeps one undo step for a whole drag gesture', () => {
+    const canvas = new FakeCanvas();
+    const workbench = new GraphWorkbench(canvas, graph());
+
+    canvas.gesture(true);
+    canvas.emit(graph(3));
+    canvas.emit(graph(4));
+    canvas.emit(graph(5));
+    canvas.gesture(false);
+
+    expect(workbench.document.nodes[0]?.params['times']).toBe(5);
+    expect(workbench.undo()).toBe(true);
+    expect(workbench.document.nodes[0]?.params['times']).toBe(2);
+    expect(workbench.canUndo).toBe(false);
+  });
+
+  it('starts a new undo step for the next edit after a gesture', () => {
+    const canvas = new FakeCanvas();
+    const workbench = new GraphWorkbench(canvas, graph());
+
+    canvas.gesture(true);
+    canvas.emit(graph(3));
+    canvas.gesture(false);
+    canvas.emit(graph(4));
+
+    workbench.undo();
+    expect(workbench.document.nodes[0]?.params['times']).toBe(3);
+    workbench.undo();
+    expect(workbench.document.nodes[0]?.params['times']).toBe(2);
   });
 
   it('applies parameter edits onto an undoable document', () => {
