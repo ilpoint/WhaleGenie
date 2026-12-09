@@ -23,6 +23,7 @@ export type BridgeMethod =
   | 'graph.save'
   | 'graph.saveMacro'
   | 'graph.snapshot'
+  | 'graph.value'
   | 'icon.names'
   | 'icon.path'
   | 'library.create'

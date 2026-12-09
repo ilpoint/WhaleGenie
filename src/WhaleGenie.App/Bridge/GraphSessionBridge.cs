@@ -18,7 +18,7 @@ namespace WhaleGenie.Bridge;
 /// graph file and a macro's own body are both documents here, and the macro commands write the
 /// edited graph back to the package that carries it.
 /// </summary>
-internal sealed class GraphSessionBridge(
+internal sealed partial class GraphSessionBridge(
     GraphDocumentService graphs,
     ProjectWorkspace? workspace = null,
     ProjectFileService? files = null,
@@ -34,6 +34,7 @@ internal sealed class GraphSessionBridge(
         server.Register("graph.saveMacro", SaveMacro);
         server.Register("graph.actions", _ => Task.FromResult<object?>(Actions()));
         server.Register("graph.current", Current);
+        server.Register("graph.value", Value);
     }
 
     /// <summary>

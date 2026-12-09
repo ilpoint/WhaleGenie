@@ -47,6 +47,18 @@ export class NodeParamsPanel extends LitElement {
       padding: 4px 8px;
       font: inherit;
     }
+    .control {
+      display: flex;
+      gap: 6px;
+      min-width: 0;
+    }
+    .control input,
+    .control select {
+      flex: 1;
+    }
+    button.value {
+      white-space: nowrap;
+    }
     .connected {
       color: var(--colorNeutralForeground3);
       font-style: italic;
@@ -123,7 +135,13 @@ export class NodeParamsPanel extends LitElement {
     return html`
       <div class="field">
         <label for=${field.name}>${field.name}</label>
-        ${this.renderInput(field)}
+        <div class="control">
+          ${this.renderInput(field)}
+          ${field.valued ? html`
+            <button type="button" class="value" data-action="value" title=${t('Add.Value')}
+              @click=${() => this.emitValue(field.name)}>${t('Add.Value')}</button>
+          ` : nothing}
+        </div>
       </div>
     `;
   }
@@ -191,6 +209,12 @@ export class NodeParamsPanel extends LitElement {
   }
 
   private renderInput(field: ParamField) {
+    // A value that is not one plain thing — a name, a formula, a record — is written by the value
+    // window; the box shows what is stored and stays out of the way.
+    if (field.value !== null && typeof field.value === 'object') {
+      return html`<input id=${field.name} type="text" readonly .value=${JSON.stringify(field.value)} />`;
+    }
+
     if (field.options.length > 0) {
       return html`
         <select id=${field.name} @change=${(event: Event) => this.emit(field.name, (event.target as HTMLSelectElement).value)}>
@@ -218,6 +242,11 @@ export class NodeParamsPanel extends LitElement {
 
   private emit(name: string, value: unknown): void {
     this.dispatchEvent(new CustomEvent('param-change', { detail: { name, value } }));
+  }
+
+  /** Asks for the shared value window on this field; the workbench owns the session. */
+  private emitValue(name: string): void {
+    this.dispatchEvent(new CustomEvent('param-value', { detail: { name } }));
   }
 
   private close(): void {

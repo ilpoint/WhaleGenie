@@ -8,8 +8,11 @@ import { editNodeParams, parameterFields, type ParamField } from './node-params.
 import type { ActionNames } from './graph-actions.js';
 import { validateGraph, type GraphProblem } from './graph-validation.js';
 import { highlightFromSteps, type NodeHighlight } from './run-highlight.js';
+import { GraphValueController } from './graph-value.js';
 import type { GraphDocument } from './graph-model.js';
+import type { EditorValueSnapshot } from '../../shared/bridge/protocol.js';
 import type { RunNode, RunState } from '../../shared/bridge/generated/types.js';
+import '../../shared/value-editor/value-editor.js';
 import './node-params-panel.js';
 
 /**
@@ -207,8 +210,12 @@ export class WgGraphWorkbench extends LitElement {
   @state()
   private fields: ParamField[] = [];
 
+  @state()
+  private value: EditorValueSnapshot | null = null;
+
   private workbench: GraphWorkbench | null = null;
   private editor: GraphEditor | null = null;
+  private values: GraphValueController | null = null;
   private selectedId: string | null = null;
   private steps: RunNode[] = [];
   private stopRun: (() => void) | null = null;
@@ -281,6 +288,8 @@ export class WgGraphWorkbench extends LitElement {
     this.stopRun = null;
     this.stopTheme?.();
     this.stopTheme = null;
+    this.values?.close();
+    this.values = null;
     this.workbench?.dispose();
     this.workbench = null;
     this.editor = null;
@@ -292,9 +301,15 @@ export class WgGraphWorkbench extends LitElement {
       ${this.fields.length > 0 ? html`
         <aside class="params">
           <wg-node-params .fields=${this.fields} .label=${this.selectedLabel}
-            @param-change=${this.onParamChange} @close=${this.onClose}></wg-node-params>
+            @param-change=${this.onParamChange} @param-value=${this.onParamValue}
+            @close=${this.onClose}></wg-node-params>
         </aside>
       ` : nothing}
+      <wg-value-editor .snapshot=${this.value}
+        .onCommand=${(action: string, params?: Record<string, unknown>) =>
+          void this.attempt(() => this.values?.command(action, params ?? {}) ?? Promise.resolve())}
+        .onConfirm=${() => void this.attempt(() => this.values?.confirm() ?? Promise.resolve())}
+        .onCancel=${() => void this.attempt(() => this.values?.cancel() ?? Promise.resolve())}></wg-value-editor>
     `;
   }
 
@@ -308,6 +323,12 @@ export class WgGraphWorkbench extends LitElement {
     const editor = new GraphEditor(host);
     editor.setDisplayName((type) => this.names?.nameOf(type) ?? type);
     this.editor = editor;
+    this.values = new GraphValueController(
+      (nodeId, name, value) => this.workbench?.applyParams(nodeId, { [name]: value }),
+      () => {
+        this.value = this.values?.snapshot ?? null;
+      },
+    );
     this.workbench = new GraphWorkbench(editor, initial, {
       changed: (document) => {
         this.refreshFields();
@@ -380,6 +401,32 @@ export class WgGraphWorkbench extends LitElement {
     }
 
     this.workbench?.applyParams(this.selectedId, { [event.detail.name]: event.detail.value });
+  }
+
+  /** The panel asked for the value window on one field of the selected node. */
+  private onParamValue(event: CustomEvent<{ name: string }>): void {
+    const node = this.workbench?.document.nodes.find((candidate) => candidate.id === this.selectedId);
+    const field = this.fields.find((candidate) => candidate.name === event.detail.name);
+    if (!node || !field) {
+      return;
+    }
+
+    void this.attempt(() => this.values?.open({
+      nodeId: node.id,
+      type: node.type,
+      name: field.name,
+      value: field.value,
+    }) ?? Promise.resolve());
+  }
+
+  /** One window command; the host's refusal becomes a notice the page shows. */
+  private async attempt(work: () => Promise<void>): Promise<void> {
+    try {
+      await work();
+      this.dispatchEvent(new CustomEvent('graph-notice', { detail: null }));
+    } catch (error) {
+      this.dispatchEvent(new CustomEvent('graph-notice', { detail: error }));
+    }
   }
 
   private onClose(): void {

@@ -202,7 +202,7 @@ export class WgGraphPage extends LitElement {
         <div class="canvas">
           ${keyed(this.graphKey, html`
             <wg-graph-workbench .initial=${this.document} .names=${this.names} @graph-change=${this.onChanged}
-              @history-change=${this.onHistory}></wg-graph-workbench>
+              @history-change=${this.onHistory} @graph-notice=${this.onNotice}></wg-graph-workbench>
           `)}
         </div>
       </div>
@@ -272,6 +272,11 @@ export class WgGraphPage extends LitElement {
   }
 
   /** A problem the list points at: bring that node into view and open its parameters. */
+  /** What the workbench could not do — the value window refusing a field, most of the time. */
+  private onNotice(event: CustomEvent<unknown>): void {
+    this.problem = event.detail === null ? '' : bridgeMessage(event.detail, t('Graph.ValueFailed'));
+  }
+
   private onProblemFocus(event: CustomEvent<{ nodeId: string; edgeId: string }>): void {
     const nodeId = event.detail.nodeId;
     if (nodeId.length === 0) {

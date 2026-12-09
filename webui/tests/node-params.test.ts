@@ -37,8 +37,8 @@ describe('node parameter panel model', () => {
 
     // `body` is a child list: it is not a value a text box can hold, so it is not a field at all.
     expect(fields.map((field) => field.name)).toEqual(['times', 'intervalMs', 'returns']);
-    expect(fields[0]).toMatchObject({ shape: 'Number', required: true, value: 2 });
-    expect(fields[2]).toMatchObject({ shape: 'Rows', rows: 'returns', resultKeys: ['ended'] });
+    expect(fields[0]).toMatchObject({ shape: 'Number', required: true, value: 2, valued: true });
+    expect(fields[2]).toMatchObject({ shape: 'Rows', rows: 'returns', resultKeys: ['ended'], valued: false });
   });
 
   it('offers no result rows for an action that hands nothing back', () => {

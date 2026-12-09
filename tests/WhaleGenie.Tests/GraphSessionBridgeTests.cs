@@ -380,6 +380,95 @@ public class GraphSessionBridgeTests
         Assert.Equal("b", graphs.Current.Entry);
     }
 
+    [Fact]
+    public async Task The_value_window_builds_a_number_and_hands_it_back_as_the_file_writes_it()
+    {
+        var graphs = new GraphDocumentService();
+        graphs.Load(new MacroGraph { Entry = "a" });
+        var server = new BridgeServer();
+        var channel = new RecordingChannel();
+        server.Attach(channel);
+        server.Register(new GraphSessionBridge(graphs));
+        var label = ActionCatalog.Find("control.delay")!.Parameters.Single().Label;
+        var shown = string.IsNullOrWhiteSpace(label) ? "ms" : label;
+
+        await server.AcceptAsync("""
+            {"id":1,"method":"graph.value","params":{"kind":"open","type":"control.delay","parameter":"ms","value":null}}
+            """);
+        await server.AcceptAsync("""
+            {"id":2,"method":"graph.value","params":{"kind":"command","action":"typingText","text":"2500"}}
+            """);
+        await server.AcceptAsync("""
+            {"id":3,"method":"graph.value","params":{"kind":"command","action":"insertTyped"}}
+            """);
+        await server.AcceptAsync("""{"id":4,"method":"graph.value","params":{"kind":"confirm"}}""");
+
+        var opened = JsonDocument.Parse(channel.Sent[0]).RootElement.GetProperty("result");
+        var typed = JsonDocument.Parse(channel.Sent[1]).RootElement.GetProperty("result");
+        var built = JsonDocument.Parse(channel.Sent[2]).RootElement.GetProperty("result");
+        var confirmed = JsonDocument.Parse(channel.Sent[3]).RootElement.GetProperty("result");
+        Assert.Contains(shown, opened.GetProperty("targetLine").GetString());
+        Assert.Equal("2500", typed.GetProperty("typingText").GetString());
+        Assert.True(built.GetProperty("canConfirm").GetBoolean());
+        Assert.True(confirmed.GetProperty("closed").GetBoolean());
+        Assert.True(confirmed.GetProperty("applied").GetBoolean());
+        Assert.Equal(2500, confirmed.GetProperty("value").GetInt32());
+    }
+
+    [Fact]
+    public async Task Leaving_the_value_window_keeps_the_parameter_as_it_was()
+    {
+        var graphs = new GraphDocumentService();
+        graphs.Load(new MacroGraph { Entry = "a" });
+        var server = new BridgeServer();
+        var channel = new RecordingChannel();
+        server.Attach(channel);
+        server.Register(new GraphSessionBridge(graphs));
+
+        await server.AcceptAsync("""
+            {"id":1,"method":"graph.value","params":{"kind":"open","type":"control.delay","parameter":"ms","value":1000}}
+            """);
+        await server.AcceptAsync("""{"id":2,"method":"graph.value","params":{"kind":"cancel"}}""");
+
+        var cancelled = JsonDocument.Parse(channel.Sent[1]).RootElement.GetProperty("result");
+        Assert.True(cancelled.GetProperty("closed").GetBoolean());
+        Assert.False(cancelled.GetProperty("applied").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, cancelled.GetProperty("value").ValueKind);
+    }
+
+    [Fact]
+    public async Task A_field_that_is_not_one_whole_value_is_refused_by_the_value_window()
+    {
+        var graphs = new GraphDocumentService();
+        graphs.Load(new MacroGraph { Entry = "a" });
+        var server = new BridgeServer();
+        var channel = new RecordingChannel();
+        server.Attach(channel);
+        server.Register(new GraphSessionBridge(graphs));
+
+        await server.AcceptAsync("""
+            {"id":1,"method":"graph.value","params":{"kind":"open","type":"control.repeat","parameter":"returns","value":[]}}
+            """);
+        await server.AcceptAsync("""
+            {"id":2,"method":"graph.value","params":{"kind":"open","type":"missing.action","parameter":"x"}}
+            """);
+        await server.AcceptAsync("""
+            {"id":3,"method":"graph.value","params":{"kind":"command","action":"undo"}}
+            """);
+
+        var rows = JsonDocument.Parse(channel.Sent[0]).RootElement;
+        var unknown = JsonDocument.Parse(channel.Sent[1]).RootElement;
+        var closed = JsonDocument.Parse(channel.Sent[2]).RootElement;
+        Assert.False(rows.GetProperty("ok").GetBoolean());
+        Assert.Equal(BridgeErrors.BadArgument, rows.GetProperty("error").GetProperty("code").GetString());
+        Assert.Equal(Strings.Get("Graph.ValueNotEditable"),
+            rows.GetProperty("error").GetProperty("message").GetString());
+        Assert.False(unknown.GetProperty("ok").GetBoolean());
+        Assert.Equal(BridgeErrors.BadArgument, unknown.GetProperty("error").GetProperty("code").GetString());
+        Assert.False(closed.GetProperty("ok").GetBoolean());
+        Assert.Equal(BridgeErrors.BadArgument, closed.GetProperty("error").GetProperty("code").GetString());
+    }
+
     private static string TempFolder()
     {
         var folder = Path.Combine(Path.GetTempPath(), "whalegenie-tests",

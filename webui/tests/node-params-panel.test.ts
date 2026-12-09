@@ -10,6 +10,7 @@ function field(overrides: Partial<ParamField>): ParamField {
     options: [],
     connected: false,
     value: 10,
+    valued: true,
     ...overrides,
   };
 }
@@ -99,5 +100,27 @@ describe('node parameter panel', () => {
 
     expect(panel.shadowRoot!.querySelector('.hint')?.textContent).toContain('Graph.ReturnsHint');
     expect(panel.shadowRoot!.querySelector('input[data-role="name"]')).toBeNull();
+  });
+
+  it('asks for the value window on a field that holds one whole value', async () => {
+    const panel = await mount([field({}), field({ name: 'label', shape: 'Text', valued: false })]);
+    const asked: unknown[] = [];
+    panel.addEventListener('param-value', (event) => {
+      asked.push((event as CustomEvent).detail);
+    });
+
+    const buttons = panel.shadowRoot!.querySelectorAll<HTMLButtonElement>('button[data-action="value"]');
+    expect(buttons).toHaveLength(1);
+    buttons[0]!.click();
+
+    expect(asked).toEqual([{ name: 'ms' }]);
+  });
+
+  it('shows a value that is not one plain thing without letting the box rewrite it', async () => {
+    const panel = await mount([field({ value: { name: 'wait' } })]);
+    const input = panel.shadowRoot!.querySelector<HTMLInputElement>('input#ms');
+
+    expect(input?.readOnly).toBe(true);
+    expect(input?.value).toBe('{"name":"wait"}');
   });
 });

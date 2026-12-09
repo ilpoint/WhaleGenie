@@ -13,6 +13,8 @@ export interface ParamField {
   options: readonly string[];
   connected: boolean;
   value: unknown;
+  /** True when the shared value window can edit this field: it holds one whole value. */
+  valued: boolean;
   /** Set on the rows that name a node's results: they are edited as rows, not as a text box. */
   rows?: 'returns';
   /** The result keys the node can hand back, for those rows. */
@@ -28,6 +30,12 @@ export class ConnectedParamError extends Error {
 
 /** The rows that say where a node's results go; every other row table still waits for its editor. */
 const RETURNS = 'returns';
+
+/**
+ * The shapes the value window writes. Rows, step lists, window rules, pictures, points and
+ * rectangles are edited in shapes of their own, so the host refuses them here as well.
+ */
+const VALUED = new Set(['Text', 'Number', 'Bool', 'Choice']);
 
 export function parameterFields(document: GraphDocument, nodeId: string): ParamField[] {
   const node = document.nodes.find((candidate) => candidate.id === nodeId);
@@ -56,6 +64,7 @@ export function parameterFields(document: GraphDocument, nodeId: string): ParamF
       options: parameter.options,
       connected: connected.has(parameter.name),
       value: node.params[parameter.name],
+      valued: VALUED.has(parameter.shape),
       ...(parameter.shape === 'Rows' && parameter.name === RETURNS
         ? { rows: 'returns' as const, resultKeys: action.returns.map((result) => result.key) }
         : {}),
