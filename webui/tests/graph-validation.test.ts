@@ -83,7 +83,7 @@ describe('graph validation', () => {
       exec('e1', 'repeat', 'delay'),
       { id: 'e2', kind: 'data', from: { node: 'repeat', port: 'result:ended' }, to: { node: 'delay', port: 'param:ms' } },
     ];
-    expect(codes(mismatch)).toContain(GraphProblemCode.DataPort);
+    expect(codes(mismatch)).toContain(GraphProblemCode.DataTypeMismatch);
   });
 
   it('reports unknown child lists and disallowed child actions', () => {
@@ -118,4 +118,65 @@ describe('graph validation', () => {
     cycle.edges = [exec('e1', 'a', 'b'), exec('e2', 'b', 'a')];
     expect(codes(cycle)).toContain(GraphProblemCode.Cycle);
   });
+
+  it('a data edge back to an earlier node is not a cycle but is out of order', () => {
+    const graph = empty('a');
+    graph.nodes = [encode('a'), encode('b')];
+    graph.edges = [exec('e1', 'a', 'b'), data('d1', 'b', 'result:encoded', 'a', 'param:dataText')];
+
+    const found = codes(graph);
+    expect(found).not.toContain(GraphProblemCode.Cycle);
+    expect(found).toContain(GraphProblemCode.DataSourceOrder);
+  });
+
+  it('a data edge from a branch that does not run first is reported', () => {
+    const graph = empty('a');
+    graph.nodes = [encode('a'), encode('b'), encode('c')];
+    graph.edges = [
+      exec('e1', 'a', 'b'),
+      exec('e2', 'a', 'c'),
+      data('d1', 'c', 'result:encoded', 'b', 'param:dataText'),
+    ];
+
+    expect(codes(graph)).toContain(GraphProblemCode.DataSourceOrder);
+  });
+
+  it('a data edge reading a result the upstream does not name is reported', () => {
+    const graph = empty('a');
+    graph.nodes = [encode('a', false), encode('b')];
+    graph.edges = [exec('e1', 'a', 'b'), data('d1', 'a', 'result:encoded', 'b', 'param:dataText')];
+
+    expect(codes(graph)).toContain(GraphProblemCode.DataSourceUnnamed);
+  });
+
+  it('a data edge between shapes that do not fit is reported', () => {
+    const graph = empty('a');
+    const delay = node('b', 'control.delay');
+    delay.params = { ms: 1 };
+    graph.nodes = [encode('a'), delay];
+    graph.edges = [exec('e1', 'a', 'b'), data('d1', 'a', 'result:encoded', 'b', 'param:ms')];
+
+    expect(codes(graph)).toContain(GraphProblemCode.DataTypeMismatch);
+  });
+
+  it('a named result of a fitting shape that runs first passes', () => {
+    const graph = empty('a');
+    graph.nodes = [encode('a'), encode('b')];
+    graph.edges = [exec('e1', 'a', 'b'), data('d1', 'a', 'result:encoded', 'b', 'param:dataText')];
+
+    expect(validateGraph(graph)).toEqual([]);
+  });
 });
+
+function encode(id: string, named = true): GraphNode {
+  const params: Record<string, unknown> = { dataText: 'x' };
+  if (named) {
+    params['returns'] = [{ key: 'encoded', name: 'b64' }];
+  }
+
+  return { id, type: 'data.base64Encode', title: '', x: 0, y: 0, params, meta: {}, lists: {} };
+}
+
+function data(id: string, from: string, fromPort: string, to: string, toPort: string): GraphEdge {
+  return { id, kind: 'data', from: { node: from, port: fromPort }, to: { node: to, port: toPort } };
+}

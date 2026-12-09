@@ -27,14 +27,14 @@ public class MacroGraphRunner
         ArgumentNullException.ThrowIfNull(graph);
         ArgumentNullException.ThrowIfNull(runner);
 
-var steps = new List<ExecutableStep>();
+        var steps = new List<ExecutableStep>();
         var order = await _executor.RunAsync(graph,
             (step, _, _) =>
             {
                 // A data edge hands a variable reference, not a value read now: the upstream step is
                 // already in this list, so the downstream parameter points at its return name and the
                 // tree runner resolves it at the moment the downstream step runs.
-                steps.Add(Patch(step, graph.Edges, steps));
+                steps.Add(Patch(step, graph, steps));
                 return Task.FromResult(new GraphNodeResult());
             },
             cancellationToken).ConfigureAwait(false);
@@ -43,25 +43,28 @@ var steps = new List<ExecutableStep>();
         return new GraphRunOutcome(order, run);
     }
 
-    internal static ExecutableStep Patch(ExecutableStep step, IReadOnlyList<GraphEdge> edges,
+    /// <summary>
+    /// Points every parameter this step receives through a data edge at the name its upstream step
+    /// hands the result back under, and does the same inside each child list the step owns: a list
+    /// is a graph of its own, so its edges are patched against its own steps.
+    /// </summary>
+    internal static ExecutableStep Patch(ExecutableStep step, MacroGraph graph,
         List<ExecutableStep> executed)
     {
         var parameters = step.Parameters.ToList();
-        foreach (var edge in edges.Where(edge => edge.Kind == GraphFields.Data && edge.To.Node == step.Id))
+        foreach (var edge in graph.Edges.Where(edge => edge.Kind == GraphFields.Data && edge.To.Node == step.Id))
         {
-            var source = executed.LastOrDefault(candidate => candidate.Id == edge.From.Node);
-            if (source is null)
-            {
-                continue;
-            }
-
+            var source = executed.LastOrDefault(candidate => candidate.Id == edge.From.Node)
+                ?? throw new InvalidOperationException(
+                    $"data edge {edge.Id} reads {edge.From.Node}, which has not run before {step.Id}.");
             var key = edge.From.Port.StartsWith("result:", StringComparison.Ordinal)
                 ? edge.From.Port["result:".Length..]
                 : edge.From.Port;
             var name = source.Return(key);
             if (string.IsNullOrEmpty(name))
             {
-                continue;
+                throw new InvalidOperationException(
+                    $"data edge {edge.Id} reads result '{key}', which {edge.From.Node} does not name.");
             }
 
             var parameterName = edge.To.Port.StartsWith("param:", StringComparison.Ordinal)
@@ -89,6 +92,26 @@ var steps = new List<ExecutableStep>();
             }
         }
 
+        var node = graph.Nodes.FirstOrDefault(candidate => candidate.Id == step.Id);
+        foreach (var (listName, child) in node?.Lists ?? [])
+        {
+            var index = parameters.FindIndex(parameter => parameter.Name == listName);
+            if (index < 0 || parameters[index].Steps.Count == 0)
+            {
+                continue;
+            }
+
+            var parameter = parameters[index];
+            parameters[index] = new ExecutableParameter
+            {
+                Name = parameter.Name,
+                Written = parameter.Written,
+                Jitter = parameter.Jitter,
+                Rows = parameter.Rows,
+                Steps = PatchSteps(parameter.Steps, child),
+            };
+        }
+
         return new ExecutableStep
         {
             Type = step.Type,
@@ -96,5 +119,19 @@ var steps = new List<ExecutableStep>();
             Parameters = parameters,
             Meta = step.Meta,
         };
+    }
+
+    private static List<ExecutableStep> PatchSteps(IReadOnlyList<ExecutableStep> steps, MacroGraph graph)
+    {
+        var executed = new List<ExecutableStep>();
+        var patched = new List<ExecutableStep>();
+        foreach (var step in steps)
+        {
+            var next = Patch(step, graph, executed);
+            executed.Add(next);
+            patched.Add(next);
+        }
+
+        return patched;
     }
 }

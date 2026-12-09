@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Text.Json.Nodes;
+using WhaleGenie.Core.Execution;
 using WhaleGenie.Models;
 
 namespace WhaleGenie.Domain.Tests;
@@ -233,4 +234,99 @@ public class GraphValidatorTests
 
     private static string[] Codes(MacroGraph graph)
         => GraphValidator.Validate(graph).Select(problem => problem.Code).ToArray();
+
+    [Fact]
+    public void A_data_edge_back_to_an_earlier_node_is_not_a_cycle_but_is_out_of_order()
+    {
+        // A data edge does not order the run, so it cannot make an order impossible; what it can do
+        // is read a value nothing has written yet, which is its own problem.
+        var graph = Graph("a");
+        graph.Nodes.Add(Encode("a"));
+        graph.Nodes.Add(Encode("b"));
+        graph.Edges.Add(Exec("e1", "a", "b"));
+        graph.Edges.Add(Data("d1", "b", "result:encoded", "a", "param:dataText"));
+
+        var codes = Codes(graph);
+        Assert.DoesNotContain(GraphProblemCode.Cycle, codes);
+        Assert.Contains(GraphProblemCode.DataSourceOrder, codes);
+    }
+
+    [Fact]
+    public void A_data_edge_from_a_branch_that_does_not_run_first_is_reported()
+    {
+        var graph = Graph("a");
+        graph.Nodes.Add(Encode("a"));
+        graph.Nodes.Add(Encode("b"));
+        graph.Nodes.Add(Encode("c"));
+        graph.Edges.Add(Exec("e1", "a", "b"));
+        graph.Edges.Add(Exec("e2", "a", "c"));
+        graph.Edges.Add(Data("d1", "c", "result:encoded", "b", "param:dataText"));
+
+        Assert.Contains(GraphProblemCode.DataSourceOrder, Codes(graph));
+    }
+
+    [Fact]
+    public void A_data_edge_reading_a_result_the_upstream_does_not_name_is_reported()
+    {
+        var graph = Graph("a");
+        graph.Nodes.Add(Encode("a", named: false));
+        graph.Nodes.Add(Encode("b"));
+        graph.Edges.Add(Exec("e1", "a", "b"));
+        graph.Edges.Add(Data("d1", "a", "result:encoded", "b", "param:dataText"));
+
+        Assert.Contains(GraphProblemCode.DataSourceUnnamed, Codes(graph));
+    }
+
+    [Fact]
+    public void A_data_edge_between_shapes_that_do_not_fit_is_reported()
+    {
+        // Text into a number: the ports exist, the values do not fit.
+        var graph = Graph("a");
+        graph.Nodes.Add(Encode("a"));
+        graph.Nodes.Add(new GraphNode { Id = "b", Type = "control.delay", Parameters = new JsonObject { ["ms"] = 1 } });
+        graph.Edges.Add(Exec("e1", "a", "b"));
+        graph.Edges.Add(Data("d1", "a", "result:encoded", "b", "param:ms"));
+
+        Assert.Contains(GraphProblemCode.DataTypeMismatch, Codes(graph));
+    }
+
+    [Fact]
+    public void A_named_result_of_a_fitting_shape_that_runs_first_passes()
+    {
+        var graph = Graph("a");
+        graph.Nodes.Add(Encode("a"));
+        graph.Nodes.Add(Encode("b"));
+        graph.Edges.Add(Exec("e1", "a", "b"));
+        graph.Edges.Add(Data("d1", "a", "result:encoded", "b", "param:dataText"));
+
+        Assert.Empty(GraphValidator.Validate(graph));
+    }
+
+    private static GraphNode Encode(string id, bool named = true)
+    {
+        var node = new GraphNode
+        {
+            Id = id,
+            Type = "data.base64Encode",
+            Parameters = new JsonObject { ["dataText"] = "x" },
+        };
+        if (named)
+        {
+            node.Parameters["returns"] = new JsonArray
+            {
+                new JsonObject { [FieldNames.Key] = "encoded", [FieldNames.Name] = "b64" },
+            };
+        }
+
+        return node;
+    }
+
+    private static GraphEdge Data(string id, string from, string fromPort, string to, string toPort)
+        => new()
+        {
+            Id = id,
+            Kind = GraphFields.Data,
+            From = new GraphPortRef { Node = from, Port = fromPort },
+            To = new GraphPortRef { Node = to, Port = toPort },
+        };
 }

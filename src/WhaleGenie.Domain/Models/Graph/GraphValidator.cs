@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using WhaleGenie.Core.Execution;
+using WhaleGenie.Core.Expressions;
 
 namespace WhaleGenie.Models;
 
@@ -32,6 +35,9 @@ public static class GraphProblemCode
     public const string EdgeEndpointMissing = nameof(EdgeEndpointMissing);
     public const string ExecPort = nameof(ExecPort);
     public const string DataPort = nameof(DataPort);
+    public const string DataSourceOrder = nameof(DataSourceOrder);
+    public const string DataSourceUnnamed = nameof(DataSourceUnnamed);
+    public const string DataTypeMismatch = nameof(DataTypeMismatch);
     public const string UnknownEdgeKind = nameof(UnknownEdgeKind);
     public const string NoIncomingExec = nameof(NoIncomingExec);
     public const string Cycle = nameof(Cycle);
@@ -94,7 +100,7 @@ public static class GraphValidator
                 });
             }
 
-            CheckEdge(edge, byId, problems);
+            CheckEdge(edge, byId, graph, problems);
         }
 
         var hasIncoming = graph.Edges
@@ -211,6 +217,7 @@ public static class GraphValidator
     private static void CheckEdge(
         GraphEdge edge,
         Dictionary<string, GraphNode> byId,
+        MacroGraph graph,
         List<GraphProblem> problems)
     {
         if (!byId.ContainsKey(edge.From.Node) || !byId.ContainsKey(edge.To.Node))
@@ -239,7 +246,7 @@ public static class GraphValidator
 
                 break;
             case GraphFields.Data:
-                CheckDataEdge(edge, byId, problems);
+                CheckDataEdge(edge, byId, graph, problems);
                 break;
             default:
                 problems.Add(new GraphProblem
@@ -255,6 +262,7 @@ public static class GraphValidator
     private static void CheckDataEdge(
         GraphEdge edge,
         Dictionary<string, GraphNode> byId,
+        MacroGraph graph,
         List<GraphProblem> problems)
     {
         if (!edge.From.Port.StartsWith("result:", StringComparison.Ordinal)
@@ -269,12 +277,15 @@ public static class GraphValidator
             return;
         }
 
-        var source = ActionSemanticsCatalog.Find(byId[edge.From.Node].Type);
+        var sourceNode = byId[edge.From.Node];
+        var source = ActionSemanticsCatalog.Find(sourceNode.Type);
         var target = ActionSemanticsCatalog.Find(byId[edge.To.Node].Type);
         var resultKey = edge.From.Port["result:".Length..];
         var parameterName = edge.To.Port["param:".Length..];
 
-        if (source?.Return(resultKey) is null || target?.Parameter(parameterName) is null)
+        var declaredResult = source?.Return(resultKey);
+        var declaredParameter = target?.Parameter(parameterName);
+        if (declaredResult is null || declaredParameter is null)
         {
             problems.Add(new GraphProblem
             {
@@ -282,7 +293,107 @@ public static class GraphValidator
                 EdgeId = edge.Id,
                 Detail = edge.From.Port + " -> " + edge.To.Port,
             });
+            return;
         }
+
+        // A data edge does not order anything, so the upstream has to be reached by execution edges
+        // first; otherwise the downstream reads a value nothing has written yet.
+        if (!RunsBefore(graph, edge.From.Node, edge.To.Node))
+        {
+            problems.Add(new GraphProblem
+            {
+                Code = GraphProblemCode.DataSourceOrder,
+                EdgeId = edge.Id,
+                Detail = edge.From.Node + " -> " + edge.To.Node,
+            });
+        }
+
+        // The upstream has to say where the result goes: without a name there is nothing to read,
+        // and a silent nothing is how a macro ends up doing the wrong thing without saying so.
+        if (!NamesResult(sourceNode, resultKey))
+        {
+            problems.Add(new GraphProblem
+            {
+                Code = GraphProblemCode.DataSourceUnnamed,
+                NodeId = sourceNode.Id,
+                EdgeId = edge.Id,
+                Detail = resultKey,
+            });
+        }
+
+        if (!Compatible(declaredResult.Type, declaredParameter.Shape))
+        {
+            problems.Add(new GraphProblem
+            {
+                Code = GraphProblemCode.DataTypeMismatch,
+                EdgeId = edge.Id,
+                Detail = declaredResult.Type + " -> " + declaredParameter.Shape,
+            });
+        }
+    }
+
+    /// <summary>Whether execution edges lead from one node to the other.</summary>
+    private static bool RunsBefore(MacroGraph graph, string from, string to)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal) { from };
+        var queue = new Queue<string>();
+        queue.Enqueue(from);
+        while (queue.Count > 0)
+        {
+            var current = queue.Dequeue();
+            foreach (var edge in graph.Edges)
+            {
+                if (edge.Kind != GraphFields.Exec || edge.From.Node != current || !seen.Add(edge.To.Node))
+                {
+                    continue;
+                }
+
+                if (edge.To.Node == to)
+                {
+                    return true;
+                }
+
+                queue.Enqueue(edge.To.Node);
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether the node's own return rows name where that result goes.</summary>
+    private static bool NamesResult(GraphNode node, string key)
+    {
+        if (node.Parameters["returns"] is not JsonArray rows)
+        {
+            return false;
+        }
+
+        foreach (var row in rows.OfType<JsonObject>())
+        {
+            var rowKey = Text(row[FieldNames.Key]);
+            var name = Text(row[FieldNames.Name]);
+            if (name is { Length: > 0 }
+                && rowKey is not null
+                && string.Equals(rowKey, key, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string? Text(JsonNode? value)
+        => value?.GetValueKind() == JsonValueKind.String ? value.GetValue<string>() : null;
+
+    /// <summary>A value may flow from a result into a parameter only when their shapes agree.</summary>
+    private static bool Compatible(ValueKind source, ActionValueShape target)
+    {
+        var left = source.ToString();
+        var right = target.ToString();
+        return string.Equals(left, right, StringComparison.Ordinal)
+            || (left == "Text" && right == "Choice")
+            || (left == "Choice" && right == "Text");
     }
 
     private static void DetectCycle(
@@ -295,7 +406,8 @@ public static class GraphValidator
             id => id,
             _ => new List<string>(),
             StringComparer.Ordinal);
-        foreach (var edge in graph.Edges)
+        // Only execution edges order the run, so only they can make an order impossible.
+        foreach (var edge in graph.Edges.Where(edge => edge.Kind == GraphFields.Exec))
         {
             if (adjacency.TryGetValue(edge.From.Node, out var targets)
                 && byId.ContainsKey(edge.To.Node))

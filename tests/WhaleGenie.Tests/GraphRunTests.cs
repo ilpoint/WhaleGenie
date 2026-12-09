@@ -82,8 +82,10 @@ public class GraphRunTests
         var graph = new MacroGraph { Entry = "missing" };
         graph.Nodes.Add(new GraphNode { Id = "a", Type = "control.sequence" });
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new MacroGraphRunner().RunAsync(graph, new MacroRunner(MacroVariables.Seed())));
+
+        Assert.Contains(GraphProblemCode.EntryNotInGraph, refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -92,9 +94,74 @@ public class GraphRunTests
         var graph = Linear("a", "b");
         graph.Edges.Add(Exec("e2", "b", "a"));
 
+        // The entry also has an incoming edge, so that is the first word of the refusal; what matters
+        // is that a cycle is among the reasons and that nothing ran.
+        Assert.Contains(GraphProblemCode.Cycle,
+            GraphValidator.Validate(graph).Select(problem => problem.Code));
+
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new MacroGraphRunner().RunAsync(graph, new MacroRunner(MacroVariables.Seed())));
     }
+
+    [Fact]
+    public async Task A_data_edge_inside_a_container_hands_the_result_on()
+    {
+        // A child list is a graph of its own: its data edges are patched against its own steps, so
+        // a value computed inside a loop body reaches the step that reads it.
+        var body = new MacroGraph { Entry = "encode" };
+        body.Nodes.Add(Encode("encode"));
+        body.Nodes.Add(Keep("keep"));
+        body.Edges.Add(Exec("e1", "encode", "keep"));
+        body.Edges.Add(new GraphEdge
+        {
+            Id = "d1",
+            Kind = GraphFields.Data,
+            From = new GraphPortRef { Node = "encode", Port = "result:encoded" },
+            To = new GraphPortRef { Node = "keep", Port = "param:value" },
+        });
+
+        var loop = new GraphNode
+        {
+            Id = "loop",
+            Type = "control.repeat",
+            Parameters = new JsonObject { ["times"] = 1, ["intervalMs"] = 0 },
+        };
+        loop.Lists["body"] = body;
+        var graph = new MacroGraph { Entry = "loop" };
+        graph.Nodes.Add(loop);
+
+        var runner = new MacroRunner(MacroVariables.Seed());
+        var outcome = await new MacroGraphRunner().RunAsync(graph, runner);
+
+        Assert.True(outcome.Run.Succeeded, outcome.Run.Key);
+        Assert.Equal(["loop"], outcome.Graph.ExecutedNodeIds);
+        Assert.Equal("5L2g5aW9", runner.Variables.Local.Values["handed"].AsText());
+    }
+
+    private static GraphNode Encode(string id) => new()
+    {
+        Id = id,
+        Type = "data.base64Encode",
+        Parameters = new JsonObject
+        {
+            ["dataText"] = "你好",
+            ["returns"] = new JsonArray
+            {
+                new JsonObject { [FieldNames.Key] = "encoded", [FieldNames.Name] = "b64" },
+            },
+        },
+    };
+
+    private static GraphNode Keep(string id) => new()
+    {
+        Id = id,
+        Type = "control.setVariable",
+        Parameters = new JsonObject
+        {
+            ["name"] = "handed",
+            ["scope"] = "local",
+        },
+    };
 
     [Fact]
     public async Task The_debuggers_run_command_takes_the_graph_path_for_a_graph_macro()

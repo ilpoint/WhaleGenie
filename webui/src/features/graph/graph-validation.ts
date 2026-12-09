@@ -24,6 +24,9 @@ export const GraphProblemCode = {
   Cycle: 'Cycle',
   BadOption: 'BadOption',
   BadNumber: 'BadNumber',
+  DataSourceOrder: 'DataSourceOrder',
+  DataSourceUnnamed: 'DataSourceUnnamed',
+  DataTypeMismatch: 'DataTypeMismatch',
 } as const;
 
 export type GraphProblemCodeValue = typeof GraphProblemCode[keyof typeof GraphProblemCode];
@@ -100,7 +103,7 @@ function walk(graph: GraphDocument, path: string, problems: GraphProblem[]): voi
     }
 
     edgeIds.add(edge.id);
-    checkEdge(edge, byId, problems);
+    checkEdge(edge, byId, graph, problems);
   }
 
   const hasIncoming = new Set(
@@ -203,7 +206,7 @@ function checkParameterValues(
   }
 }
 
-function checkEdge(edge: GraphEdge, byId: Map<string, GraphNode>, problems: GraphProblem[]): void {
+function checkEdge(edge: GraphEdge, byId: Map<string, GraphNode>, graph: GraphDocument, problems: GraphProblem[]): void {
   if (!byId.has(edge.from.node) || !byId.has(edge.to.node)) {
     problems.push(problem(GraphProblemCode.EdgeEndpointMissing, {
       edgeId: edge.id,
@@ -218,7 +221,7 @@ function checkEdge(edge: GraphEdge, byId: Map<string, GraphNode>, problems: Grap
   }
 
   if (edge.kind === DATA) {
-    checkDataEdge(edge, byId, problems);
+    checkDataEdge(edge, byId, graph, problems);
     return;
   }
 
@@ -234,7 +237,12 @@ function checkExecEdge(edge: GraphEdge, problems: GraphProblem[]): void {
   }
 }
 
-function checkDataEdge(edge: GraphEdge, byId: Map<string, GraphNode>, problems: GraphProblem[]): void {
+function checkDataEdge(
+  edge: GraphEdge,
+  byId: Map<string, GraphNode>,
+  graph: GraphDocument,
+  problems: GraphProblem[],
+): void {
   if (!edge.from.port.startsWith(RESULT) || !edge.to.port.startsWith(PARAM)) {
     problems.push(problem(GraphProblemCode.DataPort, {
       edgeId: edge.id,
@@ -243,7 +251,8 @@ function checkDataEdge(edge: GraphEdge, byId: Map<string, GraphNode>, problems: 
     return;
   }
 
-  const sourceAction = ACTION_SEMANTICS[byId.get(edge.from.node)?.type ?? ''];
+  const sourceNode = byId.get(edge.from.node);
+  const sourceAction = ACTION_SEMANTICS[sourceNode?.type ?? ''];
   const targetAction = ACTION_SEMANTICS[byId.get(edge.to.node)?.type ?? ''];
   const resultKey = edge.from.port.slice(RESULT.length);
   const parameterName = edge.to.port.slice(PARAM.length);
@@ -251,15 +260,76 @@ function checkDataEdge(edge: GraphEdge, byId: Map<string, GraphNode>, problems: 
     result.key.toLowerCase() === resultKey.toLowerCase());
   const targetParameter = targetAction?.parameters.find((parameter) =>
     parameter.name === parameterName);
-  const sameType = sourceReturn !== undefined
-    && targetParameter !== undefined
-    && compatible(sourceReturn.type, targetParameter.shape);
-  if (!sameType) {
+  if (sourceReturn === undefined || targetParameter === undefined) {
     problems.push(problem(GraphProblemCode.DataPort, {
       edgeId: edge.id,
       detail: `${edge.from.port} -> ${edge.to.port}`,
     }));
+    return;
   }
+
+  // A data edge does not order anything, so the upstream has to be reached by execution edges
+  // first; otherwise the downstream reads a value nothing has written yet.
+  if (!runsBefore(graph, edge.from.node, edge.to.node)) {
+    problems.push(problem(GraphProblemCode.DataSourceOrder, {
+      edgeId: edge.id,
+      detail: `${edge.from.node} -> ${edge.to.node}`,
+    }));
+  }
+
+  // The upstream has to say where the result goes: without a name there is nothing to read.
+  if (sourceNode !== undefined && !namesResult(sourceNode, resultKey)) {
+    problems.push(problem(GraphProblemCode.DataSourceUnnamed, {
+      nodeId: sourceNode.id,
+      edgeId: edge.id,
+      detail: resultKey,
+    }));
+  }
+
+  if (!compatible(sourceReturn.type, targetParameter.shape)) {
+    problems.push(problem(GraphProblemCode.DataTypeMismatch, {
+      edgeId: edge.id,
+      detail: `${sourceReturn.type} -> ${targetParameter.shape}`,
+    }));
+  }
+}
+
+/** Whether execution edges lead from one node to the other. */
+function runsBefore(graph: GraphDocument, from: string, to: string): boolean {
+  const seen = new Set<string>([from]);
+  const queue = [from];
+  while (queue.length > 0) {
+    const current = queue.shift() as string;
+    for (const edge of graph.edges) {
+      if (edge.kind !== EXEC || edge.from.node !== current || seen.has(edge.to.node)) {
+        continue;
+      }
+
+      if (edge.to.node === to) {
+        return true;
+      }
+
+      seen.add(edge.to.node);
+      queue.push(edge.to.node);
+    }
+  }
+
+  return false;
+}
+
+/** Whether the node's own return rows name where that result goes. */
+function namesResult(node: GraphNode, key: string): boolean {
+  const rows = node.params['returns'];
+  if (!Array.isArray(rows)) {
+    return false;
+  }
+
+  return rows.some((row) => {
+    const record = row as { key?: unknown; name?: unknown };
+    return typeof record.name === 'string' && record.name.length > 0
+      && typeof record.key === 'string'
+      && record.key.toLowerCase() === key.toLowerCase();
+  });
 }
 
 function hasCycle(graph: GraphDocument, byId: Map<string, GraphNode>): boolean {
@@ -268,7 +338,12 @@ function hasCycle(graph: GraphDocument, byId: Map<string, GraphNode>): boolean {
     outgoing.set(id, []);
   }
 
+  // Only execution edges order the run, so only they can make an order impossible.
   for (const edge of graph.edges) {
+    if (edge.kind !== EXEC) {
+      continue;
+    }
+
     if (outgoing.has(edge.from.node) && byId.has(edge.to.node)) {
       outgoing.get(edge.from.node)?.push(edge.to.node);
     }

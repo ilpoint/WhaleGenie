@@ -30,6 +30,9 @@ const SHAPES: Record<GraphProblemCodeValue, Shape> = {
   [GraphProblemCode.EdgeEndpointMissing]: 'edgeDetail',
   [GraphProblemCode.ExecPort]: 'edgeDetail',
   [GraphProblemCode.DataPort]: 'edgeDetail',
+  [GraphProblemCode.DataSourceOrder]: 'edge',
+  [GraphProblemCode.DataSourceUnnamed]: 'nodeDetail',
+  [GraphProblemCode.DataTypeMismatch]: 'edgeDetail',
   [GraphProblemCode.UnknownEdgeKind]: 'edgeDetail',
 };
 
