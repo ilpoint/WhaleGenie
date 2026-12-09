@@ -50,3 +50,16 @@
 - `docs/architecture.md`、`docs/dev.md`、`docs/manual.md`、`THIRD-PARTY-NOTICES.md`。
 - `LayeringTests`：移除对 `WhaleGenie.Editing` 的检查，新增前端图模型/薄桥/Contracts 的依赖检查。
 - MCP `tools.list` 对账用例与权限声明。
+
+## 后续修订（2026-12-09）
+
+本 ADR 记录的是 2026-12-07 的决策，实现有四处与之出入，以代码与正式文档为准：
+
+- **包格式版本**：决策写「从 34 升至 35」，当前 `MacroPackage.FormatVersion` 为 36
+  （`src/WhaleGenie.Domain/Storage/MacroPackage.cs`）。
+- **桥命令**：决策列的是 `project.open/save`、`run.start/stop/state`、`mcp.snapshot/applyPreview/applyResult`；
+  实际图相关命令是 `graph.snapshot/apply/open/save/openMacro/saveMacro`，`mcp.*` 只剩
+  `state/setGrants/copyConfig/openAudit`，没有 `applyPreview`。
+- **MCP 草稿**：决策要求读前端快照（含未保存编辑）并由界面确认 `apply`；当前草稿工具仍基于步骤树，读的是
+  工程快照，`whalegenie_apply` 直接写工程，没有界面确认。
+- **图页位置**：图页在独立工作台窗口，主壳不渲染编辑页（`webui/src/app/shell.ts`）。

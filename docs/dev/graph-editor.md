@@ -5,21 +5,23 @@
 
 ## 现状
 
-图编辑已经挂到主工作台：`webui/src/app/workbench.ts` 的编辑页签是 `wg-graph-page`。它既能读写
-独立的 `.graph.json`，也能通过 `graph.openMacro`/`graph.saveMacro` 打开工程宏名或 `.wgmacro`
-包里的 `MacroItem.Graph`，保存时写回同一个宏体并落盘；独立文件保留为离线兜底。
+图页在**独立工作台窗口**：`webui/src/app/workbench.ts` 的 `wg-workbench`，编辑页签是 `wg-graph-page`。
+主壳 `wg-shell` 把 `editor` / `run` 路由回宏列表（`webui/src/app/shell.ts`），所以编辑页只能从工作台
+窗口进入。图页既能读写独立的 `.graph.json`，也能通过 `graph.openMacro`/`graph.saveMacro` 打开工程宏名
+或 `.wgmacro` 包里的 `MacroItem.Graph`，保存时写回同一个宏体并落盘；独立文件保留为离线兜底。
 
 | 模块 | 职责 |
 | --- | --- |
 | `webui/src/features/graph/graph-model.ts` | 图 JSON 的类型与读写，与 C# `GraphFile` 同形 |
-| `graph-adapter.ts` | 文件模型与 canvas-flow 节点/端口/边的映射 |
-| `graph-editor.ts` | 唯一 import `@hidemikimura/canvas-flow` 的适配层；主题、连线、运行描边 |
+| `graph-adapter.ts` | 文件模型与 canvas-flow 节点/端口/边的映射；端口来自动作语义目录，往返不改写文档 |
+| `graph-editor.ts` | 唯一 import `@hidemikimura/canvas-flow` 的适配层；主题、增量同步、运行描边 |
+| `graph-sync.ts` | 把画布现状变成目标文档所需的最小操作序列（纯函数）与应用入口 |
 | `graph-commands.ts` / `graph-undo.ts` | 文档级命令与撤销 |
 | `graph-validation.ts` | 即时校验；规则来自 `action-semantics.generated.ts` |
 | `node-params.ts` / `node-params-panel.ts` | 参数面板模型与 Lit 组件；连线参数只读 |
 | `run-highlight.ts` | 运行行到图节点的当前/断点/结果映射 |
 | `graph-workbench.ts` | 组合以上模块的页面控制器与 `wg-graph-workbench` 组件 |
-| `graph-page.ts` | 编辑页签：文件/宏选择、打开与保存、挂载画布 |
+| `graph-page.ts` | 编辑页签：文件/宏选择、打开与保存、动作面板 |
 | `graph-bridge.ts` | 薄桥客户端契约；C# 端由 `GraphSessionBridge` 提供 `graph.*` |
 
 ## 约束
@@ -27,16 +29,20 @@
 - `@hidemikimura/canvas-flow` 的 import 只出现在 `graph-editor.ts`。
 - 用户可见文案走 `Strings`；画布内置工具栏/右键菜单已关闭，不能直接露出库的日文 UI。
 - 颜色只取 Fluent CSS 自定义属性，不在页面另建色板。
+- 画布往返必须无损：画布画不出的值（行、对象、子图）以文档为准，不得用端口名或动作类型名顶替；
+  端口由动作语义目录决定，文件里已存在的边保留自己的端口。
+- 程序化改动一律经 `graph-sync.ts` 增量应用并显式请求重绘，不再整图重载。
 - 编辑校验只是体验；保存/运行前的最终判定仍由 C# `GraphValidator` 做。
 
 ## 未完成
 
-- 图参数面板接入 `LookPickBridge` 与共享值编辑（`wg-value-editor`）；当前只有只读连线参数。
-- 图运行的数据边尚未把上游返回值注入下游参数；执行顺序、容器子图和运行时防御校验已接通。
-- MCP 读取图快照与确认式应用的前端入口尚未接入。
+未完成工作只登记在 [roadmap](../roadmap.md)「宏图编辑器」节；本页只记模块与约束。
 
 ## 验证
 
 - `webui` 内 `npm run check`（lint + Vitest + tsc + build）。
+- 往返与端口：`webui/tests/graph-adapter.test.ts`；增量同步与重绘请求：`webui/tests/graph-sync.test.ts`。
 - `webui/spike/` 是本机 spike：`npm run dev -- --port 5174` 后打开 `/spike/index.html`。
-- 图文件、校验与执行器的 C# 用例见 `GraphFileTests`、`GraphValidatorTests` 与 `GraphExecutorTests`。
+- e2e 目前全部跑在 mock 桥上（`webui/e2e/graph.spec.ts`），不覆盖真实宿主。
+- 图文件、校验与执行的 C# 用例在 `tests/WhaleGenie.Domain.Tests` 与 `tests/WhaleGenie.Tests` 的
+  `Graph*Tests` / `MacroGraph*Tests` 里。

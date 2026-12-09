@@ -6,16 +6,23 @@
 
 | 需求条目 | 用例 |
 | --- | --- |
-| 3 节点执行边 + 1 条数据边、保存重开 | `GraphFileTests`、`graph-model.test.ts`、`graph-adapter.test.ts` |
-| if 容器执行 | `GraphExecutorTests` |
+| 图文件读写与形状 | `graph-model.test.ts`、`GraphFileTests` |
+| 画布往返不改写文档、端口来自动作目录 | `graph-adapter.test.ts` |
+| 增量同步与显式重绘 | `graph-sync.test.ts` |
+| 数据边把上游返回值交给下游参数（顶层） | `GraphRunTests` |
+| if 容器执行 | `MacroGraphExecutorTests` |
 | 非法图阻止保存/运行 | `GraphValidatorTests`、`graph-validation.test.ts` |
-| MCP 只读与工具清单 | `Mcp.Tests`、`McpToolCensusTests`、`McpSelfCheckTests` |
-| 旧包拒绝 | `PackageKindTests`、`MacroPackageFormatTests` |
+| 仍是步骤树的宏被拒绝打开与保存 | `GraphSessionBridgeTests` |
+| MCP 只读与工具清单 | `McpToolCensusTests`、`McpSelfCheckTests`、`McpGrantsTests` |
+| 旧包拒绝 | `PackageKindTests`、`MacroGraphPackageTests` |
 | 500 节点性能 | `webui/spike/` 的 500 节点测量（约 0.33s 加载、可见渲染 1.8ms/帧） |
+
+容器子图的界面编辑、容器内的数据边、端口类型不匹配与 MCP 确认式应用目前没有自动化覆盖，见
+[roadmap](../roadmap.md)。
 
 ## 手动验收（真实桌面）
 
-图编辑页接入主工作台后执行：
+在独立工作台窗口的图页执行：
 
 1. 新建三个节点，用执行边串联，用一条数据边传值，保存并重新打开，节点位置与缩放不变。
 2. 含 `if` 容器节点的宏执行 `then` 与 `else` 子图，运行面板在对应节点高亮。
@@ -23,3 +30,5 @@
 4. AI 通过 MCP 读取当前未保存图，修改草稿后 `apply` 弹出界面确认；取消后文档不变，确认后可撤销。
 5. 旧包加载被明确拒绝并显示版本错误。
 6. 500 节点图拖动、连线、缩放保持可交互。
+
+第 1、3、4 条需要参数面板、校验门禁与 MCP 确认入口就位后才能执行（见 [roadmap](../roadmap.md)）。
