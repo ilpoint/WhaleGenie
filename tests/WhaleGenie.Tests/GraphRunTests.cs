@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using WhaleGenie.Core.Devices;
@@ -26,6 +27,53 @@ public class GraphRunTests
 
         Assert.True(outcome.Run.Succeeded);
         Assert.Equal(["first", "second"], outcome.Graph.ExecutedNodeIds);
+    }
+
+    [Fact]
+    public async Task A_data_edge_hands_the_upstream_result_to_the_downstream_step()
+    {
+        // The whole point of a data edge, carried out for real: the upstream action computes its
+        // result, the graph runner patches the downstream parameter into a reference to it, and the
+        // tree runner reads the variable at the moment the downstream step runs.
+        var graph = new MacroGraph { Entry = "encode" };
+        graph.Nodes.Add(new GraphNode
+        {
+            Id = "encode",
+            Type = "data.base64Encode",
+            Parameters = new JsonObject
+            {
+                ["dataText"] = "你好",
+                ["returns"] = new JsonArray
+                {
+                    new JsonObject { [FieldNames.Key] = "encoded", [FieldNames.Name] = "b64" },
+                },
+            },
+        });
+        graph.Nodes.Add(new GraphNode
+        {
+            Id = "keep",
+            Type = "control.setVariable",
+            Parameters = new JsonObject
+            {
+                ["name"] = "handed",
+                ["scope"] = "local",
+            },
+        });
+        graph.Edges.Add(Exec("e1", "encode", "keep"));
+        graph.Edges.Add(new GraphEdge
+        {
+            Id = "d1",
+            Kind = GraphFields.Data,
+            From = new GraphPortRef { Node = "encode", Port = "result:encoded" },
+            To = new GraphPortRef { Node = "keep", Port = "param:value" },
+        });
+
+        var runner = new MacroRunner(MacroVariables.Seed());
+        var outcome = await new MacroGraphRunner().RunAsync(graph, runner);
+
+        Assert.True(outcome.Run.Succeeded, outcome.Run.Key);
+        Assert.Equal(["encode", "keep"], outcome.Graph.ExecutedNodeIds);
+        Assert.Equal("5L2g5aW9", runner.Variables.Local.Values["handed"].AsText());
     }
 
     [Fact]
