@@ -68,6 +68,26 @@ type SetEdges = (edges: ActionFlowEdge[]) => void;
  * the author did to it. It is the only file that imports the flow library; the workbench above it
  * speaks the file model through the small `WorkbenchCanvas` interface.
  */
+/**
+ * What a press selects: a node's id, null for the empty canvas, or undefined when the press decides
+ * nothing. A press on a port is the start of a connection, not a choice of node, and so is a press
+ * outside the canvas, such as on the toolbar or the minimap.
+ */
+export function pressedNode(path: readonly EventTarget[]): string | null | undefined {
+  const has = (el: EventTarget, className: string): el is HTMLElement =>
+    el instanceof HTMLElement && el.classList.contains(className);
+  if (path.some((el) => has(el, 'react-flow__handle'))) {
+    return undefined;
+  }
+
+  const node = path.find((el) => has(el, 'react-flow__node'));
+  if (!node && !path.some((el) => has(el, 'react-flow__pane'))) {
+    return undefined;
+  }
+
+  return node?.getAttribute('data-id') ?? null;
+}
+
 export class FlowCanvas implements WorkbenchCanvas {
   private readonly host: HTMLElement;
   private readonly style: HTMLStyleElement;
@@ -254,6 +274,20 @@ export class FlowCanvas implements WorkbenchCanvas {
     this.selectHandler?.(nodes[0]?.id ?? null);
   }
 
+  /**
+   * A press decides the selection, before the library's own drag handling looks at it: a click
+   * that never moves has to select as well as a drag does.
+   */
+  pressed(path: readonly EventTarget[]): void {
+    const id = pressedNode(path);
+    if (id === undefined || (this.nodes.find((candidate) => candidate.selected)?.id ?? null) === id) {
+      return;
+    }
+
+    this.nodes = this.nodes.map((candidate) => ({ ...candidate, selected: candidate.id === id }));
+    this.push();
+  }
+
   gesture(active: boolean): void {
     this.gestureHandler?.(active);
   }
@@ -370,6 +404,7 @@ function FlowInner({ canvas }: { canvas: FlowCanvas }) {
       onNodesDelete={(deleted) => canvas.removed(deleted.map((node) => node.id), [])}
       onEdgesDelete={(deleted) => canvas.removed([], deleted.map((edge) => edge.id))}
       onSelectionChange={(selection) => canvas.selected(selection.nodes)}
+      onPointerDownCapture={(event) => canvas.pressed(event.nativeEvent.composedPath())}
       onNodeDragStart={() => canvas.gesture(true)}
       onNodeDragStop={() => canvas.gesture(false)}
       onMoveEnd={(_event, viewport) => canvas.moved(viewport)}
