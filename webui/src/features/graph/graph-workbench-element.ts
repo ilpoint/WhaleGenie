@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
+import { LitElement, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { bridge } from '../../shared/bridge/bridge.js';
 import { t } from '../../shared/strings/strings.js';
@@ -12,6 +12,7 @@ import type { GraphDocument, GraphPathStep } from './graph-model.js';
 import type { EditorValueSnapshot } from '../../shared/bridge/protocol.js';
 import type { GraphTriggersSnapshot, RunNode, RunState } from '../../shared/bridge/generated/types.js';
 import { GraphTriggers, isTriggerNodeId } from './graph-triggers.js';
+import { workbenchCss } from './graph-workbench-css.js';
 import '../../shared/value-editor/value-editor.js';
 import './node-params-panel.js';
 import './trigger-window.js';
@@ -56,71 +57,7 @@ export class WgGraphWorkbench extends LitElement {
   private stopTheme: (() => void) | null = null;
   private readonly triggerClient = new GraphTriggers((method, params) => bridge.value.call(method, params));
 
-  static styles = css`
-    :host {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-rows: minmax(0, 1fr);
-      height: 100%;
-      min-height: 0;
-      position: relative;
-    }
-    .main {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      min-width: 0;
-      min-height: 0;
-    }
-    .crumbs {
-      flex: none;
-    }
-    .crumbs {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 12px;
-      overflow: auto;
-      color: var(--colorNeutralForeground1);
-      background: var(--colorNeutralBackground2);
-      border-bottom: 1px solid var(--colorNeutralStroke2);
-      font-size: 12px;
-    }
-    .crumbs button {
-      padding: 2px 4px;
-      border: none;
-      border-radius: var(--borderRadiusSmall, 2px);
-      background: none;
-      color: var(--colorBrandForeground2);
-      font: inherit;
-      cursor: pointer;
-    }
-    .crumbs button:hover {
-      background: var(--colorNeutralBackground1Hover);
-    }
-    .crumbs .sep {
-      color: var(--colorNeutralForeground3);
-    }
-    .crumbs .here {
-      padding: 2px 4px;
-    }
-    .canvas {
-      position: relative;
-      flex: 1;
-      min-width: 0;
-      min-height: 0;
-    }
-    .canvas > .react-flow {
-      position: absolute;
-      inset: 0;
-    }
-    .params {
-      width: 280px;
-      height: 100%;
-      overflow: auto;
-      border-left: 1px solid var(--colorNeutralStroke2);
-    }
-  `;
+  static styles = workbenchCss;
 
   /** The page's action palette adds through the same workbench history as a canvas edit. */
   addNode(type: string, title = ''): void {
@@ -152,7 +89,65 @@ export class WgGraphWorkbench extends LitElement {
     return done;
   }
 
+  get canPaste(): boolean {
+    return this.workbench?.canPaste ?? false;
+  }
+
+  copy(): boolean {
+    const done = this.workbench?.copySelected() ?? false;
+    this.announce();
+    return done;
+  }
+
+  cut(): boolean {
+    const done = this.workbench?.cutSelected() ?? false;
+    this.announce();
+    return done;
+  }
+
+  paste(): boolean {
+    const done = this.workbench?.paste() ?? false;
+    this.announce();
+    return done;
+  }
+
+  duplicate(): boolean {
+    const done = this.workbench?.duplicateSelected() ?? false;
+    this.announce();
+    return done;
+  }
+
+  remove(): boolean {
+    const done = this.workbench?.removeSelected() ?? false;
+    this.announce();
+    return done;
+  }
+
   protected firstUpdated(): void {
+    void this.mount();
+  }
+
+  /**
+   * Puts another document on the canvas. The canvas and its history are torn down and built again,
+   * so nothing of the previous document is left in the view.
+   */
+  load(document: GraphDocument): void {
+    this.stopRun?.();
+    this.stopRun = null;
+    this.stopChanged?.();
+    this.stopChanged = null;
+    this.stopTheme?.();
+    this.stopTheme = null;
+    this.values?.close();
+    this.values = null;
+    this.workbench?.dispose();
+    this.workbench = null;
+    this.editor = null;
+    this.selectedId = null;
+    this.fields = [];
+    this.trail = [];
+    this.stepKey = '';
+    this.initial = document;
     void this.mount();
   }
 
@@ -360,7 +355,7 @@ export class WgGraphWorkbench extends LitElement {
   /** Tells the page what the history can do now, so its undo and redo buttons stay honest. */
   private announce(): void {
     this.dispatchEvent(new CustomEvent('history-change', {
-      detail: { canUndo: this.canUndo, canRedo: this.canRedo },
+      detail: { canUndo: this.canUndo, canRedo: this.canRedo, canPaste: this.canPaste },
     }));
   }
 

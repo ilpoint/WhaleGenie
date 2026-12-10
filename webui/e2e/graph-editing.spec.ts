@@ -16,7 +16,15 @@ async function openEditor(page: Page): Promise<void> {
 }
 
 async function addAction(page: Page, key: string): Promise<void> {
-  await page.locator(`wg-graph-page .palette .action[title="${key}"]`).first().click();
+  const card = page.locator(`wg-graph-page .palette .action[data-key="${key}"]`).first();
+  if ((await card.count()) === 0) {
+    // The action lives in the library's other dock.
+    const flow = page.getByRole('tab', { name: '流程控制' });
+    const basic = page.getByRole('tab', { name: '基础动作' });
+    await ((await flow.getAttribute('aria-selected')) === 'true' ? basic : flow).click();
+  }
+
+  await card.click();
   await expect(page.locator('.react-flow__node').filter({ has: page.locator(`[data-id]`) })).not.toHaveCount(0);
 }
 
@@ -162,7 +170,9 @@ test('把执行出口拖到另一个节点的执行入口，第二个节点不�
   await openEditor(page);
   await addAction(page, 'control.delay');
   await addAction(page, 'control.note');
-  await dragNode(page, 1, 320, 60);
+  // Far enough apart to tell the two nodes apart, near enough that the canvas does not pan
+  // while the port is dragged: the action library and the inspector take two thirds of the width.
+  await dragNode(page, 1, 140, 60);
   await expect.poll(() => readProblems(page)).toContain('NoIncomingExec');
 
   await dragHandle(
@@ -184,10 +194,10 @@ test('撤销与重做把节点里改的值拿回再放回', async ({ page }) => 
   await typeInNode(page, 0, '2500');
   await expect.poll(async () => (await readDocument(page)).nodes[0].params.ms).toBe(2500);
 
-  await page.getByRole('button', { name: '撤销' }).click();
+  await page.getByRole('button', { name: '撤销上一步操作 (Ctrl + Z)' }).click();
   await expect.poll(async () => (await readDocument(page)).nodes[0].params.ms ?? null).toBeNull();
 
-  await page.getByRole('button', { name: '重做' }).click();
+  await page.getByRole('button', { name: '恢复被撤销的操作 (Ctrl + Y)' }).click();
   await expect.poll(async () => (await readDocument(page)).nodes[0].params.ms).toBe(2500);
 });
 
@@ -210,6 +220,29 @@ test('容器的子列表在同一块画布上打开成子图，加节点后能�
   expect(document.nodes[0].lists.then.nodes).toHaveLength(1);
 });
 
+test('工具条复制、粘贴、再制与删除选中的节点，检查器可以收起', async ({ page }) => {
+  await openEditor(page);
+  await addAction(page, 'control.delay');
+  await page.locator('.react-flow__node').first().locator('.flow-node-title span[title]').click();
+
+  await page.getByRole('button', { name: '复制选中的节点' }).click();
+  await page.getByRole('button', { name: '粘贴复制的节点' }).click();
+  await expect(page.locator('.react-flow__node-action')).toHaveCount(2);
+
+  await page.getByRole('button', { name: '再制选中的节点' }).click();
+  await expect(page.locator('.react-flow__node-action')).toHaveCount(3);
+
+  await page.getByRole('button', { name: '删除选中的节点' }).click();
+  await expect(page.locator('.react-flow__node-action')).toHaveCount(2);
+  await expect.poll(async () => (await readDocument(page)).nodes).toHaveLength(2);
+
+  await expect(page.locator('wg-graph-inspector')).toBeVisible();
+  await page.getByRole('button', { name: '收起检视器' }).click();
+  await expect(page.locator('wg-graph-inspector')).toHaveCount(0);
+  await page.getByRole('button', { name: '显示检视器' }).click();
+  await expect(page.locator('wg-graph-inspector')).toBeVisible();
+});
+
 test('独立的图文件没有触发入口：入口按钮不可用，第一个动作标为起点', async ({ page }) => {
   await openEditor(page);
   await addAction(page, 'control.delay');
@@ -221,7 +254,7 @@ test('独立的图文件没有触发入口：入口按钮不可用，第一个�
 
 test('工程里的工作流：每条触发入口一个节点并连到起点，添加入口、双击编辑、停用与删除', async ({ page }) => {
   await openEditor(page);
-  const path = page.locator('wg-graph-page .graph-bar input');
+  const path = page.locator('wg-graph-toolbar input');
   await path.fill('demo');
   await path.press('Tab');
   await page.getByRole('button', { name: '打开工作流' }).click();

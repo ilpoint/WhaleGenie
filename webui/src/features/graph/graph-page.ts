@@ -1,28 +1,51 @@
-import { LitElement, css, html } from 'lit';
+import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
-import { keyed } from 'lit/directives/keyed.js';
 import { bridge } from '../../shared/bridge/bridge.js';
-import { bridgeErrorCode } from '../../shared/errors.js';
 import { strings, t } from '../../shared/strings/strings.js';
+import { go } from '../../shared/navigation/router.js';
 import { GraphBridge } from './graph-bridge.js';
 import { GraphSession } from './graph-session.js';
 import { ActionNames } from './graph-actions.js';
-import { addNode } from './graph-commands.js';
-import { ACTION_SEMANTICS } from './action-semantics.generated.js';
 import { validateGraph, type GraphProblem } from './graph-validation.js';
 import type { GraphDocument, GraphPathStep } from './graph-model.js';
 import type { GraphTriggerKindSnapshot, GraphTriggersSnapshot } from '../../shared/bridge/generated/types.js';
+import { graphPageCss } from './graph-page-css.js';
+import { keyCommand } from './graph-shell-keys.js';
+import { bridgeMessage, emptyGraph } from './graph-page-text.js';
+import type { ToolbarCommand } from './graph-toolbar.js';
 import './graph-workbench-element.js';
-import './trigger-add.js';
-import { isEditable } from './graph-editable.js';
+import './graph-palette.js';
+import './graph-toolbar.js';
+import './graph-inspector.js';
 import './graph-problems-panel.js';
 
+/** What the toolbar and the shortcuts can ask the page to do. */
+type PageCommand = ToolbarCommand | 'path-change' | 'trigger-add';
+
+/** The canvas element as the page uses it: every command it may hand on is optional. */
+type WorkbenchElement = Element & {
+  addNode?: (kind: string, title?: string) => void;
+  addTrigger?: (kind: string) => void;
+  revealNode?: (id: string, path?: GraphPathStep[]) => void;
+  load?: (document: GraphDocument) => void;
+  undo?: () => boolean;
+  redo?: () => boolean;
+  copy?: () => boolean;
+  cut?: () => boolean;
+  paste?: () => boolean;
+  duplicate?: () => boolean;
+  remove?: () => boolean;
+};
+
 /**
- * The editor tab for a standalone graph file. Opening, saving and the snapshot all go through the
- * thin graph bridge; the canvas and document edits live in `wg-graph-workbench`.
+ * The workflow editor's shell: the action library on the left, the toolbar and the canvas in the
+ * middle, the inspector on the right. Opening, saving and the snapshot go through the thin graph
+ * bridge; the canvas and document edits live in `wg-graph-workbench`.
  */
 @customElement('wg-graph-page')
 export class WgGraphPage extends LitElement {
+  static styles = [graphPageCss];
+
   private readonly graphs = new GraphBridge((method, params) => bridge.value.call(method, params));
 
   private readonly session = new GraphSession(this.graphs,
@@ -38,12 +61,6 @@ export class WgGraphPage extends LitElement {
   private problem = '';
 
   @state()
-  private search = '';
-
-  @state()
-  private graphKey = 0;
-
-  @state()
   private problems: GraphProblem[] = [];
 
   @state()
@@ -55,10 +72,21 @@ export class WgGraphPage extends LitElement {
   @state()
   private canRedo = false;
 
+  @state()
+  private hasSelection = false;
+
+  @state()
+  private canPaste = false;
+
+  @state()
+  private inspectorVisible = true;
+
+  @state()
+  private inspectorWidth = 340;
+
   /** The kinds a new trigger entry may take; empty while this page may not add one. */
   @state()
   private triggerKinds: GraphTriggerKindSnapshot[] = [];
-
 
   private stopStrings: (() => void) | null = null;
 
@@ -78,104 +106,6 @@ export class WgGraphPage extends LitElement {
     super.disconnectedCallback();
   }
 
-  static styles = css`
-    :host {
-      display: grid;
-      grid-template-rows: 40px auto minmax(0, 1fr);
-      height: 100%;
-      min-height: 0;
-      color: var(--colorNeutralForeground1);
-      background: var(--colorNeutralBackground1);
-      font-family: var(--fontFamilyBase);
-    }
-    .graph-bar {
-      display: flex;
-      align-items: center;
-      gap: var(--spacingHorizontalS);
-      padding: 0 var(--spacingHorizontalM);
-      border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
-      background: color-mix(in srgb, var(--colorNeutralBackground2) 92%, transparent);
-    }
-    input,
-    button,
-    label {
-      display: inline-flex;
-      align-items: center;
-      height: 28px;
-      padding: 0 var(--spacingHorizontalM);
-      border: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
-      border-radius: var(--borderRadiusMedium);
-      background: var(--colorNeutralBackground3);
-      color: var(--colorNeutralForeground1);
-      font: inherit;
-    }
-    input {
-      min-width: 180px;
-    }
-    label {
-      gap: var(--spacingHorizontalS);
-    }
-    button {
-      cursor: default;
-    }
-    button:disabled {
-      color: var(--colorNeutralForeground3);
-      background: var(--colorNeutralBackground1);
-      cursor: not-allowed;
-    }
-    .problem {
-      flex: 1;
-      color: var(--colorStatusDangerForeground1);
-      font-size: var(--fontSizeBase200);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .graph-body {
-      display: grid;
-      grid-template-columns: 220px minmax(0, 1fr);
-      min-height: 0;
-      overflow: hidden;
-    }
-    .palette {
-      display: flex;
-      flex-direction: column;
-      gap: var(--spacingVerticalXS);
-      min-height: 0;
-      padding: var(--spacingVerticalS);
-      overflow: auto;
-      border-right: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
-    }
-    .palette-title {
-      color: var(--colorNeutralForeground2);
-      font-size: var(--fontSizeBase200);
-      padding: 0 var(--spacingHorizontalXS);
-    }
-    .palette .search {
-      width: 100%;
-      min-width: 0;
-      height: 26px;
-      position: sticky;
-      top: 0;
-    }
-    .action {
-      justify-content: flex-start;
-      flex: 0 0 26px;
-      width: 100%;
-      height: 26px;
-      padding: 0 var(--spacingHorizontalS);
-      font-size: var(--fontSizeBase200);
-      text-align: left;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .canvas {
-      min-height: 0;
-      overflow: hidden;
-    }
-  `;
-
   protected firstUpdated(): void {
     void this.loadSnapshot();
     void this.loadActions();
@@ -183,56 +113,32 @@ export class WgGraphPage extends LitElement {
 
   render() {
     return html`
-      <div class="graph-bar">
-        <label>
-          ${t('Common.Open')}
-          <input type="text" .value=${this.path} @change=${this.onPath} />
-        </label>
-        <button type="button" @click=${this.onOpen}>${t('Common.Open')}</button>
-        <button type="button" ?disabled=${this.blocked} @click=${this.onSave}>${t('Common.Save')}</button>
-        <button type="button" @click=${this.onOpenMacro}>${t('Graph.OpenMacro')}</button>
-        <button type="button" ?disabled=${this.blocked} @click=${this.onSaveMacro}>${t('Graph.SaveMacro')}</button>
-        <button type="button" ?disabled=${!this.canUndo} @click=${this.onUndo}>${t('Graph.Undo')}</button>
-        <button type="button" ?disabled=${!this.canRedo} @click=${this.onRedo}>${t('Graph.Redo')}</button>
-        <wg-trigger-add .kinds=${this.triggerKinds} @trigger-add=${this.onAddTrigger}></wg-trigger-add>
-        <span class="node-count" data-count=${this.document.nodes.length}></span>
-        <span class="problem">${this.problem}</span>
-      </div>
+      <wg-graph-toolbar .path=${this.path} .canUndo=${this.canUndo} .canRedo=${this.canRedo}
+        .blocked=${this.blocked} .hasSelection=${this.hasSelection} .canPaste=${this.canPaste}
+        .inspectorVisible=${this.inspectorVisible} .problem=${this.problem}
+        .triggerKinds=${this.triggerKinds} @toolbar-command=${this.onToolbar}></wg-graph-toolbar>
       <wg-graph-problems .problems=${this.problems} @problem-focus=${this.onProblemFocus}></wg-graph-problems>
-      <div class="graph-body">
-        <aside class="palette">
-          <div class="palette-title">${t('Graph.Actions')}</div>
-          <input class="search" type="search" placeholder=${t('Graph.SearchActions')}
-            .value=${this.search} @input=${this.onSearch} />
-          ${this.actions.map((key) => html`
-            <button type="button" class="action" title=${key} @click=${() => this.addAction(key)}>${this.names.nameOf(key)}</button>
-          `)}
-        </aside>
-        <div class="canvas">
-          ${keyed(this.graphKey, html`
+      <div class="workspace">
+        <div class="palette-column palette">
+          <wg-graph-palette .names=${this.names} @action-add=${this.onAddAction}></wg-graph-palette>
+        </div>
+        <div class="center">
+          <div class="canvas">
             <wg-graph-workbench .initial=${this.document} .names=${this.names}
               .macro=${this.session.macroName} @graph-change=${this.onChanged}
               @history-change=${this.onHistory} @graph-notice=${this.onNotice}
-              @triggers-change=${this.onTriggersChange}></wg-graph-workbench>
-          `)}
+              @node-selected=${this.onSelected} @triggers-change=${this.onTriggersChange}>
+            </wg-graph-workbench>
+          </div>
         </div>
+        ${this.inspectorVisible
+          ? html`
+            <wg-graph-inspector class="inspector" style=${`width: ${this.inspectorWidth}px`}
+              .width=${this.inspectorWidth} @inspector-resize=${this.onInspectorResize}>
+            </wg-graph-inspector>`
+          : nothing}
       </div>
     `;
-  }
-
-  private onPath(event: Event): void {
-    this.path = (event.target as HTMLInputElement).value;
-  }
-
-  private onSearch(event: Event): void {
-    this.search = (event.target as HTMLInputElement).value;
-  }
-
-  private get actions(): string[] {
-    return Object.entries(ACTION_SEMANTICS)
-      .filter(([key, action]) => !action.hidden && this.names.matches(key, this.search))
-      .map(([key]) => key)
-      .sort();
   }
 
   /** The names the palette and the node titles show; the host owns them in the current language. */
@@ -245,31 +151,8 @@ export class WgGraphPage extends LitElement {
     }
   }
 
-  private addAction(type: string): void {
-    const workbench = this.renderRoot.querySelector('wg-graph-workbench') as
-      (Element & { addNode?: (kind: string, title?: string) => void }) | null;
-    if (workbench?.addNode) {
-      // A node the author has not named shows the action's name; the file keeps no title for it.
-      workbench.addNode(type);
-      return;
-    }
-
-    let index = this.document.nodes.length + 1;
-    while (this.document.nodes.some((node) => node.id === `n${index}`)) {
-      index++;
-    }
-
-    this.adopt(addNode(this.document, {
-      id: `n${index}`,
-      type,
-      title: '',
-      x: 240 + (this.document.nodes.length % 4) * 220,
-      y: 80 + Math.floor(this.document.nodes.length / 4) * 120,
-      params: {},
-      meta: {},
-      lists: {},
-    }));
-    this.graphKey++;
+  private onAddAction(event: CustomEvent<string>): void {
+    this.workbench()?.addNode?.(event.detail);
   }
 
   private onChanged(event: CustomEvent<GraphDocument>): void {
@@ -282,75 +165,87 @@ export class WgGraphPage extends LitElement {
     }
   }
 
-  /** A problem the list points at: bring that node into view and open its parameters. */
   /** What the workbench could not do — the value window refusing a field, most of the time. */
   private onNotice(event: CustomEvent<unknown>): void {
     this.problem = event.detail === null ? '' : bridgeMessage(event.detail, t('Graph.ValueFailed'));
   }
 
+  /** A problem the list points at: bring that node into view and open its parameters. */
   private onProblemFocus(event: CustomEvent<{ nodeId: string; edgeId: string; path?: GraphPathStep[] }>): void {
-    const nodeId = event.detail.nodeId;
-    if (nodeId.length === 0) {
-      return;
+    if (event.detail.nodeId.length > 0) {
+      this.workbench()?.revealNode?.(event.detail.nodeId, event.detail.path ?? []);
     }
-
-    const workbench = this.renderRoot.querySelector('wg-graph-workbench') as
-      (Element & { revealNode?: (id: string, path?: GraphPathStep[]) => void }) | null;
-    workbench?.revealNode?.(nodeId, event.detail.path ?? []);
   }
 
-  private onHistory(event: CustomEvent<{ canUndo: boolean; canRedo: boolean }>): void {
+  private onHistory(event: CustomEvent<{ canUndo: boolean; canRedo: boolean; canPaste: boolean }>): void {
     this.canUndo = event.detail.canUndo;
     this.canRedo = event.detail.canRedo;
+    this.canPaste = event.detail.canPaste;
   }
 
-  private onUndo(): void {
-    this.workbench()?.undo?.();
+  private onSelected(event: CustomEvent<string | null>): void {
+    this.hasSelection = typeof event.detail === 'string' && event.detail.length > 0;
   }
 
-  private onRedo(): void {
-    this.workbench()?.redo?.();
+  private onInspectorResize(event: CustomEvent<number>): void {
+    this.inspectorWidth = event.detail;
   }
 
-  /** The workbench could add an entry to this macro: the bar offers the kinds it may take. */
+  /** The workbench could add an entry to this macro: the toolbar offers the kinds it may take. */
   private onTriggersChange(event: CustomEvent<GraphTriggersSnapshot>): void {
     this.triggerKinds = event.detail.editable ? event.detail.kinds : [];
   }
 
-  private onAddTrigger(event: CustomEvent<string>): void {
-    this.workbench()?.addTrigger?.(event.detail);
+  private readonly onToolbar = (event: CustomEvent<{ command: PageCommand; value: string }>): void => {
+    this.run(event.detail.command, event.detail.value);
+  };
+
+  /** One command from the toolbar or a shortcut. The page owns what each of them means. */
+  private run(command: PageCommand, value: string): void {
+    const workbench = this.workbench();
+    const handlers: Record<PageCommand, (value: string) => void> = {
+      'path-change': (path) => {
+        this.path = path;
+      },
+      open: () => void this.onOpen(),
+      // Ctrl + S saves what the page is editing: the macro when it is one, the file otherwise.
+      save: () => void (this.session.macroName.length > 0 ? this.onSaveMacro() : this.onSave()),
+      'open-macro': () => void this.onOpenMacro(),
+      'save-macro': () => void this.onSaveMacro(),
+      undo: () => workbench?.undo?.(),
+      redo: () => workbench?.redo?.(),
+      copy: () => workbench?.copy?.(),
+      cut: () => workbench?.cut?.(),
+      paste: () => workbench?.paste?.(),
+      duplicate: () => workbench?.duplicate?.(),
+      delete: () => workbench?.remove?.(),
+      run: () => void go('run'),
+      'toggle-inspector': () => {
+        this.inspectorVisible = !this.inspectorVisible;
+      },
+      'trigger-add': (kind) => workbench?.addTrigger?.(kind),
+    };
+    handlers[command](value);
   }
 
-  private workbench(): (Element & {
-    undo?: () => boolean;
-    redo?: () => boolean;
-    addTrigger?: (kind: string) => void;
-  }) | null {
+  private workbench(): WorkbenchElement | null {
     return this.renderRoot.querySelector('wg-graph-workbench');
   }
 
   /**
-   * Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y undo and redo the document. The canvas library answers the same
-   * keys with its own history, so the event is marked handled before it reaches the document; a text
-   * field keeps its own undo and is left alone.
+   * Ctrl + Z / Ctrl + Shift + Z / Ctrl + Y undo and redo the document, Ctrl + S saves it, and the
+   * clipboard keys work on the selected node. The canvas library answers some of the same keys
+   * with its own history, so the event is marked handled before it reaches the document; a text
+   * field keeps its own and is left alone.
    */
   private readonly onKeyDown = (event: KeyboardEvent): void => {
-    if (!(event.ctrlKey || event.metaKey) || event.altKey || isEditable(event)) {
-      return;
-    }
-
-    const key = event.key.toLowerCase();
-    const redo = (key === 'z' && event.shiftKey) || key === 'y';
-    if (!redo && key !== 'z') {
+    const command = keyCommand(event);
+    if (command === null) {
       return;
     }
 
     event.preventDefault();
-    if (redo) {
-      this.onRedo();
-    } else {
-      this.onUndo();
-    }
+    this.run(command, '');
   };
 
   /** Whether saving is refused: the validator found something, and the host would refuse it too. */
@@ -370,7 +265,7 @@ export class WgGraphPage extends LitElement {
       if (this.document.nodes.length === 0 && this.document.edges.length === 0
         && this.document.entry.length === 0) {
         this.adopt(snapshot.graph);
-        this.graphKey++;
+        this.workbench()?.load?.(snapshot.graph);
       }
       this.problem = '';
     } catch {
@@ -388,7 +283,7 @@ export class WgGraphPage extends LitElement {
       const snapshot = await this.graphs.open(this.path);
       this.session.adopt(snapshot);
       this.adopt(snapshot.graph);
-      this.graphKey++;
+      this.workbench()?.load?.(snapshot.graph);
       this.problem = '';
     } catch (error) {
       this.problem = bridgeMessage(error, t('Graph.OpenFailed'));
@@ -420,7 +315,7 @@ export class WgGraphPage extends LitElement {
       const snapshot = await this.graphs.openMacro(this.path);
       this.session.adopt(snapshot);
       this.adopt(snapshot.graph);
-      this.graphKey++;
+      this.workbench()?.load?.(snapshot.graph);
       this.problem = '';
     } catch (error) {
       this.problem = bridgeMessage(error, t('Graph.OpenFailed'));
@@ -444,32 +339,7 @@ export class WgGraphPage extends LitElement {
   }
 }
 
-/**
- * A refusal the host worded in its own strings is the honest answer: "the macro has nowhere to
- * go" says more than "saving failed". Only a bridge refusal carries a code and words of its own;
- * anything else — a transport failure, a thrown `Error` — falls back to the page's own key, so the
- * page never shows raw noise it cannot translate.
- */
-function bridgeMessage(error: unknown, fallback: string): string {
-  if (bridgeErrorCode(error) === null) {
-    return fallback;
-  }
-
-  const message = (error as { message?: unknown } | null)?.message;
-  return typeof message === 'string' && message.length > 0 ? message : fallback;
-}
-
 export { bridgeMessage };
-
-function emptyGraph(): GraphDocument {
-  return {
-    entry: '',
-    nodes: [],
-    edges: [],
-    groups: [],
-    viewport: { tx: 0, ty: 0, zoom: 1 },
-  };
-}
 
 declare global {
   interface HTMLElementTagNameMap {

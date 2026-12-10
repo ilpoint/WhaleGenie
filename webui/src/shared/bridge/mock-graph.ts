@@ -4,6 +4,7 @@
  * a macro live beside its body here, as they do in a project.
  */
 import wordTables from './generated/strings.json';
+import { MOCK_ACTIONS } from './mock-actions.js';
 import type { GraphTriggerSnapshot, GraphTriggersSnapshot } from './generated/types.js';
 
 export interface MockGraphDocument {
@@ -274,6 +275,8 @@ export function handleGraph(
   switch (method) {
     case 'graph.snapshot':
       return host.graphState;
+    case 'graph.actions':
+      return { actions: MOCK_ACTIONS };
     case 'graph.open':
       return open(host, params);
     case 'graph.openMacro':

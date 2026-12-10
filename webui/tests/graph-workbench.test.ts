@@ -252,6 +252,83 @@ describe('graph workbench', () => {
   });
 });
 
+describe('node clipboard', () => {
+  it('copies the selected node with its values and pastes it as one undoable step', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), graph(7));
+    workbench.select('repeat');
+
+    expect(workbench.copySelected()).toBe(true);
+    expect(workbench.canPaste).toBe(true);
+    expect(workbench.paste()).toBe(true);
+
+    const nodes = workbench.document.nodes;
+    expect(nodes).toHaveLength(3);
+    const copy = nodes[2]!;
+    expect(copy.type).toBe('control.repeat');
+    expect(copy.params).toEqual({ times: 7, intervalMs: 10 });
+    expect(copy.x).toBe(40);
+    expect(workbench.selected).toBe(copy.id);
+
+    // The pasted node is its own: editing the original leaves it alone.
+    workbench.applyParams('repeat', { times: 9 });
+    expect(workbench.document.nodes[2]!.params['times']).toBe(7);
+
+    // One paste is one step: undo takes the param edit back, not the paste.
+    expect(workbench.undo()).toBe(true);
+    expect(workbench.document.nodes).toHaveLength(3);
+    expect(workbench.document.nodes[0]!.params['times']).toBe(7);
+  });
+
+  it('has nothing to paste before anything was copied', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), graph());
+
+    expect(workbench.canPaste).toBe(false);
+    expect(workbench.paste()).toBe(false);
+  });
+
+  it('cuts the selected node: it leaves the graph and can be pasted back', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), graph());
+    workbench.select('delay');
+
+    expect(workbench.cutSelected()).toBe(true);
+    expect(workbench.document.nodes.map((node) => node.id)).toEqual(['repeat']);
+    expect(workbench.document.edges).toHaveLength(0);
+    expect(workbench.selected).toBeNull();
+
+    expect(workbench.paste()).toBe(true);
+    expect(workbench.document.nodes.map((node) => node.type))
+      .toEqual(['control.repeat', 'control.delay']);
+  });
+
+  it('duplicates the selected node in one step', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), graph());
+    workbench.select('delay');
+
+    expect(workbench.duplicateSelected()).toBe(true);
+    expect(workbench.document.nodes).toHaveLength(3);
+    expect(workbench.undo()).toBe(true);
+    expect(workbench.document.nodes).toHaveLength(2);
+  });
+
+  it('removes the selected node with its edges and hands the entry to the step after it', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), graph());
+    workbench.select('repeat');
+
+    expect(workbench.removeSelected()).toBe(true);
+    expect(workbench.document.nodes.map((node) => node.id)).toEqual(['delay']);
+    expect(workbench.document.edges).toHaveLength(0);
+    expect(workbench.document.entry).toBe('delay');
+  });
+
+  it('does nothing when no node is selected', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), graph());
+
+    expect(workbench.copySelected()).toBe(false);
+    expect(workbench.removeSelected()).toBe(false);
+    expect(workbench.document.nodes).toHaveLength(2);
+  });
+});
+
 describe('breakpoint state', () => {
   const row = (over: Partial<RunNode> = {}) => ({
     id: 'n1', breakpoint: false, canBreak: true, current: false, outcome: '', result: '',

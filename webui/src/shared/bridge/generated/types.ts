@@ -13,6 +13,13 @@ export interface ActionDisplayEntry {
   key: string;
   name: string;
   group: string;
+  description: string;
+  category: string;
+  categoryLabel: string;
+  categoryShort: string;
+  categoryRank: number;
+  groupLabel: string;
+  groupRank: number;
 }
 
 export interface AppInfo {

@@ -105,7 +105,7 @@
 389	src/WhaleGenie.App/Runtime/RunSession.cs	keep: 运行会话的一族：状态快照、取景历史与调试面板的编排同属一次运行生命周期
 396	src/WhaleGenie/Web/WebShellWindow.axaml.cs	keep: 主窗口与工作台共用的一张网页外框——装载、窗口命令、焦点与关闭生命周期，拆开仍要共享同一份页面入口
 362	src/WhaleGenie/Runtime/ProjectSession.cs	keep: 工程恢复、未保存询问与关闭/退出流程共用一份窗口生命周期，拆开会让“谁先问”出现两处
-6364	src/WhaleGenie.Localization/Strings.cs	exempt: 文案查表，键与文案一一对应
+6366	src/WhaleGenie.Localization/Strings.cs	exempt: 文案查表，键与文案一一对应
 331	src/WhaleGenie.Mcp/ActionKnowledge.cs	keep: 动作目录的查询与描述投影，单一职责
 610	src/WhaleGenie.Domain/Models/ActionDefinition.cs	keep: 动作定义模型
 322	src/WhaleGenie.Domain/Models/ActionCatalog.cs	keep: 动作目录投影：语义目录加展示覆盖项，并按值形态推断默认控件
@@ -142,7 +142,7 @@
 
 462	src/WhaleGenie.App/Bridge/BridgeServer.cs	keep: 桥的路由、ready 缓冲与推送队列是同一个进程内协议边界的职责
 326	src/WhaleGenie.App/Projects/ProjectSaver.cs	keep: 包文件唯一写者——防抖、显式保存、替换闸门与状态是同一个并发边界
-89737	webui/src/shared/bridge/generated/strings.json	keep: 生成的双语桥文案表，键与文案一一对应
+91587	webui/src/shared/bridge/generated/strings.json	keep: 生成的双语桥文案表，键与文案一一对应
 35023	docs/architecture/surfaces-migration.md	keep: 三块浮层的迁移记录与真机验收清单，按阶段顺序读
 302	src/WhaleGenie.App/Runtime/MenuSurface.cs	keep: 菜单投影与格子编辑命令同属一处；页面只收快照
 347	src/WhaleGenie/Web/MenuOverlayHost.cs	keep: 一个菜单浮层的窗口职责：定位、置顶记忆、键盘交接、外边点击与前台刷新
@@ -154,7 +154,7 @@
 379	src/WhaleGenie.App/Runtime/MacroTriggerService.Input.cs	keep: 键、鼠标与按键替换共用同一个钩子入口，顺序与吞键规则必须在一处读完
 333	tests/WhaleGenie.Tests/InputHookTests.cs	keep: 键盘与鼠标输入到达引擎的单一测试，共用同一套假钩子与断言
 530	tests/WhaleGenie.Tests/GraphTriggerBridgeTests.cs	keep: 触发入口桥一条路线的全部用例（读取、增删、字段、拒绝、新建宏），拆开会重复夹具
-553	tests/WhaleGenie.Tests/GraphSessionBridgeTests.cs	keep: 图文档桥一条路线的全部用例（快照、应用、打开、保存、取值与拾取），拆开会让同一条拒绝规则出现两处
+566	tests/WhaleGenie.Tests/GraphSessionBridgeTests.cs	keep: 图文档桥一条路线的全部用例（快照、应用、打开、保存、取值与拾取），拆开会让同一条拒绝规则出现两处
 527	core/src/WhaleGenie.Platform.Windows/OnnxModelMetadata.cs	keep: ONNX protobuf 元数据读取与类别名解析属于同一份读取器
 22106	webui/e2e/settings.spec.ts	keep: 设置窗口行为的一组端到端用例，围绕同一页面与同一套 mock 契约
 475	src/WhaleGenie.Domain/Models/Graph/GraphValidator.cs	keep: 图校验规则与子图遍历同属一个入口，拆开会让规则顺序出现两处

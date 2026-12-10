@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using WhaleGenie.Contracts;
+using WhaleGenie.Core.Execution;
 using WhaleGenie.Editor;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
@@ -42,12 +43,57 @@ internal sealed partial class GraphSessionBridge(
     }
 
     /// <summary>
-    /// The actions a new macro may use, each with the name and group the current language gives it.
-    /// Hidden and retired actions are not in the list: the palette offers what a new macro may use.
+    /// The actions a new macro may use, each with the name, description and grouping the current
+    /// language gives it. Hidden and retired actions are not in the list: the palette offers what a
+    /// new macro may use.
     /// </summary>
     private static ActionCatalogue Actions() => new(
-        [.. ActionCatalog.RunnableActions.Select(action =>
-            new ActionDisplayEntry(action.Key, action.LocalName, action.Group))]);
+        [.. ActionCatalog.RunnableActions.Select(Display)]);
+
+    /// <summary>One catalogue row: the words a person reads and where the action library lists it.</summary>
+    private static ActionDisplayEntry Display(ActionDefinition action)
+    {
+        var category = ActionCategoryPresentation.PickerCategory(action.Category);
+        var categoryLabel = Strings.Get($"Add.Category.{category}", category.ToString());
+        var flow = category == ActionCategory.Control;
+        var group = flow ? ActionCategoryPresentation.FlowGroup(action.Key) : action.Group;
+        var groupLabel = flow
+            ? Strings.Get($"Palette.Flow.{group}", group)
+            : group.Length == 0
+                ? Strings.Get("Palette.Group.Other")
+                : Strings.Get($"Palette.Group.{group}", group);
+        return new ActionDisplayEntry(
+            action.Key,
+            action.LocalName,
+            group,
+            action.LocalDescription,
+            category.ToString(),
+            categoryLabel,
+            Strings.Get($"Add.Category.{category}.short", categoryLabel),
+            ActionCategoryPresentation.BasicCategoryRank(category),
+            groupLabel,
+            GroupRank(flow, category, group));
+    }
+
+    /// <summary>Where a section sits inside its dock; a group the tables never named comes last.</summary>
+    private static int GroupRank(bool flow, ActionCategory category, string group)
+    {
+        if (flow)
+        {
+            return ActionCategoryPresentation.FlowGroupRank(group);
+        }
+
+        var order = ActionCategoryPresentation.BasicGroups(category);
+        for (var index = 0; index < order.Count; index++)
+        {
+            if (string.Equals(order[index], group, StringComparison.Ordinal))
+            {
+                return index;
+            }
+        }
+
+        return int.MaxValue;
+    }
 
     private object Snapshot() => new
     {

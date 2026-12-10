@@ -367,6 +367,19 @@ public class GraphSessionBridgeTests
         Assert.False(string.IsNullOrWhiteSpace(delay.GetProperty("name").GetString()));
         Assert.DoesNotContain(actions.EnumerateArray(),
             entry => entry.GetProperty("key").GetString() == "control.sequence");
+
+        // The library draws a flow dock and a basic dock, each with its own sections.
+        Assert.Equal("Control", delay.GetProperty("category").GetString());
+        Assert.Equal("Waiting", delay.GetProperty("group").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(delay.GetProperty("groupLabel").GetString()));
+        Assert.Equal(2, delay.GetProperty("groupRank").GetInt32());
+
+        var path = actions.EnumerateArray()
+            .First(entry => entry.GetProperty("key").GetString() == "file.path");
+        Assert.Equal("File", path.GetProperty("category").GetString());
+        Assert.Equal("Paths", path.GetProperty("group").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(path.GetProperty("categoryLabel").GetString()));
+        Assert.Equal(7, path.GetProperty("categoryRank").GetInt32());
     }
 
     [Fact]

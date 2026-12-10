@@ -5,7 +5,7 @@ test('工作流工作台是独立的编辑/运行页面，主壳不出现编辑�
   await expect(page.locator('wg-workbench')).toBeVisible();
   await expect(page.locator('wg-nav')).toHaveCount(0);
 
-  const tabs = page.locator('wg-workbench [role="tab"]');
+  const tabs = page.locator('wg-workbench nav [role="tab"]');
   await expect(tabs).toHaveCount(2);
   await expect(tabs.nth(0)).toContainText('编辑器');
   await expect(tabs.nth(1)).toContainText('运行调试');

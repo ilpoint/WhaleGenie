@@ -1,10 +1,10 @@
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
-import { addNode, emptyGraph, listAt, replaceList } from './graph-commands.js';
+import { addNode, emptyGraph, listAt, removeNode, replaceList } from './graph-commands.js';
 import { GraphUndoStack } from './graph-undo.js';
 import { editNodeParams, parameterFields, type ParamField } from './node-params.js';
 import { validateGraph, type GraphProblem } from './graph-validation.js';
 import { highlightFromSteps, type NodeHighlight } from './run-highlight.js';
-import type { GraphDocument, GraphPathStep } from './graph-model.js';
+import type { GraphDocument, GraphNode, GraphPathStep } from './graph-model.js';
 import type { RunNode } from '../../shared/bridge/generated/types.js';
 
 /**
@@ -59,6 +59,7 @@ export class GraphWorkbench {
   private readonly canvas: WorkbenchCanvas;
   private readonly hooks: GraphWorkbenchHooks;
   private selectedId: string | null = null;
+  private clipboard: GraphNode | null = null;
   private path: GraphPathStep[] = [];
   private suppress = false;
   private gesture = false;
@@ -185,6 +186,64 @@ export class GraphWorkbench {
   /** Applies edited parameter values; a value fed by a data edge is refused rather than shadowed. */
   applyParams(nodeId: string, values: Record<string, unknown>): void {
     this.commit(editNodeParams(this.shown, nodeId, values));
+  }
+
+  /** Whether a copied node is waiting to be pasted. */
+  get canPaste(): boolean {
+    return this.clipboard !== null;
+  }
+
+  /** Removes the selected node; when it was the entry, the step after it takes its place. */
+  removeSelected(): boolean {
+    const id = this.selectedId;
+    if (id === null || !this.shown.nodes.some((node) => node.id === id)) {
+      return false;
+    }
+
+    this.commit(removeNode(this.shown, id));
+    this.select(null);
+    return true;
+  }
+
+  /** Puts a copy of the selected node on the clipboard; its values and child lists come along. */
+  copySelected(): boolean {
+    const node = this.shown.nodes.find((candidate) => candidate.id === this.selectedId);
+    if (!node) {
+      return false;
+    }
+
+    this.clipboard = structuredClone(node);
+    return true;
+  }
+
+  cutSelected(): boolean {
+    return this.copySelected() && this.removeSelected();
+  }
+
+  /** Adds the copied node beside where it was copied from, as one step that can be undone. */
+  paste(): boolean {
+    const copied = this.clipboard;
+    if (!copied) {
+      return false;
+    }
+
+    const document = this.shown;
+    let index = document.nodes.length + 1;
+    while (document.nodes.some((node) => node.id === `n${index}`)) {
+      index++;
+    }
+
+    const node = structuredClone(copied);
+    node.id = `n${index}`;
+    node.x += 40;
+    node.y += 40;
+    this.commit(addNode(document, node));
+    this.select(node.id);
+    return true;
+  }
+
+  duplicateSelected(): boolean {
+    return this.copySelected() && this.paste();
   }
 
   undo(): boolean {
