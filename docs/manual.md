@@ -34,7 +34,6 @@
 | [命中记录与位置](manual/07-result-records.md) | 命中记录、窗口与元素记录、区域与表格形状 |
 | [程序、注册表与脚本](manual/08-programs-and-scripts.md) | 进程、注册表、环境变量和各类脚本 |
 | [子宏、失败接住与独占输入](manual/09-submacros-and-failure.md) | 子宏调用、尝试与收尾、独占输入 |
-| [添加步骤与设计期检查](manual/10-editing.md) | 动作选择、参数分组和保存前的提示 |
 | [运行与调试](manual/11-run-and-debug.md) | 断点、单步、步骤状态、运行日志与识别结果 |
 | [用 MCP 写宏](manual/12-mcp.md) | 连接方式、草稿与补丁、权限和常见流程 |
 | [画面获取与物体检测](manual/13-capture-and-detection.md) | 画面来源、取帧设置、OCR 与 YOLO 检测 |
@@ -43,4 +42,4 @@
 | [表达式函数一览](manual/16-functions.md) | 文本、数字、列表、日期、记录与选择函数 |
 | [失败原因与分支](manual/17-failures.md) | 可分支的失败键、说明和用户自定义失败原因 |
 | [程序文件位置](manual/18-files.md) | 设置、日志、恢复、缓存与项目资源的落盘位置 |
-| [宏图编辑（预览）](manual/19-graph-editing.md) | 入口、节点与连线、保存与重开、运行，以及现在还做不到的事 |
+| [宏图编辑（预览）](manual/19-graph-editing.md) | 入口、节点与连线、参数与取值、保存与重开、断点与运行，以及现在还做不到的事 |
