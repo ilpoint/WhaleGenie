@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using ModelContextProtocol.Client;
 using WhaleGenie.Mcp;
@@ -52,7 +53,7 @@ public class McpSelfCheckTests : IDisposable
             {
                 var path = Path.Combine(folder, "project.wgmacro");
                 var viewModel = new MainViewModel();
-                viewModel.AddMacro(new MacroItem { Name = "原宏" });
+                viewModel.AddMacro(Ready("原宏"));
                 viewModel.CurrentPath = path;
                 TestProjectFiles.Service.Save(viewModel.Workspace, path);
 
@@ -125,7 +126,7 @@ public class McpSelfCheckTests : IDisposable
             {
                 var path = Path.Combine(folder, "project.wgmacro");
                 var viewModel = new MainViewModel();
-                viewModel.AddMacro(new MacroItem { Name = "原宏" });
+                viewModel.AddMacro(Ready("原宏"));
                 viewModel.CurrentPath = path;
                 TestProjectFiles.Service.Save(viewModel.Workspace, path);
 
@@ -143,8 +144,8 @@ public class McpSelfCheckTests : IDisposable
 
                 foreach (var name in new[]
                          {
-                             "reject.action_key", "reject.child_keys", "reject.record_field",
-                             "reject.enum_value", "reject.bad_json", "reject.double_apply",
+                             "reject.action_key", "reject.child_keys", "reject.duplicate_id",
+                             "reject.missing_param", "reject.bad_json", "reject.double_apply",
                          })
                 {
                     var check = report.Checks.Single(entry => entry.Name == name);
@@ -181,6 +182,20 @@ public class McpSelfCheckTests : IDisposable
             await loop.DisposeAsync();
             return true;
         });
+    }
+
+    /// <summary>A macro the graph validator calls clean: one node, entered, with its parameter filled.</summary>
+    private static MacroItem Ready(string name)
+    {
+        var macro = new MacroItem { Name = name };
+        macro.Graph.Entry = "d1";
+        macro.Graph.Nodes.Add(new GraphNode
+        {
+            Id = "d1",
+            Type = "control.delay",
+            Parameters = new JsonObject { ["ms"] = "1" },
+        });
+        return macro;
     }
 
     private static string Scratch()

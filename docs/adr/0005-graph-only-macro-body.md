@@ -22,11 +22,13 @@ ADR 0004 决策 6 把宏 JSON 的 `steps` 换成 `graph`，但实现里 `MacroIt
 ## 落地（2026-12-10）
 
 - `StepsToGraph.FromSteps` 负责转换：每步一个节点（步骤标识作节点标识），顺序串成执行边，子列表进 `lists`。
-- `MacroItem.ToJson` / `ToSubMacroJson` 只写 `graph`；`ToTreeJson()` 把宏与子宏写成步骤树，给迁到图模型之前
-  仍按步骤树工作的 MCP 工具用。
-- 文件读侧只认 `graph`：版本不是 37 的包整体拒绝。内存里由 MCP 客户端交来的 `steps` 仍读成树，写盘前转成图。
+- `MacroItem.ToJson` / `ToSubMacroJson` 只写 `graph`；读侧 `MacroItem.FromJson` 仍认内存里的 `steps`（录制、
+  导入交来的树），写盘前转成图。
+- 文件读侧只认 `graph`：版本不是 37 的包整体拒绝。
 - 图页打开或保存只有步骤树的宏时把它转成图，不再拒绝。
 - 写盘与读盘不再按图校验转出来的图：缺字段由编辑器显示，运行前由 `MacroGraphExecutor` 拒绝。
+- MCP 草稿工具已迁到图：`put_macro` 收 `graph`，补丁按节点标识改图，草稿快照按 `ToJson` 复制；只带 `steps`
+  的宏体被拒绝。
 
 ## 后果
 

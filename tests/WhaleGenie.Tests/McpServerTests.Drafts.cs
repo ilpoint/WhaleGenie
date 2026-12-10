@@ -40,20 +40,11 @@ public partial class McpServerTests
                 var path = Path.Combine(folder, "project.wgmacro");
                 var viewModel = new MainViewModel();
                 var existing = new MacroItem { Name = "原宏" };
-                existing.Steps.Add(new MacroStep
-                {
-                    Id = "aa11",
-                    Type = "control.delay",
-                    Parameters =
-                    [
-                        new StepParameter
-                        {
-                            Name = "ms",
-                            Kind = ActionParameterKind.Number,
-                            Written = Formula.Number(1000),
-                        },
-                    ],
-                });
+                existing.Graph = GraphFile.Read(JsonNode.Parse(
+                    """
+                    {"entry":"aa11","nodes":[
+                      {"id":"aa11","type":"control.delay","params":{"ms":1000}}],"edges":[]}
+                    """)!.AsObject());
                 viewModel.AddMacro(existing);
                 viewModel.CurrentPath = path;
                 TestProjectFiles.Service.Save(viewModel.Workspace, path);
@@ -75,7 +66,7 @@ public partial class McpServerTests
                 {
                     ["draftId"] = draft,
                     ["macro"] = JsonNode.Parse(
-                        """{"name":"新宏","steps":[{"type":"control.delay","params":{"ms":1000}}]}"""),
+                        """{"name":"新宏","graph":{"entry":"n1","nodes":[{"id":"n1","type":"control.delay","params":{"ms":1000}}],"edges":[]}}"""),
                 });
 
                 var added = JsonDocument.Parse(await Call(client, "whalegenie_preview_apply",
@@ -85,12 +76,12 @@ public partial class McpServerTests
                     .GetProperty("change").GetString());
                 Assert.Equal(1, added.GetProperty("totals").GetProperty("added").GetInt32());
 
-                // A step of a macro that was already there, saying something different.
+                // A node of a macro that was already there, saying something different.
                 await Call(client, "whalegenie_put_macro", new Dictionary<string, object?>
                 {
                     ["draftId"] = draft,
                     ["macro"] = JsonNode.Parse(
-                        """{"name":"原宏","steps":[{"id":"aa11","type":"control.delay","params":{"ms":2500}}]}"""),
+                        """{"name":"原宏","graph":{"entry":"aa11","nodes":[{"id":"aa11","type":"control.delay","params":{"ms":2500}}],"edges":[]}}"""),
                 });
 
                 var changed = JsonDocument.Parse(await Call(client, "whalegenie_preview_apply",
@@ -99,9 +90,10 @@ public partial class McpServerTests
                     .Single(entry => entry.GetProperty("name").GetString() == "原宏");
                 Assert.Equal("changed", macro.GetProperty("change").GetString());
 
-                var stepChange = macro.GetProperty("changedSteps").EnumerateArray().Single();
-                Assert.Equal("aa11", stepChange.GetProperty("step").GetProperty("id").GetString());
-                Assert.Contains("ms", stepChange.GetProperty("parameters").EnumerateArray()
+                var nodeChange = macro.GetProperty("changedNodes").EnumerateArray().Single();
+                Assert.Equal("aa11", nodeChange.GetProperty("node").GetProperty("id").GetString());
+                Assert.Equal("graph", nodeChange.GetProperty("node").GetProperty("path").GetString());
+                Assert.Contains("ms", nodeChange.GetProperty("parameters").EnumerateArray()
                     .Select(name => name.GetString()));
 
                 await loop.StopAsync();

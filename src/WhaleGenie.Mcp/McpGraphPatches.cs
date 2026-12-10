@@ -53,7 +53,7 @@ internal static class McpGraphPatches
                     new { index }));
             }
 
-            if (Apply(copy, operation, touches, index) is { } refusal)
+            if (ApplyOne(copy, operation, touches, index) is { } refusal)
             {
                 return new GraphPatchOutcome(null, touches, refusal);
             }
@@ -62,7 +62,8 @@ internal static class McpGraphPatches
         return new GraphPatchOutcome(copy, touches, null);
     }
 
-    private static GraphRefusal? Apply(MacroGraph graph, JsonObject operation,
+    /// <summary>Applies one operation to the graph in place, or says why it does not fit.</summary>
+    public static GraphRefusal? ApplyOne(MacroGraph graph, JsonObject operation,
         List<GraphTouch> touches, int index)
     {
         var op = Text(operation["op"]);

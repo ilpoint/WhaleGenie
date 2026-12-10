@@ -14,7 +14,7 @@ using WhaleGenie.Core.Execution;
 
 namespace WhaleGenie.Mcp;
 
-// One full loop: opening a project, changing a step and applying the draft back.
+// One full loop: opening a project, writing a macro and applying the draft back.
 internal sealed partial class McpSelfCheck
 {
     private async Task LoopAsync(CancellationToken token)
@@ -47,11 +47,11 @@ internal sealed partial class McpSelfCheck
 
         var put = await InvokeAsync("whalegenie_put_macro", MacroArguments(draft!, Scenario()), token)
             .ConfigureAwait(false);
-        var steps = Field(put.Text, "steps");
-        Add("loop.put", put.Failed || string.IsNullOrWhiteSpace(steps)
+        var nodes = Field(put.Text, "nodes");
+        Add("loop.put", put.Failed || string.IsNullOrWhiteSpace(nodes)
                 ? McpCheckResult.Fail
                 : McpCheckResult.Pass,
-            put.Failed ? put.Text : $"{steps} steps written");
+            put.Failed ? put.Text : $"{nodes} nodes written");
 
         var validated = await InvokeAsync("whalegenie_validate",
             new Dictionary<string, object?>(StringComparer.Ordinal) { ["draftId"] = draft }, token)

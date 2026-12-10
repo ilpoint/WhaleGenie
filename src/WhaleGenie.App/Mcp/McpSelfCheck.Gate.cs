@@ -38,11 +38,17 @@ internal sealed partial class McpSelfCheck
         var wrong = new JsonObject
         {
             ["name"] = "Gate probe",
-            ["steps"] = new JsonArray(new JsonObject
+            ["graph"] = new JsonObject
             {
-                ["type"] = "control.delai",
-                ["params"] = new JsonObject { ["ms"] = "1" },
-            }),
+                ["entry"] = "g1",
+                ["nodes"] = new JsonArray(new JsonObject
+                {
+                    ["id"] = "g1",
+                    ["type"] = "control.delai",
+                    ["params"] = new JsonObject { ["ms"] = "1" },
+                }),
+                ["edges"] = new JsonArray(),
+            },
         };
         await InvokeAsync("whalegenie_put_macro", MacroArguments(draft!, wrong), token).ConfigureAwait(false);
 

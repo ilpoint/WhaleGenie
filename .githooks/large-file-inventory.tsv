@@ -95,7 +95,6 @@
 521	tests/WhaleGenie.Tests/LocalSettingsTests.cs	keep: 本机设置的单一测试
 662	tests/WhaleGenie.Tests/LocalizationTests.cs	keep: 语言切换的单一测试
 326	tests/WhaleGenie.Tests/McpServerTests.Patches.cs	keep: MCP 测试的一族，按工具主题拆分后单一职责
-325	tests/WhaleGenie.Tests/McpServerTests.StepPatch.cs	keep: MCP 测试的一族，按工具主题拆分后单一职责
 306	tests/WhaleGenie.Tests/ProjectSaveTests.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
 354	tests/WhaleGenie.Tests/ScriptHostRunTests.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
 476	tests/WhaleGenie.Tests/TrayTests.cs	keep: 托盘行为的一组用例，共用一套假通知区
@@ -106,9 +105,8 @@
 389	src/WhaleGenie.App/Runtime/RunSession.cs	keep: 运行会话的一族：状态快照、取景历史与调试面板的编排同属一次运行生命周期
 396	src/WhaleGenie/Web/WebShellWindow.axaml.cs	keep: 主窗口与工作台共用的一张网页外框——装载、窗口命令、焦点与关闭生命周期，拆开仍要共享同一份页面入口
 362	src/WhaleGenie/Runtime/ProjectSession.cs	keep: 工程恢复、未保存询问与关闭/退出流程共用一份窗口生命周期，拆开会让“谁先问”出现两处
-6344	src/WhaleGenie.Localization/Strings.cs	exempt: 文案查表，键与文案一一对应
+6346	src/WhaleGenie.Localization/Strings.cs	exempt: 文案查表，键与文案一一对应
 331	src/WhaleGenie.Mcp/ActionKnowledge.cs	keep: 动作目录的查询与描述投影，单一职责
-301	src/WhaleGenie.Mcp/McpDraftStore.cs	keep: 草稿表与其上限、校验入口，单一职责
 610	src/WhaleGenie.Domain/Models/ActionDefinition.cs	keep: 动作定义模型
 322	src/WhaleGenie.Domain/Models/ActionCatalog.cs	keep: 动作目录投影：语义目录加展示覆盖项，并按值形态推断默认控件
 519	src/WhaleGenie.Domain/Models/VariableChoices.cs	keep: 变量候选模型与其来源、用途、字段，单一职责
@@ -158,7 +156,7 @@
 553	tests/WhaleGenie.Tests/GraphSessionBridgeTests.cs	keep: 图文档桥一条路线的全部用例（快照、应用、打开、保存、取值与拾取），拆开会让同一条拒绝规则出现两处
 527	core/src/WhaleGenie.Platform.Windows/OnnxModelMetadata.cs	keep: ONNX protobuf 元数据读取与类别名解析属于同一份读取器
 22088	webui/e2e/settings.spec.ts	keep: 设置窗口行为的一组端到端用例，围绕同一页面与同一套 mock 契约
-458	src/WhaleGenie.Domain/Models/Graph/GraphValidator.cs	keep: 图校验规则与子图遍历同属一个入口，拆开会让规则顺序出现两处
+475	src/WhaleGenie.Domain/Models/Graph/GraphValidator.cs	keep: 图校验规则与子图遍历同属一个入口，拆开会让规则顺序出现两处
 309	src/WhaleGenie.Domain/Models/Graph/MacroGraph.cs	keep: 图 JSON 形状与节点/边/布局类型同属文件格式，拆开会让同一字段出现两处
 302	src/WhaleGenie.App/RunViewModels/RunViewModel.Running.cs	keep: 运行面板的播放、步进与暂停共享同一份会话状态，拆开会让同一按钮出现两处实现
 357	src/WhaleGenie.App/RunViewModels/RunViewModel.cs	keep: 运行会话的加载、快照与命令入口同属一个视图模型，拆开会让状态更新出现两处入口

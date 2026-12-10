@@ -32,6 +32,7 @@ public static class GraphProblemCode
     public const string MissingParameter = nameof(MissingParameter);
     public const string UnknownChildList = nameof(UnknownChildList);
     public const string ChildActionNotAllowed = nameof(ChildActionNotAllowed);
+    public const string HiddenAction = nameof(HiddenAction);
     public const string EdgeEndpointMissing = nameof(EdgeEndpointMissing);
     public const string ExecPort = nameof(ExecPort);
     public const string DataPort = nameof(DataPort);
@@ -52,11 +53,12 @@ public static class GraphValidator
     public static IReadOnlyList<GraphProblem> Validate(MacroGraph graph)
     {
         var problems = new List<GraphProblem>();
-        Walk(graph, "graph", problems);
+        Walk(graph, "graph", problems, []);
         return problems;
     }
 
-    private static void Walk(MacroGraph graph, string path, List<GraphProblem> problems)
+    private static void Walk(MacroGraph graph, string path, List<GraphProblem> problems,
+        IReadOnlyList<string> named)
     {
         var byId = new Dictionary<string, GraphNode>(StringComparer.Ordinal);
 
@@ -135,7 +137,7 @@ public static class GraphValidator
                 });
             }
 
-            CheckNode(node, dataTargets, path, problems);
+            CheckNode(node, dataTargets, path, problems, named);
         }
 
         DetectCycle(graph, byId, problems, path);
@@ -145,7 +147,8 @@ public static class GraphValidator
         GraphNode node,
         HashSet<string> dataTargets,
         string path,
-        List<GraphProblem> problems)
+        List<GraphProblem> problems,
+        IReadOnlyList<string> named)
     {
         var action = ActionSemanticsCatalog.Find(node.Type);
         if (action is null)
@@ -157,6 +160,19 @@ public static class GraphValidator
                 Detail = node.Type,
             });
             return;
+        }
+
+        // A hidden action stands only where a child list names it; the grouping container the editor
+        // writes is the one exception. A list that names its children already says so through
+        // ChildActionNotAllowed, so this is for the lists that name none and for the graph itself.
+        if (action.Hidden && named.Count == 0 && action.Key != StepPlacement.SequenceKey)
+        {
+            problems.Add(new GraphProblem
+            {
+                Code = GraphProblemCode.HiddenAction,
+                NodeId = node.Id,
+                Detail = node.Type,
+            });
         }
 
         foreach (var parameter in action.Parameters)
@@ -210,7 +226,8 @@ public static class GraphValidator
                 }
             }
 
-            Walk(child, path + "/" + node.Id + "/" + name, problems);
+            var childKeys = listParameter?.ChildKeys ?? Array.Empty<string>();
+            Walk(child, path + "/" + node.Id + "/" + name, problems, childKeys);
         }
     }
 

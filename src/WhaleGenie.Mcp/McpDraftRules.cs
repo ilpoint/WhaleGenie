@@ -35,7 +35,6 @@ public static class McpDraftRules
             }
         }
 
-        var callables = macros.Select(macro => macro.Callable).ToList();
         foreach (var macro in macros)
         {
             foreach (var fault in MacroCheck.DeclarationFaultProblems(macro.Callable))
@@ -48,14 +47,15 @@ public static class McpDraftRules
                 hints.Add(new McpProblem(macro.Name, null, "DeclarationWarning", warning));
             }
 
-            foreach (var problem in MacroCheck.Inspect(macro.Steps, macro.Callable, callables,
-                         globals))
+            // The body is a graph, so the graph validator is what says whether it can run: the same
+            // rules the editor shows and the run refuses on.
+            foreach (var problem in GraphValidator.Validate(macro.Graph))
             {
-                var written = new McpProblem(macro.Name,
-                    problem.Step.Id.Length > 0 ? problem.Step.Id : null,
-                    problem.Code, problem.Message);
-
-                (problem.Severity == MacroProblemSeverity.Blocking ? blocking : hints).Add(written);
+                var message = problem.EdgeId.Length > 0
+                    ? $"{problem.Code} on edge {problem.EdgeId}: {problem.Detail}"
+                    : $"{problem.Code}: {problem.Detail}";
+                blocking.Add(new McpProblem(macro.Name,
+                    problem.NodeId.Length > 0 ? problem.NodeId : null, problem.Code, message));
             }
         }
 

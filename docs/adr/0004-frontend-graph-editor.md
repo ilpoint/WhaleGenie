@@ -60,7 +60,7 @@
 - **桥命令**：决策列的是 `project.open/save`、`run.start/stop/state`、`mcp.snapshot/applyPreview/applyResult`；
   实际图相关命令是 `graph.snapshot/apply/open/save/openMacro/saveMacro`，`mcp.*` 只剩
   `state/setGrants/copyConfig/openAudit`，没有 `applyPreview`。
-- **MCP 草稿**：决策要求读前端快照（含未保存编辑）并由界面确认 `apply`；当前草稿工具仍基于步骤树，读的是
-  工程快照，`whalegenie_apply` 直接写工程，没有界面确认。
+- **MCP 草稿**：决策要求读前端快照（含未保存编辑）并由界面确认 `apply`；草稿工具已迁到图模型，读的是
+  工程快照，`whalegenie_apply` 直接写工程，仍没有界面确认。
 - **图页位置**：图页在独立工作台窗口，主壳不渲染编辑页（`webui/src/app/shell.ts`）。
 - **画布库**：决策写 canvas-flow；现为 React Flow，节点是 React 组件，见 [ADR 0006](0006-react-flow-canvas.md)。

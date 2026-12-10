@@ -105,42 +105,17 @@ public sealed partial class McpTools
     }
 
     /// <summary>Where a step sits: the step itself and the path an insert or a move would name.</summary>
-    private static (MacroStep Step, string Path)? Find(IReadOnlyList<MacroStep> steps, string id, string prefix)
-    {
-        for (var at = 0; at < steps.Count; at++)
-        {
-            var step = steps[at];
-            var path = prefix.Length == 0
-                ? at.ToString(CultureInfo.InvariantCulture)
-                : $"{prefix}.{at.ToString(CultureInfo.InvariantCulture)}";
-            if (string.Equals(step.Id, id, StringComparison.OrdinalIgnoreCase))
-            {
-                return (step, path);
-            }
-
-            foreach (var parameter in step.StepLists)
-            {
-                if (Find(parameter.Steps, id, $"{path}.{parameter.Name}") is { } child)
-                {
-                    return child;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>What validation says about one step, both what blocks and what is only worth reading.</summary>
-    private static IReadOnlyList<object> Problems(McpDraft draft, string macro, string stepId)
+    /// <summary>What validation says about one node, both what blocks and what is only worth reading.</summary>
+    private static IReadOnlyList<object> Problems(McpDraft draft, string macro, string nodeId)
     {
         var validation = McpDraftStore.Validate(draft);
         return
         [
             .. validation.Blocking
-                .Where(problem => problem.Macro == macro && problem.StepId == stepId)
+                .Where(problem => problem.Macro == macro && problem.NodeId == nodeId)
                 .Select(problem => (object)new { kind = "blocking", problem.Code, problem.Message }),
             .. validation.Hints
-                .Where(problem => problem.Macro == macro && problem.StepId == stepId)
+                .Where(problem => problem.Macro == macro && problem.NodeId == nodeId)
                 .Select(problem => (object)new { kind = "hint", problem.Code, problem.Message }),
         ];
     }

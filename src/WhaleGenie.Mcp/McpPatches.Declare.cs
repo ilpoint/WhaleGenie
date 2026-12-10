@@ -85,7 +85,7 @@ internal static partial class McpPatches
                 }
 
                 macro.Parameters.Add(added);
-                touches.Add(new Touch("declare", null, "argument:" + name));
+                touches.Add(new Touch("declare", Field: "argument:" + name));
                 return null;
 
             case "update":
@@ -105,7 +105,7 @@ internal static partial class McpPatches
                     return failed;
                 }
 
-                touches.Add(new Touch("declare", null, "argument:" + name));
+                touches.Add(new Touch("declare", Field: "argument:" + name));
                 return null;
 
             case "remove":
@@ -116,7 +116,7 @@ internal static partial class McpPatches
                 }
 
                 macro.Parameters.RemoveAt(found);
-                touches.Add(new Touch("declare", null, "argument:" + name));
+                touches.Add(new Touch("declare", Field: "argument:" + name));
                 return null;
 
             default:
@@ -152,7 +152,7 @@ internal static partial class McpPatches
                 }
 
                 macro.Results.Add(added);
-                touches.Add(new Touch("declare", null, "result:" + name));
+                touches.Add(new Touch("declare", Field: "result:" + name));
                 return null;
 
             case "update":
@@ -172,7 +172,7 @@ internal static partial class McpPatches
                     return failed;
                 }
 
-                touches.Add(new Touch("declare", null, "result:" + name));
+                touches.Add(new Touch("declare", Field: "result:" + name));
                 return null;
 
             case "remove":
@@ -183,7 +183,7 @@ internal static partial class McpPatches
                 }
 
                 macro.Results.RemoveAt(found);
-                touches.Add(new Touch("declare", null, "result:" + name));
+                touches.Add(new Touch("declare", Field: "result:" + name));
                 return null;
 
             default:

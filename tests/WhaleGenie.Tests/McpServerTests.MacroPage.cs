@@ -34,7 +34,7 @@ public partial class McpServerTests
             {
                 var path = Path.Combine(folder, "project.wgmacro");
                 var viewModel = new MainViewModel();
-                viewModel.AddMacro(new MacroItem { Name = "原宏" });
+                viewModel.AddMacro(Ready("原宏"));
                 viewModel.CurrentPath = path;
                 TestProjectFiles.Service.Save(viewModel.Workspace, path);
 
@@ -51,7 +51,8 @@ public partial class McpServerTests
                            {"name":"数量","type":"Number","required":true,"description":"要加多少。"},
                            {"name":"标签","type":"Text","required":false,"default":"无"}],
                          "returns":[{"name":"答案","type":"Number","description":"加完的结果。"}],
-                         "steps":[{"type":"control.delay","params":{"ms":"1"}}]}
+                         "graph":{"entry":"d1","nodes":[
+                           {"id":"d1","type":"control.delay","params":{"ms":"1"}}],"edges":[]}}
                         """),
                 });
 
@@ -85,7 +86,7 @@ public partial class McpServerTests
                 Assert.Equal("答案", row.GetProperty("key").GetString());
                 Assert.Equal("答案", row.GetProperty("name").GetString());
 
-                // A step written from that skeleton is a step the validator accepts, once the value
+                // A node written from that skeleton is a node the validator accepts, once the value
                 // the template leaves empty is filled in.
                 var call = JsonNode.Parse(template.GetRawText())!.AsObject();
                 call["arguments"]![0]!["value"] = "3";
@@ -95,11 +96,17 @@ public partial class McpServerTests
                     ["macro"] = new JsonObject
                     {
                         ["name"] = "主",
-                        ["steps"] = new JsonArray(new JsonObject
+                        ["graph"] = new JsonObject
                         {
-                            ["type"] = "control.runMacro",
-                            ["params"] = call,
-                        }),
+                            ["entry"] = "call1",
+                            ["nodes"] = new JsonArray(new JsonObject
+                            {
+                                ["id"] = "call1",
+                                ["type"] = "control.runMacro",
+                                ["params"] = call,
+                            }),
+                            ["edges"] = new JsonArray(),
+                        },
                     },
                 });
 

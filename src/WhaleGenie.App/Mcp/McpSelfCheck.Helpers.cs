@@ -163,18 +163,21 @@ internal sealed partial class McpSelfCheck
 
     /// <summary>True for a parameter whose value is a JSON document a client has to write as text.</summary>
     /// <summary>The step ids a write answer reports, in the order the macro holds them.</summary>
+    /// <summary>The node ids an outline lists: the ids a patch names.</summary>
     private static List<string> Ids(string text)
     {
         var ids = new List<string>();
         if (Parse(text) is not { } document
             || document.RootElement.ValueKind != JsonValueKind.Object
             || !document.RootElement.TryGetProperty("outline", out var outline)
-            || outline.ValueKind != JsonValueKind.Array)
+            || outline.ValueKind != JsonValueKind.Object
+            || !outline.TryGetProperty("nodes", out var nodes)
+            || nodes.ValueKind != JsonValueKind.Array)
         {
             return ids;
         }
 
-        foreach (var entry in outline.EnumerateArray())
+        foreach (var entry in nodes.EnumerateArray())
         {
             if (entry.ValueKind == JsonValueKind.Object
                 && entry.TryGetProperty("id", out var id)
@@ -188,35 +191,38 @@ internal sealed partial class McpSelfCheck
         return ids;
     }
 
-    /// <summary>How many steps a macro document holds, all lists together.</summary>
-    private static int StepCount(string macroText)
+    /// <summary>How many nodes a macro read back holds, the ones in its child graphs included.</summary>
+    private static int NodeCount(string macroText)
         => Parse(macroText) is { } document
             && document.RootElement.ValueKind == JsonValueKind.Object
-            && document.RootElement.TryGetProperty("steps", out var steps)
-            && steps.ValueKind == JsonValueKind.Array
-                ? Count(steps)
+            && document.RootElement.TryGetProperty("graph", out var graph)
+            && graph.ValueKind == JsonValueKind.Object
+                ? Count(graph)
                 : 0;
 
-    private static int Count(JsonElement steps)
+    private static int Count(JsonElement graph)
     {
         var total = 0;
-        foreach (var step in steps.EnumerateArray())
+        if (!graph.TryGetProperty("nodes", out var nodes) || nodes.ValueKind != JsonValueKind.Array)
+        {
+            return total;
+        }
+
+        foreach (var node in nodes.EnumerateArray())
         {
             total++;
-            if (step.ValueKind != JsonValueKind.Object
-                || !step.TryGetProperty("params", out var parameters)
-                || parameters.ValueKind != JsonValueKind.Object)
+            if (node.ValueKind != JsonValueKind.Object
+                || !node.TryGetProperty("lists", out var lists)
+                || lists.ValueKind != JsonValueKind.Object)
             {
                 continue;
             }
 
-            foreach (var parameter in parameters.EnumerateObject())
+            foreach (var list in lists.EnumerateObject())
             {
-                if (parameter.Value.ValueKind == JsonValueKind.Array
-                    && parameter.Value.EnumerateArray().Any(item => item.ValueKind == JsonValueKind.Object
-                        && item.TryGetProperty("type", out _)))
+                if (list.Value.ValueKind == JsonValueKind.Object)
                 {
-                    total += Count(parameter.Value);
+                    total += Count(list.Value);
                 }
             }
         }
@@ -224,49 +230,51 @@ internal sealed partial class McpSelfCheck
         return total;
     }
 
-    /// <summary>One parameter of one step, as the macro document writes it.</summary>
-    private static string? ValueAt(string macroText, string stepId, string parameter)
+    /// <summary>One parameter of one node, read back from the macro a client is shown.</summary>
+    private static string? ValueAt(string macroText, string nodeId, string parameter)
     {
         if (Parse(macroText) is not { } document
             || document.RootElement.ValueKind != JsonValueKind.Object
-            || !document.RootElement.TryGetProperty("steps", out var steps))
+            || !document.RootElement.TryGetProperty("graph", out var graph)
+            || graph.ValueKind != JsonValueKind.Object)
         {
             return null;
         }
 
-        return Search(steps);
+        return Search(graph);
 
-        string? Search(JsonElement list)
+        string? Search(JsonElement current)
         {
-            foreach (var step in list.EnumerateArray())
+            if (!current.TryGetProperty("nodes", out var nodes) || nodes.ValueKind != JsonValueKind.Array)
             {
-                if (step.ValueKind != JsonValueKind.Object)
+                return null;
+            }
+
+            foreach (var node in nodes.EnumerateArray())
+            {
+                if (node.ValueKind != JsonValueKind.Object)
                 {
                     continue;
                 }
 
-                if (step.TryGetProperty("id", out var id)
+                if (node.TryGetProperty("id", out var id)
                     && id.ValueKind == JsonValueKind.String
-                    && string.Equals(id.GetString(), stepId, StringComparison.OrdinalIgnoreCase)
-                    && step.TryGetProperty("params", out var parameters)
+                    && string.Equals(id.GetString(), nodeId, StringComparison.OrdinalIgnoreCase)
+                    && node.TryGetProperty("params", out var parameters)
                     && parameters.ValueKind == JsonValueKind.Object
                     && parameters.TryGetProperty(parameter, out var value))
                 {
-                    return value.ValueKind == JsonValueKind.String
-                        ? value.GetString()
-                        : value.ToString();
+                    return value.ValueKind == JsonValueKind.String ? value.GetString() : value.ToString();
                 }
 
-                if (!step.TryGetProperty("params", out var nested)
-                    || nested.ValueKind != JsonValueKind.Object)
+                if (!node.TryGetProperty("lists", out var lists) || lists.ValueKind != JsonValueKind.Object)
                 {
                     continue;
                 }
 
-                foreach (var child in nested.EnumerateObject())
+                foreach (var list in lists.EnumerateObject())
                 {
-                    if (child.Value.ValueKind == JsonValueKind.Array
-                        && Search(child.Value) is { } found)
+                    if (list.Value.ValueKind == JsonValueKind.Object && Search(list.Value) is { } found)
                     {
                         return found;
                     }

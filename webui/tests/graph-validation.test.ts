@@ -102,6 +102,32 @@ describe('graph validation', () => {
     expect(codes(disallowed)).toContain(GraphProblemCode.ChildActionNotAllowed);
   });
 
+  it('lets a hidden action stand only where a child list names it', () => {
+    const hidden = { ...node('c1', 'control.case'), params: { values: '1' } };
+
+    const nested = empty('if1');
+    const ifNode = { ...node('if1', 'control.if'), params: { condition: 'true' } };
+    ifNode.lists['then'] = empty('c1');
+    ifNode.lists['then'].nodes = [hidden];
+    nested.nodes = [ifNode];
+    expect(codes(nested)).toContain(GraphProblemCode.HiddenAction);
+
+    const loose = empty('c1');
+    loose.nodes = [hidden];
+    expect(codes(loose)).toContain(GraphProblemCode.HiddenAction);
+
+    const named = empty('sw');
+    const switchNode = { ...node('sw', 'control.switch'), params: { switchMode: 'value' } };
+    switchNode.lists['cases'] = empty('c1');
+    switchNode.lists['cases'].nodes = [hidden];
+    named.nodes = [switchNode];
+    expect(codes(named)).not.toContain(GraphProblemCode.HiddenAction);
+
+    const grouped = empty('a');
+    grouped.nodes = [node('a')];
+    expect(codes(grouped)).not.toContain(GraphProblemCode.HiddenAction);
+  });
+
   it('reports endpoint, exec-port and cycle problems', () => {
     const missing = empty('a');
     missing.nodes = [node('a')];

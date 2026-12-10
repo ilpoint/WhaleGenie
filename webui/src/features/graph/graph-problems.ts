@@ -25,6 +25,7 @@ const SHAPES: Record<GraphProblemCodeValue, Shape> = {
   [GraphProblemCode.MissingParameter]: 'nodeDetail',
   [GraphProblemCode.UnknownChildList]: 'nodeDetail',
   [GraphProblemCode.ChildActionNotAllowed]: 'nodeDetail',
+  [GraphProblemCode.HiddenAction]: 'nodeDetail',
   [GraphProblemCode.BadOption]: 'nodeDetail',
   [GraphProblemCode.BadNumber]: 'nodeDetail',
   [GraphProblemCode.EdgeEndpointMissing]: 'edgeDetail',

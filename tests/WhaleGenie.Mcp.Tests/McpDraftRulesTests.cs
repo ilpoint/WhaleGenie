@@ -35,17 +35,24 @@ public class McpDraftRulesTests
         var input = McpDraftInput.ReadPut(new JsonObject
         {
             ["name"] = "  新宏  ",
-            ["steps"] = new JsonArray(new JsonObject
+            ["graph"] = new JsonObject
             {
-                ["type"] = "control.delay",
-                ["params"] = new JsonObject { ["ms"] = "1" },
-            }),
+                ["entry"] = "d1",
+                ["nodes"] = new JsonArray(new JsonObject
+                {
+                    ["id"] = "d1",
+                    ["type"] = "control.delay",
+                    ["params"] = new JsonObject { ["ms"] = "1" },
+                }),
+                ["edges"] = new JsonArray(),
+            },
             ["triggers"] = new JsonArray(new JsonObject { ["kind"] = "hotkey" }),
         });
 
         Assert.Equal("新宏", input.Macro.Name);
-        Assert.Single(input.Macro.Steps);
-        Assert.Equal(string.Empty, input.Macro.Steps[0].Id);
+        var node = Assert.Single(input.Macro.Graph.Nodes);
+        Assert.Equal("d1", node.Id);
+        Assert.Equal("control.delay", node.Type);
         var trigger = Assert.Single(input.Triggers!);
         Assert.Equal("新宏", trigger["macro"]!.GetValue<string>());
         Assert.Null(trigger["id"]);
@@ -84,11 +91,24 @@ public class McpDraftRulesTests
     public void An_empty_name_and_a_clean_macro_are_told_apart()
     {
         var empty = McpDraftRules.Validate([new MacroItem { Name = " " }], []);
-        var clean = McpDraftRules.Validate([new MacroItem { Name = "ready" }], []);
+        var clean = McpDraftRules.Validate([Ready("ready")], []);
 
         Assert.False(empty.Ok);
         Assert.Contains(empty.Blocking, problem => problem.Code == "MacroNameMissing");
         Assert.True(clean.Ok);
         Assert.Empty(clean.Blocking);
+    }
+
+    private static MacroItem Ready(string name)
+    {
+        var macro = new MacroItem { Name = name };
+        macro.Graph.Entry = "d1";
+        macro.Graph.Nodes.Add(new GraphNode
+        {
+            Id = "d1",
+            Type = "control.delay",
+            Parameters = new JsonObject { ["ms"] = "1" },
+        });
+        return macro;
     }
 }

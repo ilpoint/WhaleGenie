@@ -34,7 +34,7 @@ public partial class McpServerTests
             {
                 var path = Path.Combine(folder, "project.wgmacro");
                 var viewModel = new MainViewModel();
-                viewModel.AddMacro(new MacroItem { Name = "原宏" });
+                viewModel.AddMacro(Ready("原宏"));
                 viewModel.CurrentPath = path;
                 TestProjectFiles.Service.Save(viewModel.Workspace, path);
 
@@ -52,7 +52,7 @@ public partial class McpServerTests
                 var put = await Call(client, "whalegenie_put_macro", new Dictionary<string, object?>
                 {
                     ["draftId"] = draft,
-                    ["macro"] = JsonNode.Parse("""{"name":"AI宏","steps":[]}"""),
+                    ["macro"] = JsonNode.Parse("""{"name":"AI宏","graph":""" + OneNode + "}"),
                 });
                 Assert.Equal("AI宏", JsonDocument.Parse(put).RootElement
                     .GetProperty("name").GetString());
@@ -142,7 +142,7 @@ public partial class McpServerTests
             {
                 var path = Path.Combine(folder, "project.wgmacro");
                 var viewModel = new MainViewModel();
-                viewModel.AddMacro(new MacroItem { Name = "原宏" });
+                viewModel.AddMacro(Ready("原宏"));
                 viewModel.CurrentPath = path;
                 TestProjectFiles.Service.Save(viewModel.Workspace, path);
 
@@ -155,7 +155,7 @@ public partial class McpServerTests
                 {
                     ["draftId"] = draft,
                     ["macro"] = JsonNode.Parse(
-                        """{"name":"错的","steps":[{"type":"control.delai","params":{"ms":"1"}}]}"""),
+                        """{"name":"错的","graph":{"entry":"g1","nodes":[{"id":"g1","type":"control.delai","params":{"ms":"1"}}],"edges":[]}}"""),
                 });
 
                 var refused = await client.CallToolAsync("whalegenie_apply",

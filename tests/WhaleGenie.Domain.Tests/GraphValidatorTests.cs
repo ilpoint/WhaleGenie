@@ -219,10 +219,60 @@ public class GraphValidatorTests
         Assert.Contains(GraphProblemCode.DuplicateEdgeId, Codes(graph));
     }
 
+    [Fact]
+    public void A_hidden_action_stands_only_where_a_child_list_names_it()
+    {
+        var branch = new GraphNode
+        {
+            Id = "if1",
+            Type = "control.if",
+            Parameters = new JsonObject { ["condition"] = "true" },
+        };
+        branch.Lists["then"] = Graph("c1");
+        branch.Lists["then"].Nodes.Add(Case("c1"));
+        var nested = Graph("if1");
+        nested.Nodes.Add(branch);
+
+        var problem = Assert.Single(
+            GraphValidator.Validate(nested),
+            candidate => candidate.Code == GraphProblemCode.HiddenAction);
+        Assert.Equal("c1", problem.NodeId);
+
+        var loose = Graph("c1");
+        loose.Nodes.Add(Case("c1"));
+
+        Assert.Contains(GraphProblemCode.HiddenAction, Codes(loose));
+    }
+
+    [Fact]
+    public void A_hidden_action_named_by_its_list_is_at_home()
+    {
+        var graph = Graph("sw");
+        var node = new GraphNode
+        {
+            Id = "sw",
+            Type = "control.switch",
+            Parameters = new JsonObject { ["switchMode"] = "value" },
+        };
+        node.Lists["cases"] = Graph("c1");
+        node.Lists["cases"].Nodes.Add(Case("c1"));
+        graph.Nodes.Add(node);
+
+        Assert.DoesNotContain(GraphProblemCode.HiddenAction, Codes(graph));
+    }
+
     private static MacroGraph Graph(string entry) => new() { Entry = entry };
 
     private static GraphNode Sequence(string id)
         => new() { Id = id, Type = "control.sequence" };
+
+    private static GraphNode Case(string id)
+        => new()
+        {
+            Id = id,
+            Type = "control.case",
+            Parameters = new JsonObject { ["values"] = "1" },
+        };
 
     private static GraphEdge Exec(string id, string from, string to)
         => new()

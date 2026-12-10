@@ -224,10 +224,10 @@ public sealed class McpResources(IProjectGateway live)
         {
             name = macro.Name,
             revision = snapshot.Revision,
-            steps = macro.Steps.Count,
+            nodes = macro.Graph.Nodes.Count,
             outline = McpOutline.Of(macro),
             subMacros = macro.SubMacros
-                .Select(sub => new { name = sub.Name, steps = sub.Steps.Count })
+                .Select(sub => new { name = sub.Name, nodes = sub.Graph.Nodes.Count })
                 .ToList(),
             arguments = McpOutline.Arguments(macro),
             results = McpOutline.Results(macro),

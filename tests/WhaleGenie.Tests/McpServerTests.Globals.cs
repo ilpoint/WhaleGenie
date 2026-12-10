@@ -72,7 +72,7 @@ public partial class McpServerTests
                 await Call(client, "whalegenie_put_macro", new Dictionary<string, object?>
                 {
                     ["draftId"] = draft,
-                    ["macro"] = JsonNode.Parse($$"""{"name":"{{name}}","steps":[]}"""),
+                    ["macro"] = JsonNode.Parse($$"""{"name":"{{name}}","graph":""" + OneNode + "}"),
                 });
             }
 

@@ -16,6 +16,7 @@ export const GraphProblemCode = {
   MissingParameter: 'MissingParameter',
   UnknownChildList: 'UnknownChildList',
   ChildActionNotAllowed: 'ChildActionNotAllowed',
+  HiddenAction: 'HiddenAction',
   EdgeEndpointMissing: 'EdgeEndpointMissing',
   ExecPort: 'ExecPort',
   DataPort: 'DataPort',
@@ -46,6 +47,7 @@ const EXEC_IN = 'exec-in';
 const EXEC_OUT = 'exec-out';
 const PARAM = 'param:';
 const RESULT = 'result:';
+const SEQUENCE = 'control.sequence';
 
 /** The range a number field gets from its unit when the catalogue gives no narrower one. */
 function unitBounds(unit: string | null): { min: number; max: number } {
@@ -74,7 +76,7 @@ function compatible(left: string, right: string): boolean {
 
 export function validateGraph(graph: GraphDocument): GraphProblem[] {
   const problems: GraphProblem[] = [];
-  walk(graph, [], problems);
+  walk(graph, [], problems, []);
   return problems;
 }
 
@@ -87,7 +89,12 @@ function where(path: readonly GraphPathStep[]): string {
   return ['graph', ...path.flatMap((step) => [step.nodeId, step.list])].join('/');
 }
 
-function walk(graph: GraphDocument, path: GraphPathStep[], problems: GraphProblem[]): void {
+function walk(
+  graph: GraphDocument,
+  path: GraphPathStep[],
+  problems: GraphProblem[],
+  named: readonly string[],
+): void {
   const byId = new Map<string, GraphNode>();
   for (const node of graph.nodes) {
     if (byId.has(node.id)) {
@@ -133,7 +140,7 @@ function walk(graph: GraphDocument, path: GraphPathStep[], problems: GraphProble
       problems.push(problem(GraphProblemCode.NoIncomingExec, { nodeId: id, detail: where(path), path }));
     }
 
-    checkNode(node, dataTargets, problems, path);
+    checkNode(node, dataTargets, problems, path, named);
   }
 
   if (hasCycle(graph, byId)) {
@@ -146,12 +153,15 @@ function checkNode(
   dataTargets: Set<string>,
   problems: GraphProblem[],
   path: GraphPathStep[],
+  named: readonly string[],
 ): void {
   const action = ACTION_SEMANTICS[node.type];
   if (!action) {
     problems.push(problem(GraphProblemCode.UnknownAction, { nodeId: node.id, detail: node.type, path }));
     return;
   }
+
+  checkHiddenAction(node, action, named, problems, path);
 
   for (const parameter of action.parameters) {
     if (!parameter.required || parameter.conditional) {
@@ -188,7 +198,24 @@ function checkNode(
       }
     }
 
-    walk(child, [...path, { nodeId: node.id, list: name }], problems);
+    walk(child, [...path, { nodeId: node.id, list: name }], problems, list?.children ?? []);
+  }
+}
+
+/**
+ * A hidden action stands only where a child list names it; the grouping container the editor writes
+ * is the one exception. A list that names its children already says so through ChildActionNotAllowed,
+ * so this is for the lists that name none and for the graph itself.
+ */
+function checkHiddenAction(
+  node: GraphNode,
+  action: GeneratedActionSemantics,
+  named: readonly string[],
+  problems: GraphProblem[],
+  path: GraphPathStep[],
+): void {
+  if (action.hidden && named.length === 0 && node.type !== SEQUENCE) {
+    problems.push(problem(GraphProblemCode.HiddenAction, { nodeId: node.id, detail: node.type, path }));
   }
 }
 

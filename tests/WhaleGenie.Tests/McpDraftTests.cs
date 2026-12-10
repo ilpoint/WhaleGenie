@@ -30,7 +30,7 @@ public class McpDraftTests
             try
             {
                 var project = new MainViewModel();
-                project.AddMacro(new MacroItem { Name = "原宏" });
+                project.AddMacro(Ready("原宏"));
                 project.CurrentPath = path;
                 TestProjectFiles.Service.Save(project.Workspace, path);
 
@@ -41,7 +41,7 @@ public class McpDraftTests
                 draft.Put(new JsonObject
                 {
                     ["name"] = "新宏",
-                    ["steps"] = new JsonArray(),
+                    ["graph"] = Delay("d1", "1"),
                 });
 
                 var validation = McpDraftStore.Validate(draft);
@@ -65,7 +65,7 @@ public class McpDraftTests
     }
 
     [Fact]
-    public void A_macro_written_by_a_client_gets_step_ids()
+    public void A_macro_written_by_a_client_keeps_the_node_ids_it_gave()
     {
         Ui.RunAsync(async () =>
         {
@@ -73,39 +73,66 @@ public class McpDraftTests
             var live = new McpLiveProject(project.Workspace, DirectUiDispatcher.Instance, new FilePackageStore());
             var draft = new McpDraftStore().Create(await live.SnapshotAsync()).Draft;
 
-            // A run reports every step as step.<id>.outcome, so a macro written through MCP has to
-            // carry ids the moment it lands, not only after somebody opens it in the editor.
+            // A run reports every step as step.<id>.outcome, and the tree the runner walks is rebuilt
+            // from the graph, so the ids a client wrote are the ids a run reports.
             var macro = draft.Put(new JsonObject
             {
                 ["name"] = "无标识",
-                ["steps"] = new JsonArray(
-                    new JsonObject
-                    {
-                        ["type"] = "control.delay",
-                        ["params"] = new JsonObject { ["ms"] = "1" },
-                    },
-                    new JsonObject
-                    {
-                        ["type"] = "control.if",
-                        ["params"] = new JsonObject
+                ["graph"] = new JsonObject
+                {
+                    ["entry"] = "d1",
+                    ["nodes"] = new JsonArray(
+                        new JsonObject
                         {
-                            ["condition"] = "sys.screenWidth > 1",
-                            ["then"] = new JsonArray(new JsonObject
-                            {
-                                ["type"] = "control.delay",
-                                ["params"] = new JsonObject { ["ms"] = "2" },
-                            }),
+                            ["id"] = "d1",
+                            ["type"] = "control.delay",
+                            ["params"] = new JsonObject { ["ms"] = "1" },
                         },
+                        new JsonObject
+                        {
+                            ["id"] = "if1",
+                            ["type"] = "control.if",
+                            ["params"] = new JsonObject { ["condition"] = "sys.screenWidth > 1" },
+                            ["lists"] = new JsonObject
+                            {
+                                ["then"] = Delay("t1", "2"),
+                            },
+                        }),
+                    ["edges"] = new JsonArray(new JsonObject
+                    {
+                        ["id"] = "e1",
+                        ["kind"] = "exec",
+                        ["from"] = new JsonObject { ["node"] = "d1", ["port"] = "exec-out" },
+                        ["to"] = new JsonObject { ["node"] = "if1", ["port"] = "exec-in" },
                     }),
+                },
             });
 
             var ids = Ids(macro.Macro.Steps);
-            Assert.Equal(3, ids.Count);
-            Assert.All(ids, id => Assert.Equal(4, id.Length));
-            Assert.Equal(3, ids.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.Equal(["d1", "if1", "t1"], ids);
             return true;
         });
     }
+
+    private static MacroItem Ready(string name)
+    {
+        var macro = new MacroItem { Name = name };
+        macro.Graph = GraphFile.Read(Delay("d1", "1"));
+        return macro;
+    }
+
+    /// <summary>A graph of one delay node, entered: the smallest body the validator calls clean.</summary>
+    private static JsonObject Delay(string id, string ms) => new()
+    {
+        ["entry"] = id,
+        ["nodes"] = new JsonArray(new JsonObject
+        {
+            ["id"] = id,
+            ["type"] = "control.delay",
+            ["params"] = new JsonObject { ["ms"] = ms },
+        }),
+        ["edges"] = new JsonArray(),
+    };
 
     private static List<string> Ids(IEnumerable<MacroStep> steps)
     {
@@ -235,14 +262,17 @@ public class McpDraftTests
                     },
                 ],
             });
-            draft.Put(bad.ToJson());
+            var put = draft.Put(bad.ToJson());
 
             var validation = McpDraftStore.Validate(draft);
 
+            // The body is a graph now, so it is the graph validator that says a case cannot stand
+            // on its own: the node it became is named, and the code is what a client branches on.
             Assert.False(validation.Ok);
             Assert.Contains(validation.Blocking, problem =>
-                problem.Message.Contains(Strings.Get("Editor.Problem.CaseOutsideSwitch"),
-                    StringComparison.Ordinal));
+                problem.Macro == "非法分支"
+                && problem.Code == GraphProblemCode.HiddenAction
+                && problem.NodeId == put.Macro.Graph.Nodes[0].Id);
             return true;
         });
     }

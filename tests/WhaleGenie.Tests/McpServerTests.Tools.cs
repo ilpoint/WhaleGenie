@@ -203,7 +203,7 @@ public partial class McpServerTests
             await Wrote(client, "whalegenie_put_macro", new Dictionary<string, object?>
             {
                 ["draftId"] = draft,
-                ["macro"] = JsonNode.Parse("""{"name":"写不进去","steps":[]}"""),
+                ["macro"] = JsonNode.Parse("""{"name":"写不进去","graph":""" + OneNode + "}"),
             });
 
             // The draft was writable; the project is not.

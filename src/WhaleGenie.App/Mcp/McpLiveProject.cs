@@ -126,7 +126,9 @@ public sealed class McpLiveProject(ProjectWorkspace project, IUiDispatcher ui,
 
     private McpProjectSnapshot Snapshot()
     {
-        var macros = project.Macros.Select(macro => MacroItem.FromJson(macro.ToTreeJson())).ToList();
+        // The draft speaks the shape the file does: a graph. ToJson turns a macro that still holds
+        // only a step tree into its graph, so a client reads one body whatever the project holds.
+        var macros = project.Macros.Select(macro => MacroItem.FromJson(macro.ToJson())).ToList();
         var triggers = project.Triggers.Copy();
         return new(
             project.CurrentPath,

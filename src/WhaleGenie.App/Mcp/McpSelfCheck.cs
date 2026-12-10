@@ -47,7 +47,6 @@ internal sealed partial class McpSelfCheck(McpClient client, McpSelfCheckOptions
     /// The macro the patch check writes a call to. It declares one required argument and one
     /// optional one, which is the smallest declaration a call can be written against.
     /// </summary>
-    private const string Called = "Child (self-check)";
 
     private static readonly string[] RequiredTools =
     [
@@ -65,7 +64,7 @@ internal sealed partial class McpSelfCheck(McpClient client, McpSelfCheckOptions
         "whalegenie_list_macros", "whalegenie_get_macro", "whalegenie_delete_macro",
         "whalegenie_set_globals", "whalegenie_discard", "whalegenie_list_drafts",
         "whalegenie_list_runs", "whalegenie_get_run_log",
-        "whalegenie_get_last_failure_log", "whalegenie_get_step", "whalegenie_get_globals",
+        "whalegenie_get_last_failure_log", "whalegenie_get_node", "whalegenie_get_globals",
         "whalegenie_get_macro_signature", "whalegenie_patch_macro", "whalegenie_preview_apply",
         "whalegenie_read_picture", "whalegenie_put_image",
     ];

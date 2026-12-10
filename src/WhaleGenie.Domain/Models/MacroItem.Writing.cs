@@ -68,32 +68,6 @@ public partial class MacroItem : ObservableObject, ILanguageAware
     }
 
     /// <summary>
-    /// The macro with its step tree, for the tools that still speak in steps: a draft copy, the
-    /// answer of a patch, a macro a client reads. A file is written with <see cref="ToJson"/>,
-    /// which carries the graph instead.
-    /// </summary>
-    public JsonObject ToTreeJson() => Tree(ToJson(), this);
-
-    /// <summary>One document with its graph swapped for the step tree it stands for, children included.</summary>
-    private static JsonObject Tree(JsonObject node, MacroItem macro)
-    {
-        node.Remove(GraphFields.Graph);
-        node["steps"] = StepsJson(macro);
-        if (node[FieldNames.SubMacros] is JsonArray children && children.Count == macro.SubMacros.Count)
-        {
-            for (var index = 0; index < children.Count; index++)
-            {
-                if (children[index] is JsonObject child)
-                {
-                    Tree(child, macro.SubMacros[index]);
-                }
-            }
-        }
-
-        return node;
-    }
-
-    /// <summary>
     /// The shape of a child macro document. A child is only callable, so trigger, recorder and
     /// interface fields are deliberately absent rather than written as irrelevant defaults.
     /// </summary>
@@ -121,17 +95,6 @@ public partial class MacroItem : ObservableObject, ILanguageAware
         }
 
         return node;
-    }
-
-    private static JsonArray StepsJson(MacroItem macro)
-    {
-        var steps = new JsonArray();
-        foreach (var step in macro.Steps)
-        {
-            steps.Add(step.ToJson());
-        }
-
-        return steps;
     }
 
     private JsonArray SubMacrosJson()
