@@ -10,7 +10,7 @@ strings.load({
     'Graph.Problem.MissingParameter': '节点“{0}”缺少必填参数“{1}”。',
     'Graph.Problem.NoIncomingExec': '节点“{0}”没有进入的执行边，也不是入口。',
     'Graph.Problem.Cycle': '图里有环，执行顺序排不出来。',
-    'Graph.Problem.EntryMissing': '入口后面还没有动作。',
+    'Graph.Problem.EntryMissing': '图还没有入口节点。',
   },
 });
 
@@ -63,6 +63,6 @@ describe('graph problems panel', () => {
     const panel = await mount([problem({ code: GraphProblemCode.EntryMissing })]);
 
     expect(panel.shadowRoot!.querySelector('button')).toBeNull();
-    expect(panel.shadowRoot!.querySelector('li')?.textContent).toContain('入口后面');
+    expect(panel.shadowRoot!.querySelector('li')?.textContent).toContain('入口节点');
   });
 });

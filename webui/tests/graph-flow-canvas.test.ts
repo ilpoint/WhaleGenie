@@ -27,7 +27,5 @@ describe('flow canvas selection', () => {
     expect(pressedNode([port, first, pane])).toBeUndefined();
     // Neither does a press on the toolbar or the minimap.
     expect(pressedNode([part('react-flow__controls')])).toBeUndefined();
-    // The entry marker is drawn, not chosen.
-    expect(pressedNode([title, part('react-flow__node', '__entry__'), pane])).toBeUndefined();
   });
 });

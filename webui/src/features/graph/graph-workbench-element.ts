@@ -43,10 +43,6 @@ export class WgGraphWorkbench extends LitElement {
   @state()
   private runLoaded = '';
 
-  /** Whether the graph on the canvas has no node yet: the marker then stands there alone. */
-  @state()
-  private empty = true;
-
   private workbench: GraphWorkbench | null = null;
   private editor: FlowCanvas | null = null;
   private values: GraphValueController | null = null;
@@ -109,22 +105,9 @@ export class WgGraphWorkbench extends LitElement {
       min-width: 0;
       min-height: 0;
     }
-    .surface {
+    .canvas > .react-flow {
       position: absolute;
       inset: 0;
-    }
-    .empty {
-      position: absolute;
-      left: 200px;
-      top: calc(50% + 30px);
-      margin: 0;
-      padding: 6px 12px;
-      border-radius: var(--borderRadiusMedium, 4px);
-      background: var(--colorNeutralBackground1);
-      color: var(--colorNeutralForeground2);
-      font-size: 12px;
-      white-space: nowrap;
-      pointer-events: none;
     }
     .params {
       width: 280px;
@@ -216,10 +199,7 @@ export class WgGraphWorkbench extends LitElement {
             `)}
           </nav>
         ` : nothing}
-        <div class="canvas">
-          <div class="surface"></div>
-          ${this.empty ? html`<p class="empty">${t('Graph.EmptyHint')}</p>` : nothing}
-        </div>
+        <div class="canvas"></div>
       </div>
       ${this.fields.length > 0 ? html`
         <aside class="params">
@@ -239,7 +219,7 @@ export class WgGraphWorkbench extends LitElement {
   }
 
   private async mount(): Promise<void> {
-    const host = this.renderRoot.querySelector<HTMLElement>('.surface');
+    const host = this.renderRoot.querySelector<HTMLElement>('.canvas');
     const initial = this.initial;
     if (!host || !initial) {
       return;
@@ -267,7 +247,6 @@ export class WgGraphWorkbench extends LitElement {
       },
     });
     this.announce();
-    this.refreshFields();
     this.followRun();
   }
 
@@ -391,7 +370,6 @@ export class WgGraphWorkbench extends LitElement {
   private refreshFields(): void {
     this.fields = this.workbench?.params ?? [];
     this.trail = [...(this.workbench?.trail ?? [])];
-    this.empty = (this.workbench?.shown.nodes.length ?? 0) === 0;
   }
 
   private onParamChange(event: CustomEvent<{ name: string; value: unknown }>): void {

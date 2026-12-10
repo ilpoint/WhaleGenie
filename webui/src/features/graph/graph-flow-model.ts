@@ -11,15 +11,6 @@ import { highlightKind, type NodeHighlight } from './run-highlight.js';
 export const EXEC_IN = 'exec-in';
 export const EXEC_OUT = 'exec-out';
 
-/** The id of the entry marker the canvas draws; a file node is not supposed to use it. */
-export const ENTRY_NODE_ID = '__entry__';
-
-/** Where the marker stands when the graph has no node to start at yet. */
-export const ENTRY_ALONE = { x: 40, y: 80 };
-
-/** How far in front of the entry node the marker stands. */
-const ENTRY_GAP = 180;
-
 /** A child list or a row declaration is not a value: nothing arrives on a connector for it. */
 const STRUCTURED = new Set(['Steps', 'Rows']);
 
@@ -39,14 +30,6 @@ export interface ActionNodeData extends Record<string, unknown> {
 }
 
 export type ActionFlowNode = Node<ActionNodeData, 'action'>;
-
-/** The entry marker stands for the file's `entry` field and carries nothing of its own. */
-export type EntryNodeData = Record<string, unknown>;
-
-export type EntryFlowNode = Node<EntryNodeData, 'entry'>;
-
-/** Anything the canvas draws: an action the file holds, or the marker in front of the one it starts at. */
-export type FlowNode = ActionFlowNode | EntryFlowNode;
 
 export interface ActionEdgeData extends Record<string, unknown> {
   kind: 'exec' | 'data';
@@ -93,92 +76,55 @@ export function childLists(node: GraphNode): string[] {
     .map((parameter) => parameter.name);
 }
 
-/** Where the entry marker stands: in front of the node the graph starts at, or alone. */
-export function entryPosition(entry: { x: number; y: number } | undefined): { x: number; y: number } {
-  return entry ? { x: entry.x - ENTRY_GAP, y: entry.y } : { ...ENTRY_ALONE };
-}
-
 /** The flow shapes a document is drawn with. */
 export function toFlow(document: GraphDocument, nameOf?: (type: string) => string,
-  highlights?: Map<string, NodeHighlight>): { nodes: FlowNode[]; edges: ActionFlowEdge[] } {
-  const entry = document.nodes.find((node) => node.id === document.entry);
-  const nodes: FlowNode[] = document.nodes.map((node) => ({
-    id: node.id,
-    type: 'action' as const,
-    position: { x: node.x, y: node.y },
-    data: {
-      node,
-      title: node.title.length > 0 ? node.title : (nameOf?.(node.type) ?? node.type),
-      highlight: highlightKind(highlights?.get(node.id)) ?? '',
-      edges: document.edges,
-      onParam: () => undefined,
-      onValue: () => undefined,
-      onPick: () => undefined,
-      onList: () => undefined,
-      onBreakpoint: () => undefined,
-      canBreak: false,
-      armed: false,
-    },
-  }));
-  const edges: ActionFlowEdge[] = document.edges.map((edge) => ({
-    id: edge.id,
-    source: edge.from.node,
-    target: edge.to.node,
-    sourceHandle: edge.from.port,
-    targetHandle: edge.to.port,
-    type: edge.kind === 'exec' ? 'smoothstep' : 'default',
-    className: edge.kind === 'exec' ? 'flow-edge exec' : 'flow-edge data',
-    data: { kind: edge.kind },
-  }));
-
-  // The marker is the canvas's own picture of `entry`, not a node of the file. A file that already
-  // holds a node under its id keeps what it has: two nodes with one id would break the canvas.
-  if (!document.nodes.some((node) => node.id === ENTRY_NODE_ID)) {
-    nodes.push({
-      id: ENTRY_NODE_ID,
-      type: 'entry',
-      position: entryPosition(entry),
-      draggable: false,
-      selectable: false,
-      deletable: false,
-      connectable: false,
-      data: {},
-    });
-    if (entry) {
-      edges.push({
-        id: `${ENTRY_NODE_ID}>${entry.id}`,
-        source: ENTRY_NODE_ID,
-        target: entry.id,
-        sourceHandle: EXEC_OUT,
-        targetHandle: EXEC_IN,
-        type: 'smoothstep',
-        className: 'flow-edge exec entry',
-        selectable: false,
-        deletable: false,
-        data: { kind: 'exec' },
-      });
-    }
-  }
-
-  return { nodes, edges };
+  highlights?: Map<string, NodeHighlight>): { nodes: ActionFlowNode[]; edges: ActionFlowEdge[] } {
+  return {
+    nodes: document.nodes.map((node) => ({
+      id: node.id,
+      type: 'action' as const,
+      position: { x: node.x, y: node.y },
+      data: {
+        node,
+        title: node.title.length > 0 ? node.title : (nameOf?.(node.type) ?? node.type),
+        highlight: highlightKind(highlights?.get(node.id)) ?? '',
+        edges: document.edges,
+        onParam: () => undefined,
+        onValue: () => undefined,
+        onPick: () => undefined,
+        onList: () => undefined,
+        onBreakpoint: () => undefined,
+        canBreak: false,
+        armed: false,
+      },
+    })),
+    edges: document.edges.map((edge) => ({
+      id: edge.id,
+      source: edge.from.node,
+      target: edge.to.node,
+      sourceHandle: edge.from.port,
+      targetHandle: edge.to.port,
+      type: edge.kind === 'exec' ? 'smoothstep' : 'default',
+      className: edge.kind === 'exec' ? 'flow-edge exec' : 'flow-edge data',
+      data: { kind: edge.kind },
+    })),
+  };
 }
 
 /**
  * The document the flow shapes stand for. Everything the canvas does not draw stays as the
- * document had it, so a drag or a new edge changes only what it touches. The entry marker and the
- * line it draws are the canvas's own: they never reach the file.
+ * document had it, so a drag or a new edge changes only what it touches.
  */
-export function fromFlow(document: GraphDocument, nodes: readonly FlowNode[],
+export function fromFlow(document: GraphDocument, nodes: readonly ActionFlowNode[],
   edges: readonly ActionFlowEdge[]): GraphDocument {
   const before = new Map(document.nodes.map((node) => [node.id, node]));
-  const drawn = nodes.some((flow) => flow.type === 'entry');
   return {
     ...document,
-    nodes: nodes.filter((flow): flow is ActionFlowNode => flow.type === 'action').map((flow) => {
+    nodes: nodes.map((flow) => {
       const node = before.get(flow.id) ?? flow.data.node;
       return { ...node, x: Math.round(flow.position.x), y: Math.round(flow.position.y) };
     }),
-    edges: edges.filter((flow) => !drawn || flow.source !== ENTRY_NODE_ID).map((flow) => ({
+    edges: edges.map((flow) => ({
       id: flow.id,
       kind: flow.data?.kind ?? (flow.sourceHandle === EXEC_OUT && flow.targetHandle === EXEC_IN ? 'exec' : 'data'),
       from: { node: flow.source, port: flow.sourceHandle ?? EXEC_OUT },
