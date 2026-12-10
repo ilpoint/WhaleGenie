@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { bridge } from '../../shared/bridge/bridge.js';
 import { t } from '../../shared/strings/strings.js';
-import { GraphEditor } from './graph-editor.js';
+import { FlowCanvas } from './graph-flow-canvas.js';
 import { listAt } from './graph-commands.js';
 import { GraphWorkbench, breakpointState, rowKey } from './graph-workbench.js';
 import type { ParamField } from './node-params.js';
@@ -44,7 +44,7 @@ export class WgGraphWorkbench extends LitElement {
   private runLoaded = '';
 
   private workbench: GraphWorkbench | null = null;
-  private editor: GraphEditor | null = null;
+  private editor: FlowCanvas | null = null;
   private values: GraphValueController | null = null;
   private selectedId: string | null = null;
   private stepKey = '';
@@ -56,14 +56,19 @@ export class WgGraphWorkbench extends LitElement {
     :host {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: minmax(0, 1fr);
       height: 100%;
       min-height: 0;
     }
     .main {
-      display: grid;
-      grid-template-rows: auto minmax(0, 1fr);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
       min-width: 0;
       min-height: 0;
+    }
+    .crumbs {
+      flex: none;
     }
     .crumbs {
       display: flex;
@@ -95,9 +100,14 @@ export class WgGraphWorkbench extends LitElement {
       padding: 2px 4px;
     }
     .canvas {
-      width: 100%;
-      height: 100%;
+      position: relative;
+      flex: 1;
       min-width: 0;
+      min-height: 0;
+    }
+    .canvas > .react-flow {
+      position: absolute;
+      inset: 0;
     }
     .params {
       width: 280px;
@@ -148,8 +158,18 @@ export class WgGraphWorkbench extends LitElement {
     }
   }
 
+  connectedCallback(): void {
+    super.connectedCallback();
+    for (const type of ['param-value', 'param-pick', 'param-list', 'breakpoint-toggle']) {
+      this.addEventListener(type, this.onCanvasAsk);
+    }
+  }
+
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    for (const type of ['param-value', 'param-pick', 'param-list', 'breakpoint-toggle']) {
+      this.removeEventListener(type, this.onCanvasAsk);
+    }
     this.stopRun?.();
     this.stopRun = null;
     this.stopChanged?.();
@@ -205,7 +225,7 @@ export class WgGraphWorkbench extends LitElement {
       return;
     }
 
-    const editor = new GraphEditor(host);
+    const editor = new FlowCanvas(host);
     editor.setDisplayName((type) => this.names?.nameOf(type) ?? type);
     this.editor = editor;
     this.values = new GraphValueController(
@@ -258,7 +278,7 @@ export class WgGraphWorkbench extends LitElement {
       this.steps = state.steps ?? [];
       this.runLoaded = state.loaded ?? '';
       this.stepKey = rowKey(this.steps);
-      this.workbench?.setRun(this.steps);
+      this.workbench?.setRun(this.steps, this.holdsRun());
     } catch {
       // No run to show yet; the first run.steps event paints the canvas.
     }
@@ -270,7 +290,7 @@ export class WgGraphWorkbench extends LitElement {
    */
   private async followSteps(steps: RunNode[]): Promise<void> {
     this.steps = steps;
-    this.workbench?.setRun(steps);
+    this.workbench?.setRun(steps, this.holdsRun());
     if (rowKey(steps) !== this.stepKey) {
       await this.loadRunState();
     }
@@ -287,9 +307,35 @@ export class WgGraphWorkbench extends LitElement {
       const state = await bridge.value.call<RunState>('run.breakpoint', { id });
       this.steps = state.steps ?? [];
       this.stepKey = rowKey(this.steps);
-      this.workbench?.setRun(this.steps);
+      this.workbench?.setRun(this.steps, this.holdsRun());
     });
   }
+
+  /** Whether the run holds this page's macro: only then does a node's breakpoint switch work. */
+  private holdsRun(): boolean {
+    return this.macro.trim().length > 0
+      && this.runLoaded.trim().toLowerCase() === this.macro.trim().toLowerCase();
+  }
+
+  /** A node on the canvas asked for what the page owns; it is selected first, like a panel row. */
+  private readonly onCanvasAsk = (event: Event): void => {
+    const detail = (event as CustomEvent<{ nodeId: string; name: string }>).detail;
+    if (!this.workbench || !detail?.nodeId) {
+      return;
+    }
+
+    this.workbench.select(detail.nodeId);
+    const asked = { detail: { name: detail.name } } as CustomEvent<{ name: string }>;
+    if (event.type === 'param-value') {
+      this.onParamValue(asked);
+    } else if (event.type === 'param-pick') {
+      this.onParamPick(asked);
+    } else if (event.type === 'param-list') {
+      this.onParamList(asked);
+    } else {
+      this.onBreakpointToggle();
+    }
+  };
 
   /** Tells the page what the history can do now, so its undo and redo buttons stay honest. */
   private announce(): void {

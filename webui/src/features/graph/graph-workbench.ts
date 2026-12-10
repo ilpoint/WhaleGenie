@@ -18,6 +18,8 @@ export interface WorkbenchCanvas {
   onGesture(handler: ((active: boolean) => void) | null): void;
   focus(nodeId: string): void;
   setRunHighlights(highlights: Map<string, NodeHighlight>): void;
+  /** The run's rows and whether it holds this macro; a canvas that draws breakpoint switches needs them. */
+  setRunRows?(rows: readonly RunNode[], holds: boolean): void;
   dispose(): void;
 }
 
@@ -208,8 +210,9 @@ export class GraphWorkbench {
   }
 
   /** Outlines the running node and any armed breakpoints from the run panel's rows. */
-  setRun(steps: readonly RunNode[]): void {
+  setRun(steps: readonly RunNode[], holds = false): void {
     this.canvas.setRunHighlights(highlightFromSteps(steps));
+    this.canvas.setRunRows?.(steps, holds);
   }
 
   /** Puts the canvas back in line with the current document, e.g. after the names it shows changed. */

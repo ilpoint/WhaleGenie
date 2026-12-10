@@ -63,3 +63,4 @@
 - **MCP 草稿**：决策要求读前端快照（含未保存编辑）并由界面确认 `apply`；当前草稿工具仍基于步骤树，读的是
   工程快照，`whalegenie_apply` 直接写工程，没有界面确认。
 - **图页位置**：图页在独立工作台窗口，主壳不渲染编辑页（`webui/src/app/shell.ts`）。
+- **画布库**：决策写 canvas-flow；现为 React Flow，节点是 React 组件，见 [ADR 0006](0006-react-flow-canvas.md)。

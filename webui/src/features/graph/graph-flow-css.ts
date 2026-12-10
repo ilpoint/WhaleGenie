@@ -1,0 +1,31 @@
+/**
+ * The canvas's own look, in Fluent tokens: the page owns the palette, not the library. Run
+ * highlights are classes rather than colours, so a theme change repaints them without a redraw.
+ */
+export const flowCss = `
+.react-flow { background: var(--colorNeutralBackground1); }
+.react-flow__node { font-family: var(--fontFamilyBase); font-size: 12px; color: var(--colorNeutralForeground1); }
+.flow-node { min-width: 220px; max-width: 340px; border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusMedium); background: var(--colorNeutralBackground2); box-shadow: var(--shadow4); }
+.flow-node.selected { border-color: var(--colorBrandStroke1); box-shadow: 0 0 0 1px var(--colorBrandStroke1); }
+.flow-node.run-current { border-color: var(--colorStrokeFocus2); box-shadow: 0 0 0 2px var(--colorStrokeFocus2); }
+.flow-node.run-breakpoint { border-color: var(--colorPaletteMarigoldBorder2); box-shadow: 0 0 0 2px var(--colorPaletteMarigoldBorder2); }
+.flow-node-title { display: flex; align-items: center; gap: 6px; padding: 6px 8px; font-weight: 600; border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2); border-radius: var(--borderRadiusMedium) var(--borderRadiusMedium) 0 0; background: var(--colorNeutralBackground3); }
+.flow-node-title span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow-break { flex: none; width: 12px; height: 12px; padding: 0; border: var(--strokeWidthThin) solid var(--colorNeutralStroke2); border-radius: 50%; background: transparent; cursor: pointer; }
+.flow-break.on { border-color: var(--colorPaletteRedBorder2); background: var(--colorPaletteRedBackground3); }
+.flow-break:disabled { opacity: 0.4; cursor: default; }
+.flow-node-rows { padding: 4px 0; }
+.flow-row { position: relative; display: flex; align-items: center; gap: 6px; min-height: 24px; padding: 2px 8px; }
+.flow-row-name { flex: none; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--colorNeutralForeground2); }
+.flow-row-input { flex: 1; min-width: 0; height: 22px; padding: 0 4px; border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusSmall); background: var(--colorNeutralBackground1); color: var(--colorNeutralForeground1); font: inherit; }
+.flow-row-shape, .flow-row-linked, .flow-row-count { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--colorNeutralForeground3); font-family: var(--fontFamilyMonospace); }
+.flow-row-button { flex: none; height: 20px; padding: 0 6px; border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusSmall); background: var(--colorNeutralBackground1); color: var(--colorBrandForeground2); font: inherit; cursor: pointer; }
+.flow-row.result { justify-content: flex-end; }
+.flow-handle { width: 9px; height: 9px; border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); background: var(--colorNeutralBackground1); }
+.flow-handle.exec { width: 11px; height: 11px; border-color: var(--colorBrandStroke1); }
+.react-flow__edge-path { stroke: var(--colorNeutralStroke1); stroke-width: 1.5; }
+.react-flow__edge.selected .react-flow__edge-path, .react-flow__edge:hover .react-flow__edge-path { stroke: var(--colorBrandStroke1); stroke-width: 2.5; }
+.react-flow__edge.data .react-flow__edge-path { stroke-dasharray: 5 4; }
+.react-flow__controls button { border-color: var(--colorNeutralStroke1); background: var(--colorNeutralBackground1); fill: var(--colorNeutralForeground1); }
+.react-flow__minimap { border: var(--strokeWidthThin) solid var(--colorNeutralStroke2); background: var(--colorNeutralBackground2); }
+`;

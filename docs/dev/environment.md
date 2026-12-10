@@ -189,5 +189,5 @@ act 的宿主工作区里运行，因此 `%TEMP%` 与进程创建不受本机命
 | `ModelContextProtocol`、`Microsoft.Extensions.Hosting` | Mcp：stdio 协议服务、草稿与工具；界面：MCP 宿主与工具发现 |
 | `AvaloniaUI.DiagnosticsSupport` | 仅 Debug：界面诊断支持 |
 | `lit`、`@fluentui/web-components`、`@fluentui/tokens`（npm） | webui：网页壳的组件与设计令牌；以脚本形式内嵌进 `index.html` 随包分发 |
-| `@hidemikimura/canvas-flow`（npm） | webui：图编辑画布的节点、端口、连线、容器子节点、自动布局与撤销；由图编辑器适配层隔离第三方细节 |
+| `react`、`react-dom`、`@xyflow/react`（npm） | webui：图页画布（React Flow）与节点组件；由 `graph-flow-canvas.tsx` 隔离第三方细节 |
 | `vite`、`typescript`、`eslint`、`vitest`、`jsdom`、`@playwright/test`（npm，dev） | webui：构建、类型检查、静态检查、单测与端到端冒烟；只在开发与 CI 使用，不随包分发 |

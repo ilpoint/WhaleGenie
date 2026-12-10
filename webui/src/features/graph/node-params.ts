@@ -47,6 +47,16 @@ export type ParamPicker = 'Window' | 'Color' | 'Element' | 'Browser';
 const PICKERS = new Set<string>(['Window', 'Color', 'Element', 'Browser']);
 const PICKED = new Set(['Text', 'WindowRule']);
 
+/** Whether the shared value window writes a field of this shape. */
+export function isValued(shape: string): boolean {
+  return VALUED.has(shape);
+}
+
+/** Whether a field of this shape and picker gets a desktop picker on the page. */
+export function isPicked(shape: string, picker: string | null): boolean {
+  return PICKERS.has(picker ?? '') && PICKED.has(shape);
+}
+
 export function parameterFields(document: GraphDocument, nodeId: string): ParamField[] {
   const node = document.nodes.find((candidate) => candidate.id === nodeId);
   if (!node) {
@@ -73,8 +83,8 @@ export function parameterFields(document: GraphDocument, nodeId: string): ParamF
       options: parameter.options,
       connected: connected.has(parameter.name),
       value: node.params[parameter.name],
-      valued: VALUED.has(parameter.shape),
-      ...(PICKERS.has(parameter.picker ?? '') && PICKED.has(parameter.shape)
+      valued: isValued(parameter.shape),
+      ...(isPicked(parameter.shape, parameter.picker)
         ? { picker: parameter.picker as ParamPicker }
         : {}),
       ...(parameter.shape === 'Steps' ? { child: true as const } : {}),

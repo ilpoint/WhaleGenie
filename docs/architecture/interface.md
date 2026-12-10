@@ -190,7 +190,8 @@ C# 保留执行、文件与 MCP 快照的权威。当前过渡期内 `ProjectWor
 
 图编辑的交互、布局、命中测试、草稿与撤销在 `webui/`：`features/graph/graph-page.ts` 提供独立
 `.graph.json` 与宏包宏体的读取与保存，`graph-workbench.ts` 组合画布与参数面板，`graph-editor.ts`
-是唯一接触 `@hidemikimura/canvas-flow` 的适配层，校验规则来自 `action-semantics.generated.ts`。C#
+是唯一接触 `@xyflow/react` 的适配层（节点是 React 组件，见 [ADR 0006](../adr/0006-react-flow-canvas.md)），
+校验规则来自 `action-semantics.generated.ts`。C#
 只保留 `GraphSessionBridge` 的 `graph.snapshot/apply/open/save/current/actions` 与
 `graph.openMacro/saveMacro`：它携带当前图与 `revision`，保存前由 `GraphValidator` 做运行时防御
 校验；宏包写入经 `IPackageStore`，不把归档格式带到桥里。页面停手后经 `graph.current` 把当前图推给

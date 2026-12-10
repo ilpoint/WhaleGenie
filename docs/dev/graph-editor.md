@@ -22,8 +22,9 @@
 | 模块 | 职责 |
 | --- | --- |
 | `webui/src/features/graph/graph-model.ts` | 图 JSON 的类型与读写，与 C# `GraphFile` 同形 |
-| `graph-adapter.ts` | 文件模型与 canvas-flow 节点/端口/边的映射；端口来自动作语义目录，往返不改写文档 |
-| `graph-editor.ts` | 唯一 import `@hidemikimura/canvas-flow` 的适配层；主题、增量同步、运行描边 |
+| `graph-flow-model.ts` | 文件模型与 React Flow 节点/端口/边的映射；端口来自动作语义目录，往返不改写文档 |
+| `graph-flow-node.tsx` / `graph-flow-row.tsx` | 节点与行内编辑：值就地改，取值、拾取、子图与断点经事件交给页面 |
+| `graph-flow-canvas.tsx` / `graph-flow-css.ts` | 唯一 import `@xyflow/react` 的适配层；运行描边、Fluent 令牌样式 |
 | `graph-sync.ts` | 把画布现状变成目标文档所需的最小操作序列（纯函数）与应用入口 |
 | `graph-commands.ts` / `graph-undo.ts` | 文档级命令与撤销 |
 | `graph-validation.ts` | 即时校验；规则来自 `action-semantics.generated.ts` |
@@ -38,12 +39,12 @@
 
 ## 约束
 
-- `@hidemikimura/canvas-flow` 的 import 只出现在 `graph-editor.ts`。
-- 用户可见文案走 `Strings`；画布内置工具栏/右键菜单已关闭，不能直接露出库的日文 UI。
+- `@xyflow/react` 的 import 只出现在 `graph-flow-canvas.tsx`（见 [ADR 0006](../adr/0006-react-flow-canvas.md)）。
+- 用户可见文案走 `Strings`；节点里的文字取自词表，不写死。
 - 颜色只取 Fluent CSS 自定义属性，不在页面另建色板。
 - 画布往返必须无损：画布画不出的值（行、对象、子图）以文档为准，不得用端口名或动作类型名顶替；
   端口由动作语义目录决定，文件里已存在的边保留自己的端口。
-- 程序化改动一律经 `graph-sync.ts` 增量应用并显式请求重绘，不再整图重载。
+- 画布上的每次改动都换算成文档再交给工作台（撤销按整篇文档记）；拖动一步只记一步。
 - 编辑校验只是体验；保存/运行前的最终判定仍由 C# `GraphValidator` 做。两边的规则同名同义：数据边要求
   上游给返回值命名、两边形状匹配、上游先于下游执行（环只按执行边判断）。
 
