@@ -23,6 +23,15 @@ export interface ParamField {
   rows?: 'returns';
   /** The result keys the node can hand back, for those rows. */
   resultKeys?: readonly string[];
+  /** Set on every other row table: the columns the action declares, edited one row at a time. */
+  columns?: readonly ParamColumn[];
+}
+
+/** One column of a row table, as the catalogue declares it. */
+export interface ParamColumn {
+  name: string;
+  role: string;
+  required: boolean;
 }
 
 export class ConnectedParamError extends Error {
@@ -32,7 +41,7 @@ export class ConnectedParamError extends Error {
   }
 }
 
-/** The rows that say where a node's results go; every other row table still waits for its editor. */
+/** The rows that say where a node's results go; every other row table is edited by its columns. */
 const RETURNS = 'returns';
 
 /**
@@ -75,7 +84,6 @@ export function parameterFields(document: GraphDocument, nodeId: string): ParamF
   );
 
   return action.parameters
-    .filter((parameter) => parameter.shape !== 'Rows' || parameter.name === RETURNS)
     .map((parameter) => ({
       name: parameter.name,
       shape: parameter.shape,
@@ -90,6 +98,9 @@ export function parameterFields(document: GraphDocument, nodeId: string): ParamF
       ...(parameter.shape === 'Steps' ? { child: true as const } : {}),
       ...(parameter.shape === 'Rows' && parameter.name === RETURNS
         ? { rows: 'returns' as const, resultKeys: action.returns.map((result) => result.key) }
+        : {}),
+      ...(parameter.shape === 'Rows' && parameter.name !== RETURNS
+        ? { columns: parameter.columns.map((column) => ({ ...column })) }
         : {}),
     }));
 }

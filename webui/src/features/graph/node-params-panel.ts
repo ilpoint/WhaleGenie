@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { t } from '../../shared/strings/strings.js';
-import type { ParamField } from './node-params.js';
+import type { ParamColumn, ParamField } from './node-params.js';
 
 /**
  * The parameter panel for one node. It only renders the fields the model hands it and reports each
@@ -179,6 +179,14 @@ export class NodeParamsPanel extends LitElement {
       `;
     }
 
+    if (field.columns) {
+      return html`
+        <div class="field rows-field">
+          <label>${field.name}</label>
+          ${this.renderTable(field)}
+        </div>
+      `;
+    }
     if (field.child) {
       return html`
         <div class="field">
@@ -207,6 +215,67 @@ export class NodeParamsPanel extends LitElement {
         </div>
       </div>
     `;
+  }
+
+  /**
+   * A row table: one input per column the action declares, and a row added or removed as a whole.
+   * A cell keeps what was written into it, so a value that is not text is shown as its JSON.
+   */
+  private renderTable(field: ParamField) {
+    const columns = field.columns ?? [];
+    const rows = this.tableRows(field);
+    return html`
+      <div class="rows" data-field=${field.name}>
+        ${rows.map((_row, index) => html`
+          <div class="row" style=${`grid-template-columns: repeat(${columns.length}, minmax(0, 1fr)) auto`}>
+            ${columns.map((column) => this.renderCell(field, rows, index, column))}
+            <button type="button" data-action="remove-row"
+              @click=${() => this.emit(field.name, rows.filter((_, at) => at !== index))}>
+              ${t('Editor.Delete')}
+            </button>
+          </div>
+        `)}
+        <button type="button" data-action="add-row"
+          @click=${() => this.emit(field.name, [...rows,
+            Object.fromEntries(columns.map((column) => [column.name, column.role === 'Flag' ? false : '']))])}>
+          ${t('Editor.AddRow')}
+        </button>
+      </div>
+    `;
+  }
+
+  private renderCell(field: ParamField, rows: Array<Record<string, unknown>>, index: number, column: ParamColumn) {
+    const value = (rows[index] ?? {})[column.name];
+    const write = (next: unknown) => this.emit(field.name,
+      rows.map((row, at) => (at === index ? { ...row, [column.name]: next } : row)));
+    if (column.role === 'Flag') {
+      return html`<input type="checkbox" data-role=${column.name} .checked=${value === true}
+        @change=${(event: Event) => write((event.target as HTMLInputElement).checked)} />`;
+    }
+
+    const shown = value === undefined || value === null ? ''
+      : typeof value === 'object' ? JSON.stringify(value) : String(value);
+    return html`<input data-role=${column.name} .value=${shown}
+      @change=${(event: Event) => {
+        const text = (event.target as HTMLInputElement).value;
+        if (column.role === 'Number' && text.trim().length > 0) {
+          write(Number(text));
+          return;
+        }
+
+        write(text);
+      }} />`;
+  }
+
+  private tableRows(field: ParamField): Array<Record<string, unknown>> {
+    const value = field.value;
+    if (!Array.isArray(value)) {
+      return [];
+    }
+
+    return value
+      .filter((row): row is Record<string, unknown> => typeof row === 'object' && row !== null && !Array.isArray(row))
+      .map((row) => ({ ...row }));
   }
 
   /** The rows that say where this node's results go: one row per result the author wants to use. */

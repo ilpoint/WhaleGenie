@@ -28,6 +28,11 @@ for (const action of actions) {
     maximum: parameter.Maximum == null ? null : Number(parameter.Maximum),
     options: (parameter.Options ?? []).map((option) => String(option)),
     picker: parameter.Picker == null || parameter.Picker === 'None' ? null : String(parameter.Picker),
+    columns: (parameter.Columns ?? []).map((column) => ({
+      name: String(column.Name),
+      role: String(column.Role),
+      required: column.Required === true,
+    })),
   }));
   const returns = (action.Returns ?? []).map((result) => ({
     key: String(result.Key),
@@ -51,6 +56,7 @@ export interface GeneratedParameterSemantics {
   readonly maximum: number | null;
   readonly options: readonly string[];
   readonly picker: string | null;
+  readonly columns: readonly { name: string; role: string; required: boolean }[];
 }
 
 export interface GeneratedReturnSemantics {

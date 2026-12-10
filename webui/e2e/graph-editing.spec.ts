@@ -107,6 +107,30 @@ async function dragHandle(page: Page, from: string, to: string): Promise<void> {
   await page.mouse.up();
 }
 
+test('行表参数在参数面板里按列编辑：加一行、填值、删一行', async ({ page }) => {
+  await openEditor(page);
+  await addAction(page, 'control.runMacro');
+  await page.locator('.react-flow__node').first().locator('.flow-node-title span').click();
+
+  const table = page.locator('wg-node-params .rows[data-field="arguments"]');
+  await expect(table).toBeVisible();
+  await table.locator('button[data-action="add-row"]').click();
+  await expect(table.locator('.row')).toHaveCount(1);
+
+  const name = table.locator('input[data-role="name"]');
+  await name.fill('数量');
+  await name.press('Tab');
+  const value = table.locator('input[data-role="value"]');
+  await value.fill('3');
+  await value.press('Tab');
+
+  await expect.poll(async () => (await readDocument(page)).nodes[0].params.arguments)
+    .toEqual([{ name: '数量', value: '3', given: false }]);
+
+  await table.locator('button[data-action="remove-row"]').click();
+  await expect.poll(async () => (await readDocument(page)).nodes[0].params.arguments).toEqual([]);
+});
+
 test('从动作面板添加的节点出现在画布上，带着它的端口并成为入口', async ({ page }) => {
   await openEditor(page);
   await addAction(page, 'control.delay');
