@@ -55,6 +55,7 @@ public static class BridgeMethods
         "lookpick.confirm",
         "mcp.copyConfig",
         "mcp.openAudit",
+        "mcp.answerApply",
         "mcp.setGrants",
         "mcp.state",
         "project.closeAll",

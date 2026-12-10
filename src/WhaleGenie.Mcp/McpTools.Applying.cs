@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading;
 using System.Threading.Tasks;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -84,6 +85,33 @@ public sealed partial class McpTools
                     "Call whalegenie_validate, fix what it names, then apply again. Pass force when the problems are known and wanted.",
                     retryable: true,
                     details: new { problems = validation.Blocking.Take(5), total = validation.Blocking.Count });
+            }
+
+            // The client asked to apply; the person decides. The question carries what the preview
+            // says, so the answer is given with the change in front of them.
+            var preview = await Ui(() => McpPreview.Of(draft));
+            var request = new McpApplyRequest(Guid.NewGuid().ToString("N"), draft.Id, preview,
+                validation.Blocking.Count, force);
+            bool confirmed;
+            using (var wait = new CancellationTokenSource(ApplyWait))
+            {
+                try
+                {
+                    confirmed = await confirm.AskAsync(request, wait.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    confirmed = false;
+                }
+            }
+
+            if (!confirmed)
+            {
+                return McpErrors.Fail(McpErrors.ApplyNotConfirmed,
+                    "Nobody confirmed the change in WhaleGenie, so the draft was not written.",
+                    "The person answers in the MCP panel. Tell them what whalegenie_preview_apply says, "
+                    + "then call apply again once they have.",
+                    retryable: true);
             }
 
             var macros = draft.MacroSnapshot();

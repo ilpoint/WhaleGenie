@@ -336,11 +336,30 @@ export interface MacroEntry {
   views: string[];
 }
 
+export interface McpApplyAsk {
+  id: string;
+  draftId: string;
+  forced: boolean;
+  blocking: number;
+  added: number;
+  changed: number;
+  removed: number;
+  macros: McpApplyMacro[];
+}
+
+export interface McpApplyMacro {
+  name: string;
+  change: string;
+  nodes: number;
+  nodesBefore: number;
+}
+
 export interface McpState {
   allowControl: boolean;
   allowRun: boolean;
   config: string;
   auditFile: string;
+  apply: McpApplyAsk | null;
 }
 
 export interface PackagePreview {

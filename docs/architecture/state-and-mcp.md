@@ -109,6 +109,9 @@ JSON 读成宏、触发器节点与全局声明，不生成 id、不碰草稿或
 标识定位，支持 `addNode` / `removeNode` / `setNode` / `addEdge` / `removeEdge` / `setEntry` / `setList`
 （端口须与边的种类相符，子列表只写在声明了它的节点上）、宏设置与签名声明；子宏路径写作 `sub:a/sub:b`。
 写入结果默认返回图的大纲（入口、节点、边、子宏），调用方需要完整宏时显式请求 `includeMacro`。
+`apply` 写进工程前经 `IMcpApplyConfirm` 问一次：有窗口的运行注册 `McpApplyConfirmHost`，页面经
+`mcp.answerApply` 回答；无人回答（默认 3 分钟）按拒绝处理，返回 `ApplyNotConfirmed`，草稿保留。无窗口的
+运行（自检、测试）注册 `McpApplyAllowed`。
 
 动作与宏资源提供修订号；宏资源只带摘要、图的大纲和声明，节点参数通过 `get_node` 或 `get_macro` 读取。
 运行日志没有稳定修订号，因此由工具按运行编号读取，不伪装成资源。图片写入只进入项目资源目录，读取只限

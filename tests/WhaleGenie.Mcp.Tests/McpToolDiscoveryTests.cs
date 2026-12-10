@@ -26,6 +26,7 @@ public class McpToolDiscoveryTests
         var services = new ServiceCollection();
         services.AddSingleton(new McpDraftStore());
         services.AddSingleton<IProjectGateway>(new UnusedGateway());
+        services.AddSingleton<IMcpApplyConfirm>(new McpApplyAllowed());
         services.AddSingleton<IWindowAside>(NoWindowAside.Instance);
         services.AddSingleton<Func<IDeviceLayer>>(_ => NoDevice);
         using var container = services.BuildServiceProvider();

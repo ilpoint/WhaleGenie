@@ -46,6 +46,10 @@ internal static class WindowedServices
             new AvaloniaWindowAside(),
             AppSettings.Shared);
 
+        // An apply is the one MCP call the person decides on, so the question and the page that
+        // shows it are the same object the tools ask.
+        services.AddSingleton<McpApplyConfirmHost>();
+        services.AddSingleton<IMcpApplyConfirm>(sp => sp.GetRequiredService<McpApplyConfirmHost>());
         services.AddSingleton(sp => new MainViewModel(_ => new McpServerViewModel(), persisted,
             variables, workspace, sp.GetRequiredService<SystemState>()));
         Add(services);
@@ -141,7 +145,7 @@ internal static class WindowedServices
                     : null,
                 () => sp.GetService<WorkbenchWindowHost>()));
             server.Register(new McpBridge(() => SharedDevices.Current.Clipboard,
-                sp.GetRequiredService<AppSettings>()));
+                sp.GetRequiredService<AppSettings>(), sp.GetRequiredService<McpApplyConfirmHost>()));
             server.Register(sp.GetRequiredService<MenuSurfaceBridge>());
             server.Register(sp.GetRequiredService<WheelSurfaceBridge>());
             server.Register(sp.GetRequiredService<PanelSurfaceBridge>());

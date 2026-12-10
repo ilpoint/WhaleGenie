@@ -19,10 +19,13 @@ namespace WhaleGenie.Bridge;
 /// file before every call, so flipping a switch takes effect for the client that is already
 /// running.
 /// </summary>
-public sealed class McpBridge(Func<IClipboardDevice> clipboard, AppSettings? settings = null)
+public sealed class McpBridge(Func<IClipboardDevice> clipboard, AppSettings? settings = null,
+    McpApplyConfirmHost? confirm = null)
     : IBridgeHandler
 {
     private readonly AppSettings _settings = settings ?? AppSettings.Shared;
+
+    private readonly McpApplyConfirmHost? _confirm = confirm;
 
     /// <summary>The one clipboard the program holds; configuration text goes on it.</summary>
     private readonly Func<IClipboardDevice> _clipboard = clipboard;
@@ -43,12 +46,42 @@ public sealed class McpBridge(Func<IClipboardDevice> clipboard, AppSettings? set
         server.Register("mcp.setGrants", SetGrants);
         server.Register("mcp.copyConfig", CopyConfig);
         server.Register("mcp.openAudit", OpenAudit);
+        server.Register("mcp.answerApply", AnswerApply);
+        if (_confirm is not null)
+        {
+            _confirm.Changed += OnConfirmChanged;
+        }
+    }
+
+    private void OnConfirmChanged()
+    {
+        // The tool asked or the person answered, on whichever thread that happened: the page is
+        // told, and a push that cannot be made is not worth failing the question over.
+        try
+        {
+            _ = _server?.PushAsync("mcp.changed", State());
+        }
+        catch (Exception)
+        {
+            // The next mcp.state call still carries the question.
+        }
+    }
+
+    private Task<object?> AnswerApply(JsonElement parameters)
+    {
+        var id = parameters.TryGetProperty("id", out var given) && given.ValueKind == JsonValueKind.String
+            ? given.GetString() ?? string.Empty
+            : string.Empty;
+        var accept = parameters.TryGetProperty("accept", out var accepted)
+            && accepted.ValueKind == JsonValueKind.True;
+        _confirm?.Answer(id, accept);
+        return Task.FromResult<object?>(null);
     }
 
     private McpState State()
     {
         var grants = _settings.LoadMcpGrants();
-        return new McpState(grants.Control, grants.Run, ConfigText(), McpAudit.File);
+        return new McpState(grants.Control, grants.Run, ConfigText(), McpAudit.File, _confirm?.Ask());
     }
 
     private async Task<object?> SetGrants(JsonElement parameters)

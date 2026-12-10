@@ -388,6 +388,7 @@ export class MockTransport implements BridgeTransport {
           break;
         case 'mcp.copyConfig':
         case 'mcp.openAudit':
+        case 'mcp.answerApply':
           break;
         default:
           this.answer({ id: request.id, ok: false, error: { code: 'NoSuchMethod', message: method } });

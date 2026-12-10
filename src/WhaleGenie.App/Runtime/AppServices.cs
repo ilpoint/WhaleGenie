@@ -48,9 +48,17 @@ internal static class AppServices
     /// this to get the same graph the program has, so a tool cannot depend on something the tests
     /// never wire up.
     /// </summary>
-    internal static ServiceProvider Minimal(ProjectWorkspace project)
-        => Wiring(_ => project, project.Persisted, project.Variables, DirectUiDispatcher.Instance,
-            NoWindowAside.Instance, AppSettings.Shared).BuildServiceProvider();
+    internal static ServiceProvider Minimal(ProjectWorkspace project, IMcpApplyConfirm? confirm = null)
+    {
+        var services = Wiring(_ => project, project.Persisted, project.Variables,
+            DirectUiDispatcher.Instance, NoWindowAside.Instance, AppSettings.Shared);
+        if (confirm is not null)
+        {
+            services.AddSingleton(confirm);
+        }
+
+        return services.BuildServiceProvider();
+    }
 
     /// <summary>
     /// The server over this run's container. The two assemblies the tools live in are named here
@@ -61,9 +69,9 @@ internal static class AppServices
         => new(services, ToolAssemblies);
 
     /// <summary>The same graph a check builds when it has a project and no window.</summary>
-    internal static McpServerHost HostFor(ProjectWorkspace project)
+    internal static McpServerHost HostFor(ProjectWorkspace project, IMcpApplyConfirm? confirm = null)
     {
-        var services = Minimal(project);
+        var services = Minimal(project, confirm);
         return new McpServerHost(services, ToolAssemblies, ownsServices: true);
     }
 
@@ -86,6 +94,9 @@ internal static class AppServices
     {
         var services = new ServiceCollection();
 
+        // No window means nobody to ask: a run without a page lets a draft in, and the windowed
+        // app replaces this with the host that puts the question to the person.
+        services.AddSingleton<IMcpApplyConfirm>(new McpApplyAllowed());
         services.AddSingleton(sp => project(sp));
         services.AddSingleton(persisted);
         services.AddSingleton(variables);

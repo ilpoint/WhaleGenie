@@ -7,8 +7,8 @@
 | 需求条目 | 用例 |
 | --- | --- |
 | 图文件读写与形状 | `graph-model.test.ts`、`GraphFileTests` |
-| 画布往返不改写文档、端口来自动作目录 | `graph-adapter.test.ts` |
-| 增量同步与显式重绘 | `graph-sync.test.ts` |
+| 画布往返不改写文档、端口来自动作目录 | `graph-flow-model.test.ts` |
+| MCP apply 需界面确认、无人回答按拒绝 | `McpServerTests.Confirm.cs`、`mcp-panel.test.ts` |
 | 数据边把上游返回值交给下游参数（顶层） | `GraphRunTests` |
 | if 容器执行 | `MacroGraphExecutorTests` |
 | 非法图阻止保存/运行 | `GraphValidatorTests`、`graph-validation.test.ts` |
@@ -20,12 +20,12 @@
 | 动作名称来自宿主、隐藏动作不出现 | `GraphSessionBridgeTests`、`graph-actions.test.ts` |
 | 没有位置时问保存对话框、取消不写、已占用的位置拒绝 | `graph-session.test.ts`、`GraphSessionBridgeTests` |
 | 未保存修改：宿主知道、退出路径发问、页面拒绝换文档 | `graph-session.test.ts`、`GraphDocumentServiceTests`、`GraphSessionBridgeTests` |
-| 仍是步骤树的宏被拒绝打开与保存 | `GraphSessionBridgeTests` |
+| 仍是步骤树的宏打开或保存时转成图 | `GraphSessionBridgeTests` |
 | MCP 只读与工具清单 | `McpToolCensusTests`、`McpSelfCheckTests`、`McpGrantsTests` |
 | 旧包拒绝 | `PackageKindTests`、`MacroGraphPackageTests` |
 | 500 节点性能 | `webui/spike/` 的 500 节点测量（约 0.33s 加载、可见渲染 1.8ms/帧） |
 
-容器子图的界面编辑、容器内的数据边、端口类型不匹配与 MCP 确认式应用目前没有自动化覆盖，见
+容器子图的界面编辑、容器内的数据边与端口类型不匹配目前没有自动化覆盖，见
 [roadmap](../roadmap.md)。
 
 ## 手动验收（真实桌面）
@@ -39,4 +39,4 @@
 5. 旧包加载被明确拒绝并显示版本错误。
 6. 500 节点图拖动、连线、缩放保持可交互。
 
-第 1、3、4 条需要参数面板、校验门禁与 MCP 确认入口就位后才能执行（见 [roadmap](../roadmap.md)）。
+第 4 条的确认入口已就位并有自动化覆盖；六条尚未在真实桌面逐条走完（见 [roadmap](../roadmap.md)）。

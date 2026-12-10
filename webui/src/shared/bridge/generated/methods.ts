@@ -34,6 +34,7 @@ export type BridgeMethod =
   | 'library.state'
   | 'lookpick.cancel'
   | 'lookpick.confirm'
+  | 'mcp.answerApply'
   | 'mcp.copyConfig'
   | 'mcp.openAudit'
   | 'mcp.setGrants'
