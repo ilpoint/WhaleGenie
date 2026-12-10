@@ -137,6 +137,18 @@ describe('node parameter panel', () => {
     expect(asked).toEqual([{ name: 'then' }]);
   });
 
+  it('asks for the desktop picker on a field that has one', async () => {
+    const panel = await mount([field({ name: 'color', shape: 'Text', picker: 'Color' })]);
+    const asked: unknown[] = [];
+    panel.addEventListener('param-pick', (event) => {
+      asked.push((event as CustomEvent).detail);
+    });
+
+    panel.shadowRoot!.querySelector<HTMLButtonElement>('button[data-action="pick"]')!.click();
+
+    expect(asked).toEqual([{ name: 'color' }]);
+  });
+
   it('arms a breakpoint only while the run holds this macro', async () => {
     const panel = await mount([field({})]);
     const toggled: unknown[] = [];

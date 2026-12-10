@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bridge } from '../src/shared/bridge/bridge.js';
 import type { EditorValueSnapshot } from '../src/shared/bridge/protocol.js';
-import { GraphValueController, type GraphValueTarget } from '../src/features/graph/graph-value.js';
+import { GraphValueController, pickGraphValue, type GraphValueTarget } from '../src/features/graph/graph-value.js';
 import { FakeBridge } from './fakes/bridge.js';
 
 /**
@@ -124,5 +124,17 @@ describe('graph value window', () => {
       code: 'BadArgument',
     });
     expect(controller.isOpen).toBe(false);
+  });
+
+  it('puts a desktop picker up with what the node already says', async () => {
+    fake.reply('graph.pick', { chosen: true, value: '#FF0000' });
+
+    const outcome = await pickGraphValue('vision.waitColor', 'color', null, { region: [] });
+
+    expect(fake.calls).toEqual([{
+      method: 'graph.pick',
+      params: { type: 'vision.waitColor', parameter: 'color', value: null, params: { region: [] } },
+    }]);
+    expect(outcome).toEqual({ chosen: true, value: '#FF0000' });
   });
 });

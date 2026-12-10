@@ -206,10 +206,11 @@ C# 保留执行、文件与 MCP 快照的权威。当前过渡期内 `ProjectWor
 和插入/摘除/换运算符/包裹/移动/常量输入命令。网页的 `wg-value-editor` 只画结构带、符号/变量/函数
 三盘，页面从不解析或重写公式文本。
 
-桌面拾取由 `IEditorPickerHost` 承接：会话的 `PreparePick` 从字段、动作目录和当前窗口算出请求，
-`EditorPickerHost` 打开原生窗口拾取（`WindowPickWindow` + `PickerBubbleHost`）或原生的颜色/区域/点位/UIA/BrowserPicker，
-`ApplyPick` 把结果写回同一个 `StepParameterViewModel`。窗口规则表单、元素候选、键位和浏览器选择器
-文本都在网页；原生拾取器打开前仍由 `AppWindows.StepAside` 让开鲸灵窗口。
+桌面拾取由 `IGraphPickerHost` 承接：图页的 `graph.pick` 交出动作、参数、当前值与节点上别的字段，
+`GraphPick` 按动作目录的拾取方式算出请求并把回答换回文件写法（窗口规则保留字段原先选的比较方式），
+`GraphPickerHost` 打开原生窗口拾取（`WindowPickWindow` + `PickerBubbleHost`，或原生的颜色/UIA/BrowserPicker），
+页面把值写进自己的图。目前只接整值字段（窗口规则、颜色、元素、浏览器选择器）；行表类拾取
+（区域、图片、颜色点）要等行编辑器。原生拾取器打开前仍由 `AppWindows.StepAside` 让开鲸灵窗口。
 
 偏差点选由 `LookPickBridge` 把请求推到
 `BridgeSurface.Workbench`，由工作台页面内的 `wg-look-pick` 模态承接；冻结画面、框与颜色行仍由页面

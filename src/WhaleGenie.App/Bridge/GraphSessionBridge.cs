@@ -22,7 +22,8 @@ internal sealed partial class GraphSessionBridge(
     GraphDocumentService graphs,
     ProjectWorkspace? workspace = null,
     ProjectFileService? files = null,
-    IPackageStore? packages = null) : IBridgeHandler
+    IPackageStore? packages = null,
+    IGraphPickerHost? pickers = null) : IBridgeHandler
 {
     public void Register(BridgeServer server)
     {
@@ -35,6 +36,7 @@ internal sealed partial class GraphSessionBridge(
         server.Register("graph.actions", _ => Task.FromResult<object?>(Actions()));
         server.Register("graph.current", Current);
         server.Register("graph.value", Value);
+        server.Register("graph.pick", Pick);
     }
 
     /// <summary>

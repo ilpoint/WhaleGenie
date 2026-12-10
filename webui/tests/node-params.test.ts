@@ -64,4 +64,17 @@ describe('node parameter panel model', () => {
   it('refuses to edit a connected parameter', () => {
     expect(() => editNodeParams(document(), 'delay', { ms: 10 })).toThrow(ConnectedParamError);
   });
+
+  it('offers the desktop picker a whole value can be picked with', () => {
+    const fields = parameterFields({
+      ...document(),
+      entry: 'act',
+      nodes: [{ id: 'act', type: 'window.activate', title: '', x: 0, y: 0, params: {}, meta: {}, lists: {} }],
+    }, 'act');
+
+    expect(fields.find((field) => field.name === 'window'))
+      .toMatchObject({ shape: 'WindowRule', valued: false, picker: 'Window' });
+    expect(fields.filter((field) => field.name !== 'window').map((field) => field.picker))
+      .toEqual(fields.filter((field) => field.name !== 'window').map(() => undefined));
+  });
 });

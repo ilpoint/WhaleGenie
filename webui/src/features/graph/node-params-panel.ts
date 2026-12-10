@@ -200,6 +200,10 @@ export class NodeParamsPanel extends LitElement {
             <button type="button" class="value" data-action="value" title=${t('Add.Value')}
               @click=${() => this.emitValue(field.name)}>${t('Add.Value')}</button>
           ` : nothing}
+          ${field.picker ? html`
+            <button type="button" class="value" data-action="pick" data-field=${field.name}
+              @click=${() => this.emitPick(field.name)}>${t('Graph.Pick')}</button>
+          ` : nothing}
         </div>
       </div>
     `;
@@ -316,6 +320,11 @@ export class NodeParamsPanel extends LitElement {
   /** Asks the workbench to open this child list as a graph of its own. */
   private emitList(name: string): void {
     this.dispatchEvent(new CustomEvent('param-list', { detail: { name } }));
+  }
+
+  /** Asks the workbench to put this field's desktop picker up. */
+  private emitPick(name: string): void {
+    this.dispatchEvent(new CustomEvent('param-pick', { detail: { name } }));
   }
 
   private close(): void {

@@ -42,6 +42,7 @@ public static class BridgeMethods
         "graph.save",
         "graph.saveMacro",
         "graph.snapshot",
+        "graph.pick",
         "graph.value",
         "icon.names",
         "icon.path",

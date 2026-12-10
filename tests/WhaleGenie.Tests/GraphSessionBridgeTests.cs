@@ -469,6 +469,70 @@ public class GraphSessionBridgeTests
         Assert.Equal(BridgeErrors.BadArgument, closed.GetProperty("error").GetProperty("code").GetString());
     }
 
+    private sealed class FakePickers(GraphPickResult answer) : IGraphPickerHost
+    {
+        public List<GraphPickRequest> Asked { get; } = [];
+
+        public Task<GraphPickResult> PickAsync(GraphPickRequest request)
+        {
+            Asked.Add(request);
+            return Task.FromResult(answer);
+        }
+    }
+
+    [Fact]
+    public async Task A_pick_hands_the_picker_answer_back_as_the_value_the_file_keeps()
+    {
+        var pickers = new FakePickers(new GraphPickResult(true, string.Empty, "#btn", "记事本", string.Empty));
+        var graphs = new GraphDocumentService();
+        graphs.Load(new MacroGraph { Entry = "a" });
+        var server = new BridgeServer();
+        var channel = new RecordingChannel();
+        server.Attach(channel);
+        server.Register(new GraphSessionBridge(graphs, pickers: pickers));
+
+        await server.AcceptAsync("""
+            {"id":1,"method":"graph.pick","params":{"type":"uia.click","parameter":"uiSelector",
+            "value":null,"params":{"anchorElement":"#old"}}}
+            """);
+
+        var answer = JsonDocument.Parse(channel.Sent[0]).RootElement.GetProperty("result");
+        Assert.True(answer.GetProperty("chosen").GetBoolean());
+        Assert.Equal("#btn", answer.GetProperty("value").GetString());
+        Assert.Equal(GraphPickKind.Element, Assert.Single(pickers.Asked).Kind);
+    }
+
+    [Fact]
+    public async Task A_pick_is_refused_for_a_field_without_one_and_without_a_host()
+    {
+        var graphs = new GraphDocumentService();
+        graphs.Load(new MacroGraph { Entry = "a" });
+        var server = new BridgeServer();
+        var channel = new RecordingChannel();
+        server.Attach(channel);
+        server.Register(new GraphSessionBridge(graphs,
+            pickers: new FakePickers(GraphPickResult.Cancelled)));
+
+        await server.AcceptAsync("""
+            {"id":1,"method":"graph.pick","params":{"type":"control.delay","parameter":"ms","value":1}}
+            """);
+        await server.AcceptAsync("""
+            {"id":2,"method":"graph.pick","params":{"type":"vision.findImage","parameter":"region","value":[]}}
+            """);
+        await server.AcceptAsync("""
+            {"id":3,"method":"graph.pick","params":{"type":"missing.action","parameter":"x"}}
+            """);
+
+        foreach (var sent in channel.Sent)
+        {
+            var answer = JsonDocument.Parse(sent).RootElement;
+            Assert.False(answer.GetProperty("ok").GetBoolean());
+            Assert.Equal(BridgeErrors.BadArgument, answer.GetProperty("error").GetProperty("code").GetString());
+            Assert.Equal(Strings.Get("Graph.PickUnavailable"),
+                answer.GetProperty("error").GetProperty("message").GetString());
+        }
+    }
+
     private static string TempFolder()
     {
         var folder = Path.Combine(Path.GetTempPath(), "whalegenie-tests",

@@ -20,6 +20,7 @@ export type BridgeMethod =
   | 'graph.current'
   | 'graph.open'
   | 'graph.openMacro'
+  | 'graph.pick'
   | 'graph.save'
   | 'graph.saveMacro'
   | 'graph.snapshot'

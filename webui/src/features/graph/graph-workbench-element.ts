@@ -7,7 +7,7 @@ import { listAt } from './graph-commands.js';
 import { GraphWorkbench, breakpointState, rowKey } from './graph-workbench.js';
 import type { ParamField } from './node-params.js';
 import type { ActionNames } from './graph-actions.js';
-import { GraphValueController } from './graph-value.js';
+import { GraphValueController, pickGraphValue } from './graph-value.js';
 import type { GraphDocument, GraphPathStep } from './graph-model.js';
 import type { EditorValueSnapshot } from '../../shared/bridge/protocol.js';
 import type { RunNode, RunState } from '../../shared/bridge/generated/types.js';
@@ -186,7 +186,7 @@ export class WgGraphWorkbench extends LitElement {
           <wg-node-params .fields=${this.fields} .label=${this.selectedLabel}
             .armed=${breakpoint.armed} .canBreak=${breakpoint.canBreak} .needsRun=${!breakpoint.holds}
             @param-change=${this.onParamChange} @param-value=${this.onParamValue}
-            @param-list=${this.onParamList} @breakpoint-toggle=${this.onBreakpointToggle}
+            @param-pick=${this.onParamPick} @param-list=${this.onParamList} @breakpoint-toggle=${this.onBreakpointToggle}
             @close=${this.onClose}></wg-node-params>
         </aside>
       ` : nothing}
@@ -348,6 +348,22 @@ export class WgGraphWorkbench extends LitElement {
       name: field.name,
       value: field.value,
     }) ?? Promise.resolve());
+  }
+
+  /** The panel asked to put this field's desktop picker up; the host answers with the value to write. */
+  private onParamPick(event: CustomEvent<{ name: string }>): void {
+    const node = this.workbench?.shown.nodes.find((candidate) => candidate.id === this.selectedId);
+    const field = this.fields.find((candidate) => candidate.name === event.detail.name);
+    if (!node || !field) {
+      return;
+    }
+
+    void this.attempt(async () => {
+      const outcome = await pickGraphValue(node.type, field.name, field.value, node.params);
+      if (outcome.chosen) {
+        this.workbench?.applyParams(node.id, { [field.name]: outcome.value });
+      }
+    });
   }
 
   /** The panel asked to open one of the selected node's child lists. */

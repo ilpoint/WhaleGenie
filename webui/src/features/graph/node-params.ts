@@ -15,6 +15,8 @@ export interface ParamField {
   value: unknown;
   /** True when the shared value window can edit this field: it holds one whole value. */
   valued: boolean;
+  /** The desktop picker this field offers, when one can be put up for a whole value. */
+  picker?: ParamPicker;
   /** Set on a child list of a container: it is opened as a graph of its own, not edited here. */
   child?: true;
   /** Set on the rows that name a node's results: they are edited as rows, not as a text box. */
@@ -38,6 +40,12 @@ const RETURNS = 'returns';
  * rectangles are edited in shapes of their own, so the host refuses them here as well.
  */
 const VALUED = new Set(['Text', 'Number', 'Bool', 'Choice']);
+
+/** The desktop pickers the page can put up for a whole value; a row table is picked row by row. */
+export type ParamPicker = 'Window' | 'Color' | 'Element' | 'Browser';
+
+const PICKERS = new Set<string>(['Window', 'Color', 'Element', 'Browser']);
+const PICKED = new Set(['Text', 'WindowRule']);
 
 export function parameterFields(document: GraphDocument, nodeId: string): ParamField[] {
   const node = document.nodes.find((candidate) => candidate.id === nodeId);
@@ -66,6 +74,9 @@ export function parameterFields(document: GraphDocument, nodeId: string): ParamF
       connected: connected.has(parameter.name),
       value: node.params[parameter.name],
       valued: VALUED.has(parameter.shape),
+      ...(PICKERS.has(parameter.picker ?? '') && PICKED.has(parameter.shape)
+        ? { picker: parameter.picker as ParamPicker }
+        : {}),
       ...(parameter.shape === 'Steps' ? { child: true as const } : {}),
       ...(parameter.shape === 'Rows' && parameter.name === RETURNS
         ? { rows: 'returns' as const, resultKeys: action.returns.map((result) => result.key) }

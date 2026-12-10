@@ -88,7 +88,12 @@ internal static class WindowedServices
         .AddSingleton(sp => new GraphSessionBridge(sp.GetRequiredService<GraphDocumentService>(),
             sp.GetRequiredService<ProjectWorkspace>(),
             sp.GetRequiredService<ProjectFileService>(),
-            sp.GetRequiredService<IPackageStore>()))
+            sp.GetRequiredService<IPackageStore>(),
+            sp.GetRequiredService<IGraphPickerHost>()))
+        .AddSingleton<IGraphPickerHost>(sp => new GraphPickerHost(
+            () => sp.GetRequiredService<ShellWindowRegistry>().ActiveShell,
+            sp.GetRequiredService<IDeviceLayer>(),
+            sp.GetRequiredService<WindowPickHostHolder>()))
         .AddSingleton(sp => new ShellHostFactory(sp.GetRequiredService<ProjectWorkspace>(),
             sp.GetRequiredService<SystemState>(), sp.GetRequiredService<TriggerRuntime>(),
             sp.GetRequiredService<RunQuestionHost>(),

@@ -17,6 +17,18 @@ export interface GraphValueTarget {
   value: unknown;
 }
 
+/** What a desktop pick answers: whether it was taken, and the value the file would keep. */
+export interface GraphPickOutcome {
+  chosen: boolean;
+  value?: unknown;
+}
+
+/** Puts the desktop picker for one parameter up; the node's other fields say which page it picks on. */
+export function pickGraphValue(type: string, parameter: string, value: unknown,
+  params: Record<string, unknown>): Promise<GraphPickOutcome> {
+  return bridge.value.call<GraphPickOutcome>('graph.pick', { type, parameter, value, params });
+}
+
 /**
  * The one value window a graph page may have open. The host owns the picker and answers with a
  * picture; the page owns the graph, so a confirmed value comes back as the JSON the file keeps and

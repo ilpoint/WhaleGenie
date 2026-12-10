@@ -27,6 +27,7 @@ for (const action of actions) {
     minimum: parameter.Minimum == null ? null : Number(parameter.Minimum),
     maximum: parameter.Maximum == null ? null : Number(parameter.Maximum),
     options: (parameter.Options ?? []).map((option) => String(option)),
+    picker: parameter.Picker == null || parameter.Picker === 'None' ? null : String(parameter.Picker),
   }));
   const returns = (action.Returns ?? []).map((result) => ({
     key: String(result.Key),
@@ -49,6 +50,7 @@ export interface GeneratedParameterSemantics {
   readonly minimum: number | null;
   readonly maximum: number | null;
   readonly options: readonly string[];
+  readonly picker: string | null;
 }
 
 export interface GeneratedReturnSemantics {
