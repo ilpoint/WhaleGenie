@@ -14,6 +14,15 @@ export class NodeParamsPanel extends LitElement {
 
   @property({ attribute: false }) label = '';
 
+  /** Whether the run has a breakpoint armed on the selected node. */
+  @property({ attribute: false }) armed = false;
+
+  /** Whether the node can take a breakpoint in the run that is loaded. */
+  @property({ attribute: false }) canBreak = false;
+
+  /** Whether the run is holding another macro, or none: the page then says where to load this one. */
+  @property({ attribute: false }) needsRun = false;
+
   static styles = css`
     :host {
       display: block;
@@ -22,9 +31,40 @@ export class NodeParamsPanel extends LitElement {
       font: var(--fontFamilyBase, 13px system-ui);
     }
     .title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       font-weight: 600;
       padding: 8px 12px;
       border-bottom: 1px solid var(--colorNeutralStroke2);
+    }
+    .title span {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .break {
+      flex: none;
+      width: 14px;
+      height: 14px;
+      padding: 0;
+      border: var(--strokeWidthThin, 1px) solid var(--colorNeutralStroke2);
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+    }
+    .break:hover:not(:disabled) {
+      border-color: var(--colorPaletteRedBorder2);
+    }
+    .break.on {
+      border-color: var(--colorPaletteRedBorder2);
+      background: var(--colorPaletteRedBackground3);
+    }
+    .break:disabled {
+      opacity: 0.45;
+      cursor: default;
     }
     .field {
       display: grid;
@@ -105,7 +145,14 @@ export class NodeParamsPanel extends LitElement {
     }
 
     return html`
-      <div class="title">${this.label}</div>
+      <div class="title">
+        <span>${this.label}</span>
+        <button type="button" class=${'break' + (this.armed ? ' on' : '')} data-action="breakpoint"
+          aria-pressed=${String(this.armed)} ?disabled=${!this.canBreak}
+          title=${t(this.armed ? 'Run.BreakpointOff' : 'Run.BreakpointSet')}
+          @click=${this.emitBreakpoint}></button>
+      </div>
+      ${this.needsRun ? html`<p class="hint">${t('Graph.BreakpointNeedsRun')}</p>` : nothing}
       ${this.fields.map((field) => this.renderField(field))}
       <div class="actions">
         <button type="button" data-action="close" @click=${this.close}>${t('Common.Close')}</button>
@@ -247,6 +294,11 @@ export class NodeParamsPanel extends LitElement {
   /** Asks for the shared value window on this field; the workbench owns the session. */
   private emitValue(name: string): void {
     this.dispatchEvent(new CustomEvent('param-value', { detail: { name } }));
+  }
+
+  /** Asks the workbench to arm or disarm this node's breakpoint in the run. */
+  private emitBreakpoint(): void {
+    this.dispatchEvent(new CustomEvent('breakpoint-toggle'));
   }
 
   private close(): void {

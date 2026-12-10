@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GraphWorkbench, type WorkbenchCanvas } from '../src/features/graph/graph-workbench.js';
+import { GraphWorkbench, breakpointState, type WorkbenchCanvas } from '../src/features/graph/graph-workbench.js';
 import type { GraphDocument } from '../src/features/graph/graph-model.js';
 import type { NodeHighlight } from '../src/features/graph/run-highlight.js';
 import type { RunNode } from '../src/shared/bridge/generated/types.js';
@@ -249,5 +249,35 @@ describe('graph workbench', () => {
     workbench.addNode('control.delay');
 
     expect(workbench.document.nodes[0]?.title).toBe('');
+  });
+});
+
+describe('breakpoint state', () => {
+  const row = (over: Partial<RunNode> = {}) => ({
+    id: 'n1', breakpoint: false, canBreak: true, current: false, outcome: '', result: '',
+    ...over,
+  }) as unknown as RunNode;
+
+  it('follows the run row of the macro this page edits', () => {
+    expect(breakpointState([row({ breakpoint: true })], 'Macro 1', 'macro 1', 'n1'))
+      .toEqual({ armed: true, canBreak: true, holds: true });
+    expect(breakpointState([row()], 'Macro 1', 'Macro 1', 'n1'))
+      .toEqual({ armed: false, canBreak: true, holds: true });
+  });
+
+  it('leaves a row of the same id in somebody else\'s macro alone', () => {
+    expect(breakpointState([row({ breakpoint: true })], 'Macro 2', 'Macro 1', 'n1'))
+      .toEqual({ armed: false, canBreak: false, holds: false });
+    expect(breakpointState([row({ breakpoint: true })], '', '', 'n1'))
+      .toEqual({ armed: false, canBreak: false, holds: false });
+  });
+
+  it('says no for a row that cannot break, a node the run does not list and no node at all', () => {
+    expect(breakpointState([row({ canBreak: false })], 'Macro 1', 'Macro 1', 'n1'))
+      .toEqual({ armed: false, canBreak: false, holds: true });
+    expect(breakpointState([row()], 'Macro 1', 'Macro 1', 'n9'))
+      .toEqual({ armed: false, canBreak: false, holds: true });
+    expect(breakpointState([row()], 'Macro 1', 'Macro 1', null))
+      .toEqual({ armed: false, canBreak: false, holds: true });
   });
 });

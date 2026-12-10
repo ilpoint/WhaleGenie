@@ -34,6 +34,24 @@ export interface GraphWorkbenchHooks {
   selected?: (nodeId: string | null) => void;
 }
 
+/** The rows of one run, as one string: a different list means the run may be holding another macro. */
+function rowKey(steps: readonly RunNode[]): string {
+  return steps.map((step) => step.id).join('|');
+}
+
+/**
+ * Whether the run session holds this macro's node, and what its breakpoint says. The run loads a
+ * macro by name, so a row that merely shares an id with this node belongs to somebody else's macro
+ * and must not be armed from here.
+ */
+export function breakpointState(steps: readonly RunNode[], loaded: string, macro: string,
+  nodeId: string | null): { armed: boolean; canBreak: boolean; holds: boolean } {
+  const row = nodeId === null ? undefined : steps.find((step) => step.id === nodeId);
+  const holds = macro.trim().length > 0
+    && loaded.trim().toLowerCase() === macro.trim().toLowerCase();
+  return { armed: holds && (row?.breakpoint ?? false), canBreak: holds && (row?.canBreak ?? false), holds };
+}
+
 /**
  * The graph page behind the canvas: one document history, the validation problems of the current
  * graph and the parameter fields of the selected node. It owns no DOM, so the page and its tests are
@@ -207,18 +225,28 @@ export class WgGraphWorkbench extends LitElement {
 
   @property({ attribute: false }) names: ActionNames | null = null;
 
+  /** The macro this page edits, or empty for a loose graph file; the run loads macros by name. */
+  @property({ attribute: false }) macro = '';
+
   @state()
   private fields: ParamField[] = [];
 
   @state()
   private value: EditorValueSnapshot | null = null;
 
+  @state()
+  private steps: RunNode[] = [];
+
+  @state()
+  private runLoaded = '';
+
   private workbench: GraphWorkbench | null = null;
   private editor: GraphEditor | null = null;
   private values: GraphValueController | null = null;
   private selectedId: string | null = null;
-  private steps: RunNode[] = [];
+  private stepKey = '';
   private stopRun: (() => void) | null = null;
+  private stopChanged: (() => void) | null = null;
   private stopTheme: (() => void) | null = null;
 
   static styles = css`
@@ -286,6 +314,8 @@ export class WgGraphWorkbench extends LitElement {
     super.disconnectedCallback();
     this.stopRun?.();
     this.stopRun = null;
+    this.stopChanged?.();
+    this.stopChanged = null;
     this.stopTheme?.();
     this.stopTheme = null;
     this.values?.close();
@@ -296,12 +326,15 @@ export class WgGraphWorkbench extends LitElement {
   }
 
   render() {
+    const breakpoint = breakpointState(this.steps, this.runLoaded, this.macro, this.selectedId);
     return html`
       <div class="canvas"></div>
       ${this.fields.length > 0 ? html`
         <aside class="params">
           <wg-node-params .fields=${this.fields} .label=${this.selectedLabel}
+            .armed=${breakpoint.armed} .canBreak=${breakpoint.canBreak} .needsRun=${!breakpoint.holds}
             @param-change=${this.onParamChange} @param-value=${this.onParamValue}
+            @breakpoint-toggle=${this.onBreakpointToggle}
             @close=${this.onClose}></wg-node-params>
         </aside>
       ` : nothing}
@@ -351,8 +384,14 @@ export class WgGraphWorkbench extends LitElement {
    */
   private followRun(): void {
     this.stopRun = bridge.value.on('run.steps', (steps) => {
-      this.steps = steps;
-      this.workbench?.setRun(steps);
+      void this.followSteps(steps);
+    });
+    // A load answers its caller and leaves the rows alone, so the page learns which macro the run
+    // holds from the state push that follows it.
+    this.stopChanged = bridge.value.on('run.changed', (state) => {
+      if ((state.loaded ?? '') !== this.runLoaded) {
+        void this.loadRunState();
+      }
     });
     this.stopTheme = bridge.value.on('theme.changed', () => {
       this.editor?.applyTheme();
@@ -365,10 +404,39 @@ export class WgGraphWorkbench extends LitElement {
     try {
       const state = await bridge.value.call<RunState>('run.state');
       this.steps = state.steps ?? [];
+      this.runLoaded = state.loaded ?? '';
+      this.stepKey = rowKey(this.steps);
       this.workbench?.setRun(this.steps);
     } catch {
       // No run to show yet; the first run.steps event paints the canvas.
     }
+  }
+
+  /**
+   * The rows arrive on every step of a run. Which macro they belong to is only worth asking when
+   * the list itself changed: a load replaces it, a step through the same macro does not.
+   */
+  private async followSteps(steps: RunNode[]): Promise<void> {
+    this.steps = steps;
+    this.workbench?.setRun(steps);
+    if (rowKey(steps) !== this.stepKey) {
+      await this.loadRunState();
+    }
+  }
+
+  /** Arms or disarms the selected node's breakpoint in the run this page's macro is loaded into. */
+  private onBreakpointToggle(): void {
+    const id = this.selectedId;
+    if (id === null) {
+      return;
+    }
+
+    void this.attempt(async () => {
+      const state = await bridge.value.call<RunState>('run.breakpoint', { id });
+      this.steps = state.steps ?? [];
+      this.stepKey = rowKey(this.steps);
+      this.workbench?.setRun(this.steps);
+    });
   }
 
   /** Tells the page what the history can do now, so its undo and redo buttons stay honest. */

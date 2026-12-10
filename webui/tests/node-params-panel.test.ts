@@ -123,4 +123,31 @@ describe('node parameter panel', () => {
     expect(input?.readOnly).toBe(true);
     expect(input?.value).toBe('{"name":"wait"}');
   });
+
+  it('arms a breakpoint only while the run holds this macro', async () => {
+    const panel = await mount([field({})]);
+    const toggled: unknown[] = [];
+    panel.addEventListener('breakpoint-toggle', () => toggled.push(true));
+    const button = panel.shadowRoot!.querySelector<HTMLButtonElement>('button[data-action="breakpoint"]')!;
+
+    panel.needsRun = true;
+    await panel.updateComplete;
+    expect(button.disabled).toBe(true);
+    expect(panel.shadowRoot!.querySelector('.hint')?.textContent).toContain('Graph.BreakpointNeedsRun');
+    button.click();
+    expect(toggled).toEqual([]);
+
+    panel.needsRun = false;
+    panel.canBreak = true;
+    await panel.updateComplete;
+    expect(button.disabled).toBe(false);
+    expect(panel.shadowRoot!.querySelector('.hint')).toBeNull();
+    button.click();
+    expect(toggled).toHaveLength(1);
+
+    panel.armed = true;
+    await panel.updateComplete;
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(button.className).toContain('on');
+  });
 });

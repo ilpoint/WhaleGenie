@@ -201,7 +201,8 @@ export class WgGraphPage extends LitElement {
         </aside>
         <div class="canvas">
           ${keyed(this.graphKey, html`
-            <wg-graph-workbench .initial=${this.document} .names=${this.names} @graph-change=${this.onChanged}
+            <wg-graph-workbench .initial=${this.document} .names=${this.names}
+              .macro=${this.session.macroName} @graph-change=${this.onChanged}
               @history-change=${this.onHistory} @graph-notice=${this.onNotice}></wg-graph-workbench>
           `)}
         </div>
@@ -412,6 +413,8 @@ export class WgGraphPage extends LitElement {
     try {
       await this.session.saveMacro(this.document);
       this.problem = '';
+      // A macro that had nowhere to go now has a name; the workbench compares it with the run's.
+      this.requestUpdate();
     } catch (error) {
       this.problem = bridgeMessage(error, t('Graph.SaveFailed'));
     }

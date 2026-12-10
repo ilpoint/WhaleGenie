@@ -29,6 +29,11 @@ export class GraphSession {
     return this.edited;
   }
 
+  /** The macro this document edits, or empty for a loose graph file. */
+  get macroName(): string {
+    return this.macro;
+  }
+
   /** Remembers where a snapshot says the document lives. */
   adopt(snapshot: GraphSnapshot): void {
     this.macro = snapshot.macro;
