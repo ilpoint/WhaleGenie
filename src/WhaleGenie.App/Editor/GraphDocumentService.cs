@@ -40,11 +40,15 @@ public sealed class GraphDocumentService
 
     public bool HasDocument => _hasDocument;
 
+    /// <summary>Whether the macro on the page is one the project does not hold yet.</summary>
+    public bool IsNew { get; private set; }
+
     public void Load(MacroGraph graph)
     {
         ArgumentNullException.ThrowIfNull(graph);
         Macro = null;
         PackagePath = null;
+        IsNew = false;
         Adopt(graph);
         IsDirty = true;
     }
@@ -59,6 +63,23 @@ public sealed class GraphDocumentService
         Macro = macro;
         PackagePath = packagePath;
         Path = null;
+        IsNew = false;
+        Adopt(macro.Graph);
+        IsDirty = false;
+    }
+
+    /// <summary>
+    /// Points the document at a macro the project does not hold yet. It has a name and a graph like
+    /// any other, so the page edits it and its trigger entries; the project receives it when the
+    /// page saves.
+    /// </summary>
+    public void StartNew(MacroItem macro)
+    {
+        ArgumentNullException.ThrowIfNull(macro);
+        Macro = macro;
+        PackagePath = null;
+        Path = null;
+        IsNew = true;
         Adopt(macro.Graph);
         IsDirty = false;
     }
@@ -147,6 +168,7 @@ public sealed class GraphDocumentService
         Macro = null;
         PackagePath = null;
         Path = null;
+        IsNew = false;
         IsDirty = false;
         Changed?.Invoke();
     }

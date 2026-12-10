@@ -196,6 +196,7 @@ internal static class WindowedServices
         .AddSingleton(sp => new WorkbenchWindowHost(
             sp.GetRequiredService<BridgeServer>(),
             sp.GetRequiredService<IEditorDocuments>(),
+            sp.GetRequiredService<GraphEditorDocuments>(),
             sp.GetRequiredService<ShellWindowRegistry>(),
             sp.GetRequiredService<IUserPrompt>(),
             sp.GetRequiredService<AppSettings>()))

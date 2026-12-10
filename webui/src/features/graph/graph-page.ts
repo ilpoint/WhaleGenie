@@ -11,7 +11,10 @@ import { addNode } from './graph-commands.js';
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
 import { validateGraph, type GraphProblem } from './graph-validation.js';
 import type { GraphDocument, GraphPathStep } from './graph-model.js';
+import type { GraphTriggerKindSnapshot, GraphTriggersSnapshot } from '../../shared/bridge/generated/types.js';
 import './graph-workbench-element.js';
+import './trigger-add.js';
+import { isEditable } from './graph-editable.js';
 import './graph-problems-panel.js';
 
 /**
@@ -51,6 +54,11 @@ export class WgGraphPage extends LitElement {
 
   @state()
   private canRedo = false;
+
+  /** The kinds a new trigger entry may take; empty while this page may not add one. */
+  @state()
+  private triggerKinds: GraphTriggerKindSnapshot[] = [];
+
 
   private stopStrings: (() => void) | null = null;
 
@@ -186,6 +194,7 @@ export class WgGraphPage extends LitElement {
         <button type="button" ?disabled=${this.blocked} @click=${this.onSaveMacro}>${t('Graph.SaveMacro')}</button>
         <button type="button" ?disabled=${!this.canUndo} @click=${this.onUndo}>${t('Graph.Undo')}</button>
         <button type="button" ?disabled=${!this.canRedo} @click=${this.onRedo}>${t('Graph.Redo')}</button>
+        <wg-trigger-add .kinds=${this.triggerKinds} @trigger-add=${this.onAddTrigger}></wg-trigger-add>
         <span class="node-count" data-count=${this.document.nodes.length}></span>
         <span class="problem">${this.problem}</span>
       </div>
@@ -203,7 +212,8 @@ export class WgGraphPage extends LitElement {
           ${keyed(this.graphKey, html`
             <wg-graph-workbench .initial=${this.document} .names=${this.names}
               .macro=${this.session.macroName} @graph-change=${this.onChanged}
-              @history-change=${this.onHistory} @graph-notice=${this.onNotice}></wg-graph-workbench>
+              @history-change=${this.onHistory} @graph-notice=${this.onNotice}
+              @triggers-change=${this.onTriggersChange}></wg-graph-workbench>
           `)}
         </div>
       </div>
@@ -253,7 +263,7 @@ export class WgGraphPage extends LitElement {
       id: `n${index}`,
       type,
       title: '',
-      x: 80 + (this.document.nodes.length % 4) * 220,
+      x: 240 + (this.document.nodes.length % 4) * 220,
       y: 80 + Math.floor(this.document.nodes.length / 4) * 120,
       params: {},
       meta: {},
@@ -302,7 +312,20 @@ export class WgGraphPage extends LitElement {
     this.workbench()?.redo?.();
   }
 
-  private workbench(): (Element & { undo?: () => boolean; redo?: () => boolean }) | null {
+  /** The workbench could add an entry to this macro: the bar offers the kinds it may take. */
+  private onTriggersChange(event: CustomEvent<GraphTriggersSnapshot>): void {
+    this.triggerKinds = event.detail.editable ? event.detail.kinds : [];
+  }
+
+  private onAddTrigger(event: CustomEvent<string>): void {
+    this.workbench()?.addTrigger?.(event.detail);
+  }
+
+  private workbench(): (Element & {
+    undo?: () => boolean;
+    redo?: () => boolean;
+    addTrigger?: (kind: string) => void;
+  }) | null {
     return this.renderRoot.querySelector('wg-graph-workbench');
   }
 
@@ -437,27 +460,6 @@ function bridgeMessage(error: unknown, fallback: string): string {
 }
 
 export { bridgeMessage };
-
-/** Whether the key belongs to a text field, which keeps its own undo. */
-function isEditable(event: Event): boolean {
-  const path = event.composedPath();
-  for (const entry of path) {
-    if (!(entry instanceof Element)) {
-      continue;
-    }
-
-    const tag = entry.tagName.toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select') {
-      return true;
-    }
-
-    if (entry instanceof HTMLElement && entry.isContentEditable) {
-      return true;
-    }
-  }
-
-  return false;
-}
 
 function emptyGraph(): GraphDocument {
   return {

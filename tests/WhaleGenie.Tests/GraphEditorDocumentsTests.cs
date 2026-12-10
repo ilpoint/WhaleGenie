@@ -1,64 +1,54 @@
-using System.IO;
 using System.Linq;
 using WhaleGenie.Editor;
 using WhaleGenie.Models;
 
 namespace WhaleGenie.Tests;
 
+/// <summary>
+/// Which macro the graph page shows: the named one of the project, or a new one that is not in the
+/// project until the page saves it. A document with unsaved work is never replaced from here.
+/// </summary>
 public class GraphEditorDocumentsTests
 {
     [Fact]
-    public async Task A_dirty_graph_without_a_path_blocks_save_all()
+    public void Opening_shows_the_named_macro_and_starting_a_new_one_keeps_it_out_of_the_project()
     {
+        var workspace = new ProjectWorkspace();
+        var macro = new MacroItem { Name = "graphed" };
+        workspace.AddMacro(macro);
         var graph = new GraphDocumentService();
-        graph.Load(new MacroGraph { Entry = "a" });
-        var documents = new GraphEditorDocuments(graph);
+        var documents = new GraphEditorDocuments(graph, workspace);
 
-        var result = await documents.SaveAllAsync();
+        Assert.True(documents.Open(" Graphed "));
+        Assert.Same(macro, graph.Macro);
+        Assert.False(graph.IsNew);
 
-        Assert.True(documents.HasUnsavedWork);
-        Assert.True(documents.HasOpenDocuments);
-        Assert.False(result.Saved);
-        Assert.Single(result.Blocked);
+        Assert.True(documents.New());
+        Assert.True(graph.IsNew);
+        Assert.Equal(MacroNames.NextDefault(workspace.Macros.Select(item => item.Name)), graph.Macro?.Name);
+        Assert.DoesNotContain(workspace.Macros, item => ReferenceEquals(item, graph.Macro));
     }
 
     [Fact]
-    public async Task Saving_to_a_path_clears_the_dirty_flag_and_discard_reloads()
+    public void A_document_with_unsaved_work_is_left_alone_and_an_unknown_macro_is_not_shown()
     {
-        var path = Path.GetTempFileName();
-        try
-        {
-            var graph = new GraphDocumentService();
-            graph.Load(new MacroGraph { Entry = "b" });
-            var documents = new GraphEditorDocuments(graph);
-            graph.SaveToFile(path);
-
-            Assert.False(documents.HasUnsavedWork);
-            Assert.Empty(documents.UnsavedDocuments);
-
-            graph.Load(new MacroGraph { Entry = "changed" });
-            Assert.True(documents.HasUnsavedWork);
-            await documents.DiscardAllAsync();
-            Assert.Equal("b", graph.Current.Entry);
-            Assert.False(documents.HasUnsavedWork);
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    [Fact]
-    public async Task Closing_removes_the_open_document()
-    {
+        var workspace = new ProjectWorkspace();
+        var first = new MacroItem { Name = "first" };
+        var second = new MacroItem { Name = "second" };
+        workspace.AddMacro(first);
+        workspace.AddMacro(second);
         var graph = new GraphDocumentService();
-        graph.Load(new MacroGraph { Entry = "a" });
-        var documents = new GraphEditorDocuments(graph);
+        var documents = new GraphEditorDocuments(graph, workspace);
+        Assert.True(documents.Open("first"));
 
-        await documents.CloseAllAsync();
+        graph.MarkDirty();
 
-        Assert.False(documents.HasOpenDocuments);
-        Assert.False(documents.HasUnsavedWork);
-        Assert.Empty(documents.UnsavedDocuments.ToArray());
+        Assert.False(documents.Open("second"));
+        Assert.False(documents.New());
+        Assert.Same(first, graph.Macro);
+
+        graph.MarkSaved();
+        Assert.False(documents.Open("missing"));
+        Assert.Same(first, graph.Macro);
     }
 }

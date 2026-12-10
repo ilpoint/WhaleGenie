@@ -23,6 +23,7 @@ namespace WhaleGenie.Web;
 public sealed class WorkbenchWindowHost(
     BridgeServer bridge,
     IEditorDocuments editor,
+    GraphEditorDocuments documents,
     ShellWindowRegistry registry,
     IUserPrompt prompts,
     AppSettings settings) : IWorkbenchHost, IWindowCommands, IDisposable
@@ -71,6 +72,17 @@ public sealed class WorkbenchWindowHost(
 
     public void OpenEditor(string? name)
     {
+        // The page shows whatever document the host holds, so the macro is loaded before the
+        // window comes forward: the named one, or a new one when no name was given.
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            documents.New();
+        }
+        else
+        {
+            documents.Open(name);
+        }
+
         Show();
         _window?.OpenEditor(name ?? string.Empty);
     }

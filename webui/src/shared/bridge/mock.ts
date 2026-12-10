@@ -4,6 +4,7 @@ import { handleSettings } from './mock-settings.js';
 import { handleWindow } from './mock-window.js';
 import { handleRun } from './mock-run.js';
 import { handleGraph } from './mock-graph.js';
+import type { GraphTriggerSnapshot } from './generated/types.js';
 import type { MockGraphDocument, MockGraphSnapshot } from './mock-graph.js';
 import { handleShell } from './mock-shell.js';
 import { handleSurfaceMenu } from './mock-menu.js';
@@ -105,6 +106,9 @@ export class MockTransport implements BridgeTransport {
       edges: [],
     },
   };
+
+  /** The trigger entries of each project macro, as the graph page reads and writes them. */
+  readonly triggers: Record<string, GraphTriggerSnapshot[]> = {};
 
   /** The graph document the page sees, with the macro it was opened from when there is one. */
   graphState: MockGraphSnapshot = {

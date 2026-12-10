@@ -23,15 +23,16 @@ import {
   fromFlow,
   toFlow,
   type ActionFlowEdge,
-  type ActionFlowNode,
+  type FlowNode,
 } from './graph-flow-model.js';
-import { ActionNode } from './graph-flow-node.js';
+import { isTriggerNodeId } from './graph-triggers.js';
+import { ActionNode, TriggerNode } from './graph-flow-node.js';
 import type { GraphDocument } from './graph-model.js';
 import type { WorkbenchCanvas } from './graph-workbench.js';
 import { highlightKind, type NodeHighlight } from './run-highlight.js';
-import type { RunNode } from '../../shared/bridge/generated/types.js';
+import type { GraphTriggerSnapshot, RunNode } from '../../shared/bridge/generated/types.js';
 
-const NODE_TYPES = { action: ActionNode };
+const NODE_TYPES = { action: ActionNode, trigger: TriggerNode };
 
 /**
  * Puts the flow library's own stylesheet into the shadow tree the canvas is drawn in. A document
@@ -60,7 +61,7 @@ function adoptLibraryStyles(host: HTMLElement): void {
   }
 }
 
-type SetNodes = (nodes: ActionFlowNode[]) => void;
+type SetNodes = (nodes: FlowNode[]) => void;
 type SetEdges = (edges: ActionFlowEdge[]) => void;
 
 /**
@@ -93,14 +94,15 @@ export class FlowCanvas implements WorkbenchCanvas {
   private readonly style: HTMLStyleElement;
   private readonly root: Root;
   private document: GraphDocument | null = null;
-  private nodes: ActionFlowNode[] = [];
+  private nodes: FlowNode[] = [];
   private edges: ActionFlowEdge[] = [];
-  private flow: ReactFlowInstance<ActionFlowNode, ActionFlowEdge> | null = null;
+  private flow: ReactFlowInstance<FlowNode, ActionFlowEdge> | null = null;
   private setNodes: SetNodes | null = null;
   private setEdges: SetEdges | null = null;
   private nameOf: ((type: string) => string) | null = null;
   private highlights = new Map<string, NodeHighlight>();
   private rows = new Map<string, RunNode>();
+  private triggers: readonly GraphTriggerSnapshot[] = [];
   private holds = false;
   private viewport: Viewport | null = null;
   private changeHandler: ((document: GraphDocument) => void) | null = null;
@@ -137,9 +139,17 @@ export class FlowCanvas implements WorkbenchCanvas {
     }
   }
 
+  /** The project's trigger entries for the open macro: they are drawn in front of the start. */
+  setTriggers(triggers: readonly GraphTriggerSnapshot[]): void {
+    this.triggers = triggers;
+    if (this.document) {
+      this.sync(this.document);
+    }
+  }
+
   sync(document: GraphDocument): void {
     this.document = document;
-    const flow = toFlow(document, this.nameOf ?? undefined, this.highlights);
+    const flow = toFlow(document, this.nameOf ?? undefined, this.highlights, this.triggers);
     const selected = new Set(this.nodes.filter((node) => node.selected).map((node) => node.id));
     this.nodes = this.wire(flow.nodes).map((node) => (selected.has(node.id) ? { ...node, selected: true } : node));
     this.edges = flow.edges;
@@ -148,10 +158,10 @@ export class FlowCanvas implements WorkbenchCanvas {
 
   setRunHighlights(highlights: Map<string, NodeHighlight>): void {
     this.highlights = highlights;
-    this.nodes = this.nodes.map((node) => ({
+    this.nodes = this.nodes.map((node) => (node.type === 'action' ? {
       ...node,
       data: { ...node.data, highlight: highlightKind(highlights.get(node.id)) ?? '' },
-    }));
+    } : node));
     this.push();
   }
 
@@ -159,14 +169,14 @@ export class FlowCanvas implements WorkbenchCanvas {
   setRunRows(rows: readonly RunNode[], holds: boolean): void {
     this.rows = new Map(rows.map((row) => [row.id, row]));
     this.holds = holds;
-    this.nodes = this.nodes.map((node) => ({
+    this.nodes = this.nodes.map((node) => (node.type === 'action' ? {
       ...node,
       data: {
         ...node.data,
         canBreak: holds && (this.rows.get(node.id)?.canBreak ?? false),
         armed: holds && (this.rows.get(node.id)?.breakpoint ?? false),
       },
-    }));
+    } : node));
     this.push();
   }
 
@@ -196,7 +206,7 @@ export class FlowCanvas implements WorkbenchCanvas {
 
   // What the surface hands back, once it has mounted.
 
-  attach(flow: ReactFlowInstance<ActionFlowNode, ActionFlowEdge>, setNodes: SetNodes, setEdges: SetEdges): void {
+  attach(flow: ReactFlowInstance<FlowNode, ActionFlowEdge>, setNodes: SetNodes, setEdges: SetEdges): void {
     this.flow = flow;
     this.setNodes = setNodes;
     this.setEdges = setEdges;
@@ -209,7 +219,7 @@ export class FlowCanvas implements WorkbenchCanvas {
     this.setEdges = null;
   }
 
-  nodesChanged(changes: readonly NodeChange<ActionFlowNode>[], next: ActionFlowNode[]): void {
+  nodesChanged(changes: readonly NodeChange<FlowNode>[], next: FlowNode[]): void {
     this.nodes = next;
     if (changes.some((change) => change.type === 'position') && this.document) {
       this.emit(fromFlow(this.document, next, this.edges), false);
@@ -222,7 +232,7 @@ export class FlowCanvas implements WorkbenchCanvas {
 
   connected(connection: Connection): void {
     const kind = edgeKind(connection.sourceHandle, connection.targetHandle);
-    if (!this.document || kind.length === 0) {
+    if (!this.document || kind.length === 0 || isTriggerNodeId(connection.source)) {
       return;
     }
 
@@ -241,16 +251,19 @@ export class FlowCanvas implements WorkbenchCanvas {
   }
 
   removed(nodeIds: readonly string[], edgeIds: readonly string[]): void {
-    if (!this.document || (nodeIds.length === 0 && edgeIds.length === 0)) {
+    // A trigger entry is the project's, not the file's: nothing on the canvas deletes one.
+    const nodes = nodeIds.filter((id) => !isTriggerNodeId(id));
+    const edges = edgeIds.filter((id) => !id.startsWith('trigger:'));
+    if (!this.document || (nodes.length === 0 && edges.length === 0)) {
       return;
     }
 
     let next = this.document;
-    for (const id of nodeIds) {
+    for (const id of nodes) {
       next = removeNode(next, id);
     }
 
-    for (const id of edgeIds) {
+    for (const id of edges) {
       next = removeEdge(next, id);
     }
 
@@ -270,7 +283,7 @@ export class FlowCanvas implements WorkbenchCanvas {
     this.emit(updateParams(this.document, nodeId, { [name]: value }), true);
   }
 
-  selected(nodes: OnSelectionChangeParams<ActionFlowNode, ActionFlowEdge>['nodes']): void {
+  selected(nodes: OnSelectionChangeParams<FlowNode, ActionFlowEdge>['nodes']): void {
     this.selectHandler?.(nodes[0]?.id ?? null);
   }
 
@@ -301,18 +314,23 @@ export class FlowCanvas implements WorkbenchCanvas {
     this.host.dispatchEvent(new CustomEvent(type, { detail: { nodeId, name }, bubbles: true, composed: true }));
   }
 
+  /** A node was double-clicked: the page opens what stands for it, an entry's details or a node's. */
+  opened(nodeId: string): void {
+    this.asked('node-open', nodeId, '');
+  }
+
   /** The document as the canvas holds it, with the viewport it is showing; the surface starts from this. */
-  initial(): { nodes: ActionFlowNode[]; edges: ActionFlowEdge[] } {
+  initial(): { nodes: FlowNode[]; edges: ActionFlowEdge[] } {
     const document = this.document ?? { entry: '', nodes: [], edges: [], groups: [], viewport: { tx: 0, ty: 0, zoom: 1 } };
-    const flow = toFlow(document, this.nameOf ?? undefined, this.highlights);
+    const flow = toFlow(document, this.nameOf ?? undefined, this.highlights, this.triggers);
     this.nodes = this.wire(flow.nodes);
     this.edges = flow.edges;
     return { nodes: this.nodes, edges: this.edges };
   }
 
   /** The answers a node's own controls call: they belong to the page, which hears them as events. */
-  private wire(nodes: ActionFlowNode[]): ActionFlowNode[] {
-    return nodes.map((node) => ({
+  private wire(nodes: FlowNode[]): FlowNode[] {
+    return nodes.map((node) => (node.type === 'action' ? {
       ...node,
       data: {
         ...node.data,
@@ -324,7 +342,7 @@ export class FlowCanvas implements WorkbenchCanvas {
         canBreak: this.holds && (this.rows.get(node.id)?.canBreak ?? false),
         armed: this.holds && (this.rows.get(node.id)?.breakpoint ?? false),
       },
-    }));
+    } : node));
   }
 
   private emit(next: GraphDocument, resync: boolean): void {
@@ -366,7 +384,7 @@ function FlowInner({ canvas }: { canvas: FlowCanvas }) {
   const start = useMemo(() => canvas.initial(), [canvas]);
   const [nodes, setNodes] = useState(start.nodes);
   const [edges, setEdges] = useState(start.edges);
-  const flow = useReactFlow<ActionFlowNode, ActionFlowEdge>();
+  const flow = useReactFlow<FlowNode, ActionFlowEdge>();
 
   useEffect(() => {
     canvas.attach(flow, setNodes, setEdges);
@@ -375,7 +393,7 @@ function FlowInner({ canvas }: { canvas: FlowCanvas }) {
     };
   }, [canvas, flow]);
 
-  const onNodesChange = useCallback((changes: NodeChangeset<ActionFlowNode>) => {
+  const onNodesChange = useCallback((changes: NodeChangeset<FlowNode>) => {
     setNodes((current) => {
       const next = changes.applyTo(current);
       canvas.nodesChanged(changes.toArray(), next);
@@ -392,7 +410,7 @@ function FlowInner({ canvas }: { canvas: FlowCanvas }) {
   }, [canvas]);
 
   return (
-    <ReactFlow<ActionFlowNode, ActionFlowEdge>
+    <ReactFlow<FlowNode, ActionFlowEdge>
       nodes={nodes}
       edges={edges}
       nodeTypes={NODE_TYPES}
@@ -401,6 +419,7 @@ function FlowInner({ canvas }: { canvas: FlowCanvas }) {
       onNodesChange={onNodesChange}
       onEdgesChange={onEdgesChange}
       onConnect={(connection) => canvas.connected(connection)}
+      onNodeDoubleClick={(_event, node) => canvas.opened(node.id)}
       onNodesDelete={(deleted) => canvas.removed(deleted.map((node) => node.id), [])}
       onEdgesDelete={(deleted) => canvas.removed([], deleted.map((edge) => edge.id))}
       onSelectionChange={(selection) => canvas.selected(selection.nodes)}

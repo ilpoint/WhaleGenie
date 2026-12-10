@@ -240,6 +240,183 @@ export interface ExportResult {
   path: string;
 }
 
+export interface GraphHotstringEndKeySnapshot {
+  value: string;
+  label: string;
+  checked: boolean;
+  isCustom: boolean;
+}
+
+export type GraphTriggerCommand =
+  | GraphTriggerAddCommand
+  | GraphTriggerRemoveCommand
+  | GraphTriggerBindingCommand
+  | GraphTriggerLoopCommand
+  | GraphTriggerOnceCommand
+  | GraphTriggerEnabledCommand
+  | GraphTriggerFieldCommand
+  | GraphTriggerColorPickCommand
+  | GraphTriggerHotstringCommand
+  | GraphTriggerHotstringEndKeyCommand
+  | GraphTriggerHotstringEndResetCommand
+  | GraphTriggerHotstringEndCaptureCommand
+  | GraphTriggerInterfaceHotkeyCommand
+  | GraphTriggerInterfaceHotkeyClearCommand
+  | GraphTriggerIdleCommand;
+
+export interface GraphTriggerAddCommand {
+  kind: 'add';
+  triggerKind: string;
+}
+
+export interface GraphTriggerRemoveCommand {
+  kind: 'remove';
+  triggerId: string;
+}
+
+export interface GraphTriggerBindingCommand {
+  kind: 'binding';
+  triggerId: string;
+  binding: string;
+}
+
+export interface GraphTriggerLoopCommand {
+  kind: 'loop';
+  triggerId: string;
+  loop: string;
+}
+
+export interface GraphTriggerOnceCommand {
+  kind: 'once';
+  triggerId: string;
+  once: boolean;
+}
+
+export interface GraphTriggerEnabledCommand {
+  kind: 'enabled';
+  triggerId: string;
+  enabled: boolean;
+}
+
+export interface GraphTriggerFieldCommand {
+  kind: 'field';
+  triggerId: string;
+  family: string;
+  field: string;
+  value: string;
+}
+
+export interface GraphTriggerColorPickCommand {
+  kind: 'colorPick';
+  triggerId: string;
+}
+
+export interface GraphTriggerHotstringCommand {
+  kind: 'hotstring';
+  triggerId: string;
+  value: string;
+}
+
+export interface GraphTriggerHotstringEndKeyCommand {
+  kind: 'hotstringEndKey';
+  triggerId: string;
+  value: string;
+  checked: boolean;
+}
+
+export interface GraphTriggerHotstringEndResetCommand {
+  kind: 'hotstringEndReset';
+  triggerId: string;
+}
+
+export interface GraphTriggerHotstringEndCaptureCommand {
+  kind: 'hotstringEndCapture';
+  triggerId: string;
+  character: string;
+}
+
+export interface GraphTriggerInterfaceHotkeyCommand {
+  kind: 'interfaceHotkey';
+  triggerId: string;
+  binding: string;
+}
+
+export interface GraphTriggerInterfaceHotkeyClearCommand {
+  kind: 'interfaceHotkeyClear';
+  triggerId: string;
+}
+
+export interface GraphTriggerIdleCommand {
+  kind: 'idle';
+  triggerId: string;
+  value: string;
+}
+
+export interface GraphTriggerKindSnapshot {
+  value: string;
+  label: string;
+}
+
+export interface GraphTriggerSnapshot {
+  id: string;
+  kind: string;
+  kindLabel: string;
+  summary: string;
+  enabled: boolean;
+  binding: string;
+  loop: string;
+  once: boolean;
+  timerMode: string;
+  time: string;
+  interval: string;
+  unit: string;
+  filePath: string;
+  fileChange: string;
+  fileFilter: string;
+  fileSubfolders: boolean;
+  processName: string;
+  processChange: string;
+  hotstringText: string;
+  colorMatch: string;
+  colorHex: string;
+  colorTolerance: string;
+  colorX: string;
+  colorY: string;
+  followCursor: boolean;
+  idleSeconds: string;
+  windowTitle: string;
+  windowProcess: string;
+  windowClass: string;
+  windowHow: string;
+  windowChange: string;
+  interfaceTitle: string;
+  interfaceProcess: string;
+  interfaceHow: string;
+  windowCaseSensitive: boolean;
+  windowTrim: boolean;
+  windowMultiline: boolean;
+  hotstringEndChars: string;
+  hotstringCaseSensitive: boolean;
+  hotstringInsideWord: boolean;
+  hotstringRequireEnd: boolean;
+  hotstringEraseTyped: boolean;
+  hotstringKeepEnd: boolean;
+  hotstringMaximumLength: number;
+  hotstringEndKeys: GraphHotstringEndKeySnapshot[];
+  hotstringEndCaptureProblem: string;
+  interfaceHotkey: string;
+  interfaceHotkeyProblem: string;
+  interfaceGroupMembers: string[];
+  hasLoop: boolean;
+}
+
+export interface GraphTriggersSnapshot {
+  macro: string;
+  editable: boolean;
+  kinds: GraphTriggerKindSnapshot[];
+  entries: GraphTriggerSnapshot[];
+}
+
 export interface ImportDecision {
   name: string;
   action: string;

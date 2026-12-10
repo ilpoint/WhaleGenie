@@ -129,7 +129,7 @@ export class GraphWorkbench {
       id: `n${index}`,
       type,
       title,
-      x: 80 + (document.nodes.length % 4) * 220,
+      x: 240 + (document.nodes.length % 4) * 220,
       y: 80 + Math.floor(document.nodes.length / 4) * 120,
       params: {},
       meta: {},

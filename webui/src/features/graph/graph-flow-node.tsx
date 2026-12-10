@@ -8,6 +8,7 @@ import {
   inputPorts,
   outputPorts,
   type ActionFlowNode,
+  type TriggerFlowNode,
 } from './graph-flow-model.js';
 import { ListRow, ParamRow, ResultRow } from './graph-flow-row.js';
 
@@ -26,6 +27,7 @@ export function ActionNode({ data, selected }: NodeProps<ActionFlowNode>) {
       <Handle type="target" id={EXEC_IN} position={Position.Left} className="flow-handle exec" />
       <header className="flow-node-title">
         <span title={data.title}>{data.title}</span>
+        {data.start ? <span className="flow-node-start">{t('Graph.Start')}</span> : null}
         <button type="button" className={data.armed ? 'flow-break on' : 'flow-break'}
           aria-pressed={data.armed} disabled={!data.canBreak}
           title={t(data.armed ? 'Run.BreakpointOff' : 'Run.BreakpointSet')}
@@ -44,6 +46,25 @@ export function ActionNode({ data, selected }: NodeProps<ActionFlowNode>) {
         ))}
       </div>
       <Handle type="source" id={EXEC_OUT} position={Position.Right} className="flow-handle exec" />
+    </div>
+  );
+}
+
+/**
+ * One trigger entry of the macro, drawn in front of the node the graph starts at. It stands for an
+ * entry of the project rather than for a node of the file, so there is nothing to edit in place:
+ * double-clicking it opens the entry's own details.
+ */
+export function TriggerNode({ data, selected }: NodeProps<TriggerFlowNode>) {
+  const trigger = data.trigger;
+  const classes = ['flow-trigger', selected ? 'selected' : '', trigger.enabled ? '' : 'off']
+    .filter((part) => part.length > 0).join(' ');
+
+  return (
+    <div className={classes}>
+      <span className="flow-trigger-kind">{trigger.kindLabel}</span>
+      <span className="flow-trigger-summary" title={trigger.summary}>{trigger.summary}</span>
+      <Handle type="source" id={EXEC_OUT} position={Position.Right} className="flow-handle exec" isConnectable={false} />
     </div>
   );
 }

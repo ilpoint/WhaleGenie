@@ -1,7 +1,9 @@
 import type { Edge, Node } from '@xyflow/react';
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
+import { triggerNodeId, triggerPosition } from './graph-triggers.js';
 import type { GraphDocument, GraphEdge, GraphNode } from './graph-model.js';
 import { highlightKind, type NodeHighlight } from './run-highlight.js';
+import type { GraphTriggerSnapshot } from '../../shared/bridge/generated/types.js';
 
 /**
  * The file model and the flow library's shapes, in both directions. A handle id is the file's own
@@ -27,9 +29,21 @@ export interface ActionNodeData extends Record<string, unknown> {
   onBreakpoint: (nodeId: string) => void;
   canBreak: boolean;
   armed: boolean;
+  /** Whether the graph starts at this node. */
+  start: boolean;
 }
 
 export type ActionFlowNode = Node<ActionNodeData, 'action'>;
+
+/** What a drawn trigger node carries: the project's entry it stands for. */
+export interface TriggerNodeData extends Record<string, unknown> {
+  trigger: GraphTriggerSnapshot;
+}
+
+export type TriggerFlowNode = Node<TriggerNodeData, 'trigger'>;
+
+/** Anything the canvas draws: an action the file holds, or a trigger entry in front of the start. */
+export type FlowNode = ActionFlowNode | TriggerFlowNode;
 
 export interface ActionEdgeData extends Record<string, unknown> {
   kind: 'exec' | 'data';
@@ -76,55 +90,94 @@ export function childLists(node: GraphNode): string[] {
     .map((parameter) => parameter.name);
 }
 
-/** The flow shapes a document is drawn with. */
+/**
+ * The flow shapes a document is drawn with, and the project's trigger entries in front of the node
+ * it starts at. A trigger node and the line it draws are the canvas's picture of an entry, not
+ * nodes of the file.
+ */
 export function toFlow(document: GraphDocument, nameOf?: (type: string) => string,
-  highlights?: Map<string, NodeHighlight>): { nodes: ActionFlowNode[]; edges: ActionFlowEdge[] } {
-  return {
-    nodes: document.nodes.map((node) => ({
-      id: node.id,
-      type: 'action' as const,
-      position: { x: node.x, y: node.y },
-      data: {
-        node,
-        title: node.title.length > 0 ? node.title : (nameOf?.(node.type) ?? node.type),
-        highlight: highlightKind(highlights?.get(node.id)) ?? '',
-        edges: document.edges,
-        onParam: () => undefined,
-        onValue: () => undefined,
-        onPick: () => undefined,
-        onList: () => undefined,
-        onBreakpoint: () => undefined,
-        canBreak: false,
-        armed: false,
-      },
-    })),
-    edges: document.edges.map((edge) => ({
-      id: edge.id,
-      source: edge.from.node,
-      target: edge.to.node,
-      sourceHandle: edge.from.port,
-      targetHandle: edge.to.port,
-      type: edge.kind === 'exec' ? 'smoothstep' : 'default',
-      className: edge.kind === 'exec' ? 'flow-edge exec' : 'flow-edge data',
-      data: { kind: edge.kind },
-    })),
-  };
+  highlights?: Map<string, NodeHighlight>,
+  triggers: readonly GraphTriggerSnapshot[] = []): { nodes: FlowNode[]; edges: ActionFlowEdge[] } {
+  const start = document.nodes.find((node) => node.id === document.entry);
+  const nodes: FlowNode[] = document.nodes.map((node) => ({
+    id: node.id,
+    type: 'action' as const,
+    position: { x: node.x, y: node.y },
+    data: {
+      node,
+      title: node.title.length > 0 ? node.title : (nameOf?.(node.type) ?? node.type),
+      highlight: highlightKind(highlights?.get(node.id)) ?? '',
+      edges: document.edges,
+      onParam: () => undefined,
+      onValue: () => undefined,
+      onPick: () => undefined,
+      onList: () => undefined,
+      onBreakpoint: () => undefined,
+      canBreak: false,
+      armed: false,
+      start: start !== undefined && node.id === start.id,
+    },
+  }));
+  const edges: ActionFlowEdge[] = document.edges.map((edge) => ({
+    id: edge.id,
+    source: edge.from.node,
+    target: edge.to.node,
+    sourceHandle: edge.from.port,
+    targetHandle: edge.to.port,
+    type: edge.kind === 'exec' ? 'smoothstep' : 'default',
+    className: edge.kind === 'exec' ? 'flow-edge exec' : 'flow-edge data',
+    data: { kind: edge.kind },
+  }));
+
+  triggers.forEach((trigger, index) => {
+    const id = triggerNodeId(trigger.id);
+    nodes.push({
+      id,
+      type: 'trigger',
+      position: triggerPosition(index, start),
+      // The library only keeps the pane's own double-click (zoom) away from a node it can drag;
+      // saying so here lets the double-click that opens an entry reach the node.
+      className: 'nopan',
+      draggable: false,
+      deletable: false,
+      connectable: false,
+      data: { trigger },
+    });
+    if (start) {
+      edges.push({
+        id: `${id}>${start.id}`,
+        source: id,
+        target: start.id,
+        sourceHandle: EXEC_OUT,
+        targetHandle: EXEC_IN,
+        type: 'smoothstep',
+        className: 'flow-edge exec trigger',
+        selectable: false,
+        deletable: false,
+        data: { kind: 'exec' },
+      });
+    }
+  });
+
+  return { nodes, edges };
 }
 
 /**
  * The document the flow shapes stand for. Everything the canvas does not draw stays as the
- * document had it, so a drag or a new edge changes only what it touches.
+ * document had it, so a drag or a new edge changes only what it touches. The trigger nodes and the
+ * lines they draw are the canvas's own: they never reach the file.
  */
-export function fromFlow(document: GraphDocument, nodes: readonly ActionFlowNode[],
+export function fromFlow(document: GraphDocument, nodes: readonly FlowNode[],
   edges: readonly ActionFlowEdge[]): GraphDocument {
   const before = new Map(document.nodes.map((node) => [node.id, node]));
+  const drawn = nodes.some((flow) => flow.type === 'trigger');
   return {
     ...document,
-    nodes: nodes.map((flow) => {
+    nodes: nodes.filter((flow): flow is ActionFlowNode => flow.type === 'action').map((flow) => {
       const node = before.get(flow.id) ?? flow.data.node;
       return { ...node, x: Math.round(flow.position.x), y: Math.round(flow.position.y) };
     }),
-    edges: edges.map((flow) => ({
+    edges: edges.filter((flow) => !drawn || !flow.source.startsWith('trigger:')).map((flow) => ({
       id: flow.id,
       kind: flow.data?.kind ?? (flow.sourceHandle === EXEC_OUT && flow.targetHandle === EXEC_IN ? 'exec' : 'data'),
       from: { node: flow.source, port: flow.sourceHandle ?? EXEC_OUT },

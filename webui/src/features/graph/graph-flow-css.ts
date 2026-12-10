@@ -33,4 +33,11 @@ export const flowCss = `
 .react-flow__edge.data .react-flow__edge-path { stroke-dasharray: 5 4; }
 .react-flow__controls button { border-color: var(--colorNeutralStroke1); background: var(--colorNeutralBackground1); fill: var(--colorNeutralForeground1); }
 .react-flow__minimap { border: var(--strokeWidthThin) solid var(--colorNeutralStroke2); background: var(--colorNeutralBackground2); }
+.flow-node-start { flex: none; padding: 0 6px; border: var(--strokeWidthThin) solid var(--colorBrandStroke1); border-radius: var(--borderRadiusSmall, 2px); background: var(--colorBrandBackground2); color: var(--colorNeutralForeground2); font-size: 11px; font-weight: 400; }
+.flow-trigger { display: flex; flex-direction: column; gap: 2px; width: 180px; padding: 6px 10px; border: var(--strokeWidthThin) solid var(--colorBrandStroke1); border-radius: var(--borderRadiusMedium); background: var(--colorBrandBackground2); color: var(--colorNeutralForeground1); }
+.flow-trigger.selected { box-shadow: 0 0 0 1px var(--colorBrandStroke1); }
+.flow-trigger.off { border-color: var(--colorNeutralStroke1); background: var(--colorNeutralBackground2); color: var(--colorNeutralForeground3); }
+.flow-trigger-kind { font-weight: 600; }
+.flow-trigger-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--colorNeutralForeground2); }
+.flow-edge.trigger .react-flow__edge-path { stroke: var(--colorBrandStroke1); stroke-dasharray: 4 3; }
 `;

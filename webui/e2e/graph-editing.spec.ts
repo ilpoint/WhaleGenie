@@ -78,7 +78,7 @@ async function typeInNode(page: Page, index: number, value: string): Promise<voi
 }
 
 async function dragNode(page: Page, index: number, dx: number, dy: number): Promise<void> {
-  const title = page.locator('.react-flow__node').nth(index).locator('.flow-node-title span');
+  const title = page.locator('.react-flow__node').nth(index).locator('.flow-node-title span[title]');
   const box = await title.boundingBox();
   if (!box) {
     throw new Error('the node has no title on the canvas');
@@ -110,7 +110,7 @@ async function dragHandle(page: Page, from: string, to: string): Promise<void> {
 test('行表参数在参数面板里按列编辑：加一行、填值、删一行', async ({ page }) => {
   await openEditor(page);
   await addAction(page, 'control.runMacro');
-  await page.locator('.react-flow__node').first().locator('.flow-node-title span').click();
+  await page.locator('.react-flow__node').first().locator('.flow-node-title span[title]').click();
 
   const table = page.locator('wg-node-params .rows[data-field="arguments"]');
   await expect(table).toBeVisible();
@@ -194,7 +194,7 @@ test('撤销与重做把节点里改的值拿回再放回', async ({ page }) => 
 test('容器的子列表在同一块画布上打开成子图，加节点后能回到宏这一层', async ({ page }) => {
   await openEditor(page);
   await addAction(page, 'control.if');
-  await page.locator('.react-flow__node').first().locator('.flow-node-title span').click();
+  await page.locator('.react-flow__node').first().locator('.flow-node-title span[title]').click();
   await page.getByRole('button', { name: '编辑子图' }).first().click();
 
   await expect(page.locator('.crumbs')).toBeVisible();
@@ -208,4 +208,59 @@ test('容器的子列表在同一块画布上打开成子图，加节点后能�
   const document = await readDocument(page);
   expect(Object.keys(document.nodes[0].lists)).toContain('then');
   expect(document.nodes[0].lists.then.nodes).toHaveLength(1);
+});
+
+test('独立的图文件没有触发入口：入口按钮不可用，第一个动作标为起点', async ({ page }) => {
+  await openEditor(page);
+  await addAction(page, 'control.delay');
+
+  await expect(page.locator('wg-trigger-add button')).toBeDisabled();
+  await expect(page.locator('.react-flow__node-trigger')).toHaveCount(0);
+  await expect(page.locator('.react-flow__node .flow-node-start')).toHaveText('起点');
+});
+
+test('工程里的宏：每条触发入口一个节点并连到起点，添加入口、双击编辑、停用与删除', async ({ page }) => {
+  await openEditor(page);
+  const path = page.locator('wg-graph-page .graph-bar input');
+  await path.fill('demo');
+  await path.press('Tab');
+  await page.getByRole('button', { name: '打开宏' }).click();
+  await expect(page.locator('wg-trigger-add button')).toBeEnabled();
+
+  await addAction(page, 'control.delay');
+  await expect(page.locator('.react-flow__node-trigger')).toHaveCount(0);
+  await expect(page.locator('.react-flow__node .flow-node-start')).toHaveText('起点');
+
+  // The bar adds an entry, and the new entry opens for editing.
+  await page.locator('wg-trigger-add button').click();
+  await expect(page.locator('.react-flow__node-trigger')).toHaveCount(1);
+  await expect(page.locator('.react-flow__edge.trigger')).toHaveCount(1);
+  const details = page.locator('wg-trigger-details');
+  await expect(details).toBeVisible();
+
+  // A key binding is captured from the keyboard, and the node says what it now waits for.
+  await details.locator('[data-action="capture"]').click();
+  await page.keyboard.press('F8');
+  await expect(page.locator('.react-flow__node-trigger .flow-trigger-summary')).toHaveText('F8');
+  await page.keyboard.press('Escape');
+  await expect(details).toHaveCount(0);
+
+  // A second entry of another kind stands beside the first and points at the same start.
+  await page.locator('wg-trigger-add select').selectOption('Menu');
+  await page.locator('wg-trigger-add button').click();
+  await expect(page.locator('.react-flow__node-trigger')).toHaveCount(2);
+  await expect(page.locator('.react-flow__edge.trigger')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+
+  // Double-clicking an entry opens its own details; switching it off marks the node.
+  // Double-clicking an entry opens its own details; switching it off marks the node.
+  await page.locator('.react-flow__node-trigger').first().dblclick();
+  await expect(details).toBeVisible();
+  await details.locator('[data-action="enabled"]').uncheck();
+  await expect(page.locator('.react-flow__node-trigger .flow-trigger').first()).toHaveClass(/off/);
+
+  // Deleting it from the window takes its node away and closes the window.
+  await details.locator('[data-action="remove"]').click();
+  await expect(page.locator('.react-flow__node-trigger')).toHaveCount(1);
+  await expect(details).toHaveCount(0);
 });

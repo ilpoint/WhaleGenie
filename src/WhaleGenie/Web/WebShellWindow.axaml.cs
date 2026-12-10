@@ -133,8 +133,8 @@ public partial class WebShellWindow : Window, ITriggerFocusProbe
     bool ITriggerFocusProbe.IsTextInputFocused => IsActive && Volatile.Read(ref _textInputFocused) == 1;
 
     /// <summary>
-    /// Opens the workbench. The graph page edits a standalone graph file, so no macro name is
-    /// carried across any more; the window is brought forward with its graph tab.
+    /// Opens the workbench on its editor tab. The workbench host loads the named macro before it
+    /// gets here, so the window only has to come forward.
     /// </summary>
     internal void OpenEditor(string name)
     {

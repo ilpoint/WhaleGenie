@@ -10,9 +10,11 @@ import type { ActionNames } from './graph-actions.js';
 import { GraphValueController, pickGraphValue } from './graph-value.js';
 import type { GraphDocument, GraphPathStep } from './graph-model.js';
 import type { EditorValueSnapshot } from '../../shared/bridge/protocol.js';
-import type { RunNode, RunState } from '../../shared/bridge/generated/types.js';
+import type { GraphTriggersSnapshot, RunNode, RunState } from '../../shared/bridge/generated/types.js';
+import { GraphTriggers, isTriggerNodeId } from './graph-triggers.js';
 import '../../shared/value-editor/value-editor.js';
 import './node-params-panel.js';
+import './trigger-window.js';
 
 /**
  * The graph editing page element. It builds a `GraphEditor` on the canvas host and hands the
@@ -43,6 +45,7 @@ export class WgGraphWorkbench extends LitElement {
   @state()
   private runLoaded = '';
 
+
   private workbench: GraphWorkbench | null = null;
   private editor: FlowCanvas | null = null;
   private values: GraphValueController | null = null;
@@ -51,6 +54,7 @@ export class WgGraphWorkbench extends LitElement {
   private stopRun: (() => void) | null = null;
   private stopChanged: (() => void) | null = null;
   private stopTheme: (() => void) | null = null;
+  private readonly triggerClient = new GraphTriggers((method, params) => bridge.value.call(method, params));
 
   static styles = css`
     :host {
@@ -59,6 +63,7 @@ export class WgGraphWorkbench extends LitElement {
       grid-template-rows: minmax(0, 1fr);
       height: 100%;
       min-height: 0;
+      position: relative;
     }
     .main {
       display: flex;
@@ -156,20 +161,27 @@ export class WgGraphWorkbench extends LitElement {
     if (changed.has('names') && this.workbench) {
       this.workbench.refresh();
     }
+
+    // The entries belong to the macro on the page and are worded in the host's language.
+    if (changed.has('macro') || changed.has('names')) {
+      this.triggerWindow?.reload?.();
+    }
   }
 
   connectedCallback(): void {
     super.connectedCallback();
-    for (const type of ['param-value', 'param-pick', 'param-list', 'breakpoint-toggle']) {
+    for (const type of ['param-value', 'param-pick', 'param-list', 'breakpoint-toggle', 'node-open']) {
       this.addEventListener(type, this.onCanvasAsk);
     }
+    this.addEventListener('keydown', this.onKeyDown);
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
-    for (const type of ['param-value', 'param-pick', 'param-list', 'breakpoint-toggle']) {
+    for (const type of ['param-value', 'param-pick', 'param-list', 'breakpoint-toggle', 'node-open']) {
       this.removeEventListener(type, this.onCanvasAsk);
     }
+    this.removeEventListener('keydown', this.onKeyDown);
     this.stopRun?.();
     this.stopRun = null;
     this.stopChanged?.();
@@ -210,6 +222,9 @@ export class WgGraphWorkbench extends LitElement {
             @close=${this.onClose}></wg-node-params>
         </aside>
       ` : nothing}
+      <wg-trigger-window .client=${this.triggerClient}
+        @triggers-change=${(event: CustomEvent<GraphTriggersSnapshot>) => this.editor?.setTriggers(event.detail.entries)}
+      ></wg-trigger-window>
       <wg-value-editor .snapshot=${this.value}
         .onCommand=${(action: string, params?: Record<string, unknown>) =>
           void this.attempt(() => this.values?.command(action, params ?? {}) ?? Promise.resolve())}
@@ -324,6 +339,11 @@ export class WgGraphWorkbench extends LitElement {
       return;
     }
 
+    if (event.type === 'node-open' && isTriggerNodeId(detail.nodeId)) {
+      this.triggerWindow?.open?.(detail.nodeId);
+      return;
+    }
+
     this.workbench.select(detail.nodeId);
     const asked = { detail: { name: detail.name } } as CustomEvent<{ name: string }>;
     if (event.type === 'param-value') {
@@ -434,6 +454,31 @@ export class WgGraphWorkbench extends LitElement {
       this.dispatchEvent(new CustomEvent('graph-notice', { detail: error }));
     }
   }
+
+  /** The element that owns the macro's trigger entries and the window one entry's details open in. */
+  private get triggerWindow(): (Element & {
+    reload?: () => void;
+    open?: (nodeId: string) => void;
+    add?: (kind: string) => void;
+    readonly isOpen?: boolean;
+  }) | null {
+    return this.renderRoot.querySelector('wg-trigger-window');
+  }
+
+  /** The page's bar adds an entry of this kind. */
+  addTrigger(kind: string): void {
+    this.triggerWindow?.add?.(kind);
+  }
+
+  /**
+   * While an entry's details are open the canvas behind them keeps its own keys: none of them may
+   * act on the node behind the window.
+   */
+  private readonly onKeyDown = (event: KeyboardEvent): void => {
+    if (this.triggerWindow?.isOpen) {
+      event.stopPropagation();
+    }
+  };
 
   private onClose(): void {
     this.workbench?.select(null);

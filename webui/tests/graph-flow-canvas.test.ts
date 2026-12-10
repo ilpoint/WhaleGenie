@@ -27,5 +27,7 @@ describe('flow canvas selection', () => {
     expect(pressedNode([port, first, pane])).toBeUndefined();
     // Neither does a press on the toolbar or the minimap.
     expect(pressedNode([part('react-flow__controls')])).toBeUndefined();
+    // A drawn trigger entry is chosen like any other node; a double-click opens its details.
+    expect(pressedNode([title, part('react-flow__node', 'trigger:t1'), pane])).toBe('trigger:t1');
   });
 });

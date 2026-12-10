@@ -28,6 +28,8 @@ internal sealed partial class GraphSessionBridge(
     public void Register(BridgeServer server)
     {
         server.Register("graph.snapshot", _ => Task.FromResult<object?>(Snapshot()));
+        server.Register("graph.triggers", _ => Task.FromResult<object?>(Triggers()));
+        server.Register("graph.trigger", Trigger);
         server.Register("graph.apply", Apply);
         server.Register("graph.open", Open);
         server.Register("graph.save", Save);
@@ -134,6 +136,17 @@ internal sealed partial class GraphSessionBridge(
         RefuseInvalid(graph, name);
 
         var target = Given(parameters, "path");
+        if (workspace is not null && graphs.IsNew && graphs.Macro is { } fresh)
+        {
+            // A macro the page started arrives in the project now, with the entries it was given.
+            fresh.Graph = Clone(graph);
+            workspace.AddMacro(fresh, PendingEntries);
+            StorePendingHotkeys();
+            PendingEntries.Clear();
+            graphs.LoadMacro(fresh, workspace.CurrentPath);
+            return await SaveProjectMacro(workspace, target ?? workspace.CurrentPath, fresh.Name);
+        }
+
         if (workspace is not null && graphs.Macro is { } macro && workspace.Macros.Contains(macro))
         {
             EnsureGraph(macro);
