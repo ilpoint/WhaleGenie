@@ -72,6 +72,8 @@ public class McpToolDiscoveryTests
         public Task<(McpProjectSnapshot Snapshot, bool Dirty)> ReadAsync()
             => throw new NotSupportedException();
 
+        public Task GuardAsync(IReadOnlyList<MacroItem> macros) => throw new NotSupportedException();
+
         public Task<int> ApplyAsync(McpProjectSnapshot basis, IReadOnlyList<MacroItem> macros,
             IReadOnlyList<VariableDefinition> globals) => throw new NotSupportedException();
 

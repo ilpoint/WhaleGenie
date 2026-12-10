@@ -61,6 +61,7 @@
   实际图相关命令是 `graph.snapshot/apply/open/save/openMacro/saveMacro`，`mcp.*` 只剩
   `state/setGrants/copyConfig/openAudit`，没有 `applyPreview`。
 - **MCP 草稿**：决策要求读前端快照（含未保存编辑）并由界面确认 `apply`；草稿工具已迁到图模型，`whalegenie_apply` 要过界面确认
-  （`McpApplyConfirmHost` 与面板里的确认卡）；读前端快照这半条仍没有。
+  （`McpApplyConfirmHost` 与面板里的确认卡）；读前端快照这半条也已补上（草稿叠上图页里未保存的图，
+  图页开着该宏时拒绝写入）。
 - **图页位置**：图页在独立工作台窗口，主壳不渲染编辑页（`webui/src/app/shell.ts`）。
 - **画布库**：决策写 canvas-flow；现为 React Flow，节点是 React 组件，见 [ADR 0006](0006-react-flow-canvas.md)。

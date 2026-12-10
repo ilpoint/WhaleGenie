@@ -87,6 +87,11 @@ public sealed partial class McpTools
                     details: new { problems = validation.Blocking.Take(5), total = validation.Blocking.Count });
             }
 
+            // A draft the graph page stands in the way of is not worth a question: the person is
+            // asked only about a change that can be made.
+            var macros = draft.MacroSnapshot();
+            await project.GuardAsync(macros);
+
             // The client asked to apply; the person decides. The question carries what the preview
             // says, so the answer is given with the change in front of them.
             var preview = await Ui(() => McpPreview.Of(draft));
@@ -114,7 +119,6 @@ public sealed partial class McpTools
                     retryable: true);
             }
 
-            var macros = draft.MacroSnapshot();
             var triggers = draft.Triggers.Copy();
             var globals = await Ui(() => draft.Globals.ToList());
             var revision = await project.ApplyAsync(draft.Basis, macros, triggers, globals);
