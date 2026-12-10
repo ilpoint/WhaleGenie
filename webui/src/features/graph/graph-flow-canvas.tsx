@@ -19,19 +19,22 @@ import { createRoot, type Root } from 'react-dom/client';
 import { removeEdge, removeNode, updateParams } from './graph-commands.js';
 import { flowCss } from './graph-flow-css.js';
 import {
+  ENTRY_ALONE,
+  ENTRY_NODE_ID,
   edgeKind,
+  entryPosition,
   fromFlow,
   toFlow,
   type ActionFlowEdge,
-  type ActionFlowNode,
+  type FlowNode,
 } from './graph-flow-model.js';
-import { ActionNode } from './graph-flow-node.js';
+import { ActionNode, EntryNode } from './graph-flow-node.js';
 import type { GraphDocument } from './graph-model.js';
 import type { WorkbenchCanvas } from './graph-workbench.js';
 import { highlightKind, type NodeHighlight } from './run-highlight.js';
 import type { RunNode } from '../../shared/bridge/generated/types.js';
 
-const NODE_TYPES = { action: ActionNode };
+const NODE_TYPES = { action: ActionNode, entry: EntryNode };
 
 /**
  * Puts the flow library's own stylesheet into the shadow tree the canvas is drawn in. A document
@@ -60,7 +63,7 @@ function adoptLibraryStyles(host: HTMLElement): void {
   }
 }
 
-type SetNodes = (nodes: ActionFlowNode[]) => void;
+type SetNodes = (nodes: FlowNode[]) => void;
 type SetEdges = (edges: ActionFlowEdge[]) => void;
 
 /**
@@ -71,7 +74,8 @@ type SetEdges = (edges: ActionFlowEdge[]) => void;
 /**
  * What a press selects: a node's id, null for the empty canvas, or undefined when the press decides
  * nothing. A press on a port is the start of a connection, not a choice of node, and so is a press
- * outside the canvas, such as on the toolbar or the minimap.
+ * outside the canvas, such as on the toolbar or the minimap. The entry marker is drawn, not
+ * chosen: a press on it decides nothing either.
  */
 export function pressedNode(path: readonly EventTarget[]): string | null | undefined {
   const has = (el: EventTarget, className: string): el is HTMLElement =>
@@ -85,7 +89,8 @@ export function pressedNode(path: readonly EventTarget[]): string | null | undef
     return undefined;
   }
 
-  return node?.getAttribute('data-id') ?? null;
+  const id = node?.getAttribute('data-id') ?? null;
+  return id === ENTRY_NODE_ID ? undefined : id;
 }
 
 export class FlowCanvas implements WorkbenchCanvas {
@@ -93,9 +98,9 @@ export class FlowCanvas implements WorkbenchCanvas {
   private readonly style: HTMLStyleElement;
   private readonly root: Root;
   private document: GraphDocument | null = null;
-  private nodes: ActionFlowNode[] = [];
+  private nodes: FlowNode[] = [];
   private edges: ActionFlowEdge[] = [];
-  private flow: ReactFlowInstance<ActionFlowNode, ActionFlowEdge> | null = null;
+  private flow: ReactFlowInstance<FlowNode, ActionFlowEdge> | null = null;
   private setNodes: SetNodes | null = null;
   private setEdges: SetEdges | null = null;
   private nameOf: ((type: string) => string) | null = null;
@@ -144,11 +149,25 @@ export class FlowCanvas implements WorkbenchCanvas {
     this.nodes = this.wire(flow.nodes).map((node) => (selected.has(node.id) ? { ...node, selected: true } : node));
     this.edges = flow.edges;
     this.push();
+    if (document.nodes.length === 0) {
+      this.frame();
+    }
+  }
+
+  /**
+   * Only the entry marker is on the canvas: show it at its own size on the left, half way down, so
+   * the actions that follow it have the width of the canvas. The library's own fit would zoom a
+   * lone marker up to its limit. The 160 leaves room for the marker to step in front of the first
+   * action, which lands 180 to its right.
+   */
+  private frame(): void {
+    const height = this.host.getBoundingClientRect().height;
+    void this.flow?.setViewport({ x: 160, y: height / 2 - (ENTRY_ALONE.y + 16), zoom: 1 }, { duration: 0 });
   }
 
   setRunHighlights(highlights: Map<string, NodeHighlight>): void {
     this.highlights = highlights;
-    this.nodes = this.nodes.map((node) => ({
+    this.nodes = this.nodes.map((node) => (node.type === 'entry' ? node : {
       ...node,
       data: { ...node.data, highlight: highlightKind(highlights.get(node.id)) ?? '' },
     }));
@@ -159,7 +178,7 @@ export class FlowCanvas implements WorkbenchCanvas {
   setRunRows(rows: readonly RunNode[], holds: boolean): void {
     this.rows = new Map(rows.map((row) => [row.id, row]));
     this.holds = holds;
-    this.nodes = this.nodes.map((node) => ({
+    this.nodes = this.nodes.map((node) => (node.type === 'entry' ? node : {
       ...node,
       data: {
         ...node.data,
@@ -196,11 +215,14 @@ export class FlowCanvas implements WorkbenchCanvas {
 
   // What the surface hands back, once it has mounted.
 
-  attach(flow: ReactFlowInstance<ActionFlowNode, ActionFlowEdge>, setNodes: SetNodes, setEdges: SetEdges): void {
+  attach(flow: ReactFlowInstance<FlowNode, ActionFlowEdge>, setNodes: SetNodes, setEdges: SetEdges): void {
     this.flow = flow;
     this.setNodes = setNodes;
     this.setEdges = setEdges;
     this.push();
+    if (this.document?.nodes.length === 0) {
+      this.frame();
+    }
   }
 
   detach(): void {
@@ -209,11 +231,23 @@ export class FlowCanvas implements WorkbenchCanvas {
     this.setEdges = null;
   }
 
-  nodesChanged(changes: readonly NodeChange<ActionFlowNode>[], next: ActionFlowNode[]): void {
+  nodesChanged(changes: readonly NodeChange<FlowNode>[], next: FlowNode[]): FlowNode[] {
     this.nodes = next;
     if (changes.some((change) => change.type === 'position') && this.document) {
-      this.emit(fromFlow(this.document, next, this.edges), false);
+      if (changes.some((change) => change.type === 'position' && change.id === this.document?.entry)) {
+        this.nodes = this.follow(next);
+      }
+
+      this.emit(fromFlow(this.document, this.nodes, this.edges), false);
     }
+
+    return this.nodes;
+  }
+
+  /** The entry marker keeps to the left of the node the graph starts at while that node is dragged. */
+  private follow(nodes: FlowNode[]): FlowNode[] {
+    const entry = nodes.find((node) => node.id === this.document?.entry);
+    return nodes.map((node) => (node.type === 'entry' ? { ...node, position: entryPosition(entry?.position) } : node));
   }
 
   edgesChanged(next: ActionFlowEdge[]): void {
@@ -222,7 +256,7 @@ export class FlowCanvas implements WorkbenchCanvas {
 
   connected(connection: Connection): void {
     const kind = edgeKind(connection.sourceHandle, connection.targetHandle);
-    if (!this.document || kind.length === 0) {
+    if (!this.document || kind.length === 0 || connection.source === ENTRY_NODE_ID) {
       return;
     }
 
@@ -241,16 +275,19 @@ export class FlowCanvas implements WorkbenchCanvas {
   }
 
   removed(nodeIds: readonly string[], edgeIds: readonly string[]): void {
-    if (!this.document || (nodeIds.length === 0 && edgeIds.length === 0)) {
+    // The entry marker and its line are the canvas's own: nothing deletes them.
+    const nodes = nodeIds.filter((id) => id !== ENTRY_NODE_ID);
+    const edges = edgeIds.filter((id) => !id.startsWith(`${ENTRY_NODE_ID}>`));
+    if (!this.document || (nodes.length === 0 && edges.length === 0)) {
       return;
     }
 
     let next = this.document;
-    for (const id of nodeIds) {
+    for (const id of nodes) {
       next = removeNode(next, id);
     }
 
-    for (const id of edgeIds) {
+    for (const id of edges) {
       next = removeEdge(next, id);
     }
 
@@ -270,7 +307,7 @@ export class FlowCanvas implements WorkbenchCanvas {
     this.emit(updateParams(this.document, nodeId, { [name]: value }), true);
   }
 
-  selected(nodes: OnSelectionChangeParams<ActionFlowNode, ActionFlowEdge>['nodes']): void {
+  selected(nodes: OnSelectionChangeParams<FlowNode, ActionFlowEdge>['nodes']): void {
     this.selectHandler?.(nodes[0]?.id ?? null);
   }
 
@@ -302,7 +339,7 @@ export class FlowCanvas implements WorkbenchCanvas {
   }
 
   /** The document as the canvas holds it, with the viewport it is showing; the surface starts from this. */
-  initial(): { nodes: ActionFlowNode[]; edges: ActionFlowEdge[] } {
+  initial(): { nodes: FlowNode[]; edges: ActionFlowEdge[] } {
     const document = this.document ?? { entry: '', nodes: [], edges: [], groups: [], viewport: { tx: 0, ty: 0, zoom: 1 } };
     const flow = toFlow(document, this.nameOf ?? undefined, this.highlights);
     this.nodes = this.wire(flow.nodes);
@@ -311,8 +348,8 @@ export class FlowCanvas implements WorkbenchCanvas {
   }
 
   /** The answers a node's own controls call: they belong to the page, which hears them as events. */
-  private wire(nodes: ActionFlowNode[]): ActionFlowNode[] {
-    return nodes.map((node) => ({
+  private wire(nodes: FlowNode[]): FlowNode[] {
+    return nodes.map((node) => (node.type === 'entry' ? node : {
       ...node,
       data: {
         ...node.data,
@@ -366,7 +403,7 @@ function FlowInner({ canvas }: { canvas: FlowCanvas }) {
   const start = useMemo(() => canvas.initial(), [canvas]);
   const [nodes, setNodes] = useState(start.nodes);
   const [edges, setEdges] = useState(start.edges);
-  const flow = useReactFlow<ActionFlowNode, ActionFlowEdge>();
+  const flow = useReactFlow<FlowNode, ActionFlowEdge>();
 
   useEffect(() => {
     canvas.attach(flow, setNodes, setEdges);
@@ -375,12 +412,8 @@ function FlowInner({ canvas }: { canvas: FlowCanvas }) {
     };
   }, [canvas, flow]);
 
-  const onNodesChange = useCallback((changes: NodeChangeset<ActionFlowNode>) => {
-    setNodes((current) => {
-      const next = changes.applyTo(current);
-      canvas.nodesChanged(changes.toArray(), next);
-      return next;
-    });
+  const onNodesChange = useCallback((changes: NodeChangeset<FlowNode>) => {
+    setNodes((current) => canvas.nodesChanged(changes.toArray(), changes.applyTo(current)));
   }, [canvas]);
 
   const onEdgesChange = useCallback((changes: EdgeChangeset<ActionFlowEdge>) => {
@@ -392,11 +425,11 @@ function FlowInner({ canvas }: { canvas: FlowCanvas }) {
   }, [canvas]);
 
   return (
-    <ReactFlow<ActionFlowNode, ActionFlowEdge>
+    <ReactFlow<FlowNode, ActionFlowEdge>
       nodes={nodes}
       edges={edges}
       nodeTypes={NODE_TYPES}
-      fitView
+      fitView={start.nodes.some((node) => node.type === 'action')}
       deleteKeyCode={['Delete', 'Backspace']}
       onNodesChange={onNodesChange}
       onEdgesChange={onEdgesChange}

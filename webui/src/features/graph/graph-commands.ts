@@ -64,12 +64,16 @@ export function addNode(document: GraphDocument, node: GraphNode): GraphDocument
 
 export function removeNode(document: GraphDocument, id: string): GraphDocument {
   const nodes = document.nodes.filter((node) => node.id !== id);
-  return {
-    ...document,
-    entry: document.entry === id ? (nodes[0]?.id ?? '') : document.entry,
-    nodes,
-    edges: document.edges.filter((edge) => edge.from.node !== id && edge.to.node !== id),
-  };
+  const edges = document.edges.filter((edge) => edge.from.node !== id && edge.to.node !== id);
+  if (document.entry !== id) {
+    return { ...document, nodes, edges };
+  }
+
+  // The step that ran after the entry takes its place; failing that, one nothing leads into.
+  const followed = document.edges.find((edge) => edge.kind === 'exec' && edge.from.node === id)?.to.node;
+  const led = new Set(edges.filter((edge) => edge.kind === 'exec').map((edge) => edge.to.node));
+  const next = nodes.find((node) => node.id === followed) ?? nodes.find((node) => !led.has(node.id)) ?? nodes[0];
+  return { ...document, entry: next?.id ?? '', nodes, edges };
 }
 
 export function moveNode(document: GraphDocument, id: string, x: number, y: number): GraphDocument {

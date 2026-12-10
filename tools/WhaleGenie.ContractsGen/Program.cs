@@ -48,7 +48,8 @@ static SortedDictionary<string, string> Filtered(Dictionary<string, string> tabl
 }
 
 // Every dotted name the page mentions, however it is quoted. The mock only has to answer the
-// words the page asks for; the real host still sends the whole table.
+// words the page asks for; the real host still sends the whole table. The canvas is drawn in
+// .tsx files, so those are read as well.
 static HashSet<string> UsedKeys(string sourceFolder)
 {
     var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -57,7 +58,8 @@ static HashSet<string> UsedKeys(string sourceFolder)
         return keys;
     }
 
-    foreach (var file in Directory.EnumerateFiles(sourceFolder, "*.ts", SearchOption.AllDirectories))
+    foreach (var pattern in new[] { "*.ts", "*.tsx" })
+    foreach (var file in Directory.EnumerateFiles(sourceFolder, pattern, SearchOption.AllDirectories))
     {
         if (file.Contains(Path.Combine("bridge", "generated"), StringComparison.Ordinal))
         {

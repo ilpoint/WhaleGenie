@@ -9,6 +9,10 @@ const EDITOR = '/?bridge=mock&window=workbench#editor';
 // Two nodes side by side need more room than the default window gives the canvas.
 test.use({ viewport: { width: 1920, height: 1080 } });
 
+// The canvas always draws the entry marker; an action node is one the file holds.
+const ACTION = '.react-flow__node-action';
+const MARKER = '.react-flow__node-entry';
+
 async function openEditor(page: Page): Promise<void> {
   await page.goto(EDITOR);
   await expect(page.locator('wg-graph-page wg-graph-workbench')).toBeVisible();
@@ -17,7 +21,7 @@ async function openEditor(page: Page): Promise<void> {
 
 async function addAction(page: Page, key: string): Promise<void> {
   await page.locator(`wg-graph-page .palette .action[title="${key}"]`).first().click();
-  await expect(page.locator('.react-flow__node').filter({ has: page.locator(`[data-id]`) })).not.toHaveCount(0);
+  await expect(page.locator(ACTION)).not.toHaveCount(0);
 }
 
 /** The document the page holds, read through the page element wherever the shell put it. */
@@ -72,13 +76,13 @@ function readProblems(page: Page) {
 }
 
 async function typeInNode(page: Page, index: number, value: string): Promise<void> {
-  const input = page.locator('.react-flow__node').nth(index).locator('input').first();
+  const input = page.locator(ACTION).nth(index).locator('input').first();
   await input.fill(value);
   await input.press('Tab');
 }
 
 async function dragNode(page: Page, index: number, dx: number, dy: number): Promise<void> {
-  const title = page.locator('.react-flow__node').nth(index).locator('.flow-node-title span');
+  const title = page.locator(ACTION).nth(index).locator('.flow-node-title span');
   const box = await title.boundingBox();
   if (!box) {
     throw new Error('the node has no title on the canvas');
@@ -107,10 +111,51 @@ async function dragHandle(page: Page, from: string, to: string): Promise<void> {
   await page.mouse.up();
 }
 
+/** Drags the first action's execution output onto the second action's execution input. */
+async function connectActions(page: Page): Promise<void> {
+  await dragHandle(
+    page,
+    `${ACTION} >> nth=0 >> .flow-handle.exec.react-flow__handle-right`,
+    `${ACTION} >> nth=1 >> .flow-handle.exec.react-flow__handle-left`,
+  );
+}
+
+test('画布上常驻入口节点：空图时独自停在画布上，入口动作被删后入口交给它后面那一步', async ({ page }) => {
+  await openEditor(page);
+
+  // A graph with nothing in it shows the marker, the hint and the problem that says what is missing.
+  await expect(page.locator(ACTION)).toHaveCount(0);
+  await expect(page.locator(MARKER)).toBeVisible();
+  await expect(page.locator('wg-graph-workbench .empty')).toBeVisible();
+  await expect.poll(() => readProblems(page)).toContain('EntryMissing');
+
+  await addAction(page, 'control.delay');
+  await addAction(page, 'control.note');
+  await dragNode(page, 1, 240, 60);
+  await connectActions(page);
+
+  await expect(page.locator('.react-flow__edge.entry')).toHaveCount(1);
+  await expect(page.locator('wg-graph-workbench .empty')).toHaveCount(0);
+  const before = await readDocument(page);
+  expect(before.entry).toBe(before.nodes[0].id);
+
+  // Deleting the entry hands it to the step that ran after it, and the marker follows.
+  await page.locator(ACTION).first().locator('.flow-node-title span').click();
+  await page.keyboard.press('Delete');
+  await expect(page.locator(ACTION)).toHaveCount(1);
+
+  const after = await readDocument(page);
+  expect(after.nodes).toHaveLength(1);
+  expect(after.nodes[0].id).toBe(before.nodes[1].id);
+  expect(after.entry).toBe(after.nodes[0].id);
+  await expect(page.locator('.react-flow__edge.entry')).toHaveCount(1);
+  await expect.poll(() => readProblems(page)).not.toContain('EntryHasIncoming');
+});
+
 test('行表参数在参数面板里按列编辑：加一行、填值、删一行', async ({ page }) => {
   await openEditor(page);
   await addAction(page, 'control.runMacro');
-  await page.locator('.react-flow__node').first().locator('.flow-node-title span').click();
+  await page.locator(ACTION).first().locator('.flow-node-title span').click();
 
   const table = page.locator('wg-node-params .rows[data-field="arguments"]');
   await expect(table).toBeVisible();
@@ -135,10 +180,13 @@ test('从动作面板添加的节点出现在画布上，带着它的端口并�
   await openEditor(page);
   await addAction(page, 'control.delay');
 
-  await expect(page.locator('.react-flow__node')).toHaveCount(1);
-  const node = page.locator('.react-flow__node').first();
+  await expect(page.locator(ACTION)).toHaveCount(1);
+  const node = page.locator(ACTION).first();
   await expect(node.locator('.flow-handle.exec')).toHaveCount(2);
   await expect(node.locator('.flow-handle.param')).toHaveCount(1);
+  // The entry is the canvas's marker in front of that node, not a node of the file.
+  await expect(page.locator(MARKER)).toBeVisible();
+  await expect(page.locator('.react-flow__edge.entry')).toHaveCount(1);
 
   const document = await readDocument(page);
   expect(document.nodes).toHaveLength(1);
@@ -162,16 +210,12 @@ test('把执行出口拖到另一个节点的执行入口，第二个节点不�
   await openEditor(page);
   await addAction(page, 'control.delay');
   await addAction(page, 'control.note');
-  await dragNode(page, 1, 320, 60);
+  await dragNode(page, 1, 240, 60);
   await expect.poll(() => readProblems(page)).toContain('NoIncomingExec');
 
-  await dragHandle(
-    page,
-    '.react-flow__node >> nth=0 >> .flow-handle.exec.react-flow__handle-right',
-    '.react-flow__node >> nth=1 >> .flow-handle.exec.react-flow__handle-left',
-  );
+  await connectActions(page);
 
-  await expect(page.locator('.react-flow__edge')).toHaveCount(1);
+  await expect(page.locator('.react-flow__edge:not(.entry)')).toHaveCount(1);
   await expect.poll(() => readProblems(page)).not.toContain('NoIncomingExec');
   const document = await readDocument(page);
   expect(document.edges).toHaveLength(1);
@@ -194,17 +238,18 @@ test('撤销与重做把节点里改的值拿回再放回', async ({ page }) => 
 test('容器的子列表在同一块画布上打开成子图，加节点后能回到宏这一层', async ({ page }) => {
   await openEditor(page);
   await addAction(page, 'control.if');
-  await page.locator('.react-flow__node').first().locator('.flow-node-title span').click();
+  await page.locator(ACTION).first().locator('.flow-node-title span').click();
   await page.getByRole('button', { name: '编辑子图' }).first().click();
 
   await expect(page.locator('.crumbs')).toBeVisible();
-  await expect(page.locator('.react-flow__node')).toHaveCount(0);
+  await expect(page.locator(ACTION)).toHaveCount(0);
+  await expect(page.locator(MARKER)).toBeVisible();
   await addAction(page, 'control.delay');
-  await expect(page.locator('.react-flow__node')).toHaveCount(1);
+  await expect(page.locator(ACTION)).toHaveCount(1);
 
   await page.locator('.crumbs button[data-depth="0"]').click();
   await expect(page.locator('.crumbs')).toHaveCount(0);
-  await expect(page.locator('.react-flow__node')).toHaveCount(1);
+  await expect(page.locator(ACTION)).toHaveCount(1);
   const document = await readDocument(page);
   expect(Object.keys(document.nodes[0].lists)).toContain('then');
   expect(document.nodes[0].lists.then.nodes).toHaveLength(1);

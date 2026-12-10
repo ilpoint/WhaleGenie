@@ -47,3 +47,17 @@ export function ActionNode({ data, selected }: NodeProps<ActionFlowNode>) {
     </div>
   );
 }
+
+/**
+ * Where the graph starts. The canvas draws it in front of the node the file names as its entry;
+ * the file holds no such node, so there is nothing here to select, drag or connect.
+ */
+export function EntryNode() {
+  return (
+    <div className="flow-entry">
+      <span className="flow-entry-mark" aria-hidden="true">▶</span>
+      <span>{t('Graph.Entry')}</span>
+      <Handle type="source" id={EXEC_OUT} position={Position.Right} className="flow-handle exec" isConnectable={false} />
+    </div>
+  );
+}

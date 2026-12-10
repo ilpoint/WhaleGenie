@@ -55,6 +55,30 @@ describe('graph commands', () => {
     expect(removeNode(graph, 'a').nodes.map((item) => item.id)).toEqual(['b']);
   });
 
+  it('hands the entry to the step that ran after it, not to whichever node comes first', () => {
+    let graph = addNode(addNode(addNode(empty(), node('a')), node('c')), node('b'));
+    graph = addEdge(graph, {
+      id: 'e1', kind: 'exec', from: { node: 'a', port: 'exec-out' }, to: { node: 'b', port: 'exec-in' },
+    });
+    graph = addEdge(graph, {
+      id: 'e2', kind: 'exec', from: { node: 'b', port: 'exec-out' }, to: { node: 'c', port: 'exec-in' },
+    });
+
+    // The nodes stand in the order a, c, b; removing a leaves b as the entry, not c.
+    expect(removeNode(graph, 'a').entry).toBe('b');
+  });
+
+  it('falls back to a step nothing leads into when the entry had none after it', () => {
+    let graph = addNode(addNode(addNode(empty(), node('a')), node('b')), node('c'));
+    graph = addEdge(graph, {
+      id: 'e1', kind: 'exec', from: { node: 'b', port: 'exec-out' }, to: { node: 'c', port: 'exec-in' },
+    });
+
+    const removed = removeNode(graph, 'a');
+    expect(removed.entry).toBe('b');
+    expect(removed.nodes.map((item) => item.id)).toEqual(['b', 'c']);
+  });
+
   it('removes edges that touch a removed node', () => {
     let graph = addNode(addNode(empty(), node('a')), node('b'));
     graph = addEdge(graph, {

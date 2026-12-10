@@ -33,4 +33,7 @@ export const flowCss = `
 .react-flow__edge.data .react-flow__edge-path { stroke-dasharray: 5 4; }
 .react-flow__controls button { border-color: var(--colorNeutralStroke1); background: var(--colorNeutralBackground1); fill: var(--colorNeutralForeground1); }
 .react-flow__minimap { border: var(--strokeWidthThin) solid var(--colorNeutralStroke2); background: var(--colorNeutralBackground2); }
+.flow-entry { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: var(--strokeWidthThin) solid var(--colorBrandStroke1); border-radius: 16px; background: var(--colorBrandBackground2); color: var(--colorNeutralForeground1); font-weight: 600; white-space: nowrap; }
+.flow-entry-mark { color: var(--colorBrandForeground1); font-size: 10px; }
+.flow-edge.entry .react-flow__edge-path { stroke: var(--colorBrandStroke1); stroke-dasharray: 4 3; }
 `;
