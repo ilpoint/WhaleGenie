@@ -163,4 +163,3 @@
 305	src/WhaleGenie.App/Mcp/McpSelfCheck.Helpers.cs	keep: 自检的解析与判定小函数同属一处，拆开只会让每段检查各自复制一份
 364	src/WhaleGenie.Mcp/McpGraphPatches.cs	keep: 七种图操作共用同一套端口与标识规则，拆开会出现两处端口判断
 382	tests/WhaleGenie.Domain.Tests/GraphValidatorTests.cs	keep: 每条校验规则各有通过与失败用例，同属一个入口
-314	tests/WhaleGenie.Tests/McpDraftTests.cs	keep: 草稿的增删、限额、版本与校验用例同属一个主题
