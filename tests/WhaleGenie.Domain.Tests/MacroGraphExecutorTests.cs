@@ -40,16 +40,25 @@ public class MacroGraphExecutorTests
         {
             Id = "repeat",
             Type = "control.repeat",
-            Parameters = new JsonObject { ["times"] = 2, ["intervalMs"] = 10 },
+            Parameters = new JsonObject
+            {
+                ["times"] = 2,
+                ["intervalMs"] = 10,
+                // The validator only lets a data edge read a result the upstream has named.
+                ["returns"] = new JsonArray
+                {
+                    new JsonObject { [FieldNames.Key] = "ended", [FieldNames.Name] = "ended" },
+                },
+            },
         });
-        graph.Nodes.Add(new GraphNode { Id = "delay", Type = "control.delay" });
-        graph.Edges.Add(Exec("e1", "repeat", "delay"));
+        graph.Nodes.Add(new GraphNode { Id = "note", Type = "control.note" });
+        graph.Edges.Add(Exec("e1", "repeat", "note"));
         graph.Edges.Add(new GraphEdge
         {
             Id = "e2",
             Kind = GraphFields.Data,
             From = new GraphPortRef { Node = "repeat", Port = "result:ended" },
-            To = new GraphPortRef { Node = "delay", Port = "param:ms" },
+            To = new GraphPortRef { Node = "note", Port = "param:note" },
         });
 
         await Run(graph, (step, inputs, _) =>
@@ -62,7 +71,7 @@ public class MacroGraphExecutorTests
                 });
             }
 
-            received = inputs["ms"];
+            received = inputs["note"];
             return Task.FromResult(new GraphNodeResult());
         });
 
