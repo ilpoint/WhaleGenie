@@ -1,5 +1,6 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { t } from '../../shared/strings/strings.js';
+import { pressIsNotADrag } from './graph-flow-press.js';
 import {
   EXEC_IN,
   EXEC_OUT,
@@ -28,6 +29,7 @@ export function ActionNode({ data, selected }: NodeProps<ActionFlowNode>) {
         <button type="button" className={data.armed ? 'flow-break on' : 'flow-break'}
           aria-pressed={data.armed} disabled={!data.canBreak}
           title={t(data.armed ? 'Run.BreakpointOff' : 'Run.BreakpointSet')}
+          {...pressIsNotADrag}
           onClick={() => data.onBreakpoint(node.id)}></button>
       </header>
       <div className="flow-node-rows">

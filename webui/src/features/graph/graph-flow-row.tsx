@@ -1,6 +1,7 @@
 import { Handle, Position } from '@xyflow/react';
 import { useEffect, useState } from 'react';
 import { t } from '../../shared/strings/strings.js';
+import { pressIsNotADrag } from './graph-flow-press.js';
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
 import type { ActionNodeData } from './graph-flow-model.js';
 import type { GraphNode } from './graph-model.js';
@@ -89,10 +90,12 @@ export function ParamRow({ node, name, data }: RowProps & { name: string }) {
           options={parameter?.options ?? []} value={node.params[name]} />}
       {!connected && isValued(shape) ? (
         <button type="button" className="flow-row-button" title={t('Add.Value')}
+          {...pressIsNotADrag}
           onClick={() => data.onValue(node.id, name)}>{t('Add.Value')}</button>
       ) : null}
       {isPicked(shape, parameter?.picker ?? null) ? (
         <button type="button" className="flow-row-button"
+          {...pressIsNotADrag}
           onClick={() => data.onPick(node.id, name)}>{t('Graph.Pick')}</button>
       ) : null}
     </div>
@@ -107,6 +110,7 @@ export function ListRow({ node, name, data }: RowProps & { name: string }) {
       <span className="flow-row-name" title={name}>{name}</span>
       <span className="flow-row-count">{count}</span>
       <button type="button" className="flow-row-button"
+        {...pressIsNotADrag}
         onClick={() => data.onList(node.id, name)}>{t('Graph.EditSubgraph')}</button>
     </div>
   );
