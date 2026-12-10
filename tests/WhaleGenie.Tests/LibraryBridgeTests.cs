@@ -157,7 +157,7 @@ public class LibraryBridgeTests
             var created = Answer(channel, 2).GetProperty("result")
                 .GetProperty("entries").EnumerateArray().Select(entry => entry.GetProperty("name").GetString())
                 .ToList();
-            Assert.Equal(["公共宏", "公共宏 2"], created);
+            Assert.Equal(["公共 Subflow", "公共 Subflow 2"], created);
 
             var package = Path.Combine(folder, "incoming.wgmacro");
             MacroPackage.Save(package, [new MacroItem { Name = "外部宏" }],

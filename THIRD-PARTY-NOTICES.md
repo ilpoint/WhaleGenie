@@ -125,7 +125,7 @@ Lucide.Avalonia 0.2.33. Lucide is licensed under ISC and Lucide.Avalonia under M
 - Roslyn（Microsoft.CodeAnalysis.CSharp，以及它一起带进来的 Microsoft.CodeAnalysis.Common、
   System.Collections.Immutable、System.Reflection.Metadata）— MIT
   <https://github.com/dotnet/roslyn>
-  运行 C# 脚本时用的编译器：程序把宏里的那段 C# 编成一份 dll，再交给自己的宿主进程运行。
+  运行 C# 脚本时用的编译器：程序把工作流里的那段 C# 编成一份 dll，再交给自己的宿主进程运行。
   它就是 `dotnet build` 用的那个编译器，只在引擎里被调用，不随包分发任何原生库。
 - NuGet（NuGet.Protocol、NuGet.Packaging、NuGet.Frameworks、NuGet.Versioning）— Apache-2.0
   <https://github.com/NuGet/NuGet.Client>

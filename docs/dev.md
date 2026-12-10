@@ -13,7 +13,7 @@
 | [dev/graph-editor.md](dev/graph-editor.md) | 图编辑前端的现状、模块、约束与验证 |
 | [dev/editing-retirement.md](dev/editing-retirement.md) | WhaleGenie.Editing 退役记录：删除范围、迁入位置与验收 |
 | [dev/testing-graph.md](dev/testing-graph.md) | 图编辑自动化覆盖与真实桌面验收清单 |
-| [dev/graph-editor-goals.md](dev/graph-editor-goals.md) | 宏图编辑器迁移的目标、已定决定、能力缺口与切片顺序 |
+| [dev/graph-editor-goals.md](dev/graph-editor-goals.md) | 工作流图编辑器迁移的目标、已定决定、能力缺口与切片顺序 |
 | [dev/actions.md](dev/actions.md) | 修改动作的顺序、表单分块与各族的字段顺序 |
 | [dev/field-names.md](dev/field-names.md) | 同名字段的保留理由与新增例外规则 |
 | [dev/testing.md](dev/testing.md) | 测试分层、契约对账、界面与无头测试注意事项 |

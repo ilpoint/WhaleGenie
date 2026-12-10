@@ -39,7 +39,7 @@ node build/render-overview.mjs .
 ```
 
 成品写入 `docs/images/interface-overview.png`，由 `build/site.ps1` 复制进介绍页；README 与
-`site/index.html` 引用同一份文件，不各自保存一张。图里是当前的两张截图（主界面与宏编辑器），
+`site/index.html` 引用同一份文件，不各自保存一张。图里是当前的两张截图（主界面与工作流编辑器），
 底色跟介绍页一致；动作编辑器重新出图后再加进这一张，避免同一张图混用不同版本的外观。
 
 ## 性能测量
@@ -51,7 +51,7 @@ node build/render-overview.mjs .
 尺寸，先预热，再取多次测量的中位数，不能用单次结果判断回归。
 
 找色与找图的扫描循环已经是引擎内部实现（`PixelSearch`、`ColourReach` 为 `internal`），临时工程
-读不到它们，改从动作路径测量：造一条只含该动作的宏，用 `MacroRunner` 跑真实设备和真实参考图，
+读不到它们，改从动作路径测量：造一条只含该动作的工作流，用 `MacroRunner` 跑真实设备和真实参考图，
 读 `RunResult` 的耗时与设备记录。这样测到的正是用户会遇到的路径，也不必为了测量把实现重新公开。
 
 找图分别测量足够大的搜索区域与缩小后的区域，找色覆盖提前命中与完整遍历，OCR 与检测把首次模型加载

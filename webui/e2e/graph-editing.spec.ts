@@ -146,7 +146,7 @@ test('从动作面板添加的节点出现在画布上，带着它的端口并�
   expect(document.entry).toBe(document.nodes[0].id);
 });
 
-test('在节点里填上必填参数后问题清空，保存宏可用', async ({ page }) => {
+test('在节点里填上必填参数后问题清空，保存工作流可用', async ({ page }) => {
   await openEditor(page);
   await addAction(page, 'control.delay');
   await expect.poll(() => readProblems(page)).toContain('MissingParameter');
@@ -155,7 +155,7 @@ test('在节点里填上必填参数后问题清空，保存宏可用', async ({
 
   await expect.poll(async () => (await readDocument(page)).nodes[0].params.ms).toBe(2500);
   await expect.poll(() => readProblems(page)).toEqual([]);
-  await expect(page.getByRole('button', { name: '保存宏' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '保存工作流' })).toBeEnabled();
 });
 
 test('把执行出口拖到另一个节点的执行入口，第二个节点不再是孤立的', async ({ page }) => {
@@ -191,7 +191,7 @@ test('撤销与重做把节点里改的值拿回再放回', async ({ page }) => 
   await expect.poll(async () => (await readDocument(page)).nodes[0].params.ms).toBe(2500);
 });
 
-test('容器的子列表在同一块画布上打开成子图，加节点后能回到宏这一层', async ({ page }) => {
+test('容器的子列表在同一块画布上打开成子图，加节点后能回到工作流这一层', async ({ page }) => {
   await openEditor(page);
   await addAction(page, 'control.if');
   await page.locator('.react-flow__node').first().locator('.flow-node-title span[title]').click();
@@ -219,12 +219,12 @@ test('独立的图文件没有触发入口：入口按钮不可用，第一个�
   await expect(page.locator('.react-flow__node .flow-node-start')).toHaveText('起点');
 });
 
-test('工程里的宏：每条触发入口一个节点并连到起点，添加入口、双击编辑、停用与删除', async ({ page }) => {
+test('工程里的工作流：每条触发入口一个节点并连到起点，添加入口、双击编辑、停用与删除', async ({ page }) => {
   await openEditor(page);
   const path = page.locator('wg-graph-page .graph-bar input');
   await path.fill('demo');
   await path.press('Tab');
-  await page.getByRole('button', { name: '打开宏' }).click();
+  await page.getByRole('button', { name: '打开工作流' }).click();
   await expect(page.locator('wg-trigger-add button')).toBeEnabled();
 
   await addAction(page, 'control.delay');

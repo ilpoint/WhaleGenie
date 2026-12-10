@@ -33,16 +33,16 @@
 | --- | --- |
 | 字段值形态、控件形状、单位、空值、范围、位置与矩形 | `ExpressionFieldTests`、`ActionContractTests`、`ActionPageTests` |
 | 参数约束、行列表、类型检查和设计期诊断 | `MacroRunnerTests`、`MacroCheckTests`、`ActionContractTests` |
-| 宏声明、直接运行、调用参数和结果交付 | `MacroSignatureTests`、`MacroCallTests`、`RunDebugTests` |
-| 输入副作用、互斥门和宏调用图 | `ActionContractTests`、`DeviceActionTests`、`MacroRunnerTests` |
-| 输入限速（程序与每宏）、启用/停用键 | `InputLimitTests`、`LocalSettingsTests`、`RuntimeHookSafetyTests` |
+| 工作流声明、直接运行、调用参数和结果交付 | `MacroSignatureTests`、`MacroCallTests`、`RunDebugTests` |
+| 输入副作用、互斥门和工作流调用图 | `ActionContractTests`、`DeviceActionTests`、`MacroRunnerTests` |
+| 输入限速（程序与每工作流）、启用/停用键 | `InputLimitTests`、`LocalSettingsTests`、`RuntimeHookSafetyTests` |
 | 返回页、引擎返回键和记录字段 | `ReturnsPageTests`、`ActionContractTests`、`DeviceActionTests` |
 | 失败键、函数表和中英文文案 | `FailureKeyTests`、`FunctionTableTests`、`LocalizationTests` |
 | 字段命名与步骤落点 | `FieldNameTests`、`StepEditingTests`、`EditorGateTests` |
 | 依赖方向与主题资源 | `LayeringTests`、`ControlsRegistryTests`、`StyleVocabularyTests` |
 | 主题材质开关与持久化 | `LocalSettingsTests`、webui `e2e/settings.spec.ts`（默认关闭、打开后回传） |
 | 引擎的公共面与自足 | `core/src/WhaleGenie.Core/PublicAPI.Shipped.txt`（RS0016/RS0017）、`LayeringTests` 的五条守卫 |
-| 中键菜单宏回归、按住/移动/松开手势、方向命中、第三圈几何、场景覆盖来源、图标绘制、选项往返、设置页与轮盘预览 | `WheelGestureTests`、`WheelSurfaceTests`、`WheelPlacementTests` |
+| 中键菜单工作流回归、按住/移动/松开手势、方向命中、第三圈几何、场景覆盖来源、图标绘制、选项往返、设置页与轮盘预览 | `WheelGestureTests`、`WheelSurfaceTests`、`WheelPlacementTests` |
 
 ### 值的形状往返
 
@@ -158,12 +158,12 @@ Stryker 的 CompileError 与 Ignored 不计分。
   `RunLookHistoryTests` 守住固定、同一步更新与失败切帧，`FrameDataUrlTests` 守住缩略图尺寸。完整分辨率由
   `run.lookImage` 在打开时取，历史 `run.look` 仍是 320px BMP；没有真实桌面的用例只能验证几何与状态，
   真机 DPI、窗口锚定与多屏负坐标仍在手动清单。
-- 运行页布局用 `e2e/run.spec.ts` 覆盖宏列表筛选、状态条、120px 宏栏、变量字号、步骤/日志/变量/取景四区
-  与日志底边；命令回传由 `e2e/shell.spec.ts` 的「运行页载入宏并驱动运行面板」覆盖。
+- 运行页布局用 `e2e/run.spec.ts` 覆盖工作流列表筛选、状态条、120px 工作流栏、变量字号、步骤/日志/变量/取景四区
+  与日志底边；命令回传由 `e2e/shell.spec.ts` 的「运行页载入工作流并驱动运行面板」覆盖。
   `tests/features/run/run-view-model.test.ts` 覆盖状态类、日志筛选与 F5/F10/Shift+F5 的键位规则；
   输入框聚焦保护走共享 `isTextEntryEvent`，真实键盘焦点仍需手动清单确认。`e2e/baseline.spec.ts`
-  的 `run-dark.png` 是空运行页基线，载入宏后的布局用 `run-loaded-dark.png` 单独守住。运行页的真实
-  工作台需要按 996×720、1280×800、100%/150%/200% DPI 和长宏（200 步）检查独立滚动与跟随。
+  的 `run-dark.png` 是空运行页基线，载入工作流后的布局用 `run-loaded-dark.png` 单独守住。运行页的真实
+  工作台需要按 996×720、1280×800、100%/150%/200% DPI 和长工作流（200 步）检查独立滚动与跟随。
 - 拾取器的确认键要从 `IInputHook` 读，不能只靠窗口自己的 `KeyDown`：拾取器开在最上面，但 Windows
   不保证把前台交给它，交不出去时 F1/Esc 就落到别的窗口上了。`RegionPickerWindow` 与
   `WindowPickWindow` 都同时挂了钩子与窗口按键，`Finish` 只做一次。

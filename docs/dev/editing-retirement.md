@@ -37,4 +37,4 @@
 
 ## 范围外
 
-本轮不切换 `.wgmacro` 包格式、不实现 `MacroItem` 图字段与引擎图执行接入；这些属于后续宏包图化迁移，见 `docs/roadmap.md`。图编辑页当前只读写独立 `.graph.json`。
+本轮不切换 `.wgmacro` 包格式、不实现 `MacroItem` 图字段与引擎图执行接入；这些属于后续工作流包图化迁移，见 `docs/roadmap.md`。图编辑页当前只读写独立 `.graph.json`。

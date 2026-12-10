@@ -8,7 +8,7 @@
 
 | 状态 | 主要持有者 |
 | --- | --- |
-| 项目文档态 | `ProjectWorkspace`（Domain）：宏、触发器、路径、修订号、`Changed` 与整体替换 `Replaced`；`ProjectSaver`（App）是工程包唯一队列，`IPackageStore`/`FilePackageStore` 是它和导入导出共用的原子读写边界；`ProjectSaver` 用 `ReplaceAsync` 把打开/重载与在途写串行化 |
+| 项目文档态 | `ProjectWorkspace`（Domain）：工作流、触发器、路径、修订号、`Changed` 与整体替换 `Replaced`；`ProjectSaver`（App）是工程包唯一队列，`IPackageStore`/`FilePackageStore` 是它和导入导出共用的原子读写边界；`ProjectSaver` 用 `ReplaceAsync` 把打开/重载与在途写串行化 |
 | 图编辑态 | 网页图页（`graph-page.ts`/`graph-workbench.ts`）：画布、草稿、撤销与图 JSON；`GraphDocumentService`（App）持有当前图、修订号与未保存状态，`GraphEditorDocuments` 把它交给退出询问与工程替换 |
 | 运行期态 | `TriggerRuntime`、运行宿主和窗口字段：触发快照、浮动界面、恢复和运行显示 |
 | 系统开关 | `SystemState`（App）：页面、热键与窗口读写同一个对象，触发宿主跟随它启停 |
@@ -17,8 +17,8 @@
 图页是图的编辑事实来源：画布交互、草稿、撤销与图 JSON 序列化在 `webui/`；`GraphDocumentService`
 （App）持有当前图、修订号与未保存状态，`GraphEditorDocuments` 把它交给退出询问与工程替换。
 `graph.apply` 用 `baseRevision` 拒绝过期应用；文件打开/保存由页面自己的文件选择与 `graph.open`/
-`graph.save` 完成。宏包里的图走 `graph.openMacro`/`graph.saveMacro`：按工程宏名读当前
-`MacroItem.Graph`，或按 `.wgmacro` 路径读包里的一份宏体；保存写回同一个宏并落盘到包，独立
+`graph.save` 完成。工作流包里的图走 `graph.openMacro`/`graph.saveMacro`：按工程工作流名读当前
+`MacroItem.Graph`，或按 `.wgmacro` 路径读包里的一份工作流体；保存写回同一个工作流并落盘到包，独立
 `.graph.json` 仍作为离线兜底。
 
 工程替换（打开/重载/关闭全部）先经 `ProjectSession.PrepareProjectChangeAsync`：图有未保存改动时
@@ -37,7 +37,7 @@ XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口�
 
 ### 7.2 图编辑与共享值编辑
 
-图编辑的界面在网页壳（§7.6）：`graph-page.ts` 读取/保存独立 `.graph.json` 与宏包里的
+图编辑的界面在网页壳（§7.6）：`graph-page.ts` 读取/保存独立 `.graph.json` 与工作流包里的
 `MacroItem.Graph`，`graph-workbench.ts` 组合画布与参数面板；C# 只保留 `GraphSessionBridge` 的
 `graph.snapshot/apply/open/save/current/actions/openMacro/saveMacro` 与文件 I/O。
 `MacroStep.Detail`/`InputMark`/`MetaSummary`、`StepLists` 与 `ActionSemantics` 仍是运行与防御校验的
@@ -95,7 +95,7 @@ XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口�
 
 设置是主壳内容区里的网页窗口：`webui/src/features/settings/settings-window.ts` 管外框，页面
 `settings-page.ts` 从 `settings.state` 读一份快照；常规卡片里的
-“自动保存项目”默认开，开启后 `ProjectSaver` 在宏提交进项目、启停宏或改触发器之后把工程包写回，
+“自动保存项目”默认开，开启后 `ProjectSaver` 在工作流提交进项目、启停工作流或改触发器之后把工程包写回，
 关闭后仍由显式保存与退出询问负责。没有上次项目的首次启动落到
 `%APPDATA%\WhaleGenie\projects\default.wgmacro`（默认项目），在第一次真正保存前不创建空文件。常规、语言、主题、热键、声音、屏幕读取、画面、
 输入、驱动、存储、悬浮菜单、窗口规则、轮盘菜单与轮盘扇区动作都在页面里编辑。设置项统一成标题、短说明
@@ -110,7 +110,7 @@ XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口�
 
 悬浮菜单规则与轮盘场景共用一个 `wg-window-rule` 对话框。两者都从 `window.list` 取当前打开的窗口，`window.pick`
 经 `WindowPickHostHolder` 打开原生 `WindowPickWindow` 框和共享 `picker-bubble` 取得一个窗口。规则本身由页面编辑后经
-`settings.menu.rule.*` / `settings.wheel.scene.*` 写回项目。轮盘的扇区动作在网页里选宏、备注和图标，
+`settings.menu.rule.*` / `settings.wheel.scene.*` 写回项目。轮盘的扇区动作在网页里选工作流、备注和图标，
 位置坐标与扇区几何由 C# 的 `WheelGeometry` 算好后随快照返回，保证编辑器和实时轮盘不会各画一套。
 图标选择在页面内完成：`icon.names` 列出本构建认识的图标名、`icon.path` 按名取 Lucide 路径，
 图片文件经 `dialog.pickImage` 选取；悬浮菜单格与设置轮盘的图标写回都走 `surface.menu.cell.icon`。
@@ -120,10 +120,10 @@ XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口�
 
 导入/导出也走网页：`project.importPlan/importApply` 与 `project.exportPlan/exportApply` 由
 `PackageTransferService` 负责计划与应用，网页 `wg-transfer` 向导收集勾选与全局变量决定；它只把文件读写交给
-`IPackageStore`，把单独子宏的落点交给 `IPublicLibraryStore`，不再直接调 codec。原生侧不再有选择宏或
-冲突确认的窗口。工程和公共宏库是同一种 `.wgmacro` 包；工程包可以带
+`IPackageStore`，把单独 Subflow 的落点交给 `IPublicLibraryStore`，不再直接调 codec。原生侧不再有选择工作流或
+冲突确认的窗口。工程和公共 Subflow 库是同一种 `.wgmacro` 包；工程包可以带
 `library/entries.json` 内嵌库，工程选择器选到只有库区段的包时先显示同一个**包内容预览**，再让用户
-选择打开工程或合并公共宏，而不是先报“不是工程”。打开、导入与导出共用这份内容摘要；页面只展示
+选择打开工程或合并公共 Subflow，而不是先报“不是工程”。打开、导入与导出共用这份内容摘要；页面只展示
 程序给出的摘要，不自行判断包种类。`TransferPlanner` 是这条流程的纯核心：它从包内容和工程快照算
 出行、冲突、选择与报告；`PackageTransferService` 只负责读包、执行计划和写回，不再把判断藏在 I/O
 旁边。
@@ -136,8 +136,8 @@ XAML 使用编译绑定，CommunityToolkit.Mvvm 提供源生成命令。窗口�
 > 已落地：桥按 `Main/Menu/Wheel/Panel/Workbench` 路由；`surface.menu.*`、`surface.wheel.*`、
 > `surface.panel.*` 的命令、快照与页面类型已生成；工作台是第二个网页壳窗口，不是浮层。
 
-网页壳是程序的主界面：主壳放标题栏、导航、宏列表、公共宏库、按键替换与设置；图页与运行调试在独立的
-**宏工作台**窗口，两个窗口都绘制网页，由各自的 WebView 控件承载。系统开关、触发器、悬浮菜单、轮盘、
+网页壳是程序的主界面：主壳放标题栏、导航、工作流列表、公共 Subflow 库、按键替换与设置；图页与运行调试在独立的
+**工作流工作台**窗口，两个窗口都绘制网页，由各自的 WebView 控件承载。系统开关、触发器、悬浮菜单、轮盘、
 浮层、后台问话、恢复/未保存流程以及文件与导入/导出编排都不再挂在一个原生主窗上；主壳接管
 ProjectSession、NativeSurfaceHost 与 TriggerHost，工作台只共享 `BridgeServer`、工程、未保存的图文档集
 与运行会话。设置页、运行面板、图页、关于与帮助都已走网页入口；`MainViewModel` 只为原生拾取器
@@ -151,19 +151,19 @@ ProjectSession、NativeSurfaceHost 与 TriggerHost，工作台只共享 `BridgeS
 网页问话浮层接住，不再回退原生框。图页的未保存状态由 `graph.current` 告诉宿主（见文末的[实现记录](#图编辑与共享值编辑的实现记录)），
 没有 `editor.leaveAsked` 这样的通道。
 
-导航默认落在宏列表，`#home` 只作为旧地址的别名，不保留第二个页面。活动栏主区固定宏、公共宏库与
+导航默认落在工作流列表，`#home` 只作为旧地址的别名，不保留第二个页面。活动栏主区固定工作流、公共 Subflow 库与
 按键替换，底部常驻系统开关与
 开关键：`system.state` 给初始快照，`system.changed` 在开关、设置快捷键或配置变化后推送；组合键由
-页面按 `+` 拆行显示，但键名与“未设置”的说法由程序给出。公共宏库按“无触发的可调用宏”工作：库页
-管理本机条目、可新建空白条目并从宏包导入；工程包的内嵌库随工程打开。宏编辑只有图页一种形态：它一次编辑
-一个宏体（工程宏或包里的宏），没有文档页签，也没有子宏页签；子宏的声明与调用步骤随宏体一起保存。
+页面按 `+` 拆行显示，但键名与“未设置”的说法由程序给出。公共 Subflow 库按“无触发的可调用工作流”工作：库页
+管理本机条目、可新建空白条目并从工作流包导入；工程包的内嵌库随工程打开。工作流编辑只有图页一种形态：它一次编辑
+一个工作流体（工程工作流或包里的工作流），没有文档页签，也没有 Subflow 页签；Subflow 的声明与调用步骤随工作流体一起保存。
 
 分层是一条硬边界：
 
 | 层 | 位置 | 职责 |
 | --- | --- | --- |
 | 宿主适配 | `src/WhaleGenie/Web/` | `WebShellWindow`（主壳与工作台共用的外框与网页装载）、`WorkbenchWindowHost`（工作台窗口、关闭询问与焦点回主壳）、`ShellWindowRegistry`（活动窗口/拾取器）、`WebOverlayWindow`（透明浮层与问话宿主）、`PromptOverlayHost`（固定 520×400 问话窗口）、`OverlayProbeWindow`（Debug 首帧探针）各自持有 `NativeWebView`；`WebBridge` 只做网页消息与桥之间的管道 |
-| 桥协议与处理器 | `src/WhaleGenie.App/Bridge/` | `BridgeServer` 路由请求/应答/事件；全部处理器（应用、字符串、主题、窗口、项目、系统、公共宏库、图、设置、运行、问话）与端口在此；UI 只实现端口 |
+| 桥协议与处理器 | `src/WhaleGenie.App/Bridge/` | `BridgeServer` 路由请求/应答/事件；全部处理器（应用、字符串、主题、窗口、项目、系统、公共 Subflow 库、图、设置、运行、问话）与端口在此；UI 只实现端口 |
 | 触发会话与原生面 | `src/WhaleGenie/Runtime/` | `TriggerHost` 持系统热键、计划与声音（只在主壳）；`NativeSurfaceHost` 持菜单、轮盘、浮层与前台订阅；`RunQuestionHost` 编排后台问话；`ProjectSession` 持恢复与未保存流程；`SystemState`（App）是页面/热键/窗口共写的开关 |
 | 网页前端 | `webui/` | Lit 组件、桥客户端、词表与主题 store、mock 宿主 |
 
@@ -189,18 +189,18 @@ C# 保留执行、文件与 MCP 快照的权威。当前过渡期内 `ProjectWor
 ## 图编辑与共享值编辑的实现记录
 
 图编辑的交互、布局、命中测试、草稿与撤销在 `webui/`：`features/graph/graph-page.ts` 提供独立
-`.graph.json` 与宏包宏体的读取与保存，`graph-workbench.ts` 组合画布与参数面板，`graph-editor.ts`
+`.graph.json` 与工作流包工作流体的读取与保存，`graph-workbench.ts` 组合画布与参数面板，`graph-editor.ts`
 是唯一接触 `@xyflow/react` 的适配层（节点是 React 组件，见 [ADR 0006](../adr/0006-react-flow-canvas.md)），
 校验规则来自 `action-semantics.generated.ts`。C#
 只保留 `GraphSessionBridge` 的 `graph.snapshot/apply/open/save/current/actions` 与
 `graph.openMacro/saveMacro`：它携带当前图与 `revision`，保存前由 `GraphValidator` 做运行时防御
-校验；宏包写入经 `IPackageStore`，不把归档格式带到桥里。页面停手后经 `graph.current` 把当前图推给
-宿主，宿主据此置脏并在退出路径发问；`graph.actions` 下发动作的本地化名称与分类。工作台不再有 `editor.*` 命令，也没有宏页签；
+校验；工作流包写入经 `IPackageStore`，不把归档格式带到桥里。页面停手后经 `graph.current` 把当前图推给
+宿主，宿主据此置脏并在退出路径发问；`graph.actions` 下发动作的本地化名称与分类。工作台不再有 `editor.*` 命令，也没有工作流页签；
 主窗口打开图页只是把工作台带到前面。
 
-图宏的默认运行由 `RunViewModel` 交给 `MacroGraphRunner`：`MacroGraphExecutor` 先校验并用
+图工作流的默认运行由 `RunViewModel` 交给 `MacroGraphRunner`：`MacroGraphExecutor` 先校验并用
 `GraphExecutor` 排出执行顺序，随后同一 `MacroRunner` 按该顺序执行节点与子列表；非法图与环在
-任何设备动作开始前被拒绝。树宏仍走原步骤树路径。
+任何设备动作开始前被拒绝。树工作流仍走原步骤树路径。
 
 取值编辑仍在 C#：`HeadlessValueSession` 与恢复的 `ValuePickerViewModel` 在 `WhaleGenie.ValueEditing`
 里持有 Token 结构、光标、撤销与检查；运行断点的 `run.breakpointValue` 只传 `EditorValueSnapshot`
@@ -229,7 +229,7 @@ C# 保留执行、文件与 MCP 快照的权威。当前过渡期内 `ProjectWor
 `run.lookImage` 按 `stepId` 取一次全分辨率 PNG 和参考图，`run.lookSave` 走原生文件对话框保存带标记或
 原图。`run.lookSelect` 固定一帧，`run.lookLatest` 清除固定；失败步骤强制回到它自己的帧。步骤行的
 `hasLook` 由 `RunNode` 推出，`OutcomeKind` 保留引擎的稳定结局标记供页面着色，显示文字仍由
-`Outcome` 提供。运行调试页的宏列表、命令条、步骤、变量/取景检查器和日志共用同一份 `RunState` 快照；
+`Outcome` 提供。运行调试页的工作流列表、命令条、步骤、变量/取景检查器和日志共用同一份 `RunState` 快照；
 页面只保留一份由推送合并出的当前帧列表，历史归属和淘汰仍以 C# 的 `LookHistory` 为准。断点条件用
 `run.breakpointValue`：同一套 `ValuePickerViewModel`/`wg-value-editor` 打开和回写，
 `run.breakpointRule` 只写命中次数时保留原表达式。
@@ -244,7 +244,7 @@ C# 保留执行、文件与 MCP 快照的权威。当前过渡期内 `ProjectWor
 `strings.bundle` 时清掉同域 pending；所有发送串行。页面问话在无页时立即答否，页内应答超时也
 答否，删除、关闭或退出不会等一个不会到来的对话框。错误 `message` 由 `Strings` 生成，页面只
 显示，不自己拼英文。页面在 pointerdown/focusin/keydown 时经 `window.focus` 报告文本框焦点；
-`WebShellWindow` 结合 `IsActive` 实现 `ITriggerFocusProbe`，系统热键与宏启停键问的是活动窗口。
+`WebShellWindow` 结合 `IsActive` 实现 `ITriggerFocusProbe`，系统热键与工作流启停键问的是活动窗口。
 
 `webui/` 用 npm 构建（Vite + TypeScript + Lit + Fluent UI Web Components），产物是一个内联全部
 脚本与样式的 `index.html`，随程序输出与发布包一起走；开发用 `npm run dev` 起带 mock 宿主的

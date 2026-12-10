@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('宏列表的开关与卡片状态一致，拖动后按项目顺序保存', async ({ page }) => {
+test('工作流列表的开关与卡片状态一致，拖动后按项目顺序保存', async ({ page }) => {
   await page.goto('/?bridge=mock#macros');
   await expect(page.locator('wg-macros')).toBeVisible();
 

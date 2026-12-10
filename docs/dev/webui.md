@@ -88,21 +88,21 @@ features/<feature>/
   （命令请求可省略）。图编辑的 `graph.apply` 只传 `baseRevision` 与整份图；运行断点的
   `run.breakpointValue` 用 `kind` 区分 open/command/confirm/cancel，值命令仍是插入/摘除/换运算符/
   包裹/移动/常量输入。新增命令时扩展对应联合，不再加一条按字段拆的方法。
-- 图命令的返回值是 `graph.snapshot` 形状：`documentId`、单调 `revision`、当前图 JSON 与来源宏名；
+- 图命令的返回值是 `graph.snapshot` 形状：`documentId`、单调 `revision`、当前图 JSON 与来源工作流名；
   页面丢弃过期 revision 的应用结果。工作台关闭时宿主只问图的未保存状态，没有页签或 `editor.changed`
   事件。
 - 图快照带单调 `revision`（`graph.snapshot` 与 `graph.apply`），页面丢弃过期的应用结果；图页的
   独立文件打开与保存走浏览器自己的文件选择与下载，编辑命令串行执行，不与文件读写穿插。
-- 宏包图编辑走 `graph.openMacro`（`name` 为工程宏名，`path` 为 `.wgmacro` 路径）与
-  `graph.saveMacro`；保存请求携带整份图，宿主校验后用 `IPackageStore` 写回宏所在包。没有
-  `path` 的工程宏保存沿用当前工程路径。
+- 工作流包图编辑走 `graph.openMacro`（`name` 为工程工作流名，`path` 为 `.wgmacro` 路径）与
+  `graph.saveMacro`；保存请求携带整份图，宿主校验后用 `IPackageStore` 写回工作流所在包。没有
+  `path` 的工程工作流保存沿用当前工程路径。
 - 动作名称走 `graph.actions`：宿主按当前语言给出每个可用动作的 key、名称与分组（隐藏与退役动作不在
   其中），页面只在需要时取一次，语言切换时再取；页面不自带动作名字表。
 - 画布现状走 `graph.current`：页面在最后一次改动后把整份图推给宿主，宿主把它当作当前文档并置脏，退出路径
   因此知道有未保存的修改；MCP 读到的也是这一份。页面自己另记一份「有没有未保存修改」，用来拒绝打开别的文档。
 - 保存没有位置时宿主答 `NeedsPath`（不是 `BadArgument`）：页面读成「问人要位置」，弹出保存对话框再试；
-  取消对话框不写任何东西。新建宏写成自己的包，位置已被占用时拒绝而不是覆盖。
-- 工作台关闭时宿主只问图的未保存状态；图页没有页签与宏文档，也没有 `editor.leaveAsked` 通道，
+  取消对话框不写任何东西。新建工作流写成自己的包，位置已被占用时拒绝而不是覆盖。
+- 工作台关闭时宿主只问图的未保存状态；图页没有页签与工作流文档，也没有 `editor.leaveAsked` 通道，
   问题由 web 提示层承接。
 - 桥命令按聚合记录：新增图或运行命令时扩展现有联合，不再加按字段拆的旧 `editor.*` 方法。
 - 状态类推送在服务端按事件名合并；日志等流式事件必须传 `BridgePushMode.All`，否则中间值会被
@@ -185,7 +185,7 @@ ESLint（`src/**/*.ts`）：
 
 1. 在 `shared/navigation/router.ts` 加路由，在 `app/shell.ts` 的 `renderRoute` 接页面。空 hash 与旧
    `#home` 都落到 `macros`；页面切换走异步 `go()`，需要拦下离开时用 `setNavigationGuard`，编辑器用它
-   询问未保存的宏。
+   询问未保存的工作流。
 2. 导航项由 `Shell.<Route>` 键驱动；在 `Strings` 两种语言补键。
 3. 在 `features/<name>/` 建 page；需要状态时先想清楚是本地还是跨组件。
 4. 加一条 e2e 冒烟；文案键由 `WebUiBoundaryTests` 对账。

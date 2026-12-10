@@ -44,7 +44,7 @@ test('文字识别模型可以从设置页下载', async ({ page }) => {
 });
 
 test('设置开在页面上方，关闭后回到原页面', async ({ page }) => {
-  await page.locator('wg-nav .activity button[aria-label="公共宏库"]').click();
+  await page.locator('wg-nav .activity button[aria-label="公共 Subflow 库"]').click();
   await expect(page.locator('wg-library')).toBeVisible();
   await page.locator('wg-nav .activity button[aria-label="设置"]').click();
 
@@ -151,10 +151,10 @@ test('文件菜单先吃 Esc，再按一次才关设置窗口', async ({ page })
   await expect(window).toBeVisible();
 
   await page.locator('wg-titlebar .menu', { hasText: '文件' }).getByRole('button', { name: '文件' }).click();
-  await expect(page.getByRole('menuitem', { name: '打开宏项目' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: '打开工作流项目' })).toBeVisible();
 
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('menuitem', { name: '打开宏项目' })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: '打开工作流项目' })).toHaveCount(0);
   await expect(window).toBeVisible();
 
   await page.keyboard.press('Escape');

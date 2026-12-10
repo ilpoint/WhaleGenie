@@ -208,7 +208,7 @@ export class MockTransport implements BridgeTransport {
         case 'library.create':
           this.libraryEntries = [...this.libraryEntries, {
             id: 'library-' + String(this.libraryEntries.length + 1),
-            name: '公共宏 ' + String(this.libraryEntries.length + 1),
+            name: '公共 Subflow ' + String(this.libraryEntries.length + 1),
             version: 1,
             description: '',
           }];
