@@ -35,10 +35,11 @@ describe('node parameter panel model', () => {
   it('lists the value fields of the node and the rows that name its results', () => {
     const fields = parameterFields(document(), 'repeat');
 
-    // `body` is a child list: it is not a value a text box can hold, so it is not a field at all.
-    expect(fields.map((field) => field.name)).toEqual(['times', 'intervalMs', 'returns']);
+    // `body` is a child list: it is a row that opens a graph of its own, not a value a box can hold.
+    expect(fields.map((field) => field.name)).toEqual(['times', 'intervalMs', 'returns', 'body']);
     expect(fields[0]).toMatchObject({ shape: 'Number', required: true, value: 2, valued: true });
     expect(fields[2]).toMatchObject({ shape: 'Rows', rows: 'returns', resultKeys: ['ended'], valued: false });
+    expect(fields[3]).toMatchObject({ shape: 'Steps', child: true, valued: false });
   });
 
   it('offers no result rows for an action that hands nothing back', () => {

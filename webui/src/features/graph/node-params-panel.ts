@@ -179,6 +179,18 @@ export class NodeParamsPanel extends LitElement {
       `;
     }
 
+    if (field.child) {
+      return html`
+        <div class="field">
+          <label>${field.name}</label>
+          <div class="control">
+            <button type="button" data-action="edit-list" data-field=${field.name}
+              @click=${() => this.emitList(field.name)}>${t('Graph.EditSubgraph')}</button>
+          </div>
+        </div>
+      `;
+    }
+
     return html`
       <div class="field">
         <label for=${field.name}>${field.name}</label>
@@ -299,6 +311,11 @@ export class NodeParamsPanel extends LitElement {
   /** Asks the workbench to arm or disarm this node's breakpoint in the run. */
   private emitBreakpoint(): void {
     this.dispatchEvent(new CustomEvent('breakpoint-toggle'));
+  }
+
+  /** Asks the workbench to open this child list as a graph of its own. */
+  private emitList(name: string): void {
+    this.dispatchEvent(new CustomEvent('param-list', { detail: { name } }));
   }
 
   private close(): void {

@@ -166,6 +166,20 @@ describe('graph validation', () => {
 
     expect(validateGraph(graph)).toEqual([]);
   });
+
+  it('a problem inside a child list names the lists to walk into', () => {
+    const graph = empty('if1');
+    const branch = node('if1', 'control.if');
+    branch.params = { condition: 'true' };
+    branch.lists['then'] = empty('');
+    graph.nodes = [branch, node('b')];
+
+    const found = validateGraph(graph).find((problem) => problem.detail === 'graph/if1/then');
+
+    expect(found?.code).toBe(GraphProblemCode.EntryMissing);
+    expect(found?.path).toEqual([{ nodeId: 'if1', list: 'then' }]);
+    expect(validateGraph(graph).find((problem) => problem.detail === 'graph')?.path).toEqual([]);
+  });
 });
 
 function encode(id: string, named = true): GraphNode {

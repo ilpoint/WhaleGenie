@@ -10,8 +10,8 @@ import { ActionNames } from './graph-actions.js';
 import { addNode } from './graph-commands.js';
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
 import { validateGraph, type GraphProblem } from './graph-validation.js';
-import type { GraphDocument } from './graph-model.js';
-import './graph-workbench.js';
+import type { GraphDocument, GraphPathStep } from './graph-model.js';
+import './graph-workbench-element.js';
 import './graph-problems-panel.js';
 
 /**
@@ -278,15 +278,15 @@ export class WgGraphPage extends LitElement {
     this.problem = event.detail === null ? '' : bridgeMessage(event.detail, t('Graph.ValueFailed'));
   }
 
-  private onProblemFocus(event: CustomEvent<{ nodeId: string; edgeId: string }>): void {
+  private onProblemFocus(event: CustomEvent<{ nodeId: string; edgeId: string; path?: GraphPathStep[] }>): void {
     const nodeId = event.detail.nodeId;
     if (nodeId.length === 0) {
       return;
     }
 
     const workbench = this.renderRoot.querySelector('wg-graph-workbench') as
-      (Element & { revealNode?: (id: string) => void }) | null;
-    workbench?.revealNode?.(nodeId);
+      (Element & { revealNode?: (id: string, path?: GraphPathStep[]) => void }) | null;
+    workbench?.revealNode?.(nodeId, event.detail.path ?? []);
   }
 
   private onHistory(event: CustomEvent<{ canUndo: boolean; canRedo: boolean }>): void {

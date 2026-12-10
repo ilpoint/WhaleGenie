@@ -1,5 +1,5 @@
 import { ACTION_SEMANTICS, type GeneratedActionSemantics } from './action-semantics.generated.js';
-import type { GraphDocument, GraphEdge, GraphNode } from './graph-model.js';
+import type { GraphDocument, GraphEdge, GraphNode, GraphPathStep } from './graph-model.js';
 
 /**
  * The browser-side counterpart of GraphValidator: same rules, same names. It is a UX gate; the
@@ -36,6 +36,8 @@ export interface GraphProblem {
   nodeId: string;
   edgeId: string;
   detail: string;
+  /** The child lists to walk into before the node or edge is on the canvas; empty at the top level. */
+  path: GraphPathStep[];
 }
 
 const EXEC = 'exec';
@@ -72,45 +74,54 @@ function compatible(left: string, right: string): boolean {
 
 export function validateGraph(graph: GraphDocument): GraphProblem[] {
   const problems: GraphProblem[] = [];
-  walk(graph, 'graph', problems);
+  walk(graph, [], problems);
   return problems;
 }
 
 function problem(code: GraphProblemCodeValue, values: Partial<GraphProblem> = {}): GraphProblem {
-  return { code, nodeId: '', edgeId: '', detail: '', ...values };
+  return { code, nodeId: '', edgeId: '', detail: '', path: [], ...values };
 }
 
-function walk(graph: GraphDocument, path: string, problems: GraphProblem[]): void {
+/** Where a graph sits, as the words a problem carries: `graph/n1/then`. */
+function where(path: readonly GraphPathStep[]): string {
+  return ['graph', ...path.flatMap((step) => [step.nodeId, step.list])].join('/');
+}
+
+function walk(graph: GraphDocument, path: GraphPathStep[], problems: GraphProblem[]): void {
   const byId = new Map<string, GraphNode>();
   for (const node of graph.nodes) {
     if (byId.has(node.id)) {
-      problems.push(problem(GraphProblemCode.DuplicateNodeId, { nodeId: node.id, detail: path }));
+      problems.push(problem(GraphProblemCode.DuplicateNodeId, { nodeId: node.id, detail: where(path), path }));
     } else {
       byId.set(node.id, node);
     }
   }
 
   if (graph.entry.length === 0) {
-    problems.push(problem(GraphProblemCode.EntryMissing, { detail: path }));
+    problems.push(problem(GraphProblemCode.EntryMissing, { detail: where(path), path }));
   } else if (!byId.has(graph.entry)) {
-    problems.push(problem(GraphProblemCode.EntryNotInGraph, { nodeId: graph.entry, detail: path }));
+    problems.push(problem(GraphProblemCode.EntryNotInGraph, {
+      nodeId: graph.entry, detail: where(path), path,
+    }));
   }
 
   const edgeIds = new Set<string>();
   for (const edge of graph.edges) {
     if (edgeIds.has(edge.id)) {
-      problems.push(problem(GraphProblemCode.DuplicateEdgeId, { edgeId: edge.id, detail: path }));
+      problems.push(problem(GraphProblemCode.DuplicateEdgeId, { edgeId: edge.id, detail: where(path), path }));
     }
 
     edgeIds.add(edge.id);
-    checkEdge(edge, byId, graph, problems);
+    checkEdge(edge, byId, graph, problems, path);
   }
 
   const hasIncoming = new Set(
     graph.edges.filter((edge) => edge.kind === EXEC).map((edge) => edge.to.node),
   );
   if (graph.entry.length > 0 && hasIncoming.has(graph.entry)) {
-    problems.push(problem(GraphProblemCode.EntryHasIncoming, { nodeId: graph.entry, detail: path }));
+    problems.push(problem(GraphProblemCode.EntryHasIncoming, {
+      nodeId: graph.entry, detail: where(path), path,
+    }));
   }
 
   const dataTargets = new Set(
@@ -119,26 +130,26 @@ function walk(graph: GraphDocument, path: string, problems: GraphProblem[]): voi
 
   for (const [id, node] of byId) {
     if (id !== graph.entry && !hasIncoming.has(id)) {
-      problems.push(problem(GraphProblemCode.NoIncomingExec, { nodeId: id, detail: path }));
+      problems.push(problem(GraphProblemCode.NoIncomingExec, { nodeId: id, detail: where(path), path }));
     }
 
-    checkNode(node, dataTargets, path, problems);
+    checkNode(node, dataTargets, problems, path);
   }
 
   if (hasCycle(graph, byId)) {
-    problems.push(problem(GraphProblemCode.Cycle, { detail: path }));
+    problems.push(problem(GraphProblemCode.Cycle, { detail: where(path), path }));
   }
 }
 
 function checkNode(
   node: GraphNode,
   dataTargets: Set<string>,
-  path: string,
   problems: GraphProblem[],
+  path: GraphPathStep[],
 ): void {
   const action = ACTION_SEMANTICS[node.type];
   if (!action) {
-    problems.push(problem(GraphProblemCode.UnknownAction, { nodeId: node.id, detail: node.type }));
+    problems.push(problem(GraphProblemCode.UnknownAction, { nodeId: node.id, detail: node.type, path }));
     return;
   }
 
@@ -150,11 +161,13 @@ function checkNode(
     const supplied = Object.hasOwn(node.params, parameter.name)
       || dataTargets.has(`${node.id}\0${PARAM}${parameter.name}`);
     if (!supplied) {
-      problems.push(problem(GraphProblemCode.MissingParameter, { nodeId: node.id, detail: parameter.name }));
+      problems.push(problem(GraphProblemCode.MissingParameter, {
+        nodeId: node.id, detail: parameter.name, path,
+      }));
     }
   }
 
-  checkParameterValues(node, action, problems);
+  checkParameterValues(node, action, problems, path);
 
   const lists = new Map(
     action.parameters.filter((parameter) => parameter.shape === 'Steps').map((parameter) => [parameter.name, parameter]),
@@ -162,19 +175,20 @@ function checkNode(
   for (const [name, child] of Object.entries(node.lists)) {
     const list = lists.get(name);
     if (!list) {
-      problems.push(problem(GraphProblemCode.UnknownChildList, { nodeId: node.id, detail: name }));
+      problems.push(problem(GraphProblemCode.UnknownChildList, { nodeId: node.id, detail: name, path }));
     } else if (list.children.length > 0) {
       for (const childNode of child.nodes) {
         if (!list.children.includes(childNode.type)) {
           problems.push(problem(GraphProblemCode.ChildActionNotAllowed, {
             nodeId: childNode.id,
             detail: `${name}:${childNode.type}`,
+            path,
           }));
         }
       }
     }
 
-    walk(child, `${path}/${node.id}/${name}`, problems);
+    walk(child, [...path, { nodeId: node.id, list: name }], problems);
   }
 }
 
@@ -182,6 +196,7 @@ function checkParameterValues(
   node: GraphNode,
   action: GeneratedActionSemantics,
   problems: GraphProblem[],
+  path: GraphPathStep[],
 ): void {
   for (const parameter of action.parameters) {
     if (!Object.hasOwn(node.params, parameter.name)) {
@@ -192,7 +207,9 @@ function checkParameterValues(
     if (parameter.options.length > 0
       && typeof value === 'string'
       && !parameter.options.includes(value)) {
-      problems.push(problem(GraphProblemCode.BadOption, { nodeId: node.id, detail: parameter.name }));
+      problems.push(problem(GraphProblemCode.BadOption, {
+        nodeId: node.id, detail: parameter.name, path,
+      }));
     }
 
     if (parameter.shape === 'Number' && typeof value === 'number') {
@@ -200,39 +217,49 @@ function checkParameterValues(
       const minimum = parameter.minimum ?? bounds.min;
       const maximum = parameter.maximum ?? bounds.max;
       if (value < minimum || value > maximum) {
-        problems.push(problem(GraphProblemCode.BadNumber, { nodeId: node.id, detail: parameter.name }));
+        problems.push(problem(GraphProblemCode.BadNumber, {
+          nodeId: node.id, detail: parameter.name, path,
+        }));
       }
     }
   }
 }
 
-function checkEdge(edge: GraphEdge, byId: Map<string, GraphNode>, graph: GraphDocument, problems: GraphProblem[]): void {
+function checkEdge(
+  edge: GraphEdge,
+  byId: Map<string, GraphNode>,
+  graph: GraphDocument,
+  problems: GraphProblem[],
+  path: GraphPathStep[],
+): void {
   if (!byId.has(edge.from.node) || !byId.has(edge.to.node)) {
     problems.push(problem(GraphProblemCode.EdgeEndpointMissing, {
       edgeId: edge.id,
       detail: `${edge.from.node} -> ${edge.to.node}`,
+      path,
     }));
     return;
   }
 
   if (edge.kind === EXEC) {
-    checkExecEdge(edge, problems);
+    checkExecEdge(edge, problems, path);
     return;
   }
 
   if (edge.kind === DATA) {
-    checkDataEdge(edge, byId, graph, problems);
+    checkDataEdge(edge, byId, graph, problems, path);
     return;
   }
 
-  problems.push(problem(GraphProblemCode.UnknownEdgeKind, { edgeId: edge.id, detail: edge.kind }));
+  problems.push(problem(GraphProblemCode.UnknownEdgeKind, { edgeId: edge.id, detail: edge.kind, path }));
 }
 
-function checkExecEdge(edge: GraphEdge, problems: GraphProblem[]): void {
+function checkExecEdge(edge: GraphEdge, problems: GraphProblem[], path: GraphPathStep[]): void {
   if (edge.from.port !== EXEC_OUT || edge.to.port !== EXEC_IN) {
     problems.push(problem(GraphProblemCode.ExecPort, {
       edgeId: edge.id,
       detail: `${edge.from.port} -> ${edge.to.port}`,
+      path,
     }));
   }
 }
@@ -242,11 +269,13 @@ function checkDataEdge(
   byId: Map<string, GraphNode>,
   graph: GraphDocument,
   problems: GraphProblem[],
+  path: GraphPathStep[],
 ): void {
   if (!edge.from.port.startsWith(RESULT) || !edge.to.port.startsWith(PARAM)) {
     problems.push(problem(GraphProblemCode.DataPort, {
       edgeId: edge.id,
       detail: `${edge.from.port} -> ${edge.to.port}`,
+      path,
     }));
     return;
   }
@@ -264,6 +293,7 @@ function checkDataEdge(
     problems.push(problem(GraphProblemCode.DataPort, {
       edgeId: edge.id,
       detail: `${edge.from.port} -> ${edge.to.port}`,
+      path,
     }));
     return;
   }
@@ -274,6 +304,7 @@ function checkDataEdge(
     problems.push(problem(GraphProblemCode.DataSourceOrder, {
       edgeId: edge.id,
       detail: `${edge.from.node} -> ${edge.to.node}`,
+      path,
     }));
   }
 
@@ -283,6 +314,7 @@ function checkDataEdge(
       nodeId: sourceNode.id,
       edgeId: edge.id,
       detail: resultKey,
+      path,
     }));
   }
 
@@ -290,6 +322,7 @@ function checkDataEdge(
     problems.push(problem(GraphProblemCode.DataTypeMismatch, {
       edgeId: edge.id,
       detail: `${sourceReturn.type} -> ${targetParameter.shape}`,
+      path,
     }));
   }
 }

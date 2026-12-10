@@ -15,6 +15,8 @@ export interface ParamField {
   value: unknown;
   /** True when the shared value window can edit this field: it holds one whole value. */
   valued: boolean;
+  /** Set on a child list of a container: it is opened as a graph of its own, not edited here. */
+  child?: true;
   /** Set on the rows that name a node's results: they are edited as rows, not as a text box. */
   rows?: 'returns';
   /** The result keys the node can hand back, for those rows. */
@@ -55,8 +57,7 @@ export function parameterFields(document: GraphDocument, nodeId: string): ParamF
   );
 
   return action.parameters
-    .filter((parameter) => parameter.shape !== 'Steps'
-      && (parameter.shape !== 'Rows' || parameter.name === RETURNS))
+    .filter((parameter) => parameter.shape !== 'Rows' || parameter.name === RETURNS)
     .map((parameter) => ({
       name: parameter.name,
       shape: parameter.shape,
@@ -65,6 +66,7 @@ export function parameterFields(document: GraphDocument, nodeId: string): ParamF
       connected: connected.has(parameter.name),
       value: node.params[parameter.name],
       valued: VALUED.has(parameter.shape),
+      ...(parameter.shape === 'Steps' ? { child: true as const } : {}),
       ...(parameter.shape === 'Rows' && parameter.name === RETURNS
         ? { rows: 'returns' as const, resultKeys: action.returns.map((result) => result.key) }
         : {}),

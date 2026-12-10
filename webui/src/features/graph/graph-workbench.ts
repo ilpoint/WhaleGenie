@@ -1,19 +1,11 @@
-import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
-import { bridge } from '../../shared/bridge/bridge.js';
-import { GraphEditor } from './graph-editor.js';
-import { addNode } from './graph-commands.js';
+import { ACTION_SEMANTICS } from './action-semantics.generated.js';
+import { addNode, emptyGraph, listAt, replaceList } from './graph-commands.js';
 import { GraphUndoStack } from './graph-undo.js';
 import { editNodeParams, parameterFields, type ParamField } from './node-params.js';
-import type { ActionNames } from './graph-actions.js';
 import { validateGraph, type GraphProblem } from './graph-validation.js';
 import { highlightFromSteps, type NodeHighlight } from './run-highlight.js';
-import { GraphValueController } from './graph-value.js';
-import type { GraphDocument } from './graph-model.js';
-import type { EditorValueSnapshot } from '../../shared/bridge/protocol.js';
-import type { RunNode, RunState } from '../../shared/bridge/generated/types.js';
-import '../../shared/value-editor/value-editor.js';
-import './node-params-panel.js';
+import type { GraphDocument, GraphPathStep } from './graph-model.js';
+import type { RunNode } from '../../shared/bridge/generated/types.js';
 
 /**
  * The canvas surface the workbench drives. `GraphEditor` is the production adapter; a test hands
@@ -35,7 +27,7 @@ export interface GraphWorkbenchHooks {
 }
 
 /** The rows of one run, as one string: a different list means the run may be holding another macro. */
-function rowKey(steps: readonly RunNode[]): string {
+export function rowKey(steps: readonly RunNode[]): string {
   return steps.map((step) => step.id).join('|');
 }
 
@@ -56,12 +48,16 @@ export function breakpointState(steps: readonly RunNode[], loaded: string, macro
  * The graph page behind the canvas: one document history, the validation problems of the current
  * graph and the parameter fields of the selected node. It owns no DOM, so the page and its tests are
  * the same object seen through a different canvas.
+ *
+ * A container's child list is opened on the same canvas: `path` says how deep the canvas is, the
+ * history still holds the whole macro, and every edit is merged back into it before it is pushed.
  */
 export class GraphWorkbench {
   private readonly history: GraphUndoStack;
   private readonly canvas: WorkbenchCanvas;
   private readonly hooks: GraphWorkbenchHooks;
   private selectedId: string | null = null;
+  private path: GraphPathStep[] = [];
   private suppress = false;
   private gesture = false;
   private stepped = false;
@@ -83,8 +79,19 @@ export class GraphWorkbench {
     this.reload(initial);
   }
 
+  /** The whole macro, whatever the canvas is showing. */
   get document(): GraphDocument {
     return this.history.document;
+  }
+
+  /** The graph the canvas is showing: the macro, or the subgraph the path leads to. */
+  get shown(): GraphDocument {
+    return listAt(this.history.document, this.path) ?? this.history.document;
+  }
+
+  /** How deep the canvas is; empty at the top level. */
+  get trail(): readonly GraphPathStep[] {
+    return this.path;
   }
 
   get canUndo(): boolean {
@@ -105,18 +112,18 @@ export class GraphWorkbench {
 
   /** The field rows of the selected node, or nothing while no node is picked. */
   get params(): ParamField[] {
-    return this.selectedId === null ? [] : parameterFields(this.history.document, this.selectedId);
+    return this.selectedId === null ? [] : parameterFields(this.shown, this.selectedId);
   }
 
-  /** Adds one action node at a free spot; the first node becomes the graph entry. */
+  /** Adds one action node at a free spot; the first node becomes the entry of the graph it joins. */
   addNode(type: string, title = ''): void {
-    const document = this.history.document;
+    const document = this.shown;
     let index = document.nodes.length + 1;
     while (document.nodes.some((node) => node.id === `n${index}`)) {
       index++;
     }
 
-    const next = addNode(document, {
+    this.commit(addNode(document, {
       id: `n${index}`,
       type,
       title,
@@ -125,10 +132,7 @@ export class GraphWorkbench {
       params: {},
       meta: {},
       lists: {},
-    });
-    this.history.push(next);
-    this.reload(next);
-    this.hooks.changed?.(next);
+    }));
   }
 
   /** Picks a node for the parameter panel and reports its fields back. */
@@ -138,18 +142,47 @@ export class GraphWorkbench {
     return this.params;
   }
 
+  /**
+   * Opens a node's child list on the canvas. A list the action declares but the node does not have
+   * yet starts empty; that first step is an edit, so it can be undone like any other.
+   */
+  enter(nodeId: string, list: string): boolean {
+    const node = this.shown.nodes.find((candidate) => candidate.id === nodeId);
+    const declared = ACTION_SEMANTICS[node?.type ?? '']?.parameters
+      .some((parameter) => parameter.shape === 'Steps' && parameter.name === list) ?? false;
+    if (!node || !declared) {
+      return false;
+    }
+
+    const step: GraphPathStep = { nodeId, list };
+    if (!Object.hasOwn(node.lists, list)) {
+      this.push(replaceList(this.history.document, [...this.path, step], emptyGraph()));
+    }
+
+    this.path = [...this.path, step];
+    this.select(null);
+    this.reload(this.history.document);
+    return true;
+  }
+
+  /** Goes back up to a level of the path; 0 is the macro itself. */
+  goTo(depth: number): void {
+    this.path = this.path.slice(0, Math.max(0, depth));
+    this.select(null);
+    this.reload(this.history.document);
+  }
+
   /** Selects a node and brings it into view; a problem list points at one this way. */
-  focus(nodeId: string): void {
+  focus(nodeId: string, path: readonly GraphPathStep[] = []): void {
+    this.path = [...path];
+    this.reload(this.history.document);
     this.select(nodeId);
     this.canvas.focus(nodeId);
   }
 
   /** Applies edited parameter values; a value fed by a data edge is refused rather than shadowed. */
   applyParams(nodeId: string, values: Record<string, unknown>): void {
-    const next = editNodeParams(this.history.document, nodeId, values);
-    this.history.push(next);
-    this.reload(next);
-    this.hooks.changed?.(next);
+    this.commit(editNodeParams(this.shown, nodeId, values));
   }
 
   undo(): boolean {
@@ -188,322 +221,46 @@ export class GraphWorkbench {
     this.canvas.dispose();
   }
 
+  /** An edit that did not come from the canvas: it is merged into the macro and pushed as one step. */
+  private commit(shown: GraphDocument): void {
+    this.push(replaceList(this.history.document, this.path, shown));
+  }
+
+  private push(next: GraphDocument): void {
+    this.history.push(next);
+    this.reload(next);
+    this.hooks.changed?.(next);
+  }
+
   private accept(document: GraphDocument): void {
     if (this.suppress) {
       return;
     }
 
+    const next = replaceList(this.history.document, this.path, document);
     // A drag reports a change for every step it takes; the whole gesture is one undo step.
     if (this.gesture && this.stepped) {
-      this.history.replace(document);
+      this.history.replace(next);
     } else {
-      this.history.push(document);
+      this.history.push(next);
       this.stepped = this.gesture;
     }
 
-    this.hooks.changed?.(document);
+    this.hooks.changed?.(next);
   }
 
   private reload(document: GraphDocument): void {
+    // An undo can take away the node a level was opened from: the canvas falls back to the
+    // deepest level that is still there rather than showing nothing.
+    while (this.path.length > 0 && listAt(document, this.path) === null) {
+      this.path = this.path.slice(0, -1);
+    }
+
     this.suppress = true;
     try {
-      this.canvas.sync(document);
+      this.canvas.sync(this.shown);
     } finally {
       this.suppress = false;
     }
-  }
-}
-
-/**
- * The graph editing page element. It builds a `GraphEditor` on the canvas host and hands the
- * document to the controller above; a host that wants the graph listens for `graph-change` and
- * `node-selected`. Mounting the canvas is deferred so importing the controller never loads it.
- */
-@customElement('wg-graph-workbench')
-export class WgGraphWorkbench extends LitElement {
-  @property({ attribute: false }) initial: GraphDocument | null = null;
-
-  @property({ attribute: false }) names: ActionNames | null = null;
-
-  /** The macro this page edits, or empty for a loose graph file; the run loads macros by name. */
-  @property({ attribute: false }) macro = '';
-
-  @state()
-  private fields: ParamField[] = [];
-
-  @state()
-  private value: EditorValueSnapshot | null = null;
-
-  @state()
-  private steps: RunNode[] = [];
-
-  @state()
-  private runLoaded = '';
-
-  private workbench: GraphWorkbench | null = null;
-  private editor: GraphEditor | null = null;
-  private values: GraphValueController | null = null;
-  private selectedId: string | null = null;
-  private stepKey = '';
-  private stopRun: (() => void) | null = null;
-  private stopChanged: (() => void) | null = null;
-  private stopTheme: (() => void) | null = null;
-
-  static styles = css`
-    :host {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      height: 100%;
-      min-height: 0;
-    }
-    .canvas {
-      width: 100%;
-      height: 100%;
-      min-width: 0;
-    }
-    .params {
-      width: 280px;
-      height: 100%;
-      overflow: auto;
-      border-left: 1px solid var(--colorNeutralStroke2);
-    }
-  `;
-
-  /** The page's action palette adds through the same workbench history as a canvas edit. */
-  addNode(type: string, title = ''): void {
-    this.workbench?.addNode(type, title);
-  }
-
-  /** Brings a node into view and opens its parameters; the page calls this from a problem. */
-  revealNode(nodeId: string): void {
-    this.workbench?.focus(nodeId);
-  }
-
-  get canUndo(): boolean {
-    return this.workbench?.canUndo ?? false;
-  }
-
-  get canRedo(): boolean {
-    return this.workbench?.canRedo ?? false;
-  }
-
-  undo(): boolean {
-    const done = this.workbench?.undo() ?? false;
-    this.announce();
-    return done;
-  }
-
-  redo(): boolean {
-    const done = this.workbench?.redo() ?? false;
-    this.announce();
-    return done;
-  }
-
-  protected firstUpdated(): void {
-    void this.mount();
-  }
-
-  protected updated(changed: PropertyValues): void {
-    // The names the titles show arrived or the language changed: redraw what the canvas shows.
-    if (changed.has('names') && this.workbench) {
-      this.workbench.refresh();
-    }
-  }
-
-  disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.stopRun?.();
-    this.stopRun = null;
-    this.stopChanged?.();
-    this.stopChanged = null;
-    this.stopTheme?.();
-    this.stopTheme = null;
-    this.values?.close();
-    this.values = null;
-    this.workbench?.dispose();
-    this.workbench = null;
-    this.editor = null;
-  }
-
-  render() {
-    const breakpoint = breakpointState(this.steps, this.runLoaded, this.macro, this.selectedId);
-    return html`
-      <div class="canvas"></div>
-      ${this.fields.length > 0 ? html`
-        <aside class="params">
-          <wg-node-params .fields=${this.fields} .label=${this.selectedLabel}
-            .armed=${breakpoint.armed} .canBreak=${breakpoint.canBreak} .needsRun=${!breakpoint.holds}
-            @param-change=${this.onParamChange} @param-value=${this.onParamValue}
-            @breakpoint-toggle=${this.onBreakpointToggle}
-            @close=${this.onClose}></wg-node-params>
-        </aside>
-      ` : nothing}
-      <wg-value-editor .snapshot=${this.value}
-        .onCommand=${(action: string, params?: Record<string, unknown>) =>
-          void this.attempt(() => this.values?.command(action, params ?? {}) ?? Promise.resolve())}
-        .onConfirm=${() => void this.attempt(() => this.values?.confirm() ?? Promise.resolve())}
-        .onCancel=${() => void this.attempt(() => this.values?.cancel() ?? Promise.resolve())}></wg-value-editor>
-    `;
-  }
-
-  private async mount(): Promise<void> {
-    const host = this.renderRoot.querySelector<HTMLElement>('.canvas');
-    const initial = this.initial;
-    if (!host || !initial) {
-      return;
-    }
-
-    const editor = new GraphEditor(host);
-    editor.setDisplayName((type) => this.names?.nameOf(type) ?? type);
-    this.editor = editor;
-    this.values = new GraphValueController(
-      (nodeId, name, value) => this.workbench?.applyParams(nodeId, { [name]: value }),
-      () => {
-        this.value = this.values?.snapshot ?? null;
-      },
-    );
-    this.workbench = new GraphWorkbench(editor, initial, {
-      changed: (document) => {
-        this.refreshFields();
-        this.announce();
-        this.dispatchEvent(new CustomEvent('graph-change', { detail: document }));
-      },
-      selected: (nodeId) => {
-        this.selectedId = nodeId;
-        this.refreshFields();
-        this.dispatchEvent(new CustomEvent('node-selected', { detail: nodeId }));
-      },
-    });
-    this.announce();
-    this.followRun();
-  }
-
-  /**
-   * The run panel's rows outline the nodes they belong to, and a theme change repaints them: both
-   * arrive as host events, so the canvas follows them without the page having to relay anything.
-   */
-  private followRun(): void {
-    this.stopRun = bridge.value.on('run.steps', (steps) => {
-      void this.followSteps(steps);
-    });
-    // A load answers its caller and leaves the rows alone, so the page learns which macro the run
-    // holds from the state push that follows it.
-    this.stopChanged = bridge.value.on('run.changed', (state) => {
-      if ((state.loaded ?? '') !== this.runLoaded) {
-        void this.loadRunState();
-      }
-    });
-    this.stopTheme = bridge.value.on('theme.changed', () => {
-      this.editor?.applyTheme();
-    });
-    void this.loadRunState();
-  }
-
-  /** A run that is already going when the page opens still outlines its node. */
-  private async loadRunState(): Promise<void> {
-    try {
-      const state = await bridge.value.call<RunState>('run.state');
-      this.steps = state.steps ?? [];
-      this.runLoaded = state.loaded ?? '';
-      this.stepKey = rowKey(this.steps);
-      this.workbench?.setRun(this.steps);
-    } catch {
-      // No run to show yet; the first run.steps event paints the canvas.
-    }
-  }
-
-  /**
-   * The rows arrive on every step of a run. Which macro they belong to is only worth asking when
-   * the list itself changed: a load replaces it, a step through the same macro does not.
-   */
-  private async followSteps(steps: RunNode[]): Promise<void> {
-    this.steps = steps;
-    this.workbench?.setRun(steps);
-    if (rowKey(steps) !== this.stepKey) {
-      await this.loadRunState();
-    }
-  }
-
-  /** Arms or disarms the selected node's breakpoint in the run this page's macro is loaded into. */
-  private onBreakpointToggle(): void {
-    const id = this.selectedId;
-    if (id === null) {
-      return;
-    }
-
-    void this.attempt(async () => {
-      const state = await bridge.value.call<RunState>('run.breakpoint', { id });
-      this.steps = state.steps ?? [];
-      this.stepKey = rowKey(this.steps);
-      this.workbench?.setRun(this.steps);
-    });
-  }
-
-  /** Tells the page what the history can do now, so its undo and redo buttons stay honest. */
-  private announce(): void {
-    this.dispatchEvent(new CustomEvent('history-change', {
-      detail: { canUndo: this.canUndo, canRedo: this.canRedo },
-    }));
-  }
-
-  private get selectedLabel(): string {
-    const node = this.workbench?.document.nodes.find((candidate) => candidate.id === this.selectedId);
-    if (!node) {
-      return '';
-    }
-
-    if (node.title.length > 0) {
-      return node.title;
-    }
-
-    return this.names?.nameOf(node.type) ?? node.type;
-  }
-
-  private refreshFields(): void {
-    this.fields = this.workbench?.params ?? [];
-  }
-
-  private onParamChange(event: CustomEvent<{ name: string; value: unknown }>): void {
-    if (this.selectedId === null) {
-      return;
-    }
-
-    this.workbench?.applyParams(this.selectedId, { [event.detail.name]: event.detail.value });
-  }
-
-  /** The panel asked for the value window on one field of the selected node. */
-  private onParamValue(event: CustomEvent<{ name: string }>): void {
-    const node = this.workbench?.document.nodes.find((candidate) => candidate.id === this.selectedId);
-    const field = this.fields.find((candidate) => candidate.name === event.detail.name);
-    if (!node || !field) {
-      return;
-    }
-
-    void this.attempt(() => this.values?.open({
-      nodeId: node.id,
-      type: node.type,
-      name: field.name,
-      value: field.value,
-    }) ?? Promise.resolve());
-  }
-
-  /** One window command; the host's refusal becomes a notice the page shows. */
-  private async attempt(work: () => Promise<void>): Promise<void> {
-    try {
-      await work();
-      this.dispatchEvent(new CustomEvent('graph-notice', { detail: null }));
-    } catch (error) {
-      this.dispatchEvent(new CustomEvent('graph-notice', { detail: error }));
-    }
-  }
-
-  private onClose(): void {
-    this.workbench?.select(null);
-  }
-}
-
-declare global {
-  interface HTMLElementTagNameMap {
-    'wg-graph-workbench': WgGraphWorkbench;
   }
 }

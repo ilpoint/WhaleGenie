@@ -3,7 +3,7 @@ import { pointsAt, problemText, problemWords } from '../src/features/graph/graph
 import { GraphProblemCode, type GraphProblem } from '../src/features/graph/graph-validation.js';
 
 function problem(overrides: Partial<GraphProblem> & Pick<GraphProblem, 'code'>): GraphProblem {
-  return { nodeId: '', edgeId: '', detail: '', ...overrides };
+  return { nodeId: '', edgeId: '', detail: '', path: [], ...overrides };
 }
 
 describe('problem wording', () => {

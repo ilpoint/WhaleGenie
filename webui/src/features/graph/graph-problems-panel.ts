@@ -84,7 +84,7 @@ export class GraphProblemsPanel extends LitElement {
 
   private point(problem: GraphProblem): void {
     this.dispatchEvent(new CustomEvent('problem-focus', {
-      detail: { nodeId: problem.nodeId, edgeId: problem.edgeId },
+      detail: { nodeId: problem.nodeId, edgeId: problem.edgeId, path: problem.path },
     }));
   }
 }

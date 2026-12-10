@@ -49,6 +49,12 @@ export interface GraphDocument {
   viewport: GraphViewport;
 }
 
+/** One step into a document: the child list of a node. A path of these leads to a subgraph. */
+export interface GraphPathStep {
+  nodeId: string;
+  list: string;
+}
+
 export class GraphFormatError extends Error {
   constructor(message: string) {
     super(message);

@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   addEdge,
   addNode,
+  emptyGraph,
+  listAt,
   moveNode,
   removeEdge,
   removeNode,
+  replaceList,
   updateParams,
 } from '../src/features/graph/graph-commands.js';
 import type { GraphDocument, GraphNode } from '../src/features/graph/graph-model.js';
@@ -19,6 +22,27 @@ function empty(): GraphDocument {
 }
 
 describe('graph commands', () => {
+  it('finds the subgraph a path leads to, and nothing when a step is not there', () => {
+    const inner = addNode(emptyGraph(), node('x'));
+    const outer = addNode(emptyGraph(), { ...node('if1'), type: 'control.if', lists: { then: inner } });
+
+    expect(listAt(outer, [])).toBe(outer);
+    expect(listAt(outer, [{ nodeId: 'if1', list: 'then' }])).toBe(inner);
+    expect(listAt(outer, [{ nodeId: 'if1', list: 'else' }])).toBeNull();
+    expect(listAt(outer, [{ nodeId: 'nope', list: 'then' }])).toBeNull();
+  });
+
+  it('replaces the subgraph at a path and creates a list that is not there yet', () => {
+    const outer = addNode(emptyGraph(), { ...node('if1'), type: 'control.if', lists: {} });
+    const inner = addNode(emptyGraph(), node('x'));
+
+    const written = replaceList(outer, [{ nodeId: 'if1', list: 'then' }], inner);
+
+    expect(listAt(written, [{ nodeId: 'if1', list: 'then' }])).toBe(inner);
+    expect(outer.nodes[0]?.lists).toEqual({});
+    expect(replaceList(outer, [], inner)).toBe(inner);
+  });
+
   it('sets the first added node as the entry', () => {
     const graph = addNode(empty(), node('a'));
     expect(graph.entry).toBe('a');

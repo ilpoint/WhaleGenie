@@ -15,7 +15,7 @@ strings.load({
 });
 
 function problem(overrides: Partial<GraphProblem> & Pick<GraphProblem, 'code'>): GraphProblem {
-  return { nodeId: '', edgeId: '', detail: '', ...overrides };
+  return { nodeId: '', edgeId: '', detail: '', path: [], ...overrides };
 }
 
 async function mount(problems: GraphProblem[]): Promise<GraphProblemsPanel> {
@@ -56,7 +56,7 @@ describe('graph problems panel', () => {
 
     panel.shadowRoot!.querySelector<HTMLButtonElement>('button')!.click();
 
-    expect(detail).toEqual({ nodeId: 'n3', edgeId: '' });
+    expect(detail).toEqual({ nodeId: 'n3', edgeId: '', path: [] });
   });
 
   it('offers no button for a problem that names nothing', async () => {

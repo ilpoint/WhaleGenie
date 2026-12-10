@@ -124,6 +124,19 @@ describe('node parameter panel', () => {
     expect(input?.value).toBe('{"name":"wait"}');
   });
 
+  it('offers a child list as a graph of its own', async () => {
+    const panel = await mount([field({ name: 'then', shape: 'Steps', child: true, valued: false })]);
+    const asked: unknown[] = [];
+    panel.addEventListener('param-list', (event) => {
+      asked.push((event as CustomEvent).detail);
+    });
+
+    expect(panel.shadowRoot!.querySelector('input#then')).toBeNull();
+    panel.shadowRoot!.querySelector<HTMLButtonElement>('button[data-action="edit-list"]')!.click();
+
+    expect(asked).toEqual([{ name: 'then' }]);
+  });
+
   it('arms a breakpoint only while the run holds this macro', async () => {
     const panel = await mount([field({})]);
     const toggled: unknown[] = [];

@@ -1,9 +1,54 @@
-import type { GraphDocument, GraphEdge, GraphNode } from './graph-model.js';
+import type { GraphDocument, GraphEdge, GraphNode, GraphPathStep } from './graph-model.js';
 
 /**
  * Pure edits on a graph document. Each returns a new document so the undo stack can keep the
  * previous one; nothing here touches the canvas or the bridge.
  */
+
+/** A graph with nothing in it, as a container's child list starts. */
+export function emptyGraph(): GraphDocument {
+  return { entry: '', nodes: [], edges: [], groups: [], viewport: { tx: 0, ty: 0, zoom: 1 } };
+}
+
+/** The subgraph a path leads to, or null when a step on the way is not there. */
+export function listAt(document: GraphDocument, path: readonly GraphPathStep[]): GraphDocument | null {
+  let current: GraphDocument = document;
+  for (const step of path) {
+    const child = current.nodes.find((node) => node.id === step.nodeId)?.lists[step.list];
+    if (!child) {
+      return null;
+    }
+
+    current = child;
+  }
+
+  return current;
+}
+
+/** The document with the subgraph at `path` replaced; a list that is not there yet is created. */
+export function replaceList(
+  document: GraphDocument,
+  path: readonly GraphPathStep[],
+  child: GraphDocument,
+): GraphDocument {
+  const [step, ...rest] = path;
+  if (!step) {
+    return child;
+  }
+
+  return {
+    ...document,
+    nodes: document.nodes.map((node) => node.id === step.nodeId
+      ? {
+        ...node,
+        lists: {
+          ...node.lists,
+          [step.list]: replaceList(node.lists[step.list] ?? emptyGraph(), rest, child),
+        },
+      }
+      : node),
+  };
+}
 
 export function addNode(document: GraphDocument, node: GraphNode): GraphDocument {
   if (document.nodes.some((item) => item.id === node.id)) {
