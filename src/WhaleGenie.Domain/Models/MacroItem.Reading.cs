@@ -95,6 +95,8 @@ public partial class MacroItem : ObservableObject, ILanguageAware
         }
         else if (node["steps"] is JsonArray steps)
         {
+            // A body handed over as a tree — a draft, an import — stays a tree while it is being
+            // worked on; it becomes a graph when it is written.
             foreach (var step in steps)
             {
                 if (step is JsonObject child)

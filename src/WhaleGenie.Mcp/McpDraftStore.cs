@@ -125,7 +125,7 @@ public sealed class McpDraft
     /// <summary>One macro as a client reads it: the body plus the triggers that point at it.</summary>
     public JsonObject MacroJson(MacroItem macro)
     {
-        var node = macro.ToJson();
+        var node = macro.ToTreeJson();
         node["triggers"] = new JsonArray(
             [.. Triggers.ForMacro(macro.Name).Select(entry => (JsonNode)entry.ToJson())]);
         return node;

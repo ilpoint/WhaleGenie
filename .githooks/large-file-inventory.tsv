@@ -137,7 +137,7 @@
 355	src/WhaleGenie.ValueEditing/Value/ValuePickerViewModel.Moving.cs	keep: 材料写入、删除与移动同属对形状的一次修改
 321	src/WhaleGenie.ValueEditing/Editor/ShapeTree.cs	keep: 形状树的查找、替换、插入与删除是同一组路径操作
 677	src/WhaleGenie.App/Bridge/ProjectBridge.cs	keep: 项目桥一域——状态信封、系统开关、文件操作与传送计划/写入是同一次任务的读取集
-370	tests/WhaleGenie.Tests/PackageTransferTests.cs	keep: 导入/导出同一个域的用例集（计划、勾选、冲突、库落点、包种类），夹具与断言共享同一份临时包
+381	tests/WhaleGenie.Tests/PackageTransferTests.cs	keep: 导入/导出同一个域的用例集（计划、勾选、冲突、库落点、包种类），夹具与断言共享同一份临时包
 679	tests/WhaleGenie.Tests/ProjectBridgeTests.cs	keep: 项目桥一个域的用例集（状态、启停、文件、问话、传送），夹具与断言共享一份读写管道
 481	src/WhaleGenie/Runtime/TriggerHost.cs	keep: 触发宿主一个域——钩子、热键计划、切换与声音是同一个实体的反应；原生面由 surface 接口接管
 459	src/WhaleGenie.App/Bridge/SettingsBridge.Wheel.cs	keep: 轮盘设置、场景与动作管理共用同一份快照、几何与写入路径，拆开会让一次编辑跨文件
@@ -155,7 +155,7 @@
 342	tests/WhaleGenie.Domain.Tests/StepShapeRoundTripTests.cs	keep: 形状法则的单一测试，按动作与形状生成用例
 379	src/WhaleGenie.App/Runtime/MacroTriggerService.Input.cs	keep: 键、鼠标与按键替换共用同一个钩子入口，顺序与吞键规则必须在一处读完
 333	tests/WhaleGenie.Tests/InputHookTests.cs	keep: 键盘与鼠标输入到达引擎的单一测试，共用同一套假钩子与断言
-543	tests/WhaleGenie.Tests/GraphSessionBridgeTests.cs	keep: 图文档桥一条路线的全部用例（快照、应用、打开、保存、取值与拾取），拆开会让同一条拒绝规则出现两处
+553	tests/WhaleGenie.Tests/GraphSessionBridgeTests.cs	keep: 图文档桥一条路线的全部用例（快照、应用、打开、保存、取值与拾取），拆开会让同一条拒绝规则出现两处
 527	core/src/WhaleGenie.Platform.Windows/OnnxModelMetadata.cs	keep: ONNX protobuf 元数据读取与类别名解析属于同一份读取器
 22088	webui/e2e/settings.spec.ts	keep: 设置窗口行为的一组端到端用例，围绕同一页面与同一套 mock 契约
 458	src/WhaleGenie.Domain/Models/Graph/GraphValidator.cs	keep: 图校验规则与子图遍历同属一个入口，拆开会让规则顺序出现两处

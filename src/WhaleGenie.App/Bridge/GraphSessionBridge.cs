@@ -93,7 +93,7 @@ internal sealed partial class GraphSessionBridge(
                     StringComparison.OrdinalIgnoreCase));
             if (macro is not null)
             {
-                RefuseStepTree(macro);
+                EnsureGraph(macro);
                 graphs.LoadMacro(macro, workspace.CurrentPath);
                 return Snapshot();
             }
@@ -118,7 +118,7 @@ internal sealed partial class GraphSessionBridge(
         }
 
         var macro = FindPackageMacro(read.Value, wanted, path);
-        RefuseStepTree(macro);
+        EnsureGraph(macro);
         graphs.LoadMacro(macro, System.IO.Path.GetFullPath(path));
     }
 
@@ -136,7 +136,7 @@ internal sealed partial class GraphSessionBridge(
         var target = Given(parameters, "path");
         if (workspace is not null && graphs.Macro is { } macro && workspace.Macros.Contains(macro))
         {
-            RefuseStepTree(macro);
+            EnsureGraph(macro);
             macro.Graph = Clone(graph);
             workspace.ReplaceMacro(macro, macro);
             return await SaveProjectMacro(workspace, target ?? workspace.CurrentPath, name);
@@ -191,7 +191,7 @@ internal sealed partial class GraphSessionBridge(
         }
 
         var macro = FindPackageMacro(read.Value, graphs.Macro?.Name ?? name, packagePath);
-        RefuseStepTree(macro);
+        EnsureGraph(macro);
         macro.Graph = Clone(graph);
         await WritePackage(store, packagePath, read.Value, name);
         graphs.LoadMacro(macro, System.IO.Path.GetFullPath(packagePath));
@@ -283,12 +283,15 @@ internal sealed partial class GraphSessionBridge(
     /// graph over it would drop its steps, so both are refused with words that say so rather than
     /// answered with an empty graph.
     /// </summary>
-    private static void RefuseStepTree(MacroItem macro)
+    /// <summary>
+    /// A macro that still holds only a step tree becomes its graph the first time the page opens
+    /// or writes it: a recording or an import is edited as a graph like anything else.
+    /// </summary>
+    private static void EnsureGraph(MacroItem macro)
     {
-        if (macro.Steps.Count > 0 && !macro.HasGraph)
+        if (!macro.HasGraph)
         {
-            throw new BridgeFailureException(BridgeErrors.BadArgument,
-                Strings.Format("Bridge.MacroIsStepTree", macro.Name));
+            macro.Graph = StepsToGraph.FromSteps(macro.Steps);
         }
     }
 

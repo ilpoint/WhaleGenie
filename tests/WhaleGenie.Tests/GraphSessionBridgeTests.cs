@@ -5,6 +5,8 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using WhaleGenie.Bridge;
+using WhaleGenie.Core.Execution;
+using WhaleGenie.Core.Expressions;
 using WhaleGenie.Editor;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
@@ -281,7 +283,7 @@ public class GraphSessionBridgeTests
     }
 
     [Fact]
-    public async Task Opening_a_macro_that_still_holds_a_step_tree_is_refused()
+    public async Task Opening_a_macro_that_still_holds_a_step_tree_turns_it_into_a_graph()
     {
         // A recorded or imported macro still has a step tree and no graph. The page would show an
         // empty canvas, and the first save would drop the steps, so the open itself says no.
@@ -300,21 +302,31 @@ public class GraphSessionBridgeTests
         await server.AcceptAsync("""{"id":1,"method":"graph.openMacro","params":{"name":"recorded"}}""");
 
         var answer = JsonDocument.Parse(channel.Sent[0]).RootElement;
-        Assert.False(answer.GetProperty("ok").GetBoolean());
-        Assert.Equal(Strings.Format("Bridge.MacroIsStepTree", "recorded"),
-            answer.GetProperty("error").GetProperty("message").GetString());
-        Assert.False(graphs.HasDocument);
+        // A recording or an import is edited as a graph like anything else: the tree becomes its
+        // graph the first time the page opens it.
+        Assert.True(answer.GetProperty("ok").GetBoolean());
+        Assert.True(graphs.HasDocument);
+        Assert.True(macro.HasGraph);
     }
 
     [Fact]
-    public async Task Saving_a_graph_over_a_macro_that_still_holds_a_step_tree_is_refused()
+    public async Task Saving_a_graph_over_a_macro_that_still_holds_a_step_tree_writes_the_graph()
     {
         // The document can be pointed at such a macro by something other than this bridge; the save
         // is the last place the steps could still be lost, so it refuses too.
         var workspace = new ProjectWorkspace();
         var macro = new MacroItem { Name = "recorded" };
-        macro.Steps.Add(new MacroStep { Type = "control.delay", Id = "s1" });
+        var recorded = new MacroStep { Type = "control.delay", Id = "s1" };
+        recorded.Parameters.Add(new StepParameter
+        {
+            Name = "ms",
+            Kind = ActionParameterKind.Number,
+            Written = Formula.Number(1),
+        });
+        macro.Steps.Add(recorded);
         workspace.AddMacro(macro);
+        var path = Path.Combine(TempFolder(), "project.wgmacro");
+        Assert.True((await TestProjectFiles.Service.SaveAsync(workspace, path)).Ok);
 
         var graphs = new GraphDocumentService();
         graphs.LoadMacro(macro, null);
@@ -326,15 +338,13 @@ public class GraphSessionBridgeTests
 
         await server.AcceptAsync("""
             {"id":1,"method":"graph.saveMacro","params":{"name":"recorded","graph":
-            {"entry":"b","nodes":[{"id":"b","type":"control.sequence"}],"edges":[]}}}
+            {"entry":"b","nodes":[{"id":"b","type":"control.delay","params":{"ms":1}}],"edges":[]}}}
             """);
 
         var answer = JsonDocument.Parse(channel.Sent[0]).RootElement;
-        Assert.False(answer.GetProperty("ok").GetBoolean());
-        Assert.Equal(Strings.Format("Bridge.MacroIsStepTree", "recorded"),
-            answer.GetProperty("error").GetProperty("message").GetString());
+        Assert.True(answer.GetProperty("ok").GetBoolean());
         Assert.Single(macro.Steps);
-        Assert.False(macro.HasGraph);
+        Assert.True(macro.HasGraph);
     }
 
     [Fact]

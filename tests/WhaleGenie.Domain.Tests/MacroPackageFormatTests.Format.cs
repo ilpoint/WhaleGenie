@@ -17,7 +17,7 @@ public partial class MacroPackageFormatTests
 {
     [Fact]
     public void The_package_format_is_one_step_above_the_last_release()
-        => Assert.Equal(36, MacroPackage.FormatVersion);
+        => Assert.Equal(37, MacroPackage.FormatVersion);
 
     [Theory]
     [InlineData(1)]

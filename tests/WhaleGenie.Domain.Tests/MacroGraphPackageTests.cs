@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Nodes;
 using System.IO;
 using System.Linq;
 using WhaleGenie.Models;
@@ -30,15 +31,17 @@ public class MacroGraphPackageTests
     }
 
     [Fact]
-    public void A_macro_written_from_steps_still_carries_its_steps()
+    public void A_macro_written_from_steps_carries_the_graph_they_are()
     {
         var macro = new MacroItem { Name = "tree" };
         macro.Steps.Add(new MacroStep { Type = "control.log" });
 
         var json = macro.ToJson();
 
-        Assert.True(json.ContainsKey("steps"));
-        Assert.False(json.ContainsKey(GraphFields.Graph));
+        // One macro has one body, and it is a graph: the tree is not written beside it.
+        Assert.False(json.ContainsKey("steps"));
+        var graph = Assert.IsType<JsonObject>(json[GraphFields.Graph]);
+        Assert.Equal("control.log", Assert.Single(GraphFile.Read(graph).Nodes).Type);
         Assert.Equal("control.log", Assert.Single(MacroItem.FromJson(json).Steps).Type);
     }
 

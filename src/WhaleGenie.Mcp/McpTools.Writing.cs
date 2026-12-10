@@ -83,7 +83,7 @@ public sealed partial class McpTools
             }
 
             var patched = outcome.Macro!;
-            var stored = await Ui(() => draft.Put(patched.ToJson()));
+            var stored = await Ui(() => draft.Put(patched.ToTreeJson()));
 
             var written = await Ui(() => draft.Find(name)) ?? patched;
             var validation = await Ui(() => McpDraftStore.Validate(draft));

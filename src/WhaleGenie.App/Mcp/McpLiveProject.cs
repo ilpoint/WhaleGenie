@@ -126,7 +126,7 @@ public sealed class McpLiveProject(ProjectWorkspace project, IUiDispatcher ui,
 
     private McpProjectSnapshot Snapshot()
     {
-        var macros = project.Macros.Select(macro => MacroItem.FromJson(macro.ToJson())).ToList();
+        var macros = project.Macros.Select(macro => MacroItem.FromJson(macro.ToTreeJson())).ToList();
         var triggers = project.Triggers.Copy();
         return new(
             project.CurrentPath,

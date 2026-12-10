@@ -5,8 +5,9 @@
 ## 8. 持久化与项目模型
 
 `.wgmacro` 是工程 ZIP 包，包含 `manifest.json`、说明、`nodes/` 下的宏 JSON 和资源目录。
-`Storage/MacroPackage.cs` 负责读写，采用临时文件加替换的原子写入方式。项目包格式当前为 34，
-加载时要求版本严格相等。工程和公共宏库是**同一种包**，可以有三种内容：只有工程区段、只有
+`Storage/MacroPackage.cs` 负责读写，采用临时文件加替换的原子写入方式。项目包格式当前为 37，
+加载时要求版本严格相等。宏正文只写 `graph`：仍是步骤树的内存宏在写盘前由 `StepsToGraph` 转成图
+（见 [ADR 0005](../adr/0005-graph-only-macro-body.md)），`MacroGraphSteps.ToSteps` 只是运行与 MCP 读取用的投影。工程和公共宏库是**同一种包**，可以有三种内容：只有工程区段、只有
 `library/entries.json` 的库条目区段，或两者同时存在。库条目区段保存条目 id、版本与文档路径；
 工程包里的这一区段是**本工程内嵌公共宏**，随后者保存和打开，不写本机公共库。库条目区段自己带
 结构版本 1，外层包版本不因它改变。`PackageShapeReader` 只从 manifest 和两个区段标记判断形状，

@@ -35,7 +35,7 @@ public sealed partial class McpTools
     public Task<CallToolResult> MacroTemplate(
         [Description("The macro name to put in the template.")] string name = "New macro")
         => McpErrors.RunAsync(async () => McpErrors.Ok(
-            await Ui(() => new MacroItem { Name = name }.ToJson())));
+            await Ui(() => new MacroItem { Name = name }.ToTreeJson())));
 
     [McpReadOnly]
     [McpServerTool(Name = "whalegenie_list_macros", ReadOnly = true,

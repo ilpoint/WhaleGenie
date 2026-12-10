@@ -69,6 +69,12 @@ public partial class MacroItem : ObservableObject, ILanguageAware
     public bool HasGraph => Graph.Nodes.Count > 0 || Graph.Edges.Count > 0 || Graph.Entry.Length > 0;
 
     /// <summary>
+    /// The graph this macro is written with: its own, or the one its step tree is equivalent to.
+    /// A body that was produced as a tree has no graph until it is written or opened on the page.
+    /// </summary>
+    public MacroGraph Body => HasGraph ? Graph : StepsToGraph.FromSteps(Steps);
+
+    /// <summary>
     /// Callable macros owned by this macro. They travel inside the parent document, are not listed
     /// as project macros, and are reached by name from the parent or from one another.
     /// </summary>

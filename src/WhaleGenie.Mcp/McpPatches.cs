@@ -52,7 +52,7 @@ internal static partial class McpPatches
         {
             // The same deep copy the draft snapshot uses: a patch that is going to be refused must
             // not have half of itself sitting in the draft already.
-            copy = MacroItem.FromJson(macro.ToJson());
+            copy = MacroItem.FromJson(macro.ToTreeJson());
         }
         catch (Exception error) when (error is JsonException or InvalidOperationException)
         {

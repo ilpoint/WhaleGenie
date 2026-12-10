@@ -41,16 +41,9 @@ public partial class MacroItem : ObservableObject, ILanguageAware
             [FieldNames.SubMacros] = SubMacrosJson(),
         };
 
-        // A graph document carries the graph instead of a step list: one macro has one body, and
-        // reading a graph package rebuilds the tree from it rather than trusting two copies.
-        if (HasGraph)
-        {
-            node[GraphFields.Graph] = GraphFile.Write(Graph);
-        }
-        else
-        {
-            node["steps"] = StepsJson();
-        }
+        // One macro has one body, and it is a graph: a tree that arrived from a recording, an
+        // import or a draft is turned into its graph here, and the file carries nothing else.
+        node[GraphFields.Graph] = GraphFile.Write(Body);
 
         // Only a macro that was actually put in a group carries the field: an empty one would say
         // "in no group" where the file could simply not mention it.
@@ -75,6 +68,32 @@ public partial class MacroItem : ObservableObject, ILanguageAware
     }
 
     /// <summary>
+    /// The macro with its step tree, for the tools that still speak in steps: a draft copy, the
+    /// answer of a patch, a macro a client reads. A file is written with <see cref="ToJson"/>,
+    /// which carries the graph instead.
+    /// </summary>
+    public JsonObject ToTreeJson() => Tree(ToJson(), this);
+
+    /// <summary>One document with its graph swapped for the step tree it stands for, children included.</summary>
+    private static JsonObject Tree(JsonObject node, MacroItem macro)
+    {
+        node.Remove(GraphFields.Graph);
+        node["steps"] = StepsJson(macro);
+        if (node[FieldNames.SubMacros] is JsonArray children && children.Count == macro.SubMacros.Count)
+        {
+            for (var index = 0; index < children.Count; index++)
+            {
+                if (children[index] is JsonObject child)
+                {
+                    Tree(child, macro.SubMacros[index]);
+                }
+            }
+        }
+
+        return node;
+    }
+
+    /// <summary>
     /// The shape of a child macro document. A child is only callable, so trigger, recorder and
     /// interface fields are deliberately absent rather than written as irrelevant defaults.
     /// </summary>
@@ -89,14 +108,7 @@ public partial class MacroItem : ObservableObject, ILanguageAware
             [FieldNames.Locals] = LocalsJson(),
         };
 
-        if (HasGraph)
-        {
-            node[GraphFields.Graph] = GraphFile.Write(Graph);
-        }
-        else
-        {
-            node["steps"] = StepsJson();
-        }
+        node[GraphFields.Graph] = GraphFile.Write(Body);
 
         if (Origin is { } origin)
         {
@@ -111,6 +123,17 @@ public partial class MacroItem : ObservableObject, ILanguageAware
         return node;
     }
 
+    private static JsonArray StepsJson(MacroItem macro)
+    {
+        var steps = new JsonArray();
+        foreach (var step in macro.Steps)
+        {
+            steps.Add(step.ToJson());
+        }
+
+        return steps;
+    }
+
     private JsonArray SubMacrosJson()
     {
         var children = new JsonArray();
@@ -120,17 +143,6 @@ public partial class MacroItem : ObservableObject, ILanguageAware
         }
 
         return children;
-    }
-
-    private JsonArray StepsJson()
-    {
-        var steps = new JsonArray();
-        foreach (var step in Steps)
-        {
-            steps.Add(step.ToJson());
-        }
-
-        return steps;
     }
 
     /// <summary>

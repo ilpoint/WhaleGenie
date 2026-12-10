@@ -5,6 +5,8 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using WhaleGenie.Bridge;
+using WhaleGenie.Core.Execution;
+using WhaleGenie.Core.Expressions;
 using WhaleGenie.Models;
 using WhaleGenie.Storage;
 
@@ -34,7 +36,16 @@ public class LibraryBridgeTests
                 RecordMouseMovement = false,
                 RecordMouseButtons = false,
             };
-            macro.Steps.Add(new MacroStep { Type = "control.log" });
+            // The log step keeps its one required field: a published macro is written as the graph
+            // its steps are, and a graph that cannot run is not written.
+            var log = new MacroStep { Type = "control.log" };
+            log.Parameters.Add(new StepParameter
+            {
+                Name = "level",
+                Kind = ActionParameterKind.Choice,
+                Written = Formula.Text("info"),
+            });
+            macro.Steps.Add(log);
             workspace.AddMacro(macro);
 
             var server = new BridgeServer();
