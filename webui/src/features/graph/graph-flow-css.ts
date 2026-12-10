@@ -23,6 +23,11 @@ export const flowCss = `
 .flow-row.result { justify-content: flex-end; }
 .flow-handle { width: 9px; height: 9px; border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); background: var(--colorNeutralBackground1); }
 .flow-handle.exec { width: 11px; height: 11px; border-color: var(--colorBrandStroke1); }
+/* Execution ports sit on the title row, clear of the rows: at the middle of the node they landed
+   under whichever parameter or result port happened to be at mid-height, and a drop there was
+   read as that port instead. */
+.flow-node-title { min-height: 32px; }
+.flow-handle.exec { top: 16px; }
 .react-flow__edge-path { stroke: var(--colorNeutralStroke1); stroke-width: 1.5; }
 .react-flow__edge.selected .react-flow__edge-path, .react-flow__edge:hover .react-flow__edge-path { stroke: var(--colorBrandStroke1); stroke-width: 2.5; }
 .react-flow__edge.data .react-flow__edge-path { stroke-dasharray: 5 4; }
