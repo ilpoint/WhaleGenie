@@ -20,6 +20,7 @@ export type ToolbarCommand =
   | 'duplicate'
   | 'delete'
   | 'run'
+  | 'record'
   | 'toggle-inspector';
 
 /**
@@ -144,6 +145,7 @@ export class WgGraphToolbar extends LitElement {
         ${this.icon('delete', t('Palette.Delete'), !this.hasSelection, 'delete')}
         <span class="sep"></span>
         ${this.command('run', t('Shell.Run'))}
+        ${this.command('record', t('Editor.RecordActions'))}
         <wg-trigger-add .kinds=${this.triggerKinds} @trigger-add=${this.onTrigger}></wg-trigger-add>
         <span class="grow"></span>
         <span class="problem">${this.problem}</span>
@@ -157,7 +159,7 @@ export class WgGraphToolbar extends LitElement {
 
   private command(command: ToolbarCommand, label: string, disabled = false) {
     return html`
-      <button type="button" class="command" ?disabled=${disabled}
+      <button type="button" class="command" data-command=${command} ?disabled=${disabled}
         @click=${() => this.fire(command)}>${label}</button>
     `;
   }

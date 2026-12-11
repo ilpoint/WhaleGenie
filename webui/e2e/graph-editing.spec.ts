@@ -512,3 +512,127 @@ test('包里的工作流不能改名：名称框不可用；独立的图文件�
   await expect(page.locator('wg-graph-inspector wg-inspector-settings [data-field="name"] .hint'))
     .toContainText('包里的工作流在打开包的地方改名。');
 });
+
+/** Drags a card of the library onto the canvas, the way a person does: the browser delivers the drag. */
+async function dragCard(page: Page, cardSelector: string, targetSelector: string): Promise<void> {
+  const card = page.locator(cardSelector).first();
+  if ((await card.count()) === 0) {
+    // The action lives in the library's other dock.
+    const flow = page.getByRole('tab', { name: '流程控制' });
+    const basic = page.getByRole('tab', { name: '基础动作' });
+    await ((await flow.getAttribute('aria-selected')) === 'true' ? basic : flow).click();
+  }
+
+  await card.dragTo(page.locator(targetSelector).first());
+}
+
+test('把动作卡片拖到画布上：节点加在顶层，落在松手的位置', async ({ page }) => {
+  await openEditor(page);
+  const pane = page.locator('.react-flow__pane');
+  const target = await pane.boundingBox();
+  if (!target) {
+    throw new Error('the canvas is not drawn');
+  }
+
+  // Where the canvas shows the macro before the card is dropped: the view and how far it is zoomed.
+  const view = await page.locator('.react-flow__viewport').evaluate((element) => {
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(element as HTMLElement).transform);
+    return { tx: matrix.m41, ty: matrix.m42, zoom: matrix.a };
+  });
+
+  await dragCard(page, 'wg-graph-page .palette .action[data-key="control.delay"]', '.react-flow__pane');
+
+  await expect(page.locator('.react-flow__node-action')).toHaveCount(1);
+  const document = await readDocument(page);
+  expect(document.nodes).toHaveLength(1);
+  expect(document.nodes[0].type).toBe('control.delay');
+  expect(document.entry).toBe(document.nodes[0].id);
+
+  // The node keeps the place the card was let go at, in the canvas's own coordinates: a click
+  // would have put it on the library's free spot instead.
+  const drop = { x: target.width / 2, y: target.height / 2 };
+  const place = { x: (drop.x - view.tx) / view.zoom, y: (drop.y - view.ty) / view.zoom };
+  expect(Math.abs(document.nodes[0].x - place.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(document.nodes[0].y - place.y)).toBeLessThanOrEqual(2);
+});
+
+test('把动作卡片拖进容器的子列表区域：节点加到那个列表里，并画在容器里面', async ({ page }) => {
+  await openEditor(page);
+  await addAction(page, 'control.if');
+  await expect(page.locator('.react-flow__node-action')).toHaveCount(1);
+
+  await dragCard(page, 'wg-graph-page .palette .action[data-key="control.delay"]', '.flow-list-area');
+
+  await expect(page.locator('.react-flow__node-action')).toHaveCount(2);
+  const document = await readDocument(page);
+  expect(document.nodes).toHaveLength(1);
+  expect(document.nodes[0].lists.then.nodes).toHaveLength(1);
+  expect(document.nodes[0].lists.then.nodes[0].type).toBe('control.delay');
+
+  // The child is drawn inside the container's card, as any step of that list is.
+  const container = await page.locator('.react-flow__node-action').first().boundingBox();
+  const child = await page.locator('.react-flow__node-action').nth(1).boundingBox();
+  if (!container || !child) {
+    throw new Error('a card is not drawn');
+  }
+
+  expect(child.x).toBeGreaterThanOrEqual(container.x);
+  expect(child.y).toBeGreaterThanOrEqual(container.y);
+  expect(child.x + child.width).toBeLessThanOrEqual(container.x + container.width);
+  expect(child.y + child.height).toBeLessThanOrEqual(container.y + container.height);
+});
+
+test('Subflow 面板：工程里的工作流直接调用，公共 Subflow 先导入再调用', async ({ page }) => {
+  await openEditor(page);
+  await page.getByRole('tab', { name: 'Subflow' }).click();
+
+  // A workflow of the project is called by its name.
+  const workflow = page.locator('wg-graph-page .palette .sub-card[data-call="登录助手"]');
+  await expect(workflow).toBeVisible();
+  await workflow.click();
+  await expect(page.locator('.react-flow__node-action')).toHaveCount(1);
+  let document = await readDocument(page);
+  expect(document.nodes[0]).toMatchObject({
+    type: 'control.runMacro',
+    title: '登录助手',
+    params: { macro: '登录助手' },
+  });
+
+  // A public Subflow has no name in this project until it is copied in.
+  const published = page.locator('wg-graph-page .palette .sub-card[data-call="public.tidy"]');
+  await expect(published).toBeVisible();
+  await published.click();
+  await expect(page.locator('.react-flow__node-action')).toHaveCount(2);
+  document = await readDocument(page);
+  expect(document.nodes[1]).toMatchObject({
+    type: 'control.runMacro',
+    title: '整理桌面',
+    params: { macro: '整理桌面' },
+  });
+
+  // The copy was asked for before the node was added, and the dock now lists it with the workflows.
+  const imports = await page.evaluate(() => (
+    window as unknown as { __mock: { calls: { method: string; params: Record<string, unknown> }[] } }
+  ).__mock.calls.filter((call) => call.method === 'graph.subflow').map((call) => call.params));
+  expect(imports).toEqual([{ kind: 'import', id: 'public.tidy', version: 3, source: 'local' }]);
+  await expect(page.locator('wg-graph-page .palette .sub-card[data-call="整理桌面"]')).toBeVisible();
+});
+
+test('录制面板：工具条打开面板，开始再停止录制，录到的节点加到画布上', async ({ page }) => {
+  await openEditor(page);
+  await page.locator('wg-graph-toolbar [data-command="record"]').click();
+  const panel = page.locator('wg-graph-page .palette .record-panel');
+  await expect(panel).toBeVisible();
+
+  const record = panel.locator('[data-action="record"]');
+  await expect(record).toHaveText('开始录制');
+  await record.click();
+  await expect(record).toContainText('停止录制');
+  await record.click();
+
+  await expect(page.locator('.react-flow__node-action')).toHaveCount(2);
+  const document = await readDocument(page);
+  expect(document.nodes.map((node: { type: string }) => node.type)).toEqual(['control.delay', 'input.mouseMove']);
+  expect(document.entry).toBe(document.nodes[0].id);
+  await expect(panel.locator('[data-action="record"]')).toHaveText('开始录制');
+});

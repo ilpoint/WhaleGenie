@@ -1083,6 +1083,26 @@ export interface GraphHotstringEndKeySnapshot {
   isCustom: boolean;
 }
 
+export interface GraphPublicSubflowSnapshot {
+  id: string;
+  version: number;
+  name: string;
+  description: string;
+  source: string;
+}
+
+export interface GraphRecordCommand {
+  kind: string;
+  field: string | null;
+  value: string | null;
+}
+
+export interface GraphRecordState {
+  recording: boolean;
+  captured: number;
+  options: EditorRecordingSnapshot | null;
+}
+
 export interface GraphSettingCommand {
   kind: string;
   field: string | null;
@@ -1112,6 +1132,32 @@ export interface GraphSettingsSnapshot {
   delayScale: number;
   parameters: EditorMacroParameterSnapshot[];
   results: EditorMacroResultSnapshot[];
+}
+
+export interface GraphSubflowCommand {
+  kind: string;
+  id: string | null;
+  version: number;
+  source: string | null;
+}
+
+export interface GraphSubflowImport {
+  name: string;
+  subflows: GraphSubflowsSnapshot;
+}
+
+export interface GraphSubflowSnapshot {
+  name: string;
+  description: string;
+  group: string;
+  parameters: number;
+  results: number;
+}
+
+export interface GraphSubflowsSnapshot {
+  macro: string;
+  workflows: GraphSubflowSnapshot[];
+  public: GraphPublicSubflowSnapshot[];
 }
 
 export type GraphTriggerCommand =

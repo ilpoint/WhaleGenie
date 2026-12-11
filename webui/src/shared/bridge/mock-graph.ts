@@ -7,6 +7,7 @@ import wordTables from './generated/strings.json';
 import { MOCK_ACTIONS } from './mock-actions.js';
 import type { GraphTriggerSnapshot, GraphTriggersSnapshot } from './generated/types.js';
 import { handleInspector } from './mock-graph-inspector.js';
+import { handleLibrary } from './mock-graph-library.js';
 
 export interface MockGraphDocument {
   entry: string;
@@ -296,8 +297,9 @@ export function handleGraph(
     case 'graph.settings':
     case 'graph.setting':
       return handleInspector(host, method, params);
+    // The action library's methods; it refuses any method it does not answer.
     default:
-      throw Object.assign(new Error(method), { code: 'NoSuchMethod' });
+      return handleLibrary(host, method, params);
   }
 }
 

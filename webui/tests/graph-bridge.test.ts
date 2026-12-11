@@ -139,4 +139,54 @@ describe('graph bridge', () => {
     expect(applyOutcome(5, 4, true)).toEqual({ status: 'conflict', revision: 5 });
     expect(applyOutcome(4, 4, false)).toEqual({ status: 'cancelled', revision: 4 });
   });
+  it('reads how a recording stands and the nodes a stop answers with', async () => {
+    const calls: { method: string; params?: unknown }[] = [];
+    const bridge = new GraphBridge(async (method, params) => {
+      calls.push({ method, params });
+      return (params as { kind: string }).kind === 'stop'
+        ? { captured: 2, steps: 1, graph: { entry: 'r1', nodes: [{ id: 'r1', type: 'control.note' }], edges: [] } }
+        : { recording: true, captured: 2, options: null };
+    });
+
+    const state = await bridge.record({ kind: 'state', field: null, value: null });
+    const stopped = await bridge.record({ kind: 'stop', field: null, value: null });
+
+    expect(state).toEqual({ recording: true, captured: 2, options: null });
+    expect(stopped).toEqual({
+      captured: 2,
+      steps: 1,
+      graph: {
+        entry: 'r1',
+        nodes: [{ id: 'r1', type: 'control.note', title: '', x: 0, y: 0, params: {}, meta: {}, lists: {} }],
+        edges: [],
+        groups: [],
+        viewport: { tx: 0, ty: 0, zoom: 1 },
+      },
+    });
+    expect(calls).toEqual([
+      { method: GraphBridgeMethods.Record, params: { kind: 'state', field: null, value: null } },
+      { method: GraphBridgeMethods.Record, params: { kind: 'stop', field: null, value: null } },
+    ]);
+  });
+
+  it('reads the workflows a call node may name and imports a public Subflow', async () => {
+    const calls: { method: string; params?: unknown }[] = [];
+    const snapshot = {
+      macro: 'demo',
+      workflows: [{ name: 'other', description: '', group: '', parameters: 0, results: 0 }],
+      public: [{ id: 'p1', version: 2, name: 'Tidy', description: '', source: 'local' }],
+    };
+    const bridge = new GraphBridge(async (method, params) => {
+      calls.push({ method, params });
+      return method === GraphBridgeMethods.Subflows ? snapshot : { name: 'Tidy', subflows: snapshot };
+    });
+
+    expect(await bridge.subflows()).toEqual(snapshot);
+    expect(await bridge.subflow({ kind: 'import', id: 'p1', version: 2, source: 'local' }))
+      .toEqual({ name: 'Tidy', subflows: snapshot });
+    expect(calls).toEqual([
+      { method: GraphBridgeMethods.Subflows, params: undefined },
+      { method: GraphBridgeMethods.Subflow, params: { kind: 'import', id: 'p1', version: 2, source: 'local' } },
+    ]);
+  });
 });

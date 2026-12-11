@@ -437,8 +437,12 @@ describe('the page', () => {
     open.onSetting(ask(rename));
     await flush();
 
-    // The one call is the setting itself: no graph document was pushed to the host.
-    expect(fake.calls).toEqual([{ method: 'graph.setting', params: rename }]);
+    // The setting itself, and the workflows a call node may name, which a rename changes: no graph
+    // document was pushed to the host.
+    expect(fake.calls).toEqual([
+      { method: 'graph.setting', params: rename },
+      { method: 'graph.subflows', params: undefined },
+    ]);
     expect(open.settings?.name).toBe('renamed');
     expect(open.session.dirty).toBe(true);
     expect(open.session.macroName).toBe('renamed');

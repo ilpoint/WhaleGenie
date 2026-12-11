@@ -7,8 +7,9 @@ import { GraphBridge } from './graph-bridge.js';
 import { GraphSession } from './graph-session.js';
 import { ActionNames } from './graph-actions.js';
 import { validateGraph, type GraphProblem } from './graph-validation.js';
-import type { GraphDocument, GraphPathStep } from './graph-model.js';
+import type { GraphDocument, GraphNode, GraphPathStep } from './graph-model.js';
 import type {
+  GraphRecordCommand,
   GraphSettingCommand,
   GraphSettingsSnapshot,
   GraphTriggerKindSnapshot,
@@ -19,6 +20,8 @@ import { graphPageCss } from './graph-page-css.js';
 import { keyCommand } from './graph-shell-keys.js';
 import { bridgeMessage, emptyGraph } from './graph-page-text.js';
 import type { ToolbarCommand } from './graph-toolbar.js';
+import { GraphLibrary, type LibraryView } from './graph-library.js';
+import type { ActionDrop, SubflowCall } from './graph-drop.js';
 import './graph-workbench-element.js';
 import './graph-palette.js';
 import './graph-toolbar.js';
@@ -30,7 +33,9 @@ type PageCommand = ToolbarCommand | 'path-change' | 'trigger-add';
 
 /** The canvas element as the page uses it: every command it may hand on is optional. */
 type WorkbenchElement = Element & {
-  addNode?: (kind: string, title?: string) => void;
+  addNode?: (kind: string, title?: string, params?: Record<string, unknown>) => void;
+  addNodeAt?: (kind: string, into: readonly GraphPathStep[], at: { x: number; y: number }, title?: string, params?: Record<string, unknown>) => void;
+  mergeNodes?: (nodes: readonly GraphNode[]) => number | null;
   addTrigger?: (kind: string) => void;
   revealNode?: (id: string, path?: GraphPathStep[]) => void;
   load?: (document: GraphDocument) => void;
@@ -57,6 +62,20 @@ export class WgGraphPage extends LitElement {
   private readonly session = new GraphSession(this.graphs,
     (method, params) => bridge.value.call(method, params));
 
+  /** The recording panel and the Subflow dock: they talk to the host and tell the page when to redraw. */
+  private readonly library = new GraphLibrary(this.graphs, {
+    addNode: (type, title, params, at) => (at
+      ? this.workbench()?.addNodeAt?.(type, at.path, at.place, title, params)
+      : this.workbench()?.addNode?.(type, title, params)),
+    mergeNodes: (nodes) => this.workbench()?.mergeNodes?.(nodes) ?? null,
+    notice: (message) => {
+      this.problem = message;
+    },
+    changed: () => {
+      this.libraryView = this.library.view;
+    },
+  });
+
   @state()
   private document: GraphDocument = emptyGraph();
 
@@ -71,6 +90,10 @@ export class WgGraphPage extends LitElement {
 
   @state()
   private names = new ActionNames();
+
+  /** What the library shows of the recording panel and the Subflow dock. */
+  @state()
+  private libraryView: LibraryView = this.library.view;
 
   @state()
   private canUndo = false;
@@ -126,12 +149,14 @@ export class WgGraphPage extends LitElement {
     window.removeEventListener('keydown', this.onKeyDown, true);
     this.stopStrings?.();
     this.stopStrings = null;
+    this.library.dispose();
     super.disconnectedCallback();
   }
 
   protected firstUpdated(): void {
     void this.loadSnapshot();
     void this.loadActions();
+    void this.library.loadSubflows();
   }
 
   render() {
@@ -143,14 +168,19 @@ export class WgGraphPage extends LitElement {
       <wg-graph-problems .problems=${this.problems} @problem-focus=${this.onProblemFocus}></wg-graph-problems>
       <div class="workspace">
         <div class="palette-column palette">
-          <wg-graph-palette .names=${this.names} @action-add=${this.onAddAction}></wg-graph-palette>
+          <wg-graph-palette .names=${this.names} .subflows=${this.libraryView.subflows}
+            .recordOpen=${this.libraryView.recordOpen} .recording=${this.libraryView.recording}
+            @action-add=${this.onAddAction} @call-add=${this.onAddCall}
+            @record-toggle=${this.onRecordToggle} @record-command=${this.onRecordCommand}>
+          </wg-graph-palette>
         </div>
         <div class="center">
           <div class="canvas">
             <wg-graph-workbench .initial=${this.document} .names=${this.names}
               .macro=${this.session.macroName} @graph-change=${this.onChanged}
               @history-change=${this.onHistory} @graph-notice=${this.onNotice}
-              @node-selected=${this.onSelected} @triggers-change=${this.onTriggersChange}>
+              @node-selected=${this.onSelected} @triggers-change=${this.onTriggersChange}
+              @action-drop=${this.onActionDrop}>
             </wg-graph-workbench>
           </div>
         </div>
@@ -179,6 +209,26 @@ export class WgGraphPage extends LitElement {
   private onAddAction(event: CustomEvent<string>): void {
     this.workbench()?.addNode?.(event.detail);
   }
+
+  /** A Subflow card was clicked: a call node names the workflow, and a public Subflow is copied in first. */
+  private onAddCall(event: CustomEvent<SubflowCall>): void {
+    void this.library.addCall(event.detail, null);
+  }
+
+  /** A card was dropped on the canvas: the node lands in the list and at the place the canvas resolved. */
+  private onActionDrop(event: CustomEvent<ActionDrop>): void {
+    const { type, call, path, place } = event.detail;
+    if (call) {
+      void this.library.addCall(call, { path, place });
+      return;
+    }
+
+    this.workbench()?.addNodeAt?.(type, path, place);
+  }
+
+  private readonly onRecordToggle = (): void => this.library.toggleRecordingPanel();
+
+  private readonly onRecordCommand = (event: CustomEvent<GraphRecordCommand>): void => void this.library.send(event.detail);
 
   private onChanged(event: CustomEvent<GraphDocument>): void {
     const detail = event.detail as GraphDocument | null | undefined;
@@ -251,6 +301,8 @@ export class WgGraphPage extends LitElement {
     }
 
     this.session.rename(macro);
+    // What the project lists as its other workflows changes with the name.
+    void this.library.loadSubflows();
     // The toolbar's field names what the next open reads; it follows unless the person typed something else.
     if (this.path === before || this.path.length === 0) {
       this.path = macro;
@@ -318,6 +370,7 @@ export class WgGraphPage extends LitElement {
       duplicate: () => workbench?.duplicate?.(),
       delete: () => workbench?.remove?.(),
       run: () => void go('run'),
+      record: () => this.library.toggleRecordingPanel(),
       'toggle-inspector': () => {
         this.inspectorVisible = !this.inspectorVisible;
       },
@@ -365,6 +418,7 @@ export class WgGraphPage extends LitElement {
         && this.document.entry.length === 0) {
         this.adopt(snapshot.graph);
         this.workbench()?.load?.(snapshot.graph);
+        void this.library.loadSubflows();
       }
       this.problem = '';
     } catch {
@@ -384,6 +438,7 @@ export class WgGraphPage extends LitElement {
       this.loadInspector();
       this.adopt(snapshot.graph);
       this.workbench()?.load?.(snapshot.graph);
+      void this.library.loadSubflows();
       this.problem = '';
     } catch (error) {
       this.problem = bridgeMessage(error, t('Graph.OpenFailed'));
@@ -418,6 +473,7 @@ export class WgGraphPage extends LitElement {
       this.loadInspector();
       this.adopt(snapshot.graph);
       this.workbench()?.load?.(snapshot.graph);
+      void this.library.loadSubflows();
       this.problem = '';
     } catch (error) {
       this.problem = bridgeMessage(error, t('Graph.OpenFailed'));

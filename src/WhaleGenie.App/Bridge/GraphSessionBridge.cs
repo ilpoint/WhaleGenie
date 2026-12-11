@@ -5,8 +5,10 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using WhaleGenie.Contracts;
+using WhaleGenie.Core.Devices;
 using WhaleGenie.Core.Execution;
 using WhaleGenie.Editor;
+using WhaleGenie.Editing;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
 using WhaleGenie.Projects;
@@ -24,7 +26,10 @@ internal sealed partial class GraphSessionBridge(
     ProjectWorkspace? workspace = null,
     ProjectFileService? files = null,
     IPackageStore? packages = null,
-    IGraphPickerHost? pickers = null) : IBridgeHandler
+    IGraphPickerHost? pickers = null,
+    IDeviceLayer? devices = null,
+    IEditorSettings? settings = null,
+    IPublicLibraryStore? publicLibrary = null) : IBridgeHandler
 {
     public void Register(BridgeServer server)
     {
@@ -43,6 +48,9 @@ internal sealed partial class GraphSessionBridge(
         server.Register("graph.current", Current);
         server.Register("graph.value", Value);
         server.Register("graph.pick", Pick);
+        server.Register("graph.record", Record);
+        server.Register("graph.subflows", _ => Task.FromResult<object?>(Subflows()));
+        server.Register("graph.subflow", Subflow);
     }
 
     /// <summary>

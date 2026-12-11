@@ -755,4 +755,72 @@ describe('locate', () => {
     workbench.undo();
     expect(workbench.locate(id)?.node.type).toBe('control.delay');
   });
+  it('puts a node exactly where it was dropped, in the list the place names', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), container());
+
+    const flowId = workbench.addNodeAt('control.delay', THEN, { x: 30, y: 40 });
+
+    expect(flowId).toBe('if1/then/n1');
+    const list = workbench.document.nodes[0]?.lists['then'];
+    expect(list?.nodes[0]).toMatchObject({ id: 'n1', type: 'control.delay', x: 30, y: 40, params: {} });
+    expect(list?.entry).toBe('n1');
+    // The node keeps the place it was given instead of being moved to a free spot.
+    expect(workbench.undo()).toBe(true);
+    expect(workbench.document.nodes[0]?.lists['then']).toBeUndefined();
+  });
+
+  it('adds a call node that names a workflow', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), graph());
+
+    const flowId = workbench.addNodeAt('control.runMacro', [], { x: 10, y: 20 }, '登录助手', { macro: '登录助手' });
+
+    expect(flowId).toBe('n3');
+    expect(workbench.document.nodes[2]).toMatchObject({
+      type: 'control.runMacro',
+      title: '登录助手',
+      x: 10,
+      y: 20,
+      params: { macro: '登录助手' },
+    });
+  });
+
+  it('merges recorded nodes as one undo step, each with an id and a free spot of its own', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), container());
+    const recorded = [
+      { id: 'r1', type: 'control.delay', title: '', x: 0, y: 0, params: { ms: 10 }, meta: {}, lists: {} },
+      { id: 'r2', type: 'control.delay', title: '', x: 0, y: 0, params: { ms: 20 }, meta: {}, lists: {} },
+    ];
+
+    expect(workbench.mergeNodes(recorded, THEN)).toBe(2);
+
+    const list = workbench.document.nodes[0]?.lists['then'];
+    expect(list?.nodes.map((node) => node.id)).toEqual(['n1', 'n2']);
+    expect(list?.entry).toBe('n1');
+    // Each one was placed after the one before it: no card sits on top of another.
+    expect(list?.nodes[1]?.x).toBeGreaterThan(list?.nodes[0]?.x ?? 0);
+    // The recorded ids are not kept, and the answer shares nothing with the document.
+    expect(recorded[0]?.id).toBe('r1');
+    expect(list?.nodes[0]?.params).toEqual({ ms: 10 });
+
+    // The whole recording is one step of the history.
+    expect(workbench.undo()).toBe(true);
+    expect(workbench.document.nodes[0]?.lists['then']).toBeUndefined();
+    expect(workbench.canUndo).toBe(false);
+  });
+
+  it('merges nothing when the recording caught no node', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), graph());
+
+    expect(workbench.mergeNodes([])).toBe(0);
+    expect(workbench.canUndo).toBe(false);
+  });
+
+  it('refuses a list the container does not declare', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), container());
+    const node = { id: 'r1', type: 'control.delay', title: '', x: 0, y: 0, params: {}, meta: {}, lists: {} };
+
+    expect(workbench.mergeNodes([node], [{ nodeId: 'if1', list: 'body' }])).toBeNull();
+    expect(workbench.addNodeAt('control.delay', [{ nodeId: 'if1', list: 'body' }], { x: 0, y: 0 })).toBeNull();
+    expect(workbench.canUndo).toBe(false);
+  });
 });

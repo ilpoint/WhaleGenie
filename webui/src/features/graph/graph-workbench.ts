@@ -41,6 +41,12 @@ export function freeSpot(document: GraphDocument, type: string): { x: number; y:
   return { x: 240, y: 80 };
 }
 
+/** A place on the canvas, in the coordinates of the list the node joins. */
+export interface NodePlace {
+  x: number;
+  y: number;
+}
+
 /** The id a node added to this list gets: the first `n<k>` nothing in the list holds. */
 function freeNodeId(list: GraphDocument): string {
   let index = list.nodes.length + 1;
@@ -223,6 +229,17 @@ export class GraphWorkbench {
    * list.
    */
   addNode(type: string, title = '', into: readonly GraphPathStep[] = []): string | null {
+    return this.addNodeAt(type, into, null, title);
+  }
+
+  /**
+   * Adds one action node to the subgraph `into` leads to and returns its canvas id; the first node
+   * becomes the entry of the list it joins. Without a place the node takes a free spot of the list;
+   * with one it is put exactly there, in the list's own coordinates. Null when the container
+   * declares no such list.
+   */
+  addNodeAt(type: string, into: readonly GraphPathStep[], at: NodePlace | null = null, title = '',
+    params: Record<string, unknown> = {}): string | null {
     const document = this.history.document;
     const target = listFor(document, into);
     if (target === null) {
@@ -230,18 +247,43 @@ export class GraphWorkbench {
     }
 
     const id = freeNodeId(target.list);
-    const spot = freeSpot(target.list, type);
+    const spot = at ?? freeSpot(target.list, type);
     this.push(replaceList(document, target.path, addNode(target.list, {
       id,
       type,
       title,
       x: spot.x,
       y: spot.y,
-      params: {},
+      params,
       meta: {},
       lists: {},
     })));
     return flowIdOf(target.path, id);
+  }
+
+  /**
+   * Merges nodes the host recorded into the subgraph `into` leads to, as one undo step, and returns
+   * how many were merged. Every node gets an id nothing else in the list holds and a free spot of
+   * that list, each one placed after the ones before it; the first one becomes the entry when the
+   * list has none. Null when the container declares no such list.
+   */
+  mergeNodes(nodes: readonly GraphNode[], into: readonly GraphPathStep[] = []): number | null {
+    const document = this.history.document;
+    const target = listFor(document, into);
+    if (target === null) {
+      return null;
+    }
+
+    let list = target.list;
+    for (const node of nodes) {
+      const spot = freeSpot(list, node.type);
+      list = addNode(list, { ...structuredClone(node), id: freeNodeId(list), x: spot.x, y: spot.y });
+    }
+
+    if (list !== target.list) {
+      this.push(replaceList(document, target.path, list));
+    }
+    return nodes.length;
   }
 
   /** Picks a node by its canvas id; the page follows through `hooks.selected`. */

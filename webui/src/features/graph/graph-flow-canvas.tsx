@@ -9,6 +9,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { listAt, removeEdge, removeNode, replaceList, updateParams } from './graph-commands.js';
 import { flowCss } from './graph-flow-css.js';
 import { flowIdOf, parseFlowId } from './graph-flow-ids.js';
+import { dropTarget, readDragged } from './graph-drop.js';
 import {
   connectionKind,
   fromFlow,
@@ -359,6 +360,29 @@ export class FlowCanvas implements WorkbenchCanvas {
   /** A node was double-clicked: the page opens what stands for it, an entry's details or a node's. */
   opened(nodeId: string): void {
     this.asked('node-open', nodeId, '');
+  }
+
+  /**
+   * A card of the library was dropped on the canvas. The pointer is read in the canvas's own
+   * coordinates and the list it lands in is resolved here, where the drawn places are known; the
+   * page then adds the node there.
+   */
+  dropped(data: DataTransfer | null, clientX: number, clientY: number): void {
+    const card = readDragged(data);
+    const point = this.flow?.screenToFlowPosition({ x: clientX, y: clientY });
+    if (!card || !point || !this.document) {
+      return;
+    }
+
+    const at = dropTarget(this.document, card.type, point, (path, nodeId) => {
+      const node = this.nodes.find((candidate) => candidate.id === flowIdOf(path, nodeId));
+      return node ? absoluteOf(this.nodes, node) : null;
+    });
+    this.host.dispatchEvent(new CustomEvent('action-drop', {
+      detail: { ...card, path: at.path, place: at.place },
+      bubbles: true,
+      composed: true,
+    }));
   }
 
   /** The document as the canvas holds it, with the viewport it is showing; the surface starts from this. */

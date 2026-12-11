@@ -3,10 +3,11 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { bridge } from '../../shared/bridge/bridge.js';
 import { FlowCanvas } from './graph-flow-canvas.js';
 import { flowIdOf, parseFlowId } from './graph-flow-ids.js';
-import { GraphWorkbench, rowKey } from './graph-workbench.js';
+import { GraphWorkbench, type NodePlace } from './graph-workbench.js';
+import { RunFollower } from './graph-run-follow.js';
 import type { ActionNames } from './graph-actions.js';
-import type { GraphDocument, GraphPathStep } from './graph-model.js';
-import type { GraphTriggersSnapshot, RunNode, RunState } from '../../shared/bridge/generated/types.js';
+import type { GraphDocument, GraphNode, GraphPathStep } from './graph-model.js';
+import type { GraphTriggersSnapshot } from '../../shared/bridge/generated/types.js';
 import { GraphTriggers, isTriggerNodeId } from './graph-triggers.js';
 import { NodePopup } from './graph-node-popup.js';
 import { workbenchCss } from './graph-workbench-css.js';
@@ -32,28 +33,40 @@ export class WgGraphWorkbench extends LitElement {
   @state()
   private addTarget: GraphPathStep[] | null = null;
 
-  @state()
-  private steps: RunNode[] = [];
-
-  @state()
-  private runLoaded = '';
-
-
   private workbench: GraphWorkbench | null = null;
   private editor: FlowCanvas | null = null;
   private selectedId: string | null = null;
-  private stepKey = '';
-  private stopRun: (() => void) | null = null;
-  private stopChanged: (() => void) | null = null;
-  private stopTheme: (() => void) | null = null;
+  /** The host's run, followed for the canvas: its rows, the macro it holds and the theme. */
+  private readonly runFollow = new RunFollower(
+    () => ({
+      setRun: (steps, holds) => {
+        this.workbench?.setRun(steps, holds);
+      },
+      applyTheme: () => {
+        this.editor?.applyTheme();
+      },
+    }),
+    () => this.macro,
+  );
   private readonly triggerClient = new GraphTriggers((method, params) => bridge.value.call(method, params));
   private readonly nodePopup = new NodePopup(this);
 
   static styles = workbenchCss;
 
   /** The page's action palette adds through the same workbench history as a canvas edit. */
-  addNode(type: string, title = ''): void {
-    this.workbench?.addNode(type, title, this.addTarget ?? []);
+  addNode(type: string, title = '', params: Record<string, unknown> = {}): void {
+    this.workbench?.addNodeAt(type, this.addTarget ?? [], null, title, params);
+  }
+
+  /** A card dropped on the canvas: the page names the list and the place it landed at. */
+  addNodeAt(type: string, into: readonly GraphPathStep[], at: NodePlace, title = '',
+    params: Record<string, unknown> = {}): void {
+    this.workbench?.addNodeAt(type, into, at, title, params);
+  }
+
+  /** The nodes a recording captured join the list the "＋" add target names, as one undo step. */
+  mergeNodes(nodes: readonly GraphNode[]): number | null {
+    return this.workbench?.mergeNodes(nodes, this.addTarget ?? []) ?? null;
   }
 
   /** Brings a node into view; the page calls this from a problem, which names the node's subgraph. */
@@ -124,18 +137,12 @@ export class WgGraphWorkbench extends LitElement {
    * so nothing of the previous document is left in the view.
    */
   load(document: GraphDocument): void {
-    this.stopRun?.();
-    this.stopRun = null;
-    this.stopChanged?.();
-    this.stopChanged = null;
-    this.stopTheme?.();
-    this.stopTheme = null;
+    this.runFollow.stop();
     this.workbench?.dispose();
     this.workbench = null;
     this.editor = null;
     this.selectedId = null;
     this.addTarget = null;
-    this.stepKey = '';
     this.initial = document;
     void this.mount();
   }
@@ -166,12 +173,7 @@ export class WgGraphWorkbench extends LitElement {
       this.removeEventListener(type, this.onCanvasAsk);
     }
     this.removeEventListener('keydown', this.onKeyDown);
-    this.stopRun?.();
-    this.stopRun = null;
-    this.stopChanged?.();
-    this.stopChanged = null;
-    this.stopTheme?.();
-    this.stopTheme = null;
+    this.runFollow.stop();
     this.workbench?.dispose();
     this.workbench = null;
     this.editor = null;
@@ -213,53 +215,7 @@ export class WgGraphWorkbench extends LitElement {
       },
     });
     this.announce();
-    this.followRun();
-  }
-
-  /**
-   * The run panel's rows outline the nodes they belong to, and a theme change repaints them: both
-   * arrive as host events, so the canvas follows them without the page having to relay anything.
-   */
-  private followRun(): void {
-    this.stopRun = bridge.value.on('run.steps', (steps) => {
-      void this.followSteps(steps);
-    });
-    // A load answers its caller and leaves the rows alone, so the page learns which macro the run
-    // holds from the state push that follows it.
-    this.stopChanged = bridge.value.on('run.changed', (state) => {
-      if ((state.loaded ?? '') !== this.runLoaded) {
-        void this.loadRunState();
-      }
-    });
-    this.stopTheme = bridge.value.on('theme.changed', () => {
-      this.editor?.applyTheme();
-    });
-    void this.loadRunState();
-  }
-
-  /** A run that is already going when the page opens still outlines its node. */
-  private async loadRunState(): Promise<void> {
-    try {
-      const state = await bridge.value.call<RunState>('run.state');
-      this.steps = state.steps ?? [];
-      this.runLoaded = state.loaded ?? '';
-      this.stepKey = rowKey(this.steps);
-      this.workbench?.setRun(this.steps, this.holdsRun());
-    } catch {
-      // No run to show yet; the first run.steps event paints the canvas.
-    }
-  }
-
-  /**
-   * The rows arrive on every step of a run. Which macro they belong to is only worth asking when
-   * the list itself changed: a load replaces it, a step through the same macro does not.
-   */
-  private async followSteps(steps: RunNode[]): Promise<void> {
-    this.steps = steps;
-    this.workbench?.setRun(steps, this.holdsRun());
-    if (rowKey(steps) !== this.stepKey) {
-      await this.loadRunState();
-    }
+    this.runFollow.start();
   }
 
   /** Arms or disarms the selected node's breakpoint in the run this page's macro is loaded into. */
@@ -270,18 +226,7 @@ export class WgGraphWorkbench extends LitElement {
       return;
     }
 
-    void this.attempt(async () => {
-      const state = await bridge.value.call<RunState>('run.breakpoint', { id });
-      this.steps = state.steps ?? [];
-      this.stepKey = rowKey(this.steps);
-      this.workbench?.setRun(this.steps, this.holdsRun());
-    });
-  }
-
-  /** Whether the run holds this page's macro: only then does a node's breakpoint switch work. */
-  private holdsRun(): boolean {
-    return this.macro.trim().length > 0
-      && this.runLoaded.trim().toLowerCase() === this.macro.trim().toLowerCase();
+    void this.attempt(() => this.runFollow.breakpoint(id));
   }
 
   /** A node on the canvas asked for what the page owns: a window, a child list or a breakpoint. */

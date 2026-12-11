@@ -94,7 +94,10 @@ internal static class WindowedServices
             sp.GetRequiredService<ProjectWorkspace>(),
             sp.GetRequiredService<ProjectFileService>(),
             sp.GetRequiredService<IPackageStore>(),
-            sp.GetRequiredService<IGraphPickerHost>()))
+            sp.GetRequiredService<IGraphPickerHost>(),
+            sp.GetRequiredService<TriggerRuntime>().Devices,
+            new LocalEditorSettings(sp.GetRequiredService<AppSettings>()),
+            sp.GetRequiredService<IPublicLibraryStore>()))
         .AddSingleton(sp => new GraphNodeFormBridge(sp.GetRequiredService<ProjectWorkspace>(),
             devices: sp.GetRequiredService<TriggerRuntime>().Devices,
             settings: new LocalEditorSettings(sp.GetRequiredService<AppSettings>()),

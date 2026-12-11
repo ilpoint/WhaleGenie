@@ -17,8 +17,8 @@ export interface PaletteSection {
   actions: PaletteAction[];
 }
 
-/** Which dock of the library is showing: the basic actions or the control flow ones. */
-export type PaletteSource = 'basic' | 'flow';
+/** Which dock of the library is showing: the basic actions, the control flow ones or the Subflows. */
+export type PaletteSource = 'basic' | 'flow' | 'subflows';
 
 /**
  * The names and grouping the palette and the node titles show. The host owns the words; this only

@@ -632,6 +632,43 @@ export const editorPaletteCss = css`
       to { opacity: .35; }
     }
 
+    .footer .hint,
+    .record-panel .hint {
+      margin: 0;
+      color: var(--colorNeutralForeground3);
+    }
+
+    .sub-card {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 2px;
+    }
+
+    .sub-card .sub-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .record-panel .record-field {
+      display: grid;
+      gap: var(--spacingVerticalXS);
+      color: var(--colorNeutralForeground2);
+      font-size: var(--fontSizeBase200);
+    }
+
+    .record-panel .record-field select,
+    .record-panel .record-field input {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .record-panel .record-count {
+      margin: 0;
+      color: var(--colorNeutralForeground2);
+      text-align: center;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .record-panel {
         animation: none;

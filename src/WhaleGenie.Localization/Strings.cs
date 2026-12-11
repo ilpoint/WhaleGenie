@@ -888,8 +888,8 @@ public sealed class Strings : INotifyPropertyChanged
             + "program (a remote session, a virtual machine, an automation tool) "
             + "as injected, and that input is left out on purpose so a workflow "
                                  + "never records its own playback. If you are working through a "
-                                 + "remote connection, turn off \"Ignore Other Programs' Input\" in the "
-                                 + "Record Actions panel and try again.",
+                                 + "remote connection, turn off \"Ignore this program's own input\" in "
+                                 + "Settings and try again.",
         ["Editor.Save"] = "Save",
         ["Editor.ActionEditor"] = "Action Editor",
         ["Editor.CurrentMacroPage"] = "Current workflow",
@@ -916,6 +916,10 @@ public sealed class Strings : INotifyPropertyChanged
         ["Editor.Dock.BasicActions"] = "Basic actions",
         ["Editor.Dock.Flow"] = "Control flow",
         ["Editor.Dock.SubMacros"] = "Subflows",
+        ["Editor.DragToCanvasHint"] = "Click an action to add it to the canvas, or drag it onto the canvas or into a container's list.",
+        ["Editor.ProjectWorkflows"] = "Workflows in this project",
+        ["Editor.NoProjectWorkflows"] = "This project has no other workflow yet.",
+        ["Editor.PublicSubflowImportHint"] = "A public Subflow has no trigger of its own. Adding one copies it into this project and puts a call to it on the canvas.",
         ["Editor.Dock.PublicMacros"] = "Public Subflows",
         ["Editor.DragActionHint"] = "Click an action to select it, then press Add step; double-click it to add it to the end of the list. A section's Add button places it inside that block.",
         ["Editor.AddSubMacro"] = "Add subflow",
@@ -3819,8 +3823,8 @@ public sealed class Strings : INotifyPropertyChanged
         ["Editor.RecordEmpty"] = "这次录制没有捕获到任何操作，通常是录制期间没有产生任何输入。"
                                  + "此外，远程桌面、虚拟机或自动化工具发送的输入会被系统标记为"
                                  + "程序注入，这类输入会被有意忽略（以免工作流把自身的回放再次录入）。"
-                                 + "若正在远程桌面或虚拟机中操作，请在“录制动作”面板中关闭"
-                                 + "“忽略其他程序的输入”后重试。",
+                                 + "若正在远程桌面或虚拟机中操作，请在“设置”里关闭"
+                                 + "“忽略程序自己的输入”后重试。",
         ["Editor.Save"] = "保存",
         ["Editor.ActionEditor"] = "动作编辑器",
         ["Editor.CurrentMacroPage"] = "当前工作流",
@@ -3847,6 +3851,10 @@ public sealed class Strings : INotifyPropertyChanged
         ["Editor.Dock.BasicActions"] = "基础动作",
         ["Editor.Dock.Flow"] = "流程控制",
         ["Editor.Dock.SubMacros"] = "Subflow",
+        ["Editor.DragToCanvasHint"] = "点动作卡片把它加到画布上；也可以把它拖到画布上，或拖进容器的子列表里。",
+        ["Editor.ProjectWorkflows"] = "工程里的工作流",
+        ["Editor.NoProjectWorkflows"] = "这个工程里还没有别的工作流。",
+        ["Editor.PublicSubflowImportHint"] = "公共 Subflow 没有触发方式。添加后会把一份副本放进这个工程，并在画布上加一个调用节点。",
         ["Editor.Dock.PublicMacros"] = "公共 Subflow",
         ["Editor.DragActionHint"] = "单击动作选中，再按「添加步骤」；双击动作会加到步骤列表末尾。要放进块里，点分节标题上的「添加」。",
         ["Editor.AddSubMacro"] = "添加 Subflow",

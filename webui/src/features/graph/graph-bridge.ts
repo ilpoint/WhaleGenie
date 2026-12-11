@@ -1,8 +1,13 @@
 import { parseGraph, serializeGraph, type GraphDocument } from './graph-model.js';
 import type {
   ActionCatalogue,
+  GraphRecordCommand,
+  GraphRecordState,
   GraphSettingCommand,
   GraphSettingsSnapshot,
+  GraphSubflowCommand,
+  GraphSubflowImport,
+  GraphSubflowsSnapshot,
   GraphVariablesSnapshot,
 } from '../../shared/bridge/generated/types.js';
 
@@ -26,6 +31,9 @@ export const GraphBridgeMethods = {
   Variables: 'graph.variables',
   Settings: 'graph.settings',
   Setting: 'graph.setting',
+  Record: 'graph.record',
+  Subflows: 'graph.subflows',
+  Subflow: 'graph.subflow',
 } as const;
 
 export type GraphBridgeMethod = typeof GraphBridgeMethods[keyof typeof GraphBridgeMethods];
@@ -52,6 +60,16 @@ export interface MacroSaveOutcome {
 }
 
 export type ApplyStatus = 'applied' | 'cancelled' | 'conflict';
+
+/** What a finished recording answers with: the steps it caught and the nodes they make. */
+export interface GraphRecordStop {
+  captured: number;
+  steps: number;
+  graph: GraphDocument;
+}
+
+/** The answer to a recording command: how the recording stands, or what it caught when it stopped. */
+export type GraphRecordAnswer = GraphRecordState | GraphRecordStop;
 
 export interface ApplyOutcome {
   status: ApplyStatus;
@@ -142,6 +160,28 @@ export class GraphBridge {
   /** One setting change; the host answers with the settings as they stand after it. */
   async setting(command: GraphSettingCommand): Promise<GraphSettingsSnapshot> {
     return await this.call(GraphBridgeMethods.Setting, command) as GraphSettingsSnapshot;
+  }
+
+  /**
+   * One recording command: start, stop, the state the page polls, or one option. A stop answers
+   * with the nodes the recording made, which the page merges into the open document itself.
+   */
+  async record(command: GraphRecordCommand): Promise<GraphRecordAnswer> {
+    const answer = await this.call(GraphBridgeMethods.Record, command) as
+      GraphRecordState | { captured: number; steps: number; graph: unknown };
+    return answer !== null && typeof answer === 'object' && 'graph' in answer
+      ? { captured: answer.captured, steps: answer.steps, graph: parseGraph(answer.graph) }
+      : answer as GraphRecordState;
+  }
+
+  /** The project's other workflows and the public Subflows a call node may name. */
+  async subflows(): Promise<GraphSubflowsSnapshot> {
+    return await this.call(GraphBridgeMethods.Subflows) as GraphSubflowsSnapshot;
+  }
+
+  /** Copies a public Subflow into the project; the answered name is what a call node names. */
+  async subflow(command: GraphSubflowCommand): Promise<GraphSubflowImport> {
+    return await this.call(GraphBridgeMethods.Subflow, command) as GraphSubflowImport;
   }
 }
 

@@ -80,6 +80,15 @@ function FlowInner({ canvas }: { canvas: FlowCanvas }) {
       onNodeDragStart={() => canvas.gesture(true)}
       onNodeDragStop={() => canvas.gesture(false)}
       onMoveEnd={(_event, viewport) => canvas.moved(viewport)}
+      onDragOver={(event) => {
+        // A card of the library may be dropped anywhere on the canvas, into a list's area as well.
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'copy';
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        canvas.dropped(event.dataTransfer, event.clientX, event.clientY);
+      }}
       isValidConnection={(connection) => canvas.valid(connection)}>
       <Background />
       <Controls />
