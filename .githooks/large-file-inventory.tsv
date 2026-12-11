@@ -153,7 +153,7 @@
 342	tests/WhaleGenie.Domain.Tests/StepShapeRoundTripTests.cs	keep: 形状法则的单一测试，按动作与形状生成用例
 379	src/WhaleGenie.App/Runtime/MacroTriggerService.Input.cs	keep: 键、鼠标与按键替换共用同一个钩子入口，顺序与吞键规则必须在一处读完
 333	tests/WhaleGenie.Tests/InputHookTests.cs	keep: 键盘与鼠标输入到达引擎的单一测试，共用同一套假钩子与断言
-530	tests/WhaleGenie.Tests/GraphTriggerBridgeTests.cs	keep: 触发入口桥一条路线的全部用例（读取、增删、字段、拒绝、新建宏），拆开会重复夹具
+552	tests/WhaleGenie.Tests/GraphTriggerBridgeTests.cs	keep: 触发入口桥一条路线的全部用例（读取、增删、字段、拒绝、新建宏），拆开会重复夹具
 566	tests/WhaleGenie.Tests/GraphSessionBridgeTests.cs	keep: 图文档桥一条路线的全部用例（快照、应用、打开、保存、取值与拾取），拆开会让同一条拒绝规则出现两处
 527	core/src/WhaleGenie.Platform.Windows/OnnxModelMetadata.cs	keep: ONNX protobuf 元数据读取与类别名解析属于同一份读取器
 22106	webui/e2e/settings.spec.ts	keep: 设置窗口行为的一组端到端用例，围绕同一页面与同一套 mock 契约
@@ -170,7 +170,7 @@
 590	src/WhaleGenie.Editing/Editor/StepRow.cs	keep: 迁移前的编辑层原样恢复，职责单一；拆分留到接入图节点表单之后评估
 398	tests/WhaleGenie.Tests/GraphRecordEdgeTests.cs	keep: 结构值接到点位、矩形、窗口规则参数时运行期的通过与拒绝用例，同属一个入口
 31704	webui/tests/graph-workbench.test.ts	keep: 图页控制器的用例按行为分节，同属一个入口
-459	tests/WhaleGenie.Tests/GraphInspectorBridgeTests.cs	keep: 检视器三个桥方法的读取、写入、改名与拒绝用例，同属一个入口
+470	tests/WhaleGenie.Tests/GraphInspectorBridgeTests.cs	keep: 检视器三个桥方法的读取、写入、改名与拒绝用例，同属一个入口
 21050	webui/tests/graph-inspector.test.ts	keep: 检视器各模块的用例按模块分节，同属一个入口
 420	src/WhaleGenie.App/Bridge/GraphSessionBridge.cs	keep: 图会话桥的注册与读写入口，各功能分在同名的分片文件里
 28762	webui/e2e/graph-editing.spec.ts	keep: 图页真实行为的 e2e，用例按场景排列，同属一个入口

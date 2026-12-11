@@ -77,25 +77,25 @@ public sealed class McpLiveProject(ProjectWorkspace project, IUiDispatcher ui,
 
     private void RefuseOpenInEditor(IReadOnlyList<MacroItem> macros)
     {
-            // The graph page may have this macro open. What it shows is what the person is working
-            // on: unsaved changes there are theirs to keep or drop, and a body the page does not
-            // show would come back the next time the page saves. Either way the draft waits.
-            if (documents is { HasDocument: true, Macro: { } open }
-                && macros.FirstOrDefault(macro => SameName(macro.Name, open.Name)) is { } shown
-                && (documents.IsDirty || documents.IsNew || !Same(shown.Graph, documents.Current)))
-            {
-                var unsaved = documents.IsDirty;
-                throw new McpFailure(McpErrors.OpenInEditor,
-                    unsaved
-                        ? "The graph page holds unsaved changes for this macro, so the draft was not written."
-                        : documents.IsNew
-                            ? "The graph page has a new macro with this name open, so the draft was not written."
-                            : "The graph page has this macro open with a different body, so the draft was not written.",
-                    unsaved
-                        ? "Save the changes in the graph page, open the project again and apply the draft. Nothing was written."
-                        : "Close the macro in the graph page, open the project again and apply the draft. Nothing was written.",
-                    retryable: true, details: new { macro = open.Name, unsaved });
-            }
+        // The graph page may have this macro open. What it shows is what the person is working
+        // on: unsaved changes there are theirs to keep or drop, and a body the page does not
+        // show would come back the next time the page saves. Either way the draft waits.
+        if (documents is { HasDocument: true, Macro: { } open }
+            && macros.FirstOrDefault(macro => SameName(macro.Name, open.Name)) is { } shown
+            && (documents.IsDirty || documents.IsNew || !Same(shown.Graph, documents.Current)))
+        {
+            var unsaved = documents.IsDirty;
+            throw new McpFailure(McpErrors.OpenInEditor,
+                unsaved
+                    ? "The graph page holds unsaved changes for this macro, so the draft was not written."
+                    : documents.IsNew
+                        ? "The graph page has a new macro with this name open, so the draft was not written."
+                        : "The graph page has this macro open with a different body, so the draft was not written.",
+                unsaved
+                    ? "Save the changes in the graph page, open the project again and apply the draft. Nothing was written."
+                    : "Close the macro in the graph page, open the project again and apply the draft. Nothing was written.",
+                retryable: true, details: new { macro = open.Name, unsaved });
+        }
     }
 
     public async Task<string> SaveAsync()

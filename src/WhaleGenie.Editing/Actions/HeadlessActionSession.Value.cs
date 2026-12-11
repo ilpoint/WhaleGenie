@@ -5,8 +5,8 @@ using WhaleGenie.Contracts;
 using WhaleGenie.Core.Execution;
 using WhaleGenie.Core.Expressions;
 using WhaleGenie.Models;
-using WhaleGenie.ViewModels;
 using WhaleGenie.ValueEditing;
+using WhaleGenie.ViewModels;
 
 namespace WhaleGenie.Editing;
 

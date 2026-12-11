@@ -83,12 +83,19 @@ public class GraphInspectorBridgeTests
         var workspace = new ProjectWorkspace();
         var macro = new MacroItem
         {
-            Name = "graphed", Description = "counts", Group = "work", ToggleKey = "F9", DelayScale = 2,
+            Name = "graphed",
+            Description = "counts",
+            Group = "work",
+            ToggleKey = "F9",
+            DelayScale = 2,
         };
         macro.Parameters.Add(new MacroParameter
         {
-            Name = "total", Type = ValueKind.Number, Required = false,
-            Default = Formula.Text("hi"), Description = "how many",
+            Name = "total",
+            Type = ValueKind.Number,
+            Required = false,
+            Default = Formula.Text("hi"),
+            Description = "how many",
         });
         macro.Parameters[0].Fields.Add(new MacroField { Name = "x", Type = ValueKind.Number });
         macro.Parameters.Add(new MacroParameter { Name = "alpha" });
@@ -99,11 +106,15 @@ public class GraphInspectorBridgeTests
         workspace.AddMacro(new MacroItem { Name = "other" });
         workspace.Triggers.Entries.Add(new TriggerEntry
         {
-            Id = "key", MacroName = "graphed", Spec = new KeySpec("F1"),
+            Id = "key",
+            MacroName = "graphed",
+            Spec = new KeySpec("F1"),
         });
         workspace.Triggers.Entries.Add(new TriggerEntry
         {
-            Id = "elsewhere", MacroName = "other", Spec = new KeySpec("F2"),
+            Id = "elsewhere",
+            MacroName = "other",
+            Spec = new KeySpec("F2"),
         });
         return (workspace, macro);
     }

@@ -1,8 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using WhaleGenie.Bridge;
 using WhaleGenie.Core.Devices;
-using WhaleGenie.Editor;
 using WhaleGenie.Editing;
+using WhaleGenie.Editor;
 using WhaleGenie.Localization;
 using WhaleGenie.Mcp;
 using WhaleGenie.Models;

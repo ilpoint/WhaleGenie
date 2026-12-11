@@ -93,7 +93,11 @@ public class GraphTriggerBridgeTests
         string id, string family, string name, string value)
         => Command(server, channel, JsonSerializer.Serialize(new
         {
-            kind = "field", triggerId = id, family, field = name, value,
+            kind = "field",
+            triggerId = id,
+            family,
+            field = name,
+            value,
         }));
 
     private static JsonElement Entry(JsonElement answer, string id)
@@ -114,11 +118,15 @@ public class GraphTriggerBridgeTests
         workspace.AddMacro(new MacroItem { Name = "other" });
         workspace.Triggers.Entries.Add(new TriggerEntry
         {
-            Id = "key", MacroName = "graphed", Spec = new KeySpec("F1"),
+            Id = "key",
+            MacroName = "graphed",
+            Spec = new KeySpec("F1"),
         });
         workspace.Triggers.Entries.Add(new TriggerEntry
         {
-            Id = "elsewhere", MacroName = "other", Spec = new KeySpec("F2"),
+            Id = "elsewhere",
+            MacroName = "other",
+            Spec = new KeySpec("F2"),
         });
         return (workspace, macro);
     }
@@ -206,7 +214,9 @@ public class GraphTriggerBridgeTests
         await Command(server, channel, """{"kind":"binding","triggerId":"key","binding":" Ctrl+F8 "}""");
         await Command(server, channel, JsonSerializer.Serialize(new
         {
-            kind = "loop", triggerId = "key", loop,
+            kind = "loop",
+            triggerId = "key",
+            loop,
         }));
         var answer = await Command(server, channel, """{"kind":"once","triggerId":"key","once":true}""");
 
@@ -230,7 +240,9 @@ public class GraphTriggerBridgeTests
         {
             workspace.Triggers.Entries.Add(new TriggerEntry
             {
-                Id = id, MacroName = "graphed", Spec = spec,
+                Id = id,
+                MacroName = "graphed",
+                Spec = spec,
             });
         }
 
@@ -309,7 +321,9 @@ public class GraphTriggerBridgeTests
         var (workspace, macro) = Project();
         workspace.Triggers.Entries.Add(new TriggerEntry
         {
-            Id = "typed", MacroName = "graphed", Spec = new HotstringSpec(),
+            Id = "typed",
+            MacroName = "graphed",
+            Spec = new HotstringSpec(),
         });
         var (server, channel) = Host(workspace, macro);
 
@@ -358,7 +372,9 @@ public class GraphTriggerBridgeTests
         var (workspace, macro) = Project();
         workspace.Triggers.Entries.Add(new TriggerEntry
         {
-            Id = "float", MacroName = "graphed", Spec = new InterfaceSpec(WindowRule.Empty),
+            Id = "float",
+            MacroName = "graphed",
+            Spec = new InterfaceSpec(WindowRule.Empty),
         });
         var (server, channel) = Host(workspace, macro);
         // The case checks the storing path, so it takes a key this build's hook can read.
@@ -373,7 +389,9 @@ public class GraphTriggerBridgeTests
         await Field(server, channel, "float", "interface", "multiline", "true");
         var answer = await Command(server, channel, JsonSerializer.Serialize(new
         {
-            kind = "interfaceHotkey", triggerId = "float", binding,
+            kind = "interfaceHotkey",
+            triggerId = "float",
+            binding,
         }));
 
         var entry = Entry(answer, "float");
@@ -401,7 +419,9 @@ public class GraphTriggerBridgeTests
         var (workspace, macro) = Project();
         workspace.Triggers.Entries.Add(new TriggerEntry
         {
-            Id = "pixel", MacroName = "graphed", Spec = new ColorSpec(),
+            Id = "pixel",
+            MacroName = "graphed",
+            Spec = new ColorSpec(),
         });
         var pickers = new FakePickers(
             new GraphPickResult(true, "#00FF00", string.Empty, string.Empty, string.Empty));
@@ -420,7 +440,9 @@ public class GraphTriggerBridgeTests
         var (workspace, macro) = Project();
         workspace.Triggers.Entries.Add(new TriggerEntry
         {
-            Id = "clock", MacroName = "graphed", Spec = new TimerSpec(),
+            Id = "clock",
+            MacroName = "graphed",
+            Spec = new TimerSpec(),
         });
         var (server, channel) = Host(workspace, macro);
 

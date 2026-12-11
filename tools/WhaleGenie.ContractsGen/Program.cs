@@ -59,21 +59,21 @@ static HashSet<string> UsedKeys(string sourceFolder)
     }
 
     foreach (var pattern in new[] { "*.ts", "*.tsx" })
-    foreach (var file in Directory.EnumerateFiles(sourceFolder, pattern, SearchOption.AllDirectories))
-    {
-        if (file.Contains(Path.Combine("bridge", "generated"), StringComparison.Ordinal))
+        foreach (var file in Directory.EnumerateFiles(sourceFolder, pattern, SearchOption.AllDirectories))
         {
-            continue;
-        }
+            if (file.Contains(Path.Combine("bridge", "generated"), StringComparison.Ordinal))
+            {
+                continue;
+            }
 
-        var text = File.ReadAllText(file);
-        foreach (System.Text.RegularExpressions.Match match in
-                 System.Text.RegularExpressions.Regex.Matches(text,
-                     @"[""']([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)[""']"))
-        {
-            keys.Add(match.Groups[1].Value);
+            var text = File.ReadAllText(file);
+            foreach (System.Text.RegularExpressions.Match match in
+                     System.Text.RegularExpressions.Regex.Matches(text,
+                         @"[""']([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)[""']"))
+            {
+                keys.Add(match.Groups[1].Value);
+            }
         }
-    }
 
     return keys;
 }

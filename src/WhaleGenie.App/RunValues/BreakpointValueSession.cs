@@ -1,9 +1,9 @@
 using System;
 using WhaleGenie.Contracts;
 using WhaleGenie.Core.Execution;
-using WhaleGenie.ValueEditing;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
+using WhaleGenie.ValueEditing;
 using WhaleGenie.ViewModels;
 
 namespace WhaleGenie.RunValues;
