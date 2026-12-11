@@ -74,12 +74,20 @@ export interface GraphNodeFormFeed {
   from: { node: string; port: string };
 }
 
+/** One such parameter with the words the popup shows for the node its value comes from. */
+export interface PopupFeed extends GraphNodeFormFeed {
+  source: string;
+}
+
 /**
  * What `editor.actionConfirm` answers with. The popup does not touch any document: the page
- * replaces the node's params, meta and lists, then rewrites the data edges from `feeds`.
+ * replaces the node's params, meta and lists, then rewrites the data edges from `feeds` and `cut`.
+ * `feeds` and `cut` are the page's own reading of the draft: the host's step has no edges.
  */
 export interface GraphNodeFormResult {
   isNew: boolean;
   node: GraphNodeFormNode;
   feeds: GraphNodeFormFeed[];
+  /** The parameters the person disconnected from their upstream node while the draft was open. */
+  cut: string[];
 }

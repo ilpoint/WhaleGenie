@@ -7,6 +7,7 @@ import type {
   EditorCatalogue,
   EditorTrialResult,
   EditorValueSnapshot,
+  PopupFeed,
 } from './popup-types.js';
 
 /** What the popup draws: the draft form, the value window, the trial picture and their errors. */
@@ -18,6 +19,10 @@ export interface PopupState {
   valueEditor: EditorValueSnapshot | null;
   valueError: string;
   catalogue: EditorCatalogue | null;
+  /** The parameters the graph's data edges feed into the node being edited. */
+  feeds: PopupFeed[];
+  /** The fed parameters the person disconnected during this draft. */
+  cut: string[];
 }
 
 /** A method the host has not registered yet answers nothing; that is a failed command, not a crash. */
@@ -42,6 +47,8 @@ export class PopupCore {
     valueEditor: null,
     valueError: '',
     catalogue: null,
+    feeds: [],
+    cut: [],
   };
 
   private readonly listeners = new Set<() => void>();
@@ -58,6 +65,18 @@ export class PopupCore {
     for (const listener of this.listeners) {
       listener();
     }
+  }
+
+  /** A draft starts with the parameters the graph feeds and none of them cut. */
+  beginDraft(feeds: readonly PopupFeed[]): void {
+    this.state.feeds = [...feeds];
+    this.state.cut = [];
+  }
+
+  /** A draft is over, confirmed or dropped: none of its links may colour the next one. */
+  endDraft(): void {
+    this.state.feeds = [];
+    this.state.cut = [];
   }
 
   /** Appends one bridge request to the queue and returns its answer. */

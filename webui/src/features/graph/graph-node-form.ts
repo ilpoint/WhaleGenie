@@ -2,8 +2,9 @@ import { parseGraph, type GraphDocument, type GraphEdge } from './graph-model.js
 
 /**
  * The pure half of writing a confirmed node form back into a graph: the node's params, meta and
- * lists are replaced by the form's, and the data edges into its parameters follow the form's feeds.
- * Nothing here knows about the popup or the undo stack.
+ * lists are replaced by the form's, and the data edges into its parameters follow what the form
+ * says about where each parameter's value comes from. Nothing here knows about the popup or the
+ * undo stack.
  */
 
 /** A parameter whose value comes from an upstream node's return value. */
@@ -12,7 +13,11 @@ export interface NodeFormFeed {
   from: { node: string; port: string };
 }
 
-/** What a confirmed node form carries; the node's own id, type, title and place are the page's. */
+/**
+ * What a confirmed node form carries; the node's own id, type, title and place are the page's.
+ * `feeds` names every parameter that still takes its value from an upstream return value and
+ * `cut` every one the person disconnected. An edge into a parameter neither names is left alone.
+ */
 export interface NodeFormPatch {
   node: {
     params?: Record<string, unknown>;
@@ -20,6 +25,7 @@ export interface NodeFormPatch {
     lists?: Record<string, unknown>;
   };
   feeds?: readonly NodeFormFeed[];
+  cut?: readonly string[];
 }
 
 const PARAM = 'param:';
@@ -30,32 +36,27 @@ export function feedPort(port: string): string {
   return port.startsWith(RESULT) ? port : `${RESULT}${port}`;
 }
 
-/** Deep equality of two JSON values: key order does not matter, types do. */
-export function sameJson(left: unknown, right: unknown): boolean {
-  if (left === right) {
-    return true;
+/**
+ * The parameters of one node a graph's data edges feed, one feed per parameter: a second edge
+ * into the same parameter replaces the first, the way the form's own feeds are read.
+ */
+export function feedsOf(list: GraphDocument, nodeId: string): NodeFormFeed[] {
+  const feeds = new Map<string, NodeFormFeed>();
+  for (const edge of list.edges) {
+    const param = fedParam(edge, nodeId);
+    if (param !== null) {
+      feeds.set(param, { param, from: { node: edge.from.node, port: edge.from.port } });
+    }
   }
 
-  if (Array.isArray(left) || Array.isArray(right)) {
-    return Array.isArray(left) && Array.isArray(right) && left.length === right.length
-      && left.every((item, index) => sameJson(item, right[index]));
-  }
-
-  if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') {
-    return false;
-  }
-
-  const a = left as Record<string, unknown>;
-  const b = right as Record<string, unknown>;
-  const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length
-    && keys.every((key) => Object.hasOwn(b, key) && sameJson(a[key], b[key]));
+  return [...feeds.values()];
 }
 
 /**
  * The document with one node's form written back. `params`, `meta` and `lists` are replaced as a
- * whole; the node's id, type, title and place are left as the page had them. A node the document
- * does not hold leaves it untouched.
+ * whole; the node's id, type, title and place are left as the page had them. A parameter a feed
+ * names keeps the value the node itself holds: the form shows no field for it, and at run time
+ * the edge rather than the node says what it is. A node the document does not hold is untouched.
  */
 export function applyNodeForm(document: GraphDocument, nodeId: string, form: NodeFormPatch): GraphDocument {
   const before = document.nodes.find((node) => node.id === nodeId);
@@ -63,11 +64,20 @@ export function applyNodeForm(document: GraphDocument, nodeId: string, form: Nod
     return document;
   }
 
+  const feeds = form.feeds ?? [];
   const params = structuredClone(form.node.params ?? {});
+  for (const feed of feeds) {
+    if (Object.hasOwn(before.params, feed.param)) {
+      params[feed.param] = structuredClone(before.params[feed.param]);
+    } else {
+      delete params[feed.param];
+    }
+  }
+
   const meta = structuredClone(form.node.meta ?? {});
   const lists = formLists(form.node.lists);
   const nodes = document.nodes.map((node) => (node.id === nodeId ? { ...node, params, meta, lists } : node));
-  return { ...document, nodes, edges: rewriteFeeds(document.edges, nodeId, before.params, params, form.feeds ?? []) };
+  return { ...document, nodes, edges: rewriteFeeds(document.edges, nodeId, feeds, form.cut ?? []) };
 }
 
 /** The form's child lists, each read as the graph JSON the host writes. */
@@ -101,16 +111,16 @@ function freeEdgeId(edges: readonly GraphEdge[]): string {
 }
 
 /**
- * The edges after the form: a fed parameter is left with exactly the edge its feed names — the
- * one already there when that is it, a new one otherwise — and a parameter no feed names loses
- * its incoming edges only when the patch changed the value it holds itself.
+ * The edges after the form. A parameter a feed names is left with exactly the edge that feed
+ * names — the one already there when that is it, a new one otherwise. A parameter `cut` names
+ * loses its incoming edges. Every other edge, into this node or not, is left as it is: the form
+ * only ever speaks about the parameters it was opened with.
  */
 function rewriteFeeds(
   edges: readonly GraphEdge[],
   nodeId: string,
-  before: Record<string, unknown>,
-  after: Record<string, unknown>,
   feeds: readonly NodeFormFeed[],
+  cut: readonly string[],
 ): GraphEdge[] {
   // A parameter named twice is fed by its last entry.
   const wanted = new Map<string, { node: string; port: string }>();
@@ -127,11 +137,13 @@ function rewriteFeeds(
       continue;
     }
 
+    if (cut.includes(param)) {
+      continue;
+    }
+
     const from = wanted.get(param);
     if (from === undefined) {
-      if (sameJson(before[param], after[param])) {
-        kept.push(edge);
-      }
+      kept.push(edge);
       continue;
     }
 

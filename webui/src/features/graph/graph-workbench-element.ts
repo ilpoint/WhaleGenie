@@ -241,7 +241,8 @@ export class WgGraphWorkbench extends LitElement {
         this.triggerWindow?.open?.(detail.nodeId);
       } else {
         // An action node opens the node form over the whole macro; its patch comes back on confirm.
-        this.nodePopup.open(this.workbench, detail.nodeId, this.macro);
+        this.nodePopup.open(this.workbench, detail.nodeId, this.macro,
+          (type) => this.names?.nameOf(type) ?? type);
       }
       return;
     }

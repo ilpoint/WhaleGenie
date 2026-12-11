@@ -140,8 +140,18 @@ public partial class StepParameterViewModel : ViewModelBase
     /// <summary>What the expression editor of a number field hints at.</summary>
     public string FormulaPlaceholder => Strings.Get("Add.FormulaPlaceholder");
 
+    /// <summary>
+    /// True when the graph hands this parameter its value through a data edge. The form edits a
+    /// step, which has no edges, so a parameter fed that way reads as empty here: nobody can type
+    /// it, and a required one would otherwise keep the form from confirming.
+    /// </summary>
+    public bool IsProvidedExternally { get; set; }
+
     /// <summary>True when a required parameter is still empty, which blocks saving.</summary>
-    public bool IsMissing => IsEnabled && IsApplicable && Definition.Required && Definition.Kind switch
+    public bool IsMissing => !IsProvidedExternally && IsUnanswered();
+
+    /// <summary>True when this is a parameter that has to be answered and holds nothing yet.</summary>
+    private bool IsUnanswered() => IsEnabled && IsApplicable && Definition.Required && Definition.Kind switch
     {
         ActionParameterKind.Bool => false,
         ActionParameterKind.Steps => !HasNestedSteps,

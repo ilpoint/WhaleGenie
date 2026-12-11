@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyNodeForm, feedPort, sameJson } from '../src/features/graph/graph-node-form.js';
+import { applyNodeForm, feedPort, feedsOf } from '../src/features/graph/graph-node-form.js';
 import { GraphFormatError, type GraphDocument, type GraphEdge, type GraphNode } from '../src/features/graph/graph-model.js';
 
 function node(id: string, params: Record<string, unknown> = {}): GraphNode {
@@ -28,21 +28,31 @@ function dataEdges(document: GraphDocument): GraphEdge[] {
   return document.edges.filter((edge) => edge.kind === 'data');
 }
 
-describe('sameJson', () => {
-  it('compares JSON values deeply, whatever order the keys are in', () => {
-    expect(sameJson({ a: 1, b: [2, { c: null }] }, { b: [2, { c: null }], a: 1 })).toBe(true);
-    expect(sameJson([1, 2], [2, 1])).toBe(false);
-    expect(sameJson({ a: 1 }, { a: 1, b: 2 })).toBe(false);
-    expect(sameJson({ a: 1 }, { a: '1' })).toBe(false);
-    expect(sameJson(null, {})).toBe(false);
-    expect(sameJson(undefined, undefined)).toBe(true);
-  });
-});
-
 describe('feedPort', () => {
   it('names a feed source with the port the document uses', () => {
     expect(feedPort('encoded')).toBe('result:encoded');
     expect(feedPort('result:encoded')).toBe('result:encoded');
+  });
+});
+
+describe('feedsOf', () => {
+  it('lists what the data edges into one node feed', () => {
+    expect(feedsOf(graph(), 'sink')).toEqual([{ param: 'dataText', from: { node: 'src', port: 'result:text' } }]);
+  });
+
+  it('leaves out edges of other kinds and edges into other nodes', () => {
+    const before = graph();
+    before.edges.push(dataEdge('d2', 'src', 'result:text', 'other', 'dataText'));
+
+    expect(feedsOf(before, 'other')).toEqual([{ param: 'dataText', from: { node: 'src', port: 'result:text' } }]);
+    expect(feedsOf(before, 'src')).toEqual([]);
+  });
+
+  it('reads the last edge of a parameter two edges feed', () => {
+    const before = graph();
+    before.edges.push(dataEdge('d2', 'other', 'result:encoded', 'sink', 'dataText'));
+
+    expect(feedsOf(before, 'sink')).toEqual([{ param: 'dataText', from: { node: 'other', port: 'result:encoded' } }]);
   });
 });
 
@@ -132,27 +142,73 @@ describe('applyNodeForm', () => {
     const written = applyNodeForm(before, 'sink', {
       node: { params: {} },
       feeds: [{ param: 'ms', from: { node: 'other', port: 'value' } }],
+      cut: ['dataText'],
     });
 
     expect(written.edges.map((edge) => edge.id)).toEqual(['x1', 'e2', 'e3']);
   });
 
-  it('cuts the edge of a parameter no feed names only when its value changed', () => {
-    const same = applyNodeForm(graph(), 'sink', { node: { params: { ms: 5, dataText: 'old' } }, feeds: [] });
-    const other = applyNodeForm(graph(), 'sink', { node: { params: { ms: 5, dataText: 'new' } }, feeds: [] });
-    const dropped = applyNodeForm(graph(), 'sink', { node: { params: { ms: 5 } }, feeds: [] });
+  it('keeps the value a fed parameter holds itself, whatever the form says', () => {
+    const written = applyNodeForm(graph(), 'sink', {
+      node: { params: { dataText: 'typed into a field the form never showed', ms: 5 } },
+      feeds: [{ param: 'dataText', from: { node: 'src', port: 'result:text' } }],
+    });
 
-    expect(same.edges).toEqual(graph().edges);
-    expect(dataEdges(other)).toEqual([]);
-    expect(dataEdges(dropped)).toEqual([]);
+    expect(written.nodes[2]?.params).toEqual({ dataText: 'old', ms: 5 });
+    expect(dataEdges(written)).toEqual([dataEdge('d1', 'src', 'result:text', 'sink', 'dataText')]);
+  });
+
+  it('leaves out a fed parameter the node never held, even when the form fills one in', () => {
+    const before = graph();
+    delete (before.nodes[2] as GraphNode).params['dataText'];
+
+    const written = applyNodeForm(before, 'sink', {
+      node: { params: { dataText: 'a default the form filled in', ms: 5 } },
+      feeds: [{ param: 'dataText', from: { node: 'src', port: 'result:text' } }],
+    });
+
+    expect(written.nodes[2]?.params).toEqual({ ms: 5 });
+    expect(dataEdges(written)).toEqual([dataEdge('d1', 'src', 'result:text', 'sink', 'dataText')]);
+  });
+
+  it('cuts the edges of a parameter the form cut, whatever value it holds', () => {
+    const written = applyNodeForm(graph(), 'sink', {
+      node: { params: { dataText: 'old', ms: 5 } },
+      cut: ['dataText'],
+    });
+
+    expect(dataEdges(written)).toEqual([]);
+    expect(written.nodes[2]?.params).toEqual({ dataText: 'old', ms: 5 });
+  });
+
+  it('leaves an edge the form says nothing about alone', () => {
+    const written = applyNodeForm(graph(), 'sink', { node: { params: { dataText: 'new', ms: 5 } } });
+
+    expect(written.edges).toEqual(graph().edges);
   });
 
   it('leaves every other edge alone', () => {
     const before = graph();
     before.edges.push(dataEdge('d2', 'src', 'result:text', 'other', 'dataText'));
 
-    const written = applyNodeForm(before, 'sink', { node: { params: { dataText: 'new' } }, feeds: [] });
+    const written = applyNodeForm(before, 'sink', {
+      node: { params: { dataText: 'new' } },
+      feeds: [],
+      cut: ['dataText'],
+    });
 
     expect(written.edges).toEqual([before.edges[0], before.edges[2]]);
+  });
+
+  it('writes a form that changed nothing back as the same document', () => {
+    const before = graph();
+    const sink = before.nodes[2] as GraphNode;
+
+    const written = applyNodeForm(before, 'sink', {
+      node: { params: sink.params, meta: sink.meta, lists: sink.lists },
+      feeds: feedsOf(before, 'sink'),
+    });
+
+    expect(written).toEqual(before);
   });
 });

@@ -96,12 +96,39 @@ internal sealed partial class GraphNodeFormBridge(
                     : throw new BridgeFailureException(BridgeErrors.BadArgument,
                         Strings.Get("Bridge.EditorNeedsStep"));
             _session = session;
-            return Task.FromResult<object?>(form);
+            return Task.FromResult<object?>(WithProvided(session.ActionForm, graph, stepId));
         }
         catch (InvalidOperationException error)
         {
             throw new BridgeFailureException(BridgeErrors.BadArgument, error.Message);
         }
+    }
+
+    /// <summary>
+    /// The form with every parameter a data edge feeds marked as provided. The draft is a step
+    /// tree and holds no edges: without the mark a required parameter the graph feeds reads as
+    /// empty, and the form refuses to confirm a node nobody could fill in here.
+    /// </summary>
+    private static EditorActionFormSnapshot WithProvided(HeadlessActionSession session, MacroGraph graph,
+        string? nodeId)
+    {
+        if (nodeId is not { Length: > 0 })
+        {
+            return session.Snapshot();
+        }
+
+        var fed = graph.Edges
+            .Where(edge => edge.Kind == GraphFields.Data && edge.To.Node == nodeId
+                && edge.To.Port.StartsWith("param:", StringComparison.Ordinal))
+            .Select(edge => edge.To.Port["param:".Length..])
+            .ToHashSet(StringComparer.Ordinal);
+        foreach (var parameter in session.Form.Parameters
+            .Where(parameter => fed.Contains(parameter.Definition.Name)))
+        {
+            parameter.IsProvidedExternally = true;
+        }
+
+        return session.Snapshot();
     }
 
     /// <summary>

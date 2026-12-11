@@ -335,4 +335,43 @@ public class GraphNodeFormBridgeTests
         Assert.Equal("10", parameters.GetProperty("x").GetRawText().Trim('"'));
         Assert.Equal("400", parameters.GetProperty("height").GetRawText().Trim('"'));
     }
+
+    // A window nothing typed is the one thing a `process.exists` step still needs; a data edge
+    // from a found picture's match hands it one.
+    private const string FedClick =
+        """{"entry":"n1","nodes":[{"id":"n1","type":"vision.findImage","x":0,"y":0,"params":{"returns":[{"key":"match","name":"hit"}]},"meta":{},"lists":{}},{"id":"n2","type":"process.exists","x":220,"y":0,"params":{},"meta":{},"lists":{}}],"edges":[{"id":"x1","kind":"exec","from":{"node":"n1","port":"exec-out"},"to":{"node":"n2","port":"exec-in"}},{"id":"d1","kind":"data","from":{"node":"n1","port":"result:match"},"to":{"node":"n2","port":"param:window"}}],"groups":[],"viewport":{"tx":0,"ty":0,"zoom":1}}""";
+
+    private const string UnfedClick =
+        """{"entry":"n1","nodes":[{"id":"n1","type":"vision.findImage","x":0,"y":0,"params":{"returns":[{"key":"match","name":"hit"}]},"meta":{},"lists":{}},{"id":"n2","type":"process.exists","x":220,"y":0,"params":{},"meta":{},"lists":{}}],"edges":[{"id":"x1","kind":"exec","from":{"node":"n1","port":"exec-out"},"to":{"node":"n2","port":"exec-in"}}],"groups":[],"viewport":{"tx":0,"ty":0,"zoom":1}}""";
+
+    [Fact]
+    public async Task A_required_parameter_a_data_edge_feeds_does_not_hold_the_form_back()
+    {
+        var (server, channel) = Host();
+
+        var opened = await Answer(server, channel,
+            $$$"""{"id":1,"method":"editor.actionOpen","params":{"graph":{{{FedClick}}},"nodeId":"n2"}}""");
+
+        Assert.True(opened.GetProperty("ok").GetBoolean());
+        var form = opened.GetProperty("result");
+        Assert.False(Cell(form, "window").GetProperty("isMissing").GetBoolean());
+        Assert.True(form.GetProperty("canConfirm").GetBoolean());
+
+        var confirmed = await Answer(server, channel, """{"id":2,"method":"editor.actionConfirm"}""");
+        Assert.True(confirmed.GetProperty("ok").GetBoolean());
+    }
+
+    [Fact]
+    public async Task A_required_parameter_nothing_feeds_still_has_to_be_answered()
+    {
+        var (server, channel) = Host();
+
+        var opened = await Answer(server, channel,
+            $$$"""{"id":1,"method":"editor.actionOpen","params":{"graph":{{{UnfedClick}}},"nodeId":"n2"}}""");
+
+        Assert.True(opened.GetProperty("ok").GetBoolean());
+        var form = opened.GetProperty("result");
+        Assert.True(Cell(form, "window").GetProperty("isMissing").GetBoolean());
+        Assert.False(form.GetProperty("canConfirm").GetBoolean());
+    }
 }

@@ -105,7 +105,7 @@
 389	src/WhaleGenie.App/Runtime/RunSession.cs	keep: 运行会话的一族：状态快照、取景历史与调试面板的编排同属一次运行生命周期
 396	src/WhaleGenie/Web/WebShellWindow.axaml.cs	keep: 主窗口与工作台共用的一张网页外框——装载、窗口命令、焦点与关闭生命周期，拆开仍要共享同一份页面入口
 362	src/WhaleGenie/Runtime/ProjectSession.cs	keep: 工程恢复、未保存询问与关闭/退出流程共用一份窗口生命周期，拆开会让“谁先问”出现两处
-6386	src/WhaleGenie.Localization/Strings.cs	exempt: 文案查表，键与文案一一对应
+6394	src/WhaleGenie.Localization/Strings.cs	exempt: 文案查表，键与文案一一对应
 331	src/WhaleGenie.Mcp/ActionKnowledge.cs	keep: 动作目录的查询与描述投影，单一职责
 610	src/WhaleGenie.Domain/Models/ActionDefinition.cs	keep: 动作定义模型
 322	src/WhaleGenie.Domain/Models/ActionCatalog.cs	keep: 动作目录投影：语义目录加展示覆盖项，并按值形态推断默认控件
@@ -142,7 +142,7 @@
 
 462	src/WhaleGenie.App/Bridge/BridgeServer.cs	keep: 桥的路由、ready 缓冲与推送队列是同一个进程内协议边界的职责
 326	src/WhaleGenie.App/Projects/ProjectSaver.cs	keep: 包文件唯一写者——防抖、显式保存、替换闸门与状态是同一个并发边界
-114664	webui/src/shared/bridge/generated/strings.json	keep: 生成的双语桥文案表，键与文案一一对应
+115264	webui/src/shared/bridge/generated/strings.json	keep: 生成的双语桥文案表，键与文案一一对应
 35023	docs/architecture/surfaces-migration.md	keep: 三块浮层的迁移记录与真机验收清单，按阶段顺序读
 302	src/WhaleGenie.App/Runtime/MenuSurface.cs	keep: 菜单投影与格子编辑命令同属一处；页面只收快照
 347	src/WhaleGenie/Web/MenuOverlayHost.cs	keep: 一个菜单浮层的窗口职责：定位、置顶记忆、键盘交接、外边点击与前台刷新
@@ -169,11 +169,11 @@
 680	src/WhaleGenie.Editing/Editor/MacroEditorViewModel.Settings.cs	keep: 迁移前的编辑层原样恢复，职责单一；拆分留到接入图节点表单之后评估
 590	src/WhaleGenie.Editing/Editor/StepRow.cs	keep: 迁移前的编辑层原样恢复，职责单一；拆分留到接入图节点表单之后评估
 398	tests/WhaleGenie.Tests/GraphRecordEdgeTests.cs	keep: 结构值接到点位、矩形、窗口规则参数时运行期的通过与拒绝用例，同属一个入口
-31704	webui/tests/graph-workbench.test.ts	keep: 图页控制器的用例按行为分节，同属一个入口
+32228	webui/tests/graph-workbench.test.ts	keep: 图页控制器的用例按行为分节，同属一个入口
 470	tests/WhaleGenie.Tests/GraphInspectorBridgeTests.cs	keep: 检视器三个桥方法的读取、写入、改名与拒绝用例，同属一个入口
 21050	webui/tests/graph-inspector.test.ts	keep: 检视器各模块的用例按模块分节，同属一个入口
 420	src/WhaleGenie.App/Bridge/GraphSessionBridge.cs	keep: 图会话桥的注册与读写入口，各功能分在同名的分片文件里
-28762	webui/e2e/graph-editing.spec.ts	keep: 图页真实行为的 e2e，用例按场景排列，同属一个入口
+31098	webui/e2e/graph-editing.spec.ts	keep: 图页真实行为的 e2e，用例按场景排列，同属一个入口
 42152	webui/src/shared/bridge/generated/types.ts	exempt: 契约生成器的产物，按契约类型逐条列出
 303	tests/WhaleGenie.Tests/GraphRecordBridgeTests.cs	keep: 录制桥的启动、状态、停止、选项与拒绝用例，同属一个入口
 21581	docs/dev/testing-graph.md	keep: 图编辑的自动化覆盖与真机验收记录，按片追加，同属一个入口

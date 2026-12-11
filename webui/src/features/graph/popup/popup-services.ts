@@ -12,6 +12,7 @@ import type {
   EditorValueSnapshot,
   EditorWindowPreview,
   GraphNodeFormResult,
+  PopupFeed,
 } from './popup-types.js';
 
 /**
@@ -21,14 +22,30 @@ import type {
 export class PopupActionService {
   constructor(private readonly core: PopupCore) {}
 
-  /** Opens one node's draft; the graph JSON is what the host turns into a temporary document. */
-  openNode(graph: unknown, nodeId: string, macro?: string): Promise<boolean> {
+  /**
+   * Opens one node's draft; the graph JSON is what the host turns into a temporary document.
+   * `feeds` are the parameters the graph's data edges hand in: the form shows no field for them.
+   */
+  openNode(graph: unknown, nodeId: string, macro?: string, feeds: readonly PopupFeed[] = []): Promise<boolean> {
+    this.core.beginDraft(feeds);
     return this.core.formCall('editor.actionOpen', { graph, nodeId, macro });
   }
 
   /** Opens a draft for a new node inside a subgraph. */
   openAction(type: string, target: { parentId?: string; list?: string } = {}): Promise<boolean> {
+    this.core.beginDraft([]);
     return this.core.formCall('editor.actionOpen', { type, ...target });
+  }
+
+  /**
+   * Drops the link that feeds one parameter: the form's own field for it takes over, and
+   * confirming writes what the person types there instead of the upstream result.
+   */
+  cutFeed(param: string): void {
+    if (!this.core.state.cut.includes(param)) {
+      this.core.state.cut.push(param);
+      this.core.notify();
+    }
   }
 
   async setActionPage(page: string): Promise<void> {
@@ -42,13 +59,21 @@ export class PopupActionService {
     }
 
     try {
-      const result = await this.core.request<GraphNodeFormResult>('editor.actionConfirm');
-      if (!isAnswer(result)) {
+      const answer = await this.core.request<Omit<GraphNodeFormResult, 'cut'>>('editor.actionConfirm');
+      if (!isAnswer(answer)) {
         return this.fail(new Error('editor.actionConfirm answered nothing'));
       }
 
+      // The host's step holds no edges, so the page says which links survived the draft.
+      const { feeds, cut } = this.core.state;
+      const result: GraphNodeFormResult = {
+        ...answer,
+        feeds: feeds.filter((feed) => !cut.includes(feed.param)),
+        cut: [...cut],
+      };
       this.core.state.actionForm = null;
       this.core.state.actionError = '';
+      this.core.endDraft();
       this.core.notify();
       return result;
     } catch (error) {
@@ -69,6 +94,7 @@ export class PopupActionService {
 
     this.core.state.actionForm = null;
     this.core.state.actionError = '';
+    this.core.endDraft();
     this.core.notify();
   }
 

@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import type { EditorActionRow } from './popup-types.js';
+import type { EditorActionField, EditorActionRow } from './popup-types.js';
 import { popup as editor } from './popup-store.js';
 import { editorBase } from '../../../shared/styles/editor-base.js';
 import './action-field.js';
@@ -11,6 +11,10 @@ import '../../../shared/hints/info-hint.js';
 export class WgActionPage extends LitElement {
   @property({ attribute: false })
   public rows: EditorActionRow[] = [];
+
+  /** Parameters whose value a data edge hands in: the form shows where it comes from, not a field. */
+  @property({ attribute: false })
+  public locked: ReadonlySet<string> = new Set();
 
   static styles = [editorBase, css`
     :host { display: grid; gap: var(--spacingVerticalM); }
@@ -27,6 +31,11 @@ export class WgActionPage extends LitElement {
 
   render() {
     return this.groups().map((rows) => {
+      const shown = rows.filter((row) => row.cells.some((cell) => !this.locked.has(cell.name)));
+      if (shown.length === 0) {
+        return nothing;
+      }
+
       const first = rows[0]!;
       return html`
         <section class="group surface-card">
@@ -39,7 +48,7 @@ export class WgActionPage extends LitElement {
                   : nothing}
               </div>`
             : nothing}
-          ${rows.map((row) => this.renderRow(row))}
+          ${shown.map((row) => this.renderRow(row))}
         </section>
       `;
     });
@@ -59,27 +68,29 @@ export class WgActionPage extends LitElement {
   }
 
   private renderRow(row: EditorActionRow) {
+    const cells = row.cells.filter((cell) => !this.locked.has(cell.name));
+    const first = row.cells[0];
     return html`
-      <div class=${'row ' + this.columns(row) + (this.isTableRow(row) ? ' full' : '')}>
-        ${row.cells.map((cell) => html`<wg-action-field .field=${cell}></wg-action-field>`)}
+      <div class=${'row ' + this.columns(cells) + (this.isTableRow(cells) ? ' full' : '')}>
+        ${cells.map((cell) => html`<wg-action-field .field=${cell}></wg-action-field>`)}
       </div>
-      ${row.picker
+      ${row.picker && first && !this.locked.has(first.name)
         ? html`<button class="chip" type="button" title=${row.picker.hint}
             @click=${() => void this.pick(row)}>${row.picker.label}</button>`
         : nothing}
     `;
   }
 
-  private columns(row: EditorActionRow): string {
-    return row.cells.length >= 4 ? 'four' : row.cells.length === 3 ? 'three' : row.cells.length === 2 ? 'two' : 'one';
+  private columns(cells: readonly EditorActionField[]): string {
+    return cells.length >= 4 ? 'four' : cells.length === 3 ? 'three' : cells.length === 2 ? 'two' : 'one';
   }
 
-  private isTableRow(row: EditorActionRow): boolean {
-    if (row.cells.length !== 1) {
+  private isTableRow(cells: readonly EditorActionField[]): boolean {
+    if (cells.length !== 1) {
       return false;
     }
 
-    const cell = row.cells[0]!;
+    const cell = cells[0]!;
     return cell.isRegionList || cell.isImageList || cell.isColourPoints
       || cell.isColourRows || cell.isKeySequence || cell.isNarrow;
   }

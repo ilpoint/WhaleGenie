@@ -338,11 +338,12 @@ function fedGraph(): GraphDocument {
 
 /** What the host answers when a node form is confirmed: the whole node as the form leaves it. */
 function confirmed(id: string, over: Partial<GraphNodeFormResult['node']> = {},
-  feeds: GraphNodeFormResult['feeds'] = []): GraphNodeFormResult {
+  feeds: GraphNodeFormResult['feeds'] = [], cut: GraphNodeFormResult['cut'] = []): GraphNodeFormResult {
   return {
     isNew: false,
     node: { id, type: 'control.delay', params: {}, meta: {}, lists: {}, ...over },
     feeds,
+    cut,
   };
 }
 
@@ -383,10 +384,20 @@ describe('node form results', () => {
     expect(workbench.document.edges[1]).toBe(before.edges[1]);
   });
 
-  it('cuts the edge of a parameter no feed names once its value changed', () => {
+  it('keeps the value a fed parameter holds, whatever the form answers for it', () => {
     const workbench = new GraphWorkbench(new FakeCanvas(), fedGraph());
 
-    workbench.applyFormResult('delay', confirmed('delay', { params: { ms: 9 } }));
+    workbench.applyFormResult('delay',
+      confirmed('delay', { params: { ms: 1000 } }, [{ param: 'ms', from: { node: 'repeat', port: 'times' } }]));
+
+    expect(workbench.document.nodes[1]?.params).toEqual({ ms: 5 });
+    expect(workbench.document.edges.map((edge) => edge.id)).toEqual(['e1', 'd1']);
+  });
+
+  it('cuts the edge of a parameter the form cut, whatever value it holds', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), fedGraph());
+
+    workbench.applyFormResult('delay', confirmed('delay', { params: { ms: 9 } }, [], ['ms']));
 
     expect(workbench.document.nodes[1]?.params).toEqual({ ms: 9 });
     expect(workbench.document.edges.map((edge) => edge.id)).toEqual(['e1']);
@@ -407,11 +418,11 @@ describe('node form results', () => {
     ]);
   });
 
-  it('keeps the edge of a parameter no feed names while its value is unchanged', () => {
+  it('leaves the edge of a parameter the form says nothing about alone', () => {
     const workbench = new GraphWorkbench(new FakeCanvas(), fedGraph());
     const before = workbench.document;
 
-    workbench.applyFormResult('delay', confirmed('delay', { params: { ms: 5 } }));
+    workbench.applyFormResult('delay', confirmed('delay', { params: { ms: 9 } }));
 
     expect(workbench.document.edges).toEqual(before.edges);
     expect(workbench.document.edges[1]?.id).toBe('d1');

@@ -636,3 +636,51 @@ test('录制面板：工具条打开面板，开始再停止录制，录到的�
   expect(document.entry).toBe(document.nodes[0].id);
   await expect(panel.locator('[data-action="record"]')).toHaveText('开始录制');
 });
+
+/** The data edges of the document the page holds. */
+async function dataEdges(page: Page): Promise<{ from: { node: string; port: string }; to: { node: string; port: string } }[]> {
+  const document = await readDocument(page);
+  return document.edges.filter((edge: { kind: string }) => edge.kind === 'data');
+}
+
+test('连线传入的参数在浮窗里只读并标出来源；确定不改，文档不变；断开后填的值归节点', async ({ page }) => {
+  await openEditor(page);
+  await addAction(page, 'control.waitUntil');
+  await addAction(page, 'control.delay');
+  await dragNode(page, 1, 140, 60);
+
+  await dragHandle(
+    page,
+    '.react-flow__node >> nth=0 >> .flow-handle.result.react-flow__handle-right',
+    '.react-flow__node >> nth=1 >> .flow-handle.param.react-flow__handle-left',
+  );
+  await expect.poll(async () => (await dataEdges(page)).length).toBe(1);
+
+  // The popup names where the value comes from and draws no field for it.
+  const card = page.locator('.react-flow__node').nth(1).locator('.flow-node-title span[title]');
+  const popup = page.locator('wg-action-editor');
+  await card.dblclick();
+  await expect(popup).toBeVisible();
+  await expect(popup.locator('.fed-line')).toHaveCount(1);
+  await expect(popup.locator('.fed-line .source')).toContainText('elapsed');
+  await expect(popup.locator('wg-action-page wg-action-field [data-parameter="ms"]')).toHaveCount(0);
+
+  // Confirming a draft that changed nothing leaves the link and the node's own value as they were.
+  await popup.locator('fluent-button', { hasText: '保存步骤' }).click();
+  await expect(popup).toBeHidden();
+  expect(await dataEdges(page)).toHaveLength(1);
+  expect((await readDocument(page)).nodes[1].params.ms).toBeUndefined();
+
+  // Dropping the link brings the field back, and what is typed there is what the node keeps.
+  await card.dblclick();
+  await expect(popup).toBeVisible();
+  await popup.locator('.fed-line button').click();
+  const field = popup.locator('wg-action-page wg-action-field [data-parameter="ms"] input').first();
+  await field.fill('250');
+  await field.press('Tab');
+  await popup.locator('fluent-button', { hasText: '保存步骤' }).click();
+  await expect(popup).toBeHidden();
+
+  expect(await dataEdges(page)).toHaveLength(0);
+  expect((await readDocument(page)).nodes[1].params.ms).toBe(250);
+});
