@@ -403,14 +403,23 @@ public static class GraphValidator
     private static string? Text(JsonNode? value)
         => value?.GetValueKind() == JsonValueKind.String ? value.GetValue<string>() : null;
 
-    /// <summary>A value may flow from a result into a parameter only when their shapes agree.</summary>
+    /// <summary>
+    /// A value may flow from a result into a parameter only when their shapes agree. A record is
+    /// also let into the three shapes that are themselves written as a record — a point, a
+    /// rectangle and a window rule — because whether one fits is only known from the fields it
+    /// carries, and those are read by the step that receives the value when it runs: a record that
+    /// does not fit fails that step with the engine's own refusal.
+    /// </summary>
     private static bool Compatible(ValueKind source, ActionValueShape target)
     {
         var left = source.ToString();
         var right = target.ToString();
         return string.Equals(left, right, StringComparison.Ordinal)
             || (left == "Text" && right == "Choice")
-            || (left == "Choice" && right == "Text");
+            || (left == "Choice" && right == "Text")
+            || (source is ValueKind.Record
+                && target is ActionValueShape.Point or ActionValueShape.Rect
+                    or ActionValueShape.WindowRule);
     }
 
     private static void DetectCycle(

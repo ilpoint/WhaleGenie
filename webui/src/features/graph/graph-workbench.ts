@@ -8,6 +8,49 @@ import { highlightFromSteps, type NodeHighlight } from './run-highlight.js';
 import type { GraphDocument, GraphNode, GraphPathStep } from './graph-model.js';
 import type { RunNode } from '../../shared/bridge/generated/types.js';
 
+/** What a card measures on the canvas: a fixed width, a title row and one row per value or list it shows. */
+const CARD_WIDTH = 222;
+const CARD_CHROME = 55;
+const CARD_ROW = 28;
+/** The room a new card keeps from its neighbours: pins on facing edges must never cover each other. */
+const CARD_GAP = 72;
+const CARD_COLUMNS = 3;
+
+/** The size the card of an action type draws; the rows it shows decide its height. */
+export function cardSize(type: string): { width: number; height: number } {
+  const action = ACTION_SEMANTICS[type];
+  const rows = action
+    ? action.parameters.filter((parameter) => parameter.shape !== 'Rows').length + action.returns.length
+    : 2;
+  return { width: CARD_WIDTH, height: CARD_CHROME + CARD_ROW * rows };
+}
+
+/**
+ * Where a new card goes: the first grid place, left to right and then down, that no card reaches
+ * into. Every card keeps a gap from its neighbours, so the pins on facing edges never cover one
+ * another and a tall card never sits on the row below it.
+ */
+export function freeSpot(document: GraphDocument, type: string): { x: number; y: number } {
+  const { width, height } = cardSize(type);
+  const reach = CARD_GAP / 2;
+  const pitch = Math.max(height, ...document.nodes.map((node) => cardSize(node.type).height)) + CARD_GAP;
+  const taken = (x: number, y: number) => document.nodes.some((node) => {
+    const other = cardSize(node.type);
+    return x < node.x + other.width + reach && node.x < x + width + reach
+      && y < node.y + other.height + reach && node.y < y + height + reach;
+  });
+  for (let row = 0; row < 100; row++) {
+    for (let column = 0; column < CARD_COLUMNS; column++) {
+      const x = 240 + column * (CARD_WIDTH + CARD_GAP);
+      const y = 80 + row * pitch;
+      if (!taken(x, y)) {
+        return { x, y };
+      }
+    }
+  }
+  return { x: 240, y: 80 };
+}
+
 /**
  * The canvas surface the workbench drives. `GraphEditor` is the production adapter; a test hands
  * in a recording stub instead. Keeping this seam means the document logic never imports the canvas.
@@ -127,12 +170,13 @@ export class GraphWorkbench {
       index++;
     }
 
+    const spot = freeSpot(document, type);
     this.commit(addNode(document, {
       id: `n${index}`,
       type,
       title,
-      x: 240 + (document.nodes.length % 4) * 220,
-      y: 80 + Math.floor(document.nodes.length / 4) * 120,
+      x: spot.x,
+      y: spot.y,
       params: {},
       meta: {},
       lists: {},

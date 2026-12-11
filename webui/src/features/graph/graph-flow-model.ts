@@ -2,6 +2,7 @@ import type { Edge, Node } from '@xyflow/react';
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
 import { triggerNodeId, triggerPosition } from './graph-triggers.js';
 import type { GraphDocument, GraphEdge, GraphNode } from './graph-model.js';
+import { typesFit } from './graph-validation.js';
 import { highlightKind, type NodeHighlight } from './run-highlight.js';
 import type { GraphTriggerSnapshot } from '../../shared/bridge/generated/types.js';
 
@@ -51,20 +52,54 @@ export interface ActionEdgeData extends Record<string, unknown> {
 
 export type ActionFlowEdge = Edge<ActionEdgeData>;
 
+/** The input ports an edge of the file already reads, whatever the catalogue says. */
+function edgeInputs(node: GraphNode, edges: readonly GraphEdge[]): string[] {
+  return edges
+    .filter((edge) => edge.to.node === node.id && edge.to.port.startsWith('param:'))
+    .map((edge) => edge.to.port.slice('param:'.length));
+}
+
+/** Every type a result in the catalogue can hand back, whichever action declares it. */
+const RETURN_TYPES = [...new Set(
+  Object.values(ACTION_SEMANTICS).flatMap((action) => action.returns.map((result) => result.type)),
+)];
+
+/** Whether a parameter of this shape can take a value some action of the catalogue returns. */
+export function takesAReturn(shape: string): boolean {
+  return RETURN_TYPES.some((type) => typesFit(type, shape));
+}
+
 /**
- * Which inputs a node shows. The action catalogue decides: every parameter it declares is an
- * input. An edge already in the file keeps its port even when the catalogue does not name it, so
- * a file the validator refuses still opens with its shape intact.
+ * Which of a node's inputs carry a pin. A pin is where another action's return value can arrive,
+ * so only a parameter whose shape some action returns gets one; every other parameter stays a
+ * row that shows its name and its value. An edge already in the file keeps its pin even when
+ * nothing fits it, so a file the validator refuses still opens with its shape intact.
+ */
+export function pinnedPorts(node: GraphNode, edges: readonly GraphEdge[]): Set<string> {
+  const action = ACTION_SEMANTICS[node.type];
+  const pins = new Set<string>((action?.parameters ?? [])
+    .filter((parameter) => takesAReturn(parameter.shape))
+    .map((parameter) => parameter.name));
+  for (const name of edgeInputs(node, edges)) {
+    pins.add(name);
+  }
+
+  return pins;
+}
+
+/**
+ * Which inputs a node shows as rows. The action catalogue decides: every parameter it declares is
+ * a row on the card, with or without a pin. An edge already in the file keeps its port even when
+ * the catalogue does not name it, so a file the validator refuses still opens with its shape
+ * intact.
  */
 export function inputPorts(node: GraphNode, edges: readonly GraphEdge[]): string[] {
   const action = ACTION_SEMANTICS[node.type];
   const ports = new Set<string>(action
     ? action.parameters.filter((parameter) => !STRUCTURED.has(parameter.shape)).map((parameter) => parameter.name)
     : Object.keys(node.params));
-  for (const edge of edges) {
-    if (edge.to.node === node.id && edge.to.port.startsWith('param:')) {
-      ports.add(edge.to.port.slice('param:'.length));
-    }
+  for (const name of edgeInputs(node, edges)) {
+    ports.add(name);
   }
 
   return [...ports];

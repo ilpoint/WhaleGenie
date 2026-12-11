@@ -24,17 +24,20 @@ function shownValue(value: unknown, shape: string): string {
 }
 
 /**
- * One input of a node: its port, its name, and the value it holds. The card only shows the value:
+ * One input of a node: its name and the value it holds, with the pin a return value can arrive
+ * on when the catalogue has an action that returns a fitting type. The card only shows the value:
  * a parameter is edited in the node form the node opens, not here.
  */
-export function ParamRow({ node, name, data }: RowProps & { name: string }) {
+export function ParamRow({ node, name, data, pinned }: RowProps & { name: string; pinned: boolean }) {
   const parameter = ACTION_SEMANTICS[node.type]?.parameters.find((candidate) => candidate.name === name);
   const connected = data.edges.some((edge) => edge.to.node === node.id && edge.to.port === `param:${name}`);
   const text = shownValue(node.params[name], parameter?.shape ?? 'Text');
 
   return (
     <div className="flow-row">
-      <Handle type="target" id={`param:${name}`} position={Position.Left} className="flow-handle param" />
+      {pinned
+        ? <Handle type="target" id={`param:${name}`} position={Position.Left} className="flow-handle param" />
+        : null}
       <span className="flow-row-name" title={name}>{name}</span>
       {connected
         ? <span className="flow-row-linked">{t('Graph.Connected')}</span>

@@ -5,12 +5,14 @@ import {
   fromFlow,
   inputPorts,
   outputPorts,
+  pinnedPorts,
+  takesAReturn,
   toFlow,
   type ActionFlowEdge,
   type ActionFlowNode,
   type FlowNode,
 } from '../src/features/graph/graph-flow-model.js';
-import type { GraphDocument, GraphNode } from '../src/features/graph/graph-model.js';
+import type { GraphDocument, GraphEdge, GraphNode } from '../src/features/graph/graph-model.js';
 import type { GraphTriggerSnapshot } from '../src/shared/bridge/generated/types.js';
 
 function node(id: string, type: string, params: Record<string, unknown> = {}): GraphNode {
@@ -103,6 +105,36 @@ describe('graph flow model', () => {
     expect(inputPorts(branch, graph.edges)).toEqual(['condition']);
     expect(outputPorts(branch, graph.edges)).toEqual([]);
     expect(childLists(branch)).toEqual(['then', 'else']);
+  });
+
+  it('pins only the parameters some action of the catalogue can return a value for', () => {
+    // ms is a Number and control.waitUntil returns one, so the pin stays.
+    expect([...pinnedPorts(node('d', 'control.delay', { ms: 100 }), [])]).toEqual(['ms']);
+
+    // A row table and a child list are shapes no action returns: they are rows without a pin.
+    const repeat = node('r', 'control.repeat', { times: 2, intervalMs: 10 });
+    expect([...pinnedPorts(repeat, [])]).toEqual(['times', 'intervalMs']);
+    expect(takesAReturn('Steps')).toBe(false);
+    expect(takesAReturn('Rows')).toBe(false);
+    expect(takesAReturn('Date')).toBe(false);
+
+    // The three shapes that are themselves written as a record take one: actions return Record.
+    expect([...pinnedPorts(node('m', 'input.mouseMove'), [])])
+      .toEqual(['inputMode', 'window', 'x', 'y', 'place', 'durationMs', 'style']);
+    expect([...pinnedPorts(node('w', 'window.move'), [])])
+      .toEqual(['window', 'x', 'y', 'width', 'height', 'rect']);
+    expect([...pinnedPorts(node('p', 'process.waitFor'), [])]).toEqual(['window']);
+  });
+
+  it('shows a row without a pin, and keeps the pin an edge of the file already reads', () => {
+    const ghost = node('g', 'does.not.exist', { a: 1 });
+    expect(inputPorts(ghost, [])).toEqual(['a']);
+    expect([...pinnedPorts(ghost, [])]).toEqual([]);
+
+    const read: GraphEdge = {
+      id: 'd1', kind: 'data', from: { node: 'x', port: 'result:r' }, to: { node: 'g', port: 'param:a' },
+    };
+    expect([...pinnedPorts(ghost, [read])]).toEqual(['a']);
   });
 
   it('reads the flow shapes back without touching what the canvas does not draw', () => {

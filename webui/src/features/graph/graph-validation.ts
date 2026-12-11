@@ -67,11 +67,20 @@ function unitBounds(unit: string | null): { min: number; max: number } {
   }
 }
 
-/** A value may flow from a result to a parameter only when their shapes agree. */
-function compatible(left: string, right: string): boolean {
-  return left === right
-    || (left === 'Text' && right === 'Choice')
-    || (left === 'Choice' && right === 'Text');
+/** The shapes that are themselves written as a record, so a record result may flow into them. */
+const RECORD_SHAPES = new Set(['Point', 'Rect', 'WindowRule']);
+
+/**
+ * A value may flow from a result to a parameter only when their shapes agree. A record is also
+ * let into the three shapes that are themselves written as a record — a point, a rectangle and a
+ * window rule — because whether one fits is only known from the fields it carries, and those are
+ * read when the macro runs. The host's GraphValidator decides the same way.
+ */
+export function typesFit(returnType: string, shape: string): boolean {
+  return returnType === shape
+    || (returnType === 'Text' && shape === 'Choice')
+    || (returnType === 'Choice' && shape === 'Text')
+    || (returnType === 'Record' && RECORD_SHAPES.has(shape));
 }
 
 export function validateGraph(graph: GraphDocument): GraphProblem[] {
@@ -345,7 +354,7 @@ function checkDataEdge(
     }));
   }
 
-  if (!compatible(sourceReturn.type, targetParameter.shape)) {
+  if (!typesFit(sourceReturn.type, targetParameter.shape)) {
     problems.push(problem(GraphProblemCode.DataTypeMismatch, {
       edgeId: edge.id,
       detail: `${sourceReturn.type} -> ${targetParameter.shape}`,

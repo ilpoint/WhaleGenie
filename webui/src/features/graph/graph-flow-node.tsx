@@ -7,6 +7,7 @@ import {
   childLists,
   inputPorts,
   outputPorts,
+  pinnedPorts,
   type ActionFlowNode,
   type TriggerFlowNode,
 } from './graph-flow-model.js';
@@ -20,6 +21,7 @@ import { ListRow, ParamRow, ResultRow } from './graph-flow-row.js';
  */
 export function ActionNode({ data, selected }: NodeProps<ActionFlowNode>) {
   const node = data.node;
+  const pins = pinnedPorts(node, data.edges);
   const classes = ['flow-node', selected ? 'selected' : '', data.highlight ? `run-${data.highlight}` : '']
     .filter((part) => part.length > 0).join(' ');
 
@@ -37,7 +39,7 @@ export function ActionNode({ data, selected }: NodeProps<ActionFlowNode>) {
       </header>
       <div className="flow-node-rows">
         {inputPorts(node, data.edges).map((name) => (
-          <ParamRow key={name} node={node} name={name} data={data} />
+          <ParamRow key={name} node={node} name={name} data={data} pinned={pins.has(name)} />
         ))}
         {childLists(node).map((name) => (
           <ListRow key={name} node={node} name={name} data={data} />

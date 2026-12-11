@@ -193,6 +193,28 @@ describe('graph validation', () => {
     expect(validateGraph(graph)).toEqual([]);
   });
 
+  it('a record result flows into a point, a rectangle and a window rule', () => {
+    const fitting: [string, string][] = [['input.mouseMove', 'place'], ['window.move', 'rect'], ['process.waitFor', 'window']];
+    for (const [type, parameter] of fitting) {
+      const graph = empty('a');
+      graph.nodes = [record('a'), node('b', type)];
+      graph.edges = [exec('e1', 'a', 'b'), data('d1', 'a', 'result:program', 'b', `param:${parameter}`)];
+
+      expect(codes(graph)).not.toContain(GraphProblemCode.DataTypeMismatch);
+    }
+  });
+
+  it('a record result does not flow into a number or a text', () => {
+    const wrong: [string, string][] = [['control.delay', 'ms'], ['control.note', 'note']];
+    for (const [type, parameter] of wrong) {
+      const graph = empty('a');
+      graph.nodes = [record('a'), node('b', type)];
+      graph.edges = [exec('e1', 'a', 'b'), data('d1', 'a', 'result:program', 'b', `param:${parameter}`)];
+
+      expect(codes(graph)).toContain(GraphProblemCode.DataTypeMismatch);
+    }
+  });
+
   it('a problem inside a child list names the lists to walk into', () => {
     const graph = empty('if1');
     const branch = node('if1', 'control.if');
@@ -219,4 +241,18 @@ function encode(id: string, named = true): GraphNode {
 
 function data(id: string, from: string, fromPort: string, to: string, toPort: string): GraphEdge {
   return { id, kind: 'data', from: { node: from, port: fromPort }, to: { node: to, port: toPort } };
+}
+
+/** A node whose named result is a record: the shape a point, a rectangle and a window rule take. */
+function record(id: string): GraphNode {
+  return {
+    id,
+    type: 'process.start',
+    title: '',
+    x: 0,
+    y: 0,
+    params: { returns: [{ key: 'program', name: 'program' }] },
+    meta: {},
+    lists: {},
+  };
 }

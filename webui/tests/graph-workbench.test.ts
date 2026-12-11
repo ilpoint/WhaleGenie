@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GraphWorkbench, breakpointState, type WorkbenchCanvas } from '../src/features/graph/graph-workbench.js';
+import { GraphWorkbench, breakpointState, cardSize, type WorkbenchCanvas } from '../src/features/graph/graph-workbench.js';
 import type { GraphDocument } from '../src/features/graph/graph-model.js';
 import type { NodeHighlight } from '../src/features/graph/run-highlight.js';
 import type { GraphNodeFormResult } from '../src/features/graph/popup/popup-types.js';
@@ -250,6 +250,46 @@ describe('graph workbench', () => {
     workbench.addNode('control.delay');
 
     expect(workbench.document.nodes[0]?.title).toBe('');
+  });
+
+  it('places a new card clear of the others, so facing pins never cover each other', () => {
+    const canvas = new FakeCanvas();
+    const workbench = new GraphWorkbench(canvas, {
+      entry: '', nodes: [], edges: [], groups: [], viewport: { tx: 0, ty: 0, zoom: 1 },
+    });
+    for (let index = 0; index < 7; index++) {
+      workbench.addNode('control.delay');
+    }
+    workbench.addNode('vision.getPixel');
+
+    const boxes = workbench.document.nodes.map((node) => ({ ...cardSize(node.type), x: node.x, y: node.y }));
+    for (let left = 0; left < boxes.length; left++) {
+      for (let right = left + 1; right < boxes.length; right++) {
+        const a = boxes[left];
+        const b = boxes[right];
+        if (!a || !b) {
+          throw new Error('a card is missing');
+        }
+        const apart = a.x + a.width + 60 <= b.x || b.x + b.width + 60 <= a.x
+          || a.y + a.height + 60 <= b.y || b.y + b.height + 60 <= a.y;
+        expect(apart).toBe(true);
+      }
+    }
+  });
+
+  it('does not put a new card where a moved card already sits', () => {
+    const canvas = new FakeCanvas();
+    const workbench = new GraphWorkbench(canvas, {
+      entry: 'a',
+      nodes: [{ id: 'a', type: 'control.delay', title: '', x: 240, y: 80, params: {}, meta: {}, lists: {} }],
+      edges: [], groups: [], viewport: { tx: 0, ty: 0, zoom: 1 },
+    });
+
+    workbench.addNode('control.delay');
+
+    const added = workbench.document.nodes[1];
+    expect(added).toBeDefined();
+    expect(added?.x === 240 && added?.y === 80).toBe(false);
   });
 });
 

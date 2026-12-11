@@ -157,13 +157,13 @@
 566	tests/WhaleGenie.Tests/GraphSessionBridgeTests.cs	keep: 图文档桥一条路线的全部用例（快照、应用、打开、保存、取值与拾取），拆开会让同一条拒绝规则出现两处
 527	core/src/WhaleGenie.Platform.Windows/OnnxModelMetadata.cs	keep: ONNX protobuf 元数据读取与类别名解析属于同一份读取器
 22106	webui/e2e/settings.spec.ts	keep: 设置窗口行为的一组端到端用例，围绕同一页面与同一套 mock 契约
-475	src/WhaleGenie.Domain/Models/Graph/GraphValidator.cs	keep: 图校验规则与子图遍历同属一个入口，拆开会让规则顺序出现两处
+484	src/WhaleGenie.Domain/Models/Graph/GraphValidator.cs	keep: 图校验规则与子图遍历同属一个入口，拆开会让规则顺序出现两处
 309	src/WhaleGenie.Domain/Models/Graph/MacroGraph.cs	keep: 图 JSON 形状与节点/边/布局类型同属文件格式，拆开会让同一字段出现两处
 302	src/WhaleGenie.App/RunViewModels/RunViewModel.Running.cs	keep: 运行面板的播放、步进与暂停共享同一份会话状态，拆开会让同一按钮出现两处实现
 357	src/WhaleGenie.App/RunViewModels/RunViewModel.cs	keep: 运行会话的加载、快照与命令入口同属一个视图模型，拆开会让状态更新出现两处入口
 305	src/WhaleGenie.App/Mcp/McpSelfCheck.Helpers.cs	keep: 自检的解析与判定小函数同属一处，拆开只会让每段检查各自复制一份
 364	src/WhaleGenie.Mcp/McpGraphPatches.cs	keep: 七种图操作共用同一套端口与标识规则，拆开会出现两处端口判断
-382	tests/WhaleGenie.Domain.Tests/GraphValidatorTests.cs	keep: 每条校验规则各有通过与失败用例，同属一个入口
+507	tests/WhaleGenie.Domain.Tests/GraphValidatorTests.cs	keep: 每条校验规则各有通过与失败用例，同属一个入口
 590	src/WhaleGenie.Editing/Actions/HeadlessActionSession.cs	keep: 迁移前的编辑层原样恢复，职责单一；拆分留到接入图节点表单之后评估
 576	src/WhaleGenie.Editing/Editor/MacroEditorViewModel.Editing.cs	keep: 迁移前的编辑层原样恢复，职责单一；拆分留到接入图节点表单之后评估
 680	src/WhaleGenie.Editing/Editor/MacroEditorViewModel.Settings.cs	keep: 迁移前的编辑层原样恢复，职责单一；拆分留到接入图节点表单之后评估

@@ -352,6 +352,131 @@ public class GraphValidatorTests
         Assert.Empty(GraphValidator.Validate(graph));
     }
 
+    [Fact]
+    public void A_record_result_may_feed_a_point_parameter()
+    {
+        // A window record carries x and y as the middle of the window, so it can stand in for a
+        // point; whether it does is the run's question, not the gate's.
+        var graph = RecordInto("vision.getPixel", "place", new JsonObject { ["anchorMode"] = "screen" });
+
+        Assert.Empty(GraphValidator.Validate(graph));
+    }
+
+    [Fact]
+    public void A_record_result_may_feed_a_rect_parameter()
+    {
+        var graph = RecordInto("vision.capture", "rect", new JsonObject { ["anchorMode"] = "screen" });
+
+        Assert.Empty(GraphValidator.Validate(graph));
+    }
+
+    [Fact]
+    public void A_record_result_may_feed_a_window_rule_parameter()
+    {
+        var graph = RecordInto("window.activate", "window", new JsonObject());
+
+        Assert.Empty(GraphValidator.Validate(graph));
+    }
+
+    [Fact]
+    public void A_record_result_into_a_number_parameter_is_still_a_mismatch()
+    {
+        // window.move's x is one number; a record is a set of fields and is not let in.
+        var graph = RecordInto("window.move", "x", new JsonObject());
+
+        var problem = Assert.Single(
+            GraphValidator.Validate(graph),
+            candidate => candidate.Code == GraphProblemCode.DataTypeMismatch);
+        Assert.Equal("Record -> Number", problem.Detail);
+    }
+
+    [Fact]
+    public void A_record_result_into_a_text_parameter_is_still_a_mismatch()
+    {
+        var graph = RecordInto("vision.capture", "path", new JsonObject { ["anchorMode"] = "screen" });
+
+        var problem = Assert.Single(
+            GraphValidator.Validate(graph),
+            candidate => candidate.Code == GraphProblemCode.DataTypeMismatch);
+        Assert.Equal("Record -> Text", problem.Detail);
+    }
+
+    [Fact]
+    public void A_text_result_still_fits_a_choice_parameter()
+    {
+        // The rule that was already there: text into a choice is let in.
+        var graph = Graph("a");
+        graph.Nodes.Add(Encode("a"));
+        graph.Nodes.Add(new GraphNode
+        {
+            Id = "b",
+            Type = "vision.getPixel",
+            Parameters = new JsonObject { ["anchorMode"] = "screen" },
+        });
+        graph.Edges.Add(Exec("e1", "a", "b"));
+        graph.Edges.Add(Data("d1", "a", "result:encoded", "b", "param:anchorMode"));
+
+        Assert.Empty(GraphValidator.Validate(graph));
+    }
+
+    [Fact]
+    public void A_number_result_into_a_point_parameter_is_still_a_mismatch()
+    {
+        // Only a record is read field by field; a number is not a point whatever its value.
+        var graph = Graph("a");
+        graph.Nodes.Add(new GraphNode
+        {
+            Id = "a",
+            Type = "vision.getPixel",
+            Parameters = new JsonObject
+            {
+                ["anchorMode"] = "screen",
+                ["returns"] = new JsonArray
+                {
+                    new JsonObject { [FieldNames.Key] = "number", [FieldNames.Name] = "read" },
+                },
+            },
+        });
+        graph.Nodes.Add(new GraphNode
+        {
+            Id = "b",
+            Type = "vision.getPixel",
+            Parameters = new JsonObject { ["anchorMode"] = "screen" },
+        });
+        graph.Edges.Add(Exec("e1", "a", "b"));
+        graph.Edges.Add(Data("d1", "a", "result:number", "b", "param:place"));
+
+        var problem = Assert.Single(
+            GraphValidator.Validate(graph),
+            candidate => candidate.Code == GraphProblemCode.DataTypeMismatch);
+        Assert.Equal("Number -> Point", problem.Detail);
+    }
+
+    /// <summary>
+    /// A graph whose window.info hands its window record to one parameter of one action, with the
+    /// rest of that action's required parameters written down.
+    /// </summary>
+    private static MacroGraph RecordInto(string action, string parameter, JsonObject written)
+    {
+        var graph = Graph("info");
+        graph.Nodes.Add(new GraphNode
+        {
+            Id = "info",
+            Type = "window.info",
+            Parameters = new JsonObject
+            {
+                ["returns"] = new JsonArray
+                {
+                    new JsonObject { [FieldNames.Key] = "window", [FieldNames.Name] = "found" },
+                },
+            },
+        });
+        graph.Nodes.Add(new GraphNode { Id = "next", Type = action, Parameters = written });
+        graph.Edges.Add(Exec("e1", "info", "next"));
+        graph.Edges.Add(Data("d1", "info", "result:window", "next", "param:" + parameter));
+        return graph;
+    }
+
     private static GraphNode Encode(string id, bool named = true)
     {
         var node = new GraphNode
