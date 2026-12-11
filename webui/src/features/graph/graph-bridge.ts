@@ -1,5 +1,10 @@
 import { parseGraph, serializeGraph, type GraphDocument } from './graph-model.js';
-import type { ActionCatalogue } from '../../shared/bridge/generated/types.js';
+import type {
+  ActionCatalogue,
+  GraphSettingCommand,
+  GraphSettingsSnapshot,
+  GraphVariablesSnapshot,
+} from '../../shared/bridge/generated/types.js';
 
 /**
  * The thin bridge the graph page speaks: files, runs and MCP confirmation only. The names are the
@@ -18,6 +23,9 @@ export const GraphBridgeMethods = {
   RunState: 'run.state',
   Snapshot: 'graph.snapshot',
   Apply: 'graph.apply',
+  Variables: 'graph.variables',
+  Settings: 'graph.settings',
+  Setting: 'graph.setting',
 } as const;
 
 export type GraphBridgeMethod = typeof GraphBridgeMethods[keyof typeof GraphBridgeMethods];
@@ -119,6 +127,21 @@ export class GraphBridge {
       graph: serializeGraph(document),
     }) as { status: ApplyStatus; revision: number };
     return { status: answer.status, revision: answer.revision };
+  }
+
+  /** The variables the open workflow's nodes read and the ones the workflow declares itself. */
+  async variables(): Promise<GraphVariablesSnapshot> {
+    return await this.call(GraphBridgeMethods.Variables) as GraphVariablesSnapshot;
+  }
+
+  /** The open workflow's own settings and interface, as the host holds them. */
+  async settings(): Promise<GraphSettingsSnapshot> {
+    return await this.call(GraphBridgeMethods.Settings) as GraphSettingsSnapshot;
+  }
+
+  /** One setting change; the host answers with the settings as they stand after it. */
+  async setting(command: GraphSettingCommand): Promise<GraphSettingsSnapshot> {
+    return await this.call(GraphBridgeMethods.Setting, command) as GraphSettingsSnapshot;
   }
 }
 

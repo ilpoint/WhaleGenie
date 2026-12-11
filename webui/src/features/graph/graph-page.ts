@@ -8,7 +8,13 @@ import { GraphSession } from './graph-session.js';
 import { ActionNames } from './graph-actions.js';
 import { validateGraph, type GraphProblem } from './graph-validation.js';
 import type { GraphDocument, GraphPathStep } from './graph-model.js';
-import type { GraphTriggerKindSnapshot, GraphTriggersSnapshot } from '../../shared/bridge/generated/types.js';
+import type {
+  GraphSettingCommand,
+  GraphSettingsSnapshot,
+  GraphTriggerKindSnapshot,
+  GraphTriggersSnapshot,
+  GraphVariablesSnapshot,
+} from '../../shared/bridge/generated/types.js';
 import { graphPageCss } from './graph-page-css.js';
 import { keyCommand } from './graph-shell-keys.js';
 import { bridgeMessage, emptyGraph } from './graph-page-text.js';
@@ -88,6 +94,23 @@ export class WgGraphPage extends LitElement {
   @state()
   private triggerKinds: GraphTriggerKindSnapshot[] = [];
 
+  /** What the open workflow reads and declares; null until the host has answered. */
+  @state()
+  private variables: GraphVariablesSnapshot | null = null;
+
+  /** The open workflow's own settings; null until the host has answered. */
+  @state()
+  private settings: GraphSettingsSnapshot | null = null;
+
+  /** How many setting commands the host refused; a change puts the inspector's fields back. */
+  @state()
+  private settingResets = 0;
+
+  private variablesPending: ReturnType<typeof setTimeout> | null = null;
+
+  /** Setting commands reach the host one at a time, in the order the inspector sent them. */
+  private settingQueue: Promise<void> = Promise.resolve();
+
   private stopStrings: (() => void) | null = null;
 
   connectedCallback(): void {
@@ -134,7 +157,9 @@ export class WgGraphPage extends LitElement {
         ${this.inspectorVisible
           ? html`
             <wg-graph-inspector class="inspector" style=${`width: ${this.inspectorWidth}px`}
-              .width=${this.inspectorWidth} @inspector-resize=${this.onInspectorResize}>
+              .width=${this.inspectorWidth} .variables=${this.variables} .settings=${this.settings}
+              .resets=${this.settingResets}
+              @inspector-resize=${this.onInspectorResize} @setting-command=${this.onSetting}>
             </wg-graph-inspector>`
           : nothing}
       </div>
@@ -162,6 +187,7 @@ export class WgGraphPage extends LitElement {
     if (detail && Array.isArray(detail.nodes)) {
       this.adopt(detail);
       this.session.push(detail);
+      this.queueVariables();
     }
   }
 
@@ -194,6 +220,78 @@ export class WgGraphPage extends LitElement {
   /** The workbench could add an entry to this macro: the toolbar offers the kinds it may take. */
   private onTriggersChange(event: CustomEvent<GraphTriggersSnapshot>): void {
     this.triggerKinds = event.detail.editable ? event.detail.kinds : [];
+  }
+
+  /** One setting command from the inspector; they reach the host one at a time, in order. */
+  private readonly onSetting = (event: CustomEvent<GraphSettingCommand>): void => {
+    const command = event.detail;
+    this.settingQueue = this.settingQueue.then(() => this.sendSetting(command));
+  };
+
+  private async sendSetting(command: GraphSettingCommand): Promise<void> {
+    try {
+      const answered = await this.graphs.setting(command);
+      this.settings = answered;
+      // The host holds the change with the graph until the workflow is saved: the page is unsaved too.
+      this.session.markEdited();
+      this.followName(answered.macro);
+      this.problem = '';
+    } catch (error) {
+      // The host's words say why; the inspector puts its field back to the value last answered.
+      this.problem = bridgeMessage(error, t('Graph.ValueFailed'));
+      this.settingResets++;
+    }
+  }
+
+  /** A rename: the open workflow is called by its new name wherever the page shows it. */
+  private followName(macro: string): void {
+    const before = this.session.macroName;
+    if (macro === before) {
+      return;
+    }
+
+    this.session.rename(macro);
+    // The toolbar's field names what the next open reads; it follows unless the person typed something else.
+    if (this.path === before || this.path.length === 0) {
+      this.path = macro;
+    }
+    // The workbench is given the macro's name and reads its trigger entries again when it changes.
+    this.requestUpdate();
+  }
+
+  /** A document was adopted: the inspector reads both of its snapshots again. */
+  private loadInspector(): void {
+    void this.loadVariables();
+    void this.loadSettings();
+  }
+
+  private async loadVariables(): Promise<void> {
+    try {
+      this.variables = await this.graphs.variables();
+    } catch {
+      // Without an answer the inspector lists nothing rather than guessing.
+      this.variables = null;
+    }
+  }
+
+  private async loadSettings(): Promise<void> {
+    try {
+      this.settings = await this.graphs.settings();
+    } catch {
+      this.settings = null;
+    }
+  }
+
+  /** The graph changed: what its nodes read follows a moment later, as the session's push does. */
+  private queueVariables(): void {
+    if (this.variablesPending !== null) {
+      clearTimeout(this.variablesPending);
+    }
+
+    this.variablesPending = setTimeout(() => {
+      this.variablesPending = null;
+      void this.loadVariables();
+    }, 400);
   }
 
   private readonly onToolbar = (event: CustomEvent<{ command: PageCommand; value: string }>): void => {
@@ -262,6 +360,7 @@ export class WgGraphPage extends LitElement {
     try {
       const snapshot = await this.graphs.snapshot();
       this.session.adopt(snapshot);
+      this.loadInspector();
       if (this.document.nodes.length === 0 && this.document.edges.length === 0
         && this.document.entry.length === 0) {
         this.adopt(snapshot.graph);
@@ -282,6 +381,7 @@ export class WgGraphPage extends LitElement {
     try {
       const snapshot = await this.graphs.open(this.path);
       this.session.adopt(snapshot);
+      this.loadInspector();
       this.adopt(snapshot.graph);
       this.workbench()?.load?.(snapshot.graph);
       this.problem = '';
@@ -299,6 +399,7 @@ export class WgGraphPage extends LitElement {
     try {
       await this.graphs.save(this.document, this.path);
       this.session.markSaved();
+      void this.loadSettings();
       this.problem = '';
     } catch (error) {
       this.problem = bridgeMessage(error, t('Graph.SaveFailed'));
@@ -314,6 +415,7 @@ export class WgGraphPage extends LitElement {
     try {
       const snapshot = await this.graphs.openMacro(this.path);
       this.session.adopt(snapshot);
+      this.loadInspector();
       this.adopt(snapshot.graph);
       this.workbench()?.load?.(snapshot.graph);
       this.problem = '';
@@ -330,6 +432,7 @@ export class WgGraphPage extends LitElement {
 
     try {
       await this.session.saveMacro(this.document);
+      void this.loadSettings();
       this.problem = '';
       // A macro that had nowhere to go now has a name; the workbench compares it with the run's.
       this.requestUpdate();

@@ -6,6 +6,7 @@
 import wordTables from './generated/strings.json';
 import { MOCK_ACTIONS } from './mock-actions.js';
 import type { GraphTriggerSnapshot, GraphTriggersSnapshot } from './generated/types.js';
+import { handleInspector } from './mock-graph-inspector.js';
 
 export interface MockGraphDocument {
   entry: string;
@@ -291,6 +292,10 @@ export function handleGraph(
       return snapshot(host);
     case 'graph.trigger':
       return trigger(host, params);
+    case 'graph.variables':
+    case 'graph.settings':
+    case 'graph.setting':
+      return handleInspector(host, method, params);
     default:
       throw Object.assign(new Error(method), { code: 'NoSuchMethod' });
   }

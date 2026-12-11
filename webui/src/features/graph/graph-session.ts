@@ -64,6 +64,19 @@ export class GraphSession {
     this.edited = false;
   }
 
+  /**
+   * The inspector changed a setting of the workflow. The host holds that change until the workflow
+   * is saved, as it holds the graph, so the page has unsaved work without a document to push.
+   */
+  markEdited(): void {
+    this.edited = true;
+  }
+
+  /** The host renamed the workflow: the page keeps its document and is called by the new name. */
+  rename(macro: string): void {
+    this.macro = macro;
+  }
+
   /** Writes the graph back to the macro it came from, asking where it goes when there is nowhere yet. */
   async saveMacro(document: GraphDocument): Promise<void> {
     const locator = this.locator;

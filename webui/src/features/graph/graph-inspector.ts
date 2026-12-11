@@ -1,7 +1,10 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { t } from '../../shared/strings/strings.js';
+import type { GraphSettingsSnapshot, GraphVariablesSnapshot } from '../../shared/bridge/generated/types.js';
 import { editorBase } from './graph-shell-css.js';
+import './inspector-variables.js';
+import './inspector-settings.js';
 
 const MIN_WIDTH = 240;
 const MAX_WIDTH = 640;
@@ -10,7 +13,8 @@ const DEFAULT_WIDTH = 340;
 /**
  * The shell's right column: what the workflow being edited uses and how it is set up. The
  * variable center lists the variables this workflow reads; the settings are the workflow's own.
- * The grip on its left edge sets the column's width; the page owns the number.
+ * The grip on its left edge sets the column's width; the page owns the number. The page owns the
+ * host as well: it reads both snapshots and sends the commands the settings raise back to it.
  */
 @customElement('wg-graph-inspector')
 export class WgGraphInspector extends LitElement {
@@ -49,21 +53,24 @@ export class WgGraphInspector extends LitElement {
         font-size: var(--fontSizeBase300);
         font-weight: 600;
       }
-      .hint,
-      .empty {
-        margin: 0;
-        color: var(--colorNeutralForeground3);
-        font-size: var(--fontSizeBase200);
-      }
-      .empty {
-        margin-top: var(--spacingVerticalS);
-      }
     `,
   ];
 
   /** The column's width in pixels, as the page last heard it. */
   @property({ type: Number })
   width = DEFAULT_WIDTH;
+
+  /** The variables the open workflow reads and declares; null until the host has answered. */
+  @property({ attribute: false })
+  variables: GraphVariablesSnapshot | null = null;
+
+  /** The open workflow's own settings and interface; null until the host has answered. */
+  @property({ attribute: false })
+  settings: GraphSettingsSnapshot | null = null;
+
+  /** How many setting commands the host refused; a change puts the fields back to their answers. */
+  @property({ type: Number })
+  resets = 0;
 
   render() {
     return html`
@@ -73,11 +80,11 @@ export class WgGraphInspector extends LitElement {
         @dblclick=${() => this.resize(DEFAULT_WIDTH)} @keydown=${this.onKey}></div>
       <section>
         <h2>${t('Editor.VariableCenter')}</h2>
-        <p class="hint">${t('VarWall.AllHint')}</p>
-        <p class="empty">${t('VarWall.Empty')}</p>
+        <wg-inspector-variables .snapshot=${this.variables}></wg-inspector-variables>
       </section>
       <section>
         <h2>${t('Editor.MacroSettings')}</h2>
+        <wg-inspector-settings .snapshot=${this.settings} .resets=${this.resets}></wg-inspector-settings>
       </section>
     `;
   }

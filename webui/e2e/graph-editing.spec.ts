@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // The graph page driven the way a person drives it: nodes are added from the palette, values are
 // typed into the node, ports are dragged together, and what the page then shows is what is asserted.
@@ -319,4 +319,196 @@ test('工程里的工作流：每条触发入口一个节点并连到起点，�
   await details.locator('[data-action="remove"]').click();
   await expect(page.locator('.react-flow__node-trigger')).toHaveCount(1);
   await expect(details).toHaveCount(0);
+});
+
+/** Opens a workflow of the project or one of a package, the way the toolbar does it. */
+async function openWorkflow(page: Page, locator: string): Promise<void> {
+  const path = page.locator('wg-graph-toolbar input');
+  await path.fill(locator);
+  await path.press('Tab');
+  await page.getByRole('button', { name: '打开工作流' }).click();
+  // The settings of the workflow are read once the document is adopted.
+  await expect(page.locator('wg-graph-inspector wg-inspector-settings [role="tab"]')).toHaveCount(3);
+}
+
+function inspectorField(page: Page, field: string) {
+  return page.locator(`wg-graph-inspector wg-inspector-settings [data-field="${field}"] input`);
+}
+
+function mockRevision(page: Page): Promise<number> {
+  return page.evaluate(() => (
+    window as unknown as { __mock: { graphState: { revision: number } } }
+  ).__mock.graphState.revision);
+}
+
+function settingFields(page: Page): Promise<unknown[]> {
+  return page.evaluate(() => (
+    window as unknown as { __mock: { calls: { method: string; params: Record<string, unknown> }[] } }
+  ).__mock.calls.filter((call) => call.method === 'graph.setting').map((call) => call.params['field']));
+}
+
+test('变量中心列出节点读取的变量，以及读取它的节点', async ({ page }) => {
+  await openEditor(page);
+  await openWorkflow(page, '演示宏');
+  const used = page.locator('wg-graph-inspector wg-inspector-variables [data-variable="count"]');
+
+  await expect(used.locator('.name')).toHaveText('Counter');
+  await expect(used.locator('.raw')).toHaveText('count');
+  await expect(used.locator('.uses')).toContainText('用到它的步骤：');
+  await expect(used.locator('.uses')).toContainText('control.delay');
+});
+
+test('在检视器里改名，工具条显示的工作流名称跟着变，文档不重新载入', async ({ page }) => {
+  await openEditor(page);
+  await openWorkflow(page, 'demo');
+  const name = inspectorField(page, 'name');
+  await expect(name).toHaveValue('demo');
+  const revision = await mockRevision(page);
+
+  await name.fill('renamed');
+  await name.press('Enter');
+
+  await expect(page.locator('wg-graph-toolbar input')).toHaveValue('renamed');
+  await expect(name).toHaveValue('renamed');
+  expect(await mockRevision(page)).toBe(revision);
+});
+
+test('在检视器里修改描述：离开输入框时发送，字段显示宿主回答的值', async ({ page }) => {
+  await openEditor(page);
+  await openWorkflow(page, 'demo');
+  const description = inspectorField(page, 'description');
+  await expect(description).toHaveValue('');
+
+  await description.fill('新的说明');
+  await description.press('Tab');
+
+  await expect(description).toHaveValue('新的说明');
+  await expect.poll(() => settingFields(page)).toEqual(['description']);
+});
+
+/** The parameter blocks of the interface tab. */
+function parameterRows(page: Page): Locator {
+  return page.locator('wg-inspector-declarations .list[data-family="parameter"] > .row');
+}
+
+test('工作流接口：添加形参再删除', async ({ page }) => {
+  await openEditor(page);
+  await openWorkflow(page, 'demo');
+  await page.getByRole('tab', { name: '工作流接口' }).click();
+  const rows = parameterRows(page);
+  await expect(rows).toHaveCount(1);
+
+  await page.getByRole('button', { name: '添加形参' }).click();
+  await expect(rows).toHaveCount(2);
+  await rows.nth(1).locator('[data-action="remove"]').click();
+  await expect(rows).toHaveCount(1);
+});
+
+/** A box on the page, as Playwright measures it. */
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The box of something that is drawn; a control that is not on the page has none. */
+async function boxOf(locator: Locator): Promise<Box> {
+  const box = await locator.boundingBox();
+  if (!box) {
+    throw new Error('a control of the row is not drawn');
+  }
+
+  return box;
+}
+
+/** Whether a box lies beside nothing outside the frame: a control cut off sideways fails this. */
+function withinWidth(inner: Box, frame: Box): boolean {
+  return inner.x >= frame.x - 0.5 && inner.x + inner.width <= frame.x + frame.width + 0.5;
+}
+
+/** Whether a box lies inside another, allowing for the fraction of a pixel a measurement rounds to. */
+function inside(inner: Box, frame: Box): boolean {
+  return withinWidth(inner, frame) && inner.y >= frame.y - 0.5
+    && inner.y + inner.height <= frame.y + frame.height + 0.5;
+}
+
+test('工作流接口：检视器默认宽度、最窄与最宽时，形参一行的每个控件都在检视器之内，没有横向滚动', async ({ page }) => {
+  await openEditor(page);
+  await openWorkflow(page, 'demo');
+  await page.getByRole('tab', { name: '工作流接口' }).click();
+  await page.getByRole('button', { name: '添加形参' }).click();
+  const rows = parameterRows(page);
+  await expect(rows).toHaveCount(2);
+
+  const inspector = page.locator('wg-graph-inspector');
+  const frame = await boxOf(inspector);
+  expect(frame.width).toBe(340);
+
+  // Every control of the first parameter: name, kind, required, default, description, up, down, remove.
+  const row = rows.first();
+  const control = {
+    name: row.locator('wg-setting-text[data-field="name"] input'),
+    kind: row.locator('select'),
+    required: row.locator('input[type="checkbox"]'),
+    default: row.locator('wg-setting-text[data-field="default"] input'),
+    description: row.locator('wg-setting-text[data-field="description"] input'),
+    up: row.getByRole('button', { name: '上移' }),
+    down: row.getByRole('button', { name: '下移' }),
+    remove: row.locator('[data-action="remove"]'),
+  };
+  const boxes: Box[] = [];
+  for (const locator of Object.values(control)) {
+    await expect(locator).toBeVisible();
+    boxes.push(await boxOf(locator));
+  }
+
+  // None of them is cut off by the inspector's edge, and the name has room to be typed in.
+  expect(boxes.filter((box) => !inside(box, frame))).toEqual([]);
+  expect((await boxOf(control.name)).width).toBeGreaterThanOrEqual(80);
+
+  // The name, the kind and the three buttons share the first line.
+  const middles: number[] = [];
+  for (const locator of [control.name, control.kind, control.up, control.down, control.remove]) {
+    const box = await boxOf(locator);
+    middles.push(box.y + box.height / 2);
+  }
+  expect(Math.max(...middles) - Math.min(...middles)).toBeLessThanOrEqual(1);
+
+  // Nothing the inspector holds is wider than the inspector itself.
+  const overflow = await inspector.evaluate((element) => element.scrollWidth - element.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  // The same at the narrowest and the widest width the grip gives: the lines wrap, nothing is cut off.
+  const grip = page.locator('wg-graph-inspector .grip');
+  const panel = page.locator('wg-inspector-declarations');
+  await grip.focus();
+  for (const [key, width] of [['ArrowRight', 240], ['ArrowLeft', 640]] as const) {
+    for (let step = 0; step < 30 && (await boxOf(inspector)).width !== width; step += 1) {
+      await page.keyboard.press(key);
+    }
+    await expect.poll(async () => (await boxOf(inspector)).width).toBe(width);
+
+    const edge = await boxOf(inspector);
+    const atEdge: Box[] = [];
+    for (const locator of Object.values(control)) {
+      atEdge.push(await boxOf(locator));
+    }
+    expect(atEdge.filter((box) => !withinWidth(box, edge))).toEqual([]);
+    expect((await boxOf(control.name)).width).toBeGreaterThanOrEqual(80);
+    expect(await panel.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+  }
+});
+
+test('包里的工作流不能改名：名称框不可用；独立的图文件没有工作流设置', async ({ page }) => {
+  await openEditor(page);
+  await expect(page.locator('wg-graph-inspector wg-inspector-settings .empty'))
+    .toContainText('独立的图文件没有工作流设置。');
+
+  await openWorkflow(page, 'C:/macros/demo.wgmacro');
+  const name = inspectorField(page, 'name');
+  await expect(name).toHaveValue('demo');
+  await expect(name).toBeDisabled();
+  await expect(page.locator('wg-graph-inspector wg-inspector-settings [data-field="name"] .hint'))
+    .toContainText('包里的工作流在打开包的地方改名。');
 });

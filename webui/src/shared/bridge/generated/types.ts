@@ -1083,6 +1083,37 @@ export interface GraphHotstringEndKeySnapshot {
   isCustom: boolean;
 }
 
+export interface GraphSettingCommand {
+  kind: string;
+  field: string | null;
+  value: string | null;
+  flag: boolean | null;
+  number: number | null;
+  family: string | null;
+  action: string | null;
+  index: number;
+  fieldIndex: number;
+  offset: number;
+  parts: EditorValuePartSnapshot[] | null;
+}
+
+export interface GraphSettingsSnapshot {
+  macro: string;
+  editable: boolean;
+  nameEditable: boolean;
+  isNew: boolean;
+  name: string;
+  nameProblem: string;
+  description: string;
+  group: string;
+  followInputLimit: boolean;
+  inputLimit: number;
+  toggleKey: string;
+  delayScale: number;
+  parameters: EditorMacroParameterSnapshot[];
+  results: EditorMacroResultSnapshot[];
+}
+
 export type GraphTriggerCommand =
   | GraphTriggerAddCommand
   | GraphTriggerRemoveCommand
@@ -1251,6 +1282,29 @@ export interface GraphTriggersSnapshot {
   editable: boolean;
   kinds: GraphTriggerKindSnapshot[];
   entries: GraphTriggerSnapshot[];
+}
+
+export interface GraphVariableSnapshot {
+  name: string;
+  display: string;
+  type: string;
+  origin: string;
+  source: string;
+  description: string;
+  persistent: boolean;
+  uses: GraphVariableUseSnapshot[];
+}
+
+export interface GraphVariableUseSnapshot {
+  nodeId: string;
+  label: string;
+}
+
+export interface GraphVariablesSnapshot {
+  macro: string;
+  used: GraphVariableSnapshot[];
+  declared: GraphVariableSnapshot[];
+  readable: number;
 }
 
 export interface ImportDecision {

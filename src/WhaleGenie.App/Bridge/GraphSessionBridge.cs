@@ -31,6 +31,9 @@ internal sealed partial class GraphSessionBridge(
         server.Register("graph.snapshot", _ => Task.FromResult<object?>(Snapshot()));
         server.Register("graph.triggers", _ => Task.FromResult<object?>(Triggers()));
         server.Register("graph.trigger", Trigger);
+        server.Register("graph.variables", _ => Task.FromResult<object?>(Variables()));
+        server.Register("graph.settings", _ => Task.FromResult<object?>(Settings()));
+        server.Register("graph.setting", Setting);
         server.Register("graph.apply", Apply);
         server.Register("graph.open", Open);
         server.Register("graph.save", Save);
