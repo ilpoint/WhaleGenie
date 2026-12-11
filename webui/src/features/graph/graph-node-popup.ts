@@ -7,8 +7,8 @@ import type { GraphNodeFormResult } from './popup/popup-types.js';
 
 /**
  * The page's end of the node form. The popup keeps the draft and never touches a document: this
- * redraws the element with the popup's state, opens a node's draft over the whole macro, and
- * writes a confirmed draft back through the workbench as one undo step.
+ * redraws the element with the popup's state, opens a node's draft over the subgraph the node
+ * lives in, and writes a confirmed draft back through the workbench as one undo step.
  */
 export class NodePopup {
   private openedId = '';
@@ -35,10 +35,18 @@ export class NodePopup {
     void popup.value.cancelValue();
   };
 
-  /** Opens the draft of one node on the canvas; the host reads the whole macro, not the shown level. */
-  open(workbench: GraphWorkbench, nodeId: string, macro: string): void {
-    this.openedId = nodeId;
-    void popup.action.openNode(serializeGraph(workbench.document), nodeId, macro);
+  /**
+   * Opens the draft of the node a canvas id stands for. The host reads the subgraph the node lives
+   * in and the node's own id in it; an id the macro no longer holds opens nothing.
+   */
+  open(workbench: GraphWorkbench, flowId: string, macro: string): void {
+    const found = workbench.locate(flowId);
+    if (!found) {
+      return;
+    }
+
+    this.openedId = flowId;
+    void popup.action.openNode(serializeGraph(found.list), found.node.id, macro);
 
     // The condition editor lists the host's shared tables, which a draft does not carry. One ask
     // for the page is enough, and it goes behind the open so a slow table never holds the form back.
@@ -54,14 +62,14 @@ export class NodePopup {
    */
   async confirm(workbench: GraphWorkbench | null, event: Event): Promise<void> {
     const result = (event as CustomEvent<GraphNodeFormResult>).detail;
-    const nodeId = this.openedId;
+    const flowId = this.openedId;
     this.openedId = '';
-    if (!workbench || !result || result.isNew || nodeId.length === 0) {
+    if (!workbench || !result || result.isNew || flowId.length === 0) {
       return;
     }
 
-    if (workbench.applyFormResult(nodeId, result)) {
-      workbench.select(nodeId);
+    if (workbench.applyFormResult(flowId, result)) {
+      workbench.select(flowId);
     }
   }
 }

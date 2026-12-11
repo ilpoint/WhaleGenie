@@ -1,9 +1,8 @@
-import { LitElement, html, nothing, type PropertyValues } from 'lit';
+import { LitElement, html, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { bridge } from '../../shared/bridge/bridge.js';
-import { t } from '../../shared/strings/strings.js';
 import { FlowCanvas } from './graph-flow-canvas.js';
-import { listAt } from './graph-commands.js';
+import { flowIdOf, parseFlowId } from './graph-flow-ids.js';
 import { GraphWorkbench, rowKey } from './graph-workbench.js';
 import type { ActionNames } from './graph-actions.js';
 import type { GraphDocument, GraphPathStep } from './graph-model.js';
@@ -29,8 +28,9 @@ export class WgGraphWorkbench extends LitElement {
   /** The macro this page edits, or empty for a loose graph file; the run loads macros by name. */
   @property({ attribute: false }) macro = '';
 
+  /** The child list the library's next action goes into, or null for the macro itself. */
   @state()
-  private trail: GraphPathStep[] = [];
+  private addTarget: GraphPathStep[] | null = null;
 
   @state()
   private steps: RunNode[] = [];
@@ -53,12 +53,12 @@ export class WgGraphWorkbench extends LitElement {
 
   /** The page's action palette adds through the same workbench history as a canvas edit. */
   addNode(type: string, title = ''): void {
-    this.workbench?.addNode(type, title);
+    this.workbench?.addNode(type, title, this.addTarget ?? []);
   }
 
-  /** Brings a node into view and opens its parameters; the page calls this from a problem. */
+  /** Brings a node into view; the page calls this from a problem, which names the node's subgraph. */
   revealNode(nodeId: string, path: readonly GraphPathStep[] = []): void {
-    this.workbench?.focus(nodeId, path);
+    this.workbench?.focus(flowIdOf(path, nodeId));
   }
 
   get canUndo(): boolean {
@@ -134,7 +134,7 @@ export class WgGraphWorkbench extends LitElement {
     this.workbench = null;
     this.editor = null;
     this.selectedId = null;
-    this.trail = [];
+    this.addTarget = null;
     this.stepKey = '';
     this.initial = document;
     void this.mount();
@@ -180,18 +180,6 @@ export class WgGraphWorkbench extends LitElement {
   render() {
     return html`
       <div class="main">
-        ${this.trail.length > 0 ? html`
-          <nav class="crumbs">
-            <button type="button" data-depth="0" @click=${() => this.onCrumb(0)}>${t('Graph.MacroRoot')}</button>
-            ${this.trail.map((step, depth) => html`
-              <span class="sep">/</span>
-              ${depth + 1 < this.trail.length
-                ? html`<button type="button" data-depth=${depth + 1}
-                    @click=${() => this.onCrumb(depth + 1)}>${this.crumb(step, depth)}</button>`
-                : html`<span class="here">${this.crumb(step, depth)}</span>`}
-            `)}
-          </nav>
-        ` : nothing}
         <div class="canvas"></div>
       </div>
       <wg-trigger-window .client=${this.triggerClient}
@@ -215,13 +203,12 @@ export class WgGraphWorkbench extends LitElement {
     this.editor = editor;
     this.workbench = new GraphWorkbench(editor, initial, {
       changed: (document) => {
-        this.refreshTrail();
+        this.dropStaleTarget();
         this.announce();
         this.dispatchEvent(new CustomEvent('graph-change', { detail: document }));
       },
       selected: (nodeId) => {
         this.selectedId = nodeId;
-        this.refreshTrail();
         this.dispatchEvent(new CustomEvent('node-selected', { detail: nodeId }));
       },
     });
@@ -277,8 +264,9 @@ export class WgGraphWorkbench extends LitElement {
 
   /** Arms or disarms the selected node's breakpoint in the run this page's macro is loaded into. */
   private onBreakpointToggle(): void {
-    const id = this.selectedId;
-    if (id === null) {
+    // The run knows a node by its own id, not by the place it is drawn at.
+    const id = this.workbench?.locate(this.selectedId)?.node.id;
+    if (id === undefined) {
       return;
     }
 
@@ -313,13 +301,12 @@ export class WgGraphWorkbench extends LitElement {
       return;
     }
 
-    this.workbench.select(detail.nodeId);
-    // The card's way into a child list opens that list on the same canvas.
     if (event.type === 'param-list') {
-      this.workbench.enter(detail.nodeId, detail.name);
+      this.toggleAddTarget(detail.nodeId, detail.name);
       return;
     }
 
+    this.workbench.select(detail.nodeId);
     this.onBreakpointToggle();
   };
 
@@ -335,23 +322,35 @@ export class WgGraphWorkbench extends LitElement {
     }));
   }
 
-  /** The words for one level of the path: the node's name and the list opened under it. */
-  private crumb(step: GraphPathStep, depth: number): string {
-    const parent = this.workbench ? listAt(this.workbench.document, this.trail.slice(0, depth)) : null;
-    const node = parent?.nodes.find((candidate) => candidate.id === step.nodeId);
-    const label = node
-      ? (node.title.length > 0 ? node.title : (this.names?.nameOf(node.type) ?? node.type))
-      : step.nodeId;
-    return `${label} · ${step.list}`;
+  /**
+   * A list's "＋" says where the library's next action goes; pressing it again lets go. The card
+   * marks the list the page has picked.
+   */
+  private toggleAddTarget(flowId: string, list: string): void {
+    const parsed = parseFlowId(flowId);
+    if (!parsed) {
+      return;
+    }
+
+    const picked = this.addTarget !== null && flowIdOf(this.addTarget, parsed.nodeId) === flowId;
+    this.addTarget = picked ? null : [...parsed.path, { nodeId: parsed.nodeId, list }];
+    if (this.addTarget === null) {
+      this.editor?.setAddTarget(null);
+    } else {
+      this.editor?.setAddTarget(flowId, list);
+    }
   }
 
-  /** The breadcrumb trail follows the level the canvas is showing. */
-  private refreshTrail(): void {
-    this.trail = [...(this.workbench?.trail ?? [])];
-  }
+  /** An undo or a delete can take away the container whose list was picked: the next action then joins the macro. */
+  private dropStaleTarget(): void {
+    const target = this.addTarget;
+    const last = target?.[target.length - 1];
+    if (!target || !last || this.workbench?.locate(flowIdOf(target.slice(0, -1), last.nodeId))) {
+      return;
+    }
 
-  private onCrumb(depth: number): void {
-    this.workbench?.goTo(depth);
+    this.addTarget = null;
+    this.editor?.setAddTarget(null);
   }
 
   /** One window command; the host's refusal becomes a notice the page shows. */

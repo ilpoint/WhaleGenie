@@ -17,38 +17,6 @@ export const workbenchCss = css`
       min-width: 0;
       min-height: 0;
     }
-    .crumbs {
-      flex: none;
-    }
-    .crumbs {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 12px;
-      overflow: auto;
-      color: var(--colorNeutralForeground1);
-      background: var(--colorNeutralBackground2);
-      border-bottom: 1px solid var(--colorNeutralStroke2);
-      font-size: 12px;
-    }
-    .crumbs button {
-      padding: 2px 4px;
-      border: none;
-      border-radius: var(--borderRadiusSmall, 2px);
-      background: none;
-      color: var(--colorBrandForeground2);
-      font: inherit;
-      cursor: pointer;
-    }
-    .crumbs button:hover {
-      background: var(--colorNeutralBackground1Hover);
-    }
-    .crumbs .sep {
-      color: var(--colorNeutralForeground3);
-    }
-    .crumbs .here {
-      padding: 2px 4px;
-    }
     .canvas {
       position: relative;
       flex: 1;

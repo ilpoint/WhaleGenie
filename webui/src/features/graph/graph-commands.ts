@@ -14,7 +14,9 @@ export function emptyGraph(): GraphDocument {
 export function listAt(document: GraphDocument, path: readonly GraphPathStep[]): GraphDocument | null {
   let current: GraphDocument = document;
   for (const step of path) {
-    const child = current.nodes.find((node) => node.id === step.nodeId)?.lists[step.list];
+    const node = current.nodes.find((candidate) => candidate.id === step.nodeId);
+    // A list is only a list the node holds itself: a name like `constructor` is not one.
+    const child = node && Object.hasOwn(node.lists, step.list) ? node.lists[step.list] : undefined;
     if (!child) {
       return null;
     }

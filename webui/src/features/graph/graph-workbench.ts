@@ -1,29 +1,19 @@
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
 import { addNode, emptyGraph, listAt, removeNode, replaceList } from './graph-commands.js';
+import { CARD_WIDTH, cardSize, nodeBox } from './graph-card-size.js';
+import { flowIdOf, parseFlowId } from './graph-flow-ids.js';
 import { applyNodeForm, type NodeFormPatch } from './graph-node-form.js';
+import { isTriggerNodeId } from './graph-triggers.js';
 import { GraphUndoStack } from './graph-undo.js';
-import { editNodeParams, parameterFields, type ParamField } from './node-params.js';
+import { editNodeParams } from './node-params.js';
 import { validateGraph, type GraphProblem } from './graph-validation.js';
 import { highlightFromSteps, type NodeHighlight } from './run-highlight.js';
 import type { GraphDocument, GraphNode, GraphPathStep } from './graph-model.js';
 import type { RunNode } from '../../shared/bridge/generated/types.js';
 
-/** What a card measures on the canvas: a fixed width, a title row and one row per value or list it shows. */
-const CARD_WIDTH = 222;
-const CARD_CHROME = 55;
-const CARD_ROW = 28;
 /** The room a new card keeps from its neighbours: pins on facing edges must never cover each other. */
 const CARD_GAP = 72;
 const CARD_COLUMNS = 3;
-
-/** The size the card of an action type draws; the rows it shows decide its height. */
-export function cardSize(type: string): { width: number; height: number } {
-  const action = ACTION_SEMANTICS[type];
-  const rows = action
-    ? action.parameters.filter((parameter) => parameter.shape !== 'Rows').length + action.returns.length
-    : 2;
-  return { width: CARD_WIDTH, height: CARD_CHROME + CARD_ROW * rows };
-}
 
 /**
  * Where a new card goes: the first grid place, left to right and then down, that no card reaches
@@ -33,9 +23,9 @@ export function cardSize(type: string): { width: number; height: number } {
 export function freeSpot(document: GraphDocument, type: string): { x: number; y: number } {
   const { width, height } = cardSize(type);
   const reach = CARD_GAP / 2;
-  const pitch = Math.max(height, ...document.nodes.map((node) => cardSize(node.type).height)) + CARD_GAP;
+  const pitch = Math.max(height, ...document.nodes.map((node) => nodeBox(node).height)) + CARD_GAP;
   const taken = (x: number, y: number) => document.nodes.some((node) => {
-    const other = cardSize(node.type);
+    const other = nodeBox(node);
     return x < node.x + other.width + reach && node.x < x + width + reach
       && y < node.y + other.height + reach && node.y < y + height + reach;
   });
@@ -49,6 +39,80 @@ export function freeSpot(document: GraphDocument, type: string): { x: number; y:
     }
   }
   return { x: 240, y: 80 };
+}
+
+/** The id a node added to this list gets: the first `n<k>` nothing in the list holds. */
+function freeNodeId(list: GraphDocument): string {
+  let index = list.nodes.length + 1;
+  while (list.nodes.some((node) => node.id === `n${index}`)) {
+    index++;
+  }
+
+  return `n${index}`;
+}
+
+/** Whether the action declares a child list of this name. */
+function declaresList(type: string, list: string): boolean {
+  return ACTION_SEMANTICS[type]?.parameters
+    .some((parameter) => parameter.shape === 'Steps' && parameter.name === list) ?? false;
+}
+
+/** A canvas id read back, or null when it is not one `flowIdOf` wrote. */
+function readFlowId(flowId: string): { path: GraphPathStep[]; nodeId: string } | null {
+  try {
+    return parseFlowId(flowId);
+  } catch {
+    // A '%' that is not an escape cannot be read back.
+    return null;
+  }
+}
+
+/** Where a node of the macro lives: the path to its subgraph, that subgraph and the node itself. */
+export interface LocatedNode {
+  path: GraphPathStep[];
+  list: GraphDocument;
+  node: GraphNode;
+}
+
+/**
+ * The node a canvas id stands for in this macro, or null when it stands for none: an id nothing
+ * was drawn with, a drawn trigger entry, a path an edit took away.
+ */
+function locateNode(document: GraphDocument, flowId: string | null): LocatedNode | null {
+  if (flowId === null || isTriggerNodeId(flowId)) {
+    return null;
+  }
+
+  const read = readFlowId(flowId);
+  if (read === null) {
+    return null;
+  }
+
+  const list = listAt(document, read.path);
+  const node = list?.nodes.find((candidate) => candidate.id === read.nodeId);
+  return list && node ? { path: read.path, list, node } : null;
+}
+
+/**
+ * The list a new node goes into. A list the file does not hold yet is started when its container
+ * declares it; a path that is no longer there — a container an edit took away — falls back to the
+ * top level, and a list the container neither holds nor declares is refused.
+ */
+function listFor(document: GraphDocument, into: readonly GraphPathStep[]):
+  { path: readonly GraphPathStep[]; list: GraphDocument } | null {
+  const last = into[into.length - 1];
+  const parent = listAt(document, into.slice(0, -1));
+  const container = last ? parent?.nodes.find((node) => node.id === last.nodeId) : undefined;
+  if (!last || !container) {
+    return { path: [], list: document };
+  }
+
+  const held = Object.hasOwn(container.lists, last.list) ? container.lists[last.list] : undefined;
+  if (held) {
+    return { path: into, list: held };
+  }
+
+  return declaresList(container.type, last.list) ? { path: into, list: emptyGraph() } : null;
 }
 
 /**
@@ -92,19 +156,19 @@ export function breakpointState(steps: readonly RunNode[], loaded: string, macro
 
 /**
  * The graph page behind the canvas: one document history, the validation problems of the current
- * graph and the parameter fields of the selected node. It owns no DOM, so the page and its tests are
- * the same object seen through a different canvas.
+ * graph and the selected node. It owns no DOM, so the page and its tests are the same object seen
+ * through a different canvas.
  *
- * A container's child list is opened on the same canvas: `path` says how deep the canvas is, the
- * history still holds the whole macro, and every edit is merged back into it before it is pushed.
+ * The canvas draws the whole macro at once, a container's child steps inside the container's own
+ * card, so the controller keeps no level of its own. Every node id that crosses the seam is a
+ * canvas id (`flowIdOf`), and every edit is written straight into the macro.
  */
 export class GraphWorkbench {
   private readonly history: GraphUndoStack;
   private readonly canvas: WorkbenchCanvas;
   private readonly hooks: GraphWorkbenchHooks;
   private selectedId: string | null = null;
-  private clipboard: GraphNode | null = null;
-  private path: GraphPathStep[] = [];
+  private clipboard: { node: GraphNode; path: GraphPathStep[] } | null = null;
   private suppress = false;
   private gesture = false;
   private stepped = false;
@@ -126,19 +190,9 @@ export class GraphWorkbench {
     this.reload(initial);
   }
 
-  /** The whole macro, whatever the canvas is showing. */
+  /** The whole macro, as the canvas draws it. */
   get document(): GraphDocument {
     return this.history.document;
-  }
-
-  /** The graph the canvas is showing: the macro, or the subgraph the path leads to. */
-  get shown(): GraphDocument {
-    return listAt(this.history.document, this.path) ?? this.history.document;
-  }
-
-  /** How deep the canvas is; empty at the top level. */
-  get trail(): readonly GraphPathStep[] {
-    return this.path;
   }
 
   get canUndo(): boolean {
@@ -149,6 +203,7 @@ export class GraphWorkbench {
     return this.history.canRedo;
   }
 
+  /** The canvas id of the node picked for the page, or null while none is. */
   get selected(): string | null {
     return this.selectedId;
   }
@@ -157,22 +212,27 @@ export class GraphWorkbench {
     return validateGraph(this.history.document);
   }
 
-  /** The field rows of the selected node, or nothing while no node is picked. */
-  get params(): ParamField[] {
-    return this.selectedId === null ? [] : parameterFields(this.shown, this.selectedId);
+  /** The node a canvas id stands for, or null for an id that names none in this macro. */
+  locate(flowId: string | null): LocatedNode | null {
+    return locateNode(this.history.document, flowId);
   }
 
-  /** Adds one action node at a free spot; the first node becomes the entry of the graph it joins. */
-  addNode(type: string, title = ''): void {
-    const document = this.shown;
-    let index = document.nodes.length + 1;
-    while (document.nodes.some((node) => node.id === `n${index}`)) {
-      index++;
+  /**
+   * Adds one action node at a free spot of the subgraph `into` leads to and returns its canvas id;
+   * the first node becomes the entry of the list it joins. Null when the container declares no such
+   * list.
+   */
+  addNode(type: string, title = '', into: readonly GraphPathStep[] = []): string | null {
+    const document = this.history.document;
+    const target = listFor(document, into);
+    if (target === null) {
+      return null;
     }
 
-    const spot = freeSpot(document, type);
-    this.commit(addNode(document, {
-      id: `n${index}`,
+    const id = freeNodeId(target.list);
+    const spot = freeSpot(target.list, type);
+    this.push(replaceList(document, target.path, addNode(target.list, {
+      id,
       type,
       title,
       x: spot.x,
@@ -180,71 +240,42 @@ export class GraphWorkbench {
       params: {},
       meta: {},
       lists: {},
-    }));
+    })));
+    return flowIdOf(target.path, id);
   }
 
-  /** Picks a node for the parameter panel and reports its fields back. */
-  select(nodeId: string | null): ParamField[] {
-    this.selectedId = nodeId;
-    this.hooks.selected?.(nodeId);
-    return this.params;
-  }
-
-  /**
-   * Opens a node's child list on the canvas. A list the action declares but the node does not have
-   * yet starts empty; that first step is an edit, so it can be undone like any other.
-   */
-  enter(nodeId: string, list: string): boolean {
-    const node = this.shown.nodes.find((candidate) => candidate.id === nodeId);
-    const declared = ACTION_SEMANTICS[node?.type ?? '']?.parameters
-      .some((parameter) => parameter.shape === 'Steps' && parameter.name === list) ?? false;
-    if (!node || !declared) {
-      return false;
-    }
-
-    const step: GraphPathStep = { nodeId, list };
-    if (!Object.hasOwn(node.lists, list)) {
-      this.push(replaceList(this.history.document, [...this.path, step], emptyGraph()));
-    }
-
-    this.path = [...this.path, step];
-    this.select(null);
-    this.reload(this.history.document);
-    return true;
-  }
-
-  /** Goes back up to a level of the path; 0 is the macro itself. */
-  goTo(depth: number): void {
-    this.path = this.path.slice(0, Math.max(0, depth));
-    this.select(null);
-    this.reload(this.history.document);
+  /** Picks a node by its canvas id; the page follows through `hooks.selected`. */
+  select(flowId: string | null): void {
+    this.selectedId = flowId;
+    this.hooks.selected?.(flowId);
   }
 
   /** Selects a node and brings it into view; a problem list points at one this way. */
-  focus(nodeId: string, path: readonly GraphPathStep[] = []): void {
-    this.path = [...path];
-    this.reload(this.history.document);
-    this.select(nodeId);
-    this.canvas.focus(nodeId);
+  focus(flowId: string): void {
+    this.select(flowId);
+    this.canvas.focus(flowId);
   }
 
   /** Applies edited parameter values; a value fed by a data edge is refused rather than shadowed. */
-  applyParams(nodeId: string, values: Record<string, unknown>): void {
-    this.commit(editNodeParams(this.shown, nodeId, values));
+  applyParams(flowId: string, values: Record<string, unknown>): void {
+    const found = this.locate(flowId);
+    if (found) {
+      this.push(replaceList(this.history.document, found.path, editNodeParams(found.list, found.node.id, values)));
+    }
   }
 
   /**
    * Writes a confirmed node form back: the node's params, meta and lists are replaced and the data
-   * edges into its parameters follow the form's feeds, as one undo step. A node the shown graph
-   * does not hold — a new step the form made, for one — leaves the document alone.
+   * edges into its parameters follow the form's feeds, as one undo step. A node the macro does not
+   * hold — a new step the form made, for one — leaves the document alone.
    */
-  applyFormResult(nodeId: string, result: NodeFormPatch): boolean {
-    const shown = this.shown;
-    if (!shown.nodes.some((node) => node.id === nodeId)) {
+  applyFormResult(flowId: string, result: NodeFormPatch): boolean {
+    const found = this.locate(flowId);
+    if (!found) {
       return false;
     }
 
-    this.commit(applyNodeForm(shown, nodeId, result));
+    this.push(replaceList(this.history.document, found.path, applyNodeForm(found.list, found.node.id, result)));
     return true;
   }
 
@@ -255,24 +286,24 @@ export class GraphWorkbench {
 
   /** Removes the selected node; when it was the entry, the step after it takes its place. */
   removeSelected(): boolean {
-    const id = this.selectedId;
-    if (id === null || !this.shown.nodes.some((node) => node.id === id)) {
+    const found = this.locate(this.selectedId);
+    if (!found) {
       return false;
     }
 
-    this.commit(removeNode(this.shown, id));
+    this.push(replaceList(this.history.document, found.path, removeNode(found.list, found.node.id)));
     this.select(null);
     return true;
   }
 
-  /** Puts a copy of the selected node on the clipboard; its values and child lists come along. */
+  /** Puts a copy of the selected node on the clipboard; its values, child lists and place come along. */
   copySelected(): boolean {
-    const node = this.shown.nodes.find((candidate) => candidate.id === this.selectedId);
-    if (!node) {
+    const found = this.locate(this.selectedId);
+    if (!found) {
       return false;
     }
 
-    this.clipboard = structuredClone(node);
+    this.clipboard = { node: structuredClone(found.node), path: found.path };
     return true;
   }
 
@@ -280,25 +311,25 @@ export class GraphWorkbench {
     return this.copySelected() && this.removeSelected();
   }
 
-  /** Adds the copied node beside where it was copied from, as one step that can be undone. */
+  /**
+   * Adds the copied node beside where it was copied from, as one step that can be undone. The list
+   * it came from is the one it joins; when that list is gone it lands at the top level.
+   */
   paste(): boolean {
     const copied = this.clipboard;
     if (!copied) {
       return false;
     }
 
-    const document = this.shown;
-    let index = document.nodes.length + 1;
-    while (document.nodes.some((node) => node.id === `n${index}`)) {
-      index++;
-    }
-
-    const node = structuredClone(copied);
-    node.id = `n${index}`;
+    const document = this.history.document;
+    const kept = listAt(document, copied.path);
+    const path = kept ? copied.path : [];
+    const node = structuredClone(copied.node);
+    node.id = freeNodeId(kept ?? document);
     node.x += 40;
     node.y += 40;
-    this.commit(addNode(document, node));
-    this.select(node.id);
+    this.push(replaceList(document, path, addNode(kept ?? document, node)));
+    this.select(flowIdOf(path, node.id));
     return true;
   }
 
@@ -343,44 +374,34 @@ export class GraphWorkbench {
     this.canvas.dispose();
   }
 
-  /** An edit that did not come from the canvas: it is merged into the macro and pushed as one step. */
-  private commit(shown: GraphDocument): void {
-    this.push(replaceList(this.history.document, this.path, shown));
-  }
-
+  /** An edit that did not come from the canvas: it is pushed as one step. */
   private push(next: GraphDocument): void {
     this.history.push(next);
     this.reload(next);
     this.hooks.changed?.(next);
   }
 
+  /** An edit the canvas made: it is the whole macro now. */
   private accept(document: GraphDocument): void {
     if (this.suppress) {
       return;
     }
 
-    const next = replaceList(this.history.document, this.path, document);
     // A drag reports a change for every step it takes; the whole gesture is one undo step.
     if (this.gesture && this.stepped) {
-      this.history.replace(next);
+      this.history.replace(document);
     } else {
-      this.history.push(next);
+      this.history.push(document);
       this.stepped = this.gesture;
     }
 
-    this.hooks.changed?.(next);
+    this.hooks.changed?.(document);
   }
 
   private reload(document: GraphDocument): void {
-    // An undo can take away the node a level was opened from: the canvas falls back to the
-    // deepest level that is still there rather than showing nothing.
-    while (this.path.length > 0 && listAt(document, this.path) === null) {
-      this.path = this.path.slice(0, -1);
-    }
-
     this.suppress = true;
     try {
-      this.canvas.sync(this.shown);
+      this.canvas.sync(document);
     } finally {
       this.suppress = false;
     }

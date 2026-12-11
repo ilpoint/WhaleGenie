@@ -212,23 +212,35 @@ test('撤销与重做把节点里改的值拿回再放回', async ({ page }) => 
   await expect.poll(async () => (await readDocument(page)).nodes[0].params.ms).toBe(2500);
 });
 
-test('容器的子列表在同一块画布上打开成子图，加节点后能回到工作流这一层', async ({ page }) => {
+test('容器的子步骤嵌套显示在容器节点里，没有面包屑', async ({ page }) => {
   await openEditor(page);
   await addAction(page, 'control.if');
-  await page.locator('.react-flow__node').first().locator('.flow-node-title span[title]').click();
-  await page.getByRole('button', { name: '编辑子图' }).first().click();
-
-  await expect(page.locator('.crumbs')).toBeVisible();
-  await expect(page.locator('.react-flow__node')).toHaveCount(0);
-  await addAction(page, 'control.delay');
-  await expect(page.locator('.react-flow__node')).toHaveCount(1);
-
-  await page.locator('.crumbs button[data-depth="0"]').click();
+  await expect(page.locator('.react-flow__node-action')).toHaveCount(1);
   await expect(page.locator('.crumbs')).toHaveCount(0);
-  await expect(page.locator('.react-flow__node')).toHaveCount(1);
+
+  // The list's "＋" says where the library's next action goes.
+  await page.getByRole('button', { name: '＋ then' }).click();
+  await addAction(page, 'control.delay');
+  await expect(page.locator('.react-flow__node-action')).toHaveCount(2);
+
   const document = await readDocument(page);
   expect(Object.keys(document.nodes[0].lists)).toContain('then');
   expect(document.nodes[0].lists.then.nodes).toHaveLength(1);
+
+  // The child is drawn inside the container's card.
+  const container = await page.locator('.react-flow__node-action').first().boundingBox();
+  const child = await page.locator('.react-flow__node-action').nth(1).boundingBox();
+  if (!container || !child) {
+    throw new Error('a card is not drawn');
+  }
+  expect(child.x).toBeGreaterThanOrEqual(container.x);
+  expect(child.y).toBeGreaterThanOrEqual(container.y);
+  expect(child.x + child.width).toBeLessThanOrEqual(container.x + container.width);
+  expect(child.y + child.height).toBeLessThanOrEqual(container.y + container.height);
+
+  // The nested step opens the node form like any other.
+  await editInPopup(page, 1, '2500');
+  await expect.poll(async () => (await readDocument(page)).nodes[0].lists.then.nodes[0].params.ms).toBe(2500);
 });
 
 test('工具条复制、粘贴、再制与删除选中的节点，检查器可以收起', async ({ page }) => {

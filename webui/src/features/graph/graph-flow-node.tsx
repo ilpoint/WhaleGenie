@@ -1,29 +1,32 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { t } from '../../shared/strings/strings.js';
 import { pressIsNotADrag } from './graph-flow-press.js';
+import { listNames } from './graph-card-size.js';
+import { listArea } from './graph-flow-nest.js';
 import {
   EXEC_IN,
   EXEC_OUT,
-  childLists,
   inputPorts,
   outputPorts,
   pinnedPorts,
   type ActionFlowNode,
   type TriggerFlowNode,
 } from './graph-flow-model.js';
-import { ListRow, ParamRow, ResultRow } from './graph-flow-row.js';
+import { ListTitle, ParamRow, ResultRow } from './graph-flow-row.js';
 
 /**
- * One action on the canvas: its title and breakpoint, the values it takes in, the child lists it
- * owns and the results it hands back. The card only shows what a node holds; a double-click opens
- * the node form that edits it. The ports are the file's own names, so a connection needs no
- * translation.
+ * One action on the canvas: its title and breakpoint, the values it takes in and the results it
+ * hands back. A container then shows, for each child list, a title row and an empty area: the
+ * steps of that list are drawn by the canvas over the area, inside this card. The card only
+ * shows what a node holds; a double-click opens the node form that edits it. The ports are the
+ * file's own names, so a connection needs no translation.
  */
-export function ActionNode({ data, selected }: NodeProps<ActionFlowNode>) {
+export function ActionNode({ id, data, selected }: NodeProps<ActionFlowNode>) {
   const node = data.node;
   const pins = pinnedPorts(node, data.edges);
-  const classes = ['flow-node', selected ? 'selected' : '', data.highlight ? `run-${data.highlight}` : '']
-    .filter((part) => part.length > 0).join(' ');
+  const lists = listNames(node).map((name) => ({ name, area: listArea(node, name) }));
+  const classes = ['flow-node', lists.length > 0 ? 'container' : '', selected ? 'selected' : '',
+    data.highlight ? `run-${data.highlight}` : ''].filter((part) => part.length > 0).join(' ');
 
   return (
     <div className={classes}>
@@ -35,19 +38,22 @@ export function ActionNode({ data, selected }: NodeProps<ActionFlowNode>) {
           aria-pressed={data.armed} disabled={!data.canBreak}
           title={t(data.armed ? 'Run.BreakpointOff' : 'Run.BreakpointSet')}
           {...pressIsNotADrag}
-          onClick={() => data.onBreakpoint(node.id)}></button>
+          onClick={() => data.onBreakpoint(id)}></button>
       </header>
       <div className="flow-node-rows">
         {inputPorts(node, data.edges).map((name) => (
           <ParamRow key={name} node={node} name={name} data={data} pinned={pins.has(name)} />
         ))}
-        {childLists(node).map((name) => (
-          <ListRow key={name} node={node} name={name} data={data} />
-        ))}
         {outputPorts(node, data.edges).map((key) => (
           <ResultRow key={key} node={node} resultKey={key} />
         ))}
       </div>
+      {lists.map(({ name, area }, index) => (
+        <div className={index === lists.length - 1 ? 'flow-list last' : 'flow-list'} key={name}>
+          <ListTitle node={node} name={name} data={data} flowId={id} />
+          <div className="flow-list-area" style={{ width: area.width, height: area.height }} />
+        </div>
+      ))}
       <Handle type="source" id={EXEC_OUT} position={Position.Right} className="flow-handle exec" />
     </div>
   );

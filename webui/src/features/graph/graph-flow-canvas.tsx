@@ -1,38 +1,28 @@
-import {
-  Background,
-  Controls,
-  MiniMap,
-  ReactFlow,
-  ReactFlowProvider,
-  useReactFlow,
-  type Connection,
-  type EdgeChangeset,
-  type NodeChange,
-  type NodeChangeset,
-  type OnSelectionChangeParams,
-  type ReactFlowInstance,
-  type Viewport,
+import type {
+  Connection,
+  NodeChange,
+  OnSelectionChangeParams,
+  ReactFlowInstance,
+  Viewport,
 } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
-import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { removeEdge, removeNode, updateParams } from './graph-commands.js';
+import { listAt, removeEdge, removeNode, replaceList, updateParams } from './graph-commands.js';
 import { flowCss } from './graph-flow-css.js';
+import { flowIdOf, parseFlowId } from './graph-flow-ids.js';
 import {
-  edgeKind,
+  connectionKind,
   fromFlow,
   toFlow,
   type ActionFlowEdge,
+  type ConnectionEnds,
   type FlowNode,
 } from './graph-flow-model.js';
+import { FlowSurface, type SetEdges, type SetNodes } from './graph-flow-surface.js';
 import { isTriggerNodeId } from './graph-triggers.js';
-import { ActionNode, TriggerNode } from './graph-flow-node.js';
 import type { GraphDocument } from './graph-model.js';
 import type { WorkbenchCanvas } from './graph-workbench.js';
 import { highlightKind, type NodeHighlight } from './run-highlight.js';
 import type { GraphTriggerSnapshot, RunNode } from '../../shared/bridge/generated/types.js';
-
-const NODE_TYPES = { action: ActionNode, trigger: TriggerNode };
 
 /**
  * Puts the flow library's own stylesheet into the shadow tree the canvas is drawn in. A document
@@ -61,13 +51,11 @@ function adoptLibraryStyles(host: HTMLElement): void {
   }
 }
 
-type SetNodes = (nodes: FlowNode[]) => void;
-type SetEdges = (edges: ActionFlowEdge[]) => void;
-
 /**
  * The canvas behind the workbench: a React Flow surface that draws the document and reports what
  * the author did to it. It is the only file that imports the flow library; the workbench above it
- * speaks the file model through the small `WorkbenchCanvas` interface.
+ * speaks the file model through the small `WorkbenchCanvas` interface. Every id that crosses the
+ * seam is a canvas id: the steps that lead to a subgraph, then the file's own id.
  */
 /**
  * What a press selects: a node's id, null for the empty canvas, or undefined when the press decides
@@ -89,6 +77,39 @@ export function pressedNode(path: readonly EventTarget[]): string | null | undef
   return node?.getAttribute('data-id') ?? null;
 }
 
+/** The file id a canvas id ends with, or the id itself when it is not one. */
+function bareId(flowId: string): string {
+  return parseFlowId(flowId)?.nodeId ?? flowId;
+}
+
+/** Where a node is on the canvas: its own place plus the places of the cards it is drawn in. */
+function absoluteOf(nodes: readonly FlowNode[], node: FlowNode): { x: number; y: number } {
+  const byId = new Map(nodes.map((candidate) => [candidate.id, candidate]));
+  let x = node.position.x;
+  let y = node.position.y;
+  let parentId = node.parentId;
+  while (parentId !== undefined) {
+    const parent = byId.get(parentId);
+    if (!parent) {
+      break;
+    }
+
+    x += parent.position.x;
+    y += parent.position.y;
+    parentId = parent.parentId;
+  }
+
+  return { x, y };
+}
+
+/** The document with one edit applied to the subgraph the canvas id lives in. */
+function editAt(document: GraphDocument, flowId: string,
+  edit: (graph: GraphDocument, id: string) => GraphDocument): GraphDocument {
+  const parsed = parseFlowId(flowId);
+  const graph = parsed ? listAt(document, parsed.path) : null;
+  return parsed && graph ? replaceList(document, parsed.path, edit(graph, parsed.nodeId)) : document;
+}
+
 export class FlowCanvas implements WorkbenchCanvas {
   private readonly host: HTMLElement;
   private readonly style: HTMLStyleElement;
@@ -104,6 +125,8 @@ export class FlowCanvas implements WorkbenchCanvas {
   private rows = new Map<string, RunNode>();
   private triggers: readonly GraphTriggerSnapshot[] = [];
   private holds = false;
+  private addTargetId: string | null = null;
+  private addTargetList = '';
   private viewport: Viewport | null = null;
   private changeHandler: ((document: GraphDocument) => void) | null = null;
   private selectHandler: ((nodeId: string | null) => void) | null = null;
@@ -147,6 +170,14 @@ export class FlowCanvas implements WorkbenchCanvas {
     }
   }
 
+  /** The container, and the child list of it, that new actions go into; null for the macro itself. */
+  setAddTarget(flowId: string | null, list = ''): void {
+    this.addTargetId = flowId;
+    this.addTargetList = flowId === null ? '' : list;
+    this.nodes = this.wire(this.nodes);
+    this.push();
+  }
+
   sync(document: GraphDocument): void {
     this.document = document;
     const flow = toFlow(document, this.nameOf ?? undefined, this.highlights, this.triggers);
@@ -156,11 +187,12 @@ export class FlowCanvas implements WorkbenchCanvas {
     this.push();
   }
 
+  /** The run's outline is the file's own: a node is looked up by its file id, wherever it is drawn. */
   setRunHighlights(highlights: Map<string, NodeHighlight>): void {
     this.highlights = highlights;
     this.nodes = this.nodes.map((node) => (node.type === 'action' ? {
       ...node,
-      data: { ...node.data, highlight: highlightKind(highlights.get(node.id)) ?? '' },
+      data: { ...node.data, highlight: highlightKind(highlights.get(bareId(node.id))) ?? '' },
     } : node));
     this.push();
   }
@@ -173,8 +205,8 @@ export class FlowCanvas implements WorkbenchCanvas {
       ...node,
       data: {
         ...node.data,
-        canBreak: holds && (this.rows.get(node.id)?.canBreak ?? false),
-        armed: holds && (this.rows.get(node.id)?.breakpoint ?? false),
+        canBreak: holds && (this.rows.get(bareId(node.id))?.canBreak ?? false),
+        armed: holds && (this.rows.get(bareId(node.id))?.breakpoint ?? false),
       },
     } : node));
     this.push();
@@ -188,9 +220,10 @@ export class FlowCanvas implements WorkbenchCanvas {
 
     this.nodes = this.nodes.map((candidate) => ({ ...candidate, selected: candidate.id === nodeId }));
     this.push();
-    const width = node.measured?.width ?? 240;
-    const height = node.measured?.height ?? 120;
-    void this.flow.setCenter(node.position.x + width / 2, node.position.y + height / 2,
+    const at = absoluteOf(this.nodes, node);
+    const width = node.width ?? node.measured?.width ?? 240;
+    const height = node.height ?? node.measured?.height ?? 120;
+    void this.flow.setCenter(at.x + width / 2, at.y + height / 2,
       { zoom: this.flow.getZoom(), duration: 300 });
   }
 
@@ -230,15 +263,20 @@ export class FlowCanvas implements WorkbenchCanvas {
     this.edges = next;
   }
 
+  /** Whether the library may draw a connection here: the handles fit and both nodes live in one subgraph. */
+  valid(connection: ConnectionEnds): boolean {
+    return connectionKind(this.nodes, connection).length > 0;
+  }
+
   connected(connection: Connection): void {
-    const kind = edgeKind(connection.sourceHandle, connection.targetHandle);
-    if (!this.document || kind.length === 0 || isTriggerNodeId(connection.source)) {
+    const kind = connectionKind(this.nodes, connection);
+    const source = this.nodes.find((node) => node.id === connection.source);
+    if (!this.document || kind.length === 0 || source?.type !== 'action') {
       return;
     }
 
-    const id = this.freeId('e');
     const edge: ActionFlowEdge = {
-      id,
+      id: flowIdOf(source.data.path, this.freeId('e')),
       source: connection.source,
       target: connection.target,
       sourceHandle: connection.sourceHandle,
@@ -258,29 +296,33 @@ export class FlowCanvas implements WorkbenchCanvas {
       return;
     }
 
+    // A container goes with its lists; a step the library reports after its container is already
+    // gone finds nothing to remove.
     let next = this.document;
     for (const id of nodes) {
-      next = removeNode(next, id);
+      next = editAt(next, id, removeNode);
     }
 
     for (const id of edges) {
-      next = removeEdge(next, id);
+      next = editAt(next, id, removeEdge);
     }
 
     this.emit(next, true);
   }
 
-  paramChanged(nodeId: string, name: string, value: unknown): void {
-    if (!this.document) {
+  paramChanged(flowId: string, name: string, value: unknown): void {
+    const parsed = parseFlowId(flowId);
+    const graph = this.document && parsed ? listAt(this.document, parsed.path) : null;
+    const node = graph?.nodes.find((candidate) => candidate.id === parsed?.nodeId);
+    if (!this.document || !parsed || !graph || !node) {
       return;
     }
 
-    const node = this.document.nodes.find((candidate) => candidate.id === nodeId);
-    if (JSON.stringify(node?.params[name] ?? null) === JSON.stringify(value ?? null)) {
+    if (JSON.stringify(node.params[name] ?? null) === JSON.stringify(value ?? null)) {
       return;
     }
 
-    this.emit(updateParams(this.document, nodeId, { [name]: value }), true);
+    this.emit(replaceList(this.document, parsed.path, updateParams(graph, parsed.nodeId, { [name]: value })), true);
   }
 
   selected(nodes: OnSelectionChangeParams<FlowNode, ActionFlowEdge>['nodes']): void {
@@ -339,8 +381,9 @@ export class FlowCanvas implements WorkbenchCanvas {
         onPick: (id: string, name: string) => this.asked('param-pick', id, name),
         onList: (id: string, list: string) => this.asked('param-list', id, list),
         onBreakpoint: (id: string) => this.asked('breakpoint-toggle', id, ''),
-        canBreak: this.holds && (this.rows.get(node.id)?.canBreak ?? false),
-        armed: this.holds && (this.rows.get(node.id)?.breakpoint ?? false),
+        addTarget: node.id === this.addTargetId ? this.addTargetList : '',
+        canBreak: this.holds && (this.rows.get(bareId(node.id))?.canBreak ?? false),
+        armed: this.holds && (this.rows.get(bareId(node.id))?.breakpoint ?? false),
       },
     } : node));
   }
@@ -370,67 +413,4 @@ export class FlowCanvas implements WorkbenchCanvas {
 
     return prefix + index;
   }
-}
-
-function FlowSurface({ canvas }: { canvas: FlowCanvas }) {
-  return (
-    <ReactFlowProvider>
-      <FlowInner canvas={canvas} />
-    </ReactFlowProvider>
-  );
-}
-
-function FlowInner({ canvas }: { canvas: FlowCanvas }) {
-  const start = useMemo(() => canvas.initial(), [canvas]);
-  const [nodes, setNodes] = useState(start.nodes);
-  const [edges, setEdges] = useState(start.edges);
-  const flow = useReactFlow<FlowNode, ActionFlowEdge>();
-
-  useEffect(() => {
-    canvas.attach(flow, setNodes, setEdges);
-    return () => {
-      canvas.detach();
-    };
-  }, [canvas, flow]);
-
-  const onNodesChange = useCallback((changes: NodeChangeset<FlowNode>) => {
-    setNodes((current) => {
-      const next = changes.applyTo(current);
-      canvas.nodesChanged(changes.toArray(), next);
-      return next;
-    });
-  }, [canvas]);
-
-  const onEdgesChange = useCallback((changes: EdgeChangeset<ActionFlowEdge>) => {
-    setEdges((current) => {
-      const next = changes.applyTo(current);
-      canvas.edgesChanged(next);
-      return next;
-    });
-  }, [canvas]);
-
-  return (
-    <ReactFlow<FlowNode, ActionFlowEdge>
-      nodes={nodes}
-      edges={edges}
-      nodeTypes={NODE_TYPES}
-      fitView
-      deleteKeyCode={['Delete', 'Backspace']}
-      onNodesChange={onNodesChange}
-      onEdgesChange={onEdgesChange}
-      onConnect={(connection) => canvas.connected(connection)}
-      onNodeDoubleClick={(_event, node) => canvas.opened(node.id)}
-      onNodesDelete={(deleted) => canvas.removed(deleted.map((node) => node.id), [])}
-      onEdgesDelete={(deleted) => canvas.removed([], deleted.map((edge) => edge.id))}
-      onSelectionChange={(selection) => canvas.selected(selection.nodes)}
-      onPointerDownCapture={(event) => canvas.pressed(event.nativeEvent.composedPath())}
-      onNodeDragStart={() => canvas.gesture(true)}
-      onNodeDragStop={() => canvas.gesture(false)}
-      onMoveEnd={(_event, viewport) => canvas.moved(viewport)}
-      isValidConnection={(connection) => edgeKind(connection.sourceHandle, connection.targetHandle).length > 0}>
-      <Background />
-      <Controls />
-      <MiniMap pannable zoomable />
-    </ReactFlow>
-  );
 }

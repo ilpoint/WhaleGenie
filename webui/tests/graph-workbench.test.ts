@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { GraphWorkbench, breakpointState, cardSize, type WorkbenchCanvas } from '../src/features/graph/graph-workbench.js';
-import type { GraphDocument } from '../src/features/graph/graph-model.js';
+import { GraphWorkbench, breakpointState, type WorkbenchCanvas } from '../src/features/graph/graph-workbench.js';
+import { cardSize } from '../src/features/graph/graph-card-size.js';
+import type { GraphDocument, GraphPathStep } from '../src/features/graph/graph-model.js';
 import type { NodeHighlight } from '../src/features/graph/run-highlight.js';
 import type { GraphNodeFormResult } from '../src/features/graph/popup/popup-types.js';
 import type { RunNode } from '../src/shared/bridge/generated/types.js';
@@ -72,6 +73,25 @@ function graph(times = 2): GraphDocument {
   };
 }
 
+/** A macro of one container that has no child list in the file yet. */
+function container(): GraphDocument {
+  return {
+    entry: 'if1',
+    nodes: [
+      {
+        id: 'if1', type: 'control.if', title: '', x: 0, y: 0,
+        params: { condition: 'true' }, meta: {}, lists: {},
+      },
+    ],
+    edges: [],
+    groups: [],
+    viewport: { tx: 0, ty: 0, zoom: 1 },
+  };
+}
+
+/** The path into the container's `then` list. */
+const THEN: GraphPathStep[] = [{ nodeId: 'if1', list: 'then' }];
+
 describe('graph workbench', () => {
   it('shows the initial document on the canvas', () => {
     const canvas = new FakeCanvas();
@@ -119,18 +139,20 @@ describe('graph workbench', () => {
     expect(workbench.document.nodes[0]?.params['times']).toBe(5);
   });
 
-  it('lists the selected node parameters', () => {
+  it('picks a node and reports it to the host', () => {
     const canvas = new FakeCanvas();
-    const workbench = new GraphWorkbench(canvas, graph());
+    const seen: Array<string | null> = [];
+    const workbench = new GraphWorkbench(canvas, graph(), { selected: (nodeId) => seen.push(nodeId) });
 
-    const fields = workbench.select('repeat');
-
+    workbench.select('repeat');
     expect(workbench.selected).toBe('repeat');
-    expect(fields.map((field) => field.name)).toContain('times');
-    expect(workbench.select(null)).toEqual([]);
+    workbench.select(null);
+
+    expect(workbench.selected).toBeNull();
+    expect(seen).toEqual(['repeat', null]);
   });
 
-  it('opens the parameters of the node the canvas selects', () => {
+  it('takes the node the canvas selects', () => {
     const canvas = new FakeCanvas();
     const seen: Array<string | null> = [];
     const workbench = new GraphWorkbench(canvas, graph(), { selected: (nodeId) => seen.push(nodeId) });
@@ -138,7 +160,6 @@ describe('graph workbench', () => {
     canvas.select('delay');
 
     expect(workbench.selected).toBe('delay');
-    expect(workbench.params.map((field) => field.name)).toEqual(['ms']);
     expect(seen).toEqual(['delay']);
   });
 
@@ -149,8 +170,19 @@ describe('graph workbench', () => {
 
     workbench.applyParams('repeat', { times: 7 });
 
-    expect(workbench.params.find((field) => field.name === 'times')?.value).toBe(7);
+    expect(workbench.document.nodes[0]?.params['times']).toBe(7);
     expect(canvas.synced).toBe(workbench.document);
+  });
+
+  it('leaves the document alone for a parameter edit on a node it does not hold', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), graph());
+    const before = workbench.document;
+
+    workbench.applyParams('nope', { times: 7 });
+    workbench.applyParams('repeat/then/n1', { times: 7 });
+
+    expect(workbench.document).toBe(before);
+    expect(workbench.canUndo).toBe(false);
   });
 
   it('brings a node the problem list points at into view and selects it', () => {
@@ -234,8 +266,9 @@ describe('graph workbench', () => {
       entry: '', nodes: [], edges: [], groups: [], viewport: { tx: 0, ty: 0, zoom: 1 },
     });
 
-    workbench.addNode('control.delay', 'Delay');
+    const id = workbench.addNode('control.delay', 'Delay');
 
+    expect(id).toBe('n1');
     expect(workbench.document.nodes).toHaveLength(1);
     expect(workbench.document.nodes[0]).toMatchObject({ type: 'control.delay', title: 'Delay' });
     expect(workbench.document.entry).toBe(workbench.document.nodes[0]?.id);
@@ -384,11 +417,12 @@ describe('node form results', () => {
     expect(workbench.document.edges[1]?.id).toBe('d1');
   });
 
-  it('leaves the document alone for a node the shown graph does not hold', () => {
+  it('leaves the document alone for a node the macro does not hold', () => {
     const workbench = new GraphWorkbench(new FakeCanvas(), fedGraph());
     const before = workbench.document;
 
     expect(workbench.applyFormResult('nope', confirmed('delay', { params: { ms: 5 } }))).toBe(false);
+    expect(workbench.applyFormResult('repeat/then/n1', confirmed('n1', { params: { ms: 5 } }))).toBe(false);
 
     expect(workbench.document).toBe(before);
     expect(workbench.canUndo).toBe(false);
@@ -397,19 +431,20 @@ describe('node form results', () => {
   it('writes a node inside a child list back into the macro', () => {
     const canvas = new FakeCanvas();
     const workbench = new GraphWorkbench(canvas, container());
-    workbench.enter('if1', 'then');
-    workbench.addNode('control.delay');
-    const id = workbench.shown.nodes[0]?.id ?? '';
+    const id = workbench.addNode('control.delay', '', THEN) ?? '';
 
-    const written = workbench.applyFormResult(id, confirmed(id, { params: { ms: 30 } }));
+    const written = workbench.applyFormResult(id, confirmed('n1', { params: { ms: 30 } }));
 
     expect(written).toBe(true);
     expect(workbench.document.nodes).toHaveLength(1);
     expect(workbench.document.nodes[0]?.lists['then']?.nodes[0]?.params).toEqual({ ms: 30 });
-    expect(canvas.synced).toBe(workbench.shown);
+    expect(canvas.synced).toBe(workbench.document);
 
+    // Each write is one step: undo takes the form back, the next the list and its node.
     expect(workbench.undo()).toBe(true);
     expect(workbench.document.nodes[0]?.lists['then']?.nodes[0]?.params).toEqual({});
+    expect(workbench.undo()).toBe(true);
+    expect(workbench.document.nodes[0]?.lists['then']).toBeUndefined();
   });
 });
 
@@ -488,6 +523,48 @@ describe('node clipboard', () => {
     expect(workbench.removeSelected()).toBe(false);
     expect(workbench.document.nodes).toHaveLength(2);
   });
+
+  it('copies a node of a child list and pastes it into the same list', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), container());
+    const id = workbench.addNode('control.delay', '', THEN) ?? '';
+    workbench.select(id);
+    workbench.applyParams(id, { ms: 5 });
+
+    expect(workbench.copySelected()).toBe(true);
+    expect(workbench.paste()).toBe(true);
+
+    const branch = workbench.document.nodes[0]?.lists['then'];
+    expect(branch?.nodes.map((node) => node.id)).toEqual(['n1', 'n2']);
+    expect(branch?.nodes[1]?.params).toEqual({ ms: 5 });
+    expect(branch?.nodes[1]?.x).toBe(branch!.nodes[0]!.x + 40);
+    expect(branch?.nodes[1]?.y).toBe(branch!.nodes[0]!.y + 40);
+    expect(workbench.selected).toBe('if1/then/n2');
+    expect(workbench.document.nodes).toHaveLength(1);
+  });
+
+  it('pastes at the top level when the list a node was copied from is gone', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), container());
+    const id = workbench.addNode('control.delay', '', THEN) ?? '';
+    workbench.select(id);
+    workbench.copySelected();
+    workbench.select('if1');
+    workbench.removeSelected();
+
+    expect(workbench.paste()).toBe(true);
+
+    expect(workbench.document.nodes.map((node) => node.type)).toEqual(['control.delay']);
+    expect(workbench.selected).toBe('n1');
+  });
+
+  it('does nothing for a selection the macro no longer holds', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), container());
+    const id = workbench.addNode('control.delay', '', THEN) ?? '';
+    workbench.select(id);
+    workbench.undo();
+
+    expect(workbench.removeSelected()).toBe(false);
+    expect(workbench.copySelected()).toBe(false);
+  });
 });
 
 describe('breakpoint state', () => {
@@ -520,110 +597,162 @@ describe('breakpoint state', () => {
   });
 });
 
-function container(): GraphDocument {
-  return {
-    entry: 'if1',
-    nodes: [
-      {
-        id: 'if1', type: 'control.if', title: '', x: 0, y: 0,
-        params: { condition: 'true' }, meta: {}, lists: {},
-      },
-    ],
-    edges: [],
-    groups: [],
-    viewport: { tx: 0, ty: 0, zoom: 1 },
-  };
-}
-
-describe('subgraph views', () => {
-  it('opens a child list the node does not have yet and starts it empty', () => {
+describe('child lists', () => {
+  it('adds into a list the file does not have yet, as one undoable step', () => {
     const canvas = new FakeCanvas();
     const workbench = new GraphWorkbench(canvas, container());
-    canvas.select('if1');
+    const before = workbench.document;
 
-    expect(workbench.enter('if1', 'then')).toBe(true);
-    expect(workbench.trail).toEqual([{ nodeId: 'if1', list: 'then' }]);
-    expect(workbench.shown.nodes).toEqual([]);
-    expect(canvas.synced).toBe(workbench.shown);
-    expect(workbench.canUndo).toBe(true);
-    expect(workbench.selected).toBeNull();
+    const id = workbench.addNode('control.delay', '', THEN);
+
+    expect(id).toBe('if1/then/n1');
+    const branch = workbench.document.nodes[0]?.lists['then'];
+    expect(branch?.nodes.map((node) => node.type)).toEqual(['control.delay']);
+    expect(branch?.entry).toBe('n1');
+    expect(workbench.document.nodes).toHaveLength(1);
+    expect(canvas.synced).toBe(workbench.document);
+
+    // One add is one step: a single undo takes the list and its first node away together.
+    expect(workbench.undo()).toBe(true);
+    expect(workbench.document).toBe(before);
+    expect(workbench.document.nodes[0]?.lists['then']).toBeUndefined();
   });
 
-  it('refuses a list the action does not declare', () => {
+  it('refuses a list the container does not declare', () => {
     const workbench = new GraphWorkbench(new FakeCanvas(), container());
+    const before = workbench.document;
 
-    expect(workbench.enter('if1', 'otherwise')).toBe(false);
-    expect(workbench.trail).toEqual([]);
+    expect(workbench.addNode('control.delay', '', [{ nodeId: 'if1', list: 'otherwise' }])).toBeNull();
+
+    expect(workbench.document).toBe(before);
     expect(workbench.canUndo).toBe(false);
   });
 
-  it('writes an edit made inside a child list back into the macro', () => {
-    const canvas = new FakeCanvas();
-    const workbench = new GraphWorkbench(canvas, container());
-    workbench.enter('if1', 'then');
+  it('numbers a new node in its own list', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), container());
 
-    workbench.addNode('control.delay');
+    const first = workbench.addNode('control.delay', '', THEN);
+    const second = workbench.addNode('control.delay', '', THEN);
+    const top = workbench.addNode('control.delay');
 
-    const branch = workbench.document.nodes[0]?.lists['then'];
-    expect(branch?.nodes.map((node) => node.type)).toEqual(['control.delay']);
-    expect(branch?.entry).toBe(branch?.nodes[0]?.id);
-    expect(workbench.document.nodes).toHaveLength(1);
+    expect(first).toBe('if1/then/n1');
+    expect(second).toBe('if1/then/n2');
+    expect(top).toBe('n2');
+    expect(workbench.document.nodes.map((node) => node.id)).toEqual(['if1', 'n2']);
+    expect(workbench.locate(second)?.node.x).not.toBe(workbench.locate(first)?.node.x);
   });
 
-  it('takes a canvas edit inside a child list as an edit of the macro', () => {
+  it('falls back to the top level when the path no longer exists', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), container());
+    workbench.select('if1');
+    expect(workbench.removeSelected()).toBe(true);
+
+    const id = workbench.addNode('control.delay', '', THEN);
+
+    expect(id).toBe('n1');
+    expect(workbench.document.nodes.map((node) => node.type)).toEqual(['control.delay']);
+  });
+
+  it('takes a canvas edit of the whole macro as it is', () => {
     const canvas = new FakeCanvas();
     const workbench = new GraphWorkbench(canvas, container());
-    workbench.enter('if1', 'then');
+    workbench.addNode('control.delay', '', THEN);
     const edited: GraphDocument = {
-      ...workbench.shown,
-      entry: 'x',
-      nodes: [{ id: 'x', type: 'control.note', title: '', x: 0, y: 0, params: {}, meta: {}, lists: {} }],
+      ...workbench.document,
+      nodes: workbench.document.nodes.map((node) => ({ ...node, title: 'renamed' })),
     };
 
     canvas.emit(edited);
 
-    expect(workbench.document.nodes[0]?.lists['then']).toBe(edited);
+    expect(workbench.document).toBe(edited);
+    expect(workbench.document.nodes[0]?.title).toBe('renamed');
+    expect(workbench.document.nodes[0]?.lists['then']?.nodes).toHaveLength(1);
   });
 
-  it('goes back up to the macro and comes down again', () => {
-    const canvas = new FakeCanvas();
-    const workbench = new GraphWorkbench(canvas, container());
-    workbench.enter('if1', 'then');
-    workbench.addNode('control.delay');
-
-    workbench.goTo(0);
-
-    expect(workbench.trail).toEqual([]);
-    expect(workbench.shown).toBe(workbench.document);
-    expect(canvas.synced).toBe(workbench.document);
-    expect(workbench.enter('if1', 'then')).toBe(true);
-    expect(workbench.shown.nodes).toHaveLength(1);
-  });
-
-  it('falls back to the level that is still there when undo takes the list away', () => {
+  it('removes a node of a child list and hands the entry to the step after it', () => {
     const workbench = new GraphWorkbench(new FakeCanvas(), container());
-    workbench.enter('if1', 'then');
-    workbench.addNode('control.delay');
+    const first = workbench.addNode('control.delay', '', THEN) ?? '';
+    const second = workbench.addNode('control.delay', '', THEN) ?? '';
+    workbench.select(first);
 
-    expect(workbench.undo()).toBe(true);
-    expect(workbench.trail).toHaveLength(1);
-    expect(workbench.undo()).toBe(true);
-    expect(workbench.trail).toEqual([]);
-    expect(workbench.shown).toBe(workbench.document);
+    expect(workbench.removeSelected()).toBe(true);
+
+    const branch = workbench.document.nodes[0]?.lists['then'];
+    expect(branch?.nodes.map((node) => node.id)).toEqual(['n2']);
+    expect(branch?.entry).toBe('n2');
+    expect(workbench.selected).toBeNull();
+    expect(workbench.locate(second)?.node.id).toBe('n2');
   });
 
-  it('opens the list a problem inside it points at', () => {
+  it('undoes and redoes an edit of a child list', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), container());
+    const before = workbench.document;
+    const id = workbench.addNode('control.delay', '', THEN) ?? '';
+    workbench.applyParams(id, { ms: 30 });
+
+    expect(workbench.undo()).toBe(true);
+    expect(workbench.document.nodes[0]?.lists['then']?.nodes[0]?.params).toEqual({});
+    expect(workbench.undo()).toBe(true);
+    expect(workbench.document).toBe(before);
+    expect(workbench.locate(id)).toBeNull();
+
+    expect(workbench.redo()).toBe(true);
+    expect(workbench.locate(id)?.node.type).toBe('control.delay');
+    expect(workbench.redo()).toBe(true);
+    expect(workbench.locate(id)?.node.params).toEqual({ ms: 30 });
+  });
+
+  it('brings a node of a child list into view by its canvas id', () => {
     const canvas = new FakeCanvas();
     const workbench = new GraphWorkbench(canvas, container());
-    workbench.enter('if1', 'then');
-    workbench.addNode('control.delay');
-    const id = workbench.shown.nodes[0]?.id ?? '';
-    workbench.goTo(0);
+    const id = workbench.addNode('control.delay', '', THEN) ?? '';
+    workbench.select(null);
 
-    workbench.focus(id, [{ nodeId: 'if1', list: 'then' }]);
+    workbench.focus(id);
 
-    expect(workbench.trail).toEqual([{ nodeId: 'if1', list: 'then' }]);
-    expect(workbench.selected).toBe(id);
-    expect(canvas.focused).toBe(id);
+    expect(workbench.selected).toBe('if1/then/n1');
+    expect(canvas.focused).toBe('if1/then/n1');
+  });
+});
+
+describe('locate', () => {
+  it('finds a node of the macro and a node of a child list', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), container());
+    const id = workbench.addNode('control.delay', 'Wait', THEN) ?? '';
+
+    const top = workbench.locate('if1');
+    expect(top?.path).toEqual([]);
+    expect(top?.node.type).toBe('control.if');
+    expect(top?.list).toBe(workbench.document);
+
+    const nested = workbench.locate(id);
+    expect(nested?.path).toEqual(THEN);
+    expect(nested?.node.title).toBe('Wait');
+    expect(nested?.list).toBe(workbench.document.nodes[0]?.lists['then']);
+  });
+
+  it('answers null for an unknown id, a drawn trigger entry and no id at all', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), container());
+
+    expect(workbench.locate('nope')).toBeNull();
+    expect(workbench.locate('if1/then/n1')).toBeNull();
+    expect(workbench.locate('if1/n1')).toBeNull();
+    expect(workbench.locate('if1/constructor/n1')).toBeNull();
+    expect(workbench.locate('100%')).toBeNull();
+    expect(workbench.locate('trigger:t1')).toBeNull();
+    expect(workbench.locate(null)).toBeNull();
+  });
+
+  it('answers null for a path that is no longer there', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), container());
+    const id = workbench.addNode('control.delay', '', THEN) ?? '';
+    expect(workbench.locate(id)).not.toBeNull();
+
+    workbench.select('if1');
+    workbench.removeSelected();
+    expect(workbench.locate(id)).toBeNull();
+
+    workbench.undo();
+    expect(workbench.locate(id)?.node.type).toBe('control.delay');
   });
 });

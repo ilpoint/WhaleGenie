@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   childLists,
+  connectionKind,
   edgeKind,
   fromFlow,
   inputPorts,
@@ -19,6 +20,10 @@ function node(id: string, type: string, params: Record<string, unknown> = {}): G
   return { id, type, title: '', x: 0, y: 0, params, meta: {}, lists: {} };
 }
 
+function emptyList(): GraphDocument {
+  return { entry: '', nodes: [], edges: [], groups: [], viewport: { tx: 0, ty: 0, zoom: 1 } };
+}
+
 function document(): GraphDocument {
   return {
     entry: 'a',
@@ -30,6 +35,26 @@ function document(): GraphDocument {
     groups: [],
     viewport: { tx: 0, ty: 0, zoom: 1 },
   };
+}
+
+/**
+ * The same macro with children: the branch holds a step and a second branch in its `then` list,
+ * that second branch holds a step of its own, and both `else` lists are empty.
+ */
+function nested(): GraphDocument {
+  const inner: GraphDocument = { ...emptyList(), entry: 'g1', nodes: [node('g1', 'control.delay', { ms: 5 })] };
+  const then: GraphDocument = {
+    entry: 'c1',
+    nodes: [
+      { ...node('c1', 'control.delay', { ms: 50 }), x: 10, y: 20 },
+      { ...node('c2', 'control.if'), x: 300, y: 0, lists: { then: inner, else: emptyList() } },
+    ],
+    edges: [{ id: 'ce1', kind: 'exec', from: { node: 'c1', port: 'exec-out' }, to: { node: 'c2', port: 'exec-in' } }],
+    groups: [],
+    viewport: { tx: 0, ty: 0, zoom: 1 },
+  };
+  const graph = document();
+  return { ...graph, nodes: [graph.nodes[0]!, { ...graph.nodes[1]!, lists: { then, else: emptyList() } }] };
 }
 
 function trigger(id: string, kind: string): GraphTriggerSnapshot {
@@ -93,6 +118,118 @@ describe('graph flow model', () => {
     expect(flow.nodes).toHaveLength(1);
     expect(flow.nodes[0]).toMatchObject({ id: 'trigger:t1', type: 'trigger', position: { x: 0, y: 80 } });
     expect(flow.edges).toEqual([]);
+  });
+
+  it('draws a container with the steps of its child lists inside its card', () => {
+    const graph = nested();
+    const flow = toFlow(graph);
+    const nodes = actions(flow.nodes);
+
+    // A parent comes before its children, and a container is as large as its areas.
+    expect(nodes.map((item) => item.id)).toEqual(['a', 'b', 'b/then/c1', 'b/then/c2', 'b/then/c2/then/g1']);
+    expect(nodes[1]).toMatchObject({ width: 640, height: 593 });
+    expect(nodes[1]?.parentId).toBeUndefined();
+    expect(nodes[0]?.data.path).toEqual([]);
+    // The area of `then` starts under the card's own rows and title row: (16, 83 + 28).
+    expect(nodes[2]).toMatchObject({
+      parentId: 'b', position: { x: 26, y: 131 }, extent: [[16, 111], [624, 465]],
+    });
+    expect(nodes[3]).toMatchObject({ parentId: 'b', position: { x: 316, y: 111 } });
+    expect(nodes[4]).toMatchObject({ parentId: 'b/then/c2', position: { x: 16, y: 111 } });
+    expect(nodes[2]?.data.path).toEqual([{ nodeId: 'b', list: 'then' }]);
+    expect(nodes[2]?.data.edges).toEqual(graph.nodes[1]?.lists['then']?.edges);
+    expect(nodes[2]?.data.addTarget).toBe('');
+    expect(flow.edges.map((edge) => edge.id).sort()).toEqual(['b/then/ce1', 'd1', 'e1']);
+    expect(flow.edges.find((edge) => edge.id === 'b/then/ce1')).toMatchObject({ source: 'b/then/c1', target: 'b/then/c2' });
+  });
+
+  it('keeps the entries in front of the start of a macro that has children', () => {
+    const flow = toFlow(nested(), undefined, undefined, [trigger('t1', 'Key')]);
+    const drawn = flow.nodes.filter((item) => item.type === 'trigger');
+
+    expect(drawn[0]).toMatchObject({ position: { x: -240, y: 0 } });
+    expect(flow.edges.at(-1)).toMatchObject({ id: 'trigger:t1>a', source: 'trigger:t1', target: 'a' });
+  });
+
+  it('outlines a running step inside a container, which the run knows by its own id', () => {
+    const flow = toFlow(nested(), undefined, new Map([
+      ['c1', { nodeId: 'c1', current: true, breakpoint: false, outcome: '', result: '' }],
+    ]));
+    const nodes = actions(flow.nodes);
+
+    expect(nodes.find((item) => item.id === 'b/then/c1')?.data.highlight).toBe('current');
+    expect(nodes.find((item) => item.id === 'b')?.data.highlight).toBe('');
+  });
+
+  it('reads a macro with nested and empty lists back as it was', () => {
+    const graph = nested();
+    const flow = toFlow(graph, undefined, undefined, [trigger('t1', 'Key')]);
+
+    expect(fromFlow(graph, flow.nodes, flow.edges)).toEqual(graph);
+  });
+
+  it('moves a child with the card it is drawn on, and keeps it inside the area of its list', () => {
+    const graph = nested();
+    const flow = toFlow(graph);
+    const moved = flow.nodes.map((item) => (item.id === 'b/then/c1'
+      ? { ...item, position: { x: item.position.x + 30, y: item.position.y + 20 } }
+      : item));
+    const expected = nested();
+    const step = expected.nodes[1]?.lists['then']?.nodes[0];
+    if (step) {
+      step.x = 40;
+      step.y = 40;
+    }
+
+    expect(fromFlow(graph, moved, flow.edges)).toEqual(expected);
+
+    const far = flow.nodes.map((item) => (item.id === 'b/then/c1' ? { ...item, position: { x: 5000, y: 5000 } } : item));
+    const pulled = fromFlow(graph, far, flow.edges).nodes[1]?.lists['then']?.nodes[0];
+
+    // The area is 608 wide and 382 high; the card is 222 by 111.
+    expect(pulled).toMatchObject({ x: 386, y: 271 });
+  });
+
+  it('removes a child, and the step that ran after it starts the list', () => {
+    const graph = nested();
+    const flow = toFlow(graph);
+    const back = fromFlow(graph, flow.nodes.filter((item) => item.id !== 'b/then/c1'), flow.edges);
+    const then = back.nodes[1]?.lists['then'];
+
+    expect(then?.nodes.map((item) => item.id)).toEqual(['c2']);
+    expect(then?.edges).toEqual([]);
+    expect(then?.entry).toBe('c2');
+    expect(back.nodes[1]?.lists['else']).toEqual(emptyList());
+  });
+
+  it('removes a container with its lists, and drops the steps the flow still draws for it', () => {
+    const graph = nested();
+    const flow = toFlow(graph);
+    const back = fromFlow(graph, flow.nodes.filter((item) => item.id !== 'b'), flow.edges);
+
+    expect(back.nodes.map((item) => item.id)).toEqual(['a']);
+    expect(back.edges).toEqual([]);
+    expect(back.entry).toBe('a');
+  });
+
+  it('refuses a connection that would leave a subgraph', () => {
+    const graph = nested();
+    const flow = toFlow(graph);
+    const exec = { sourceHandle: 'exec-out', targetHandle: 'exec-in' };
+
+    expect(connectionKind(flow.nodes, { source: 'b/then/c1', target: 'b/then/c2', ...exec })).toBe('exec');
+    expect(connectionKind(flow.nodes, { source: 'a', target: 'b', sourceHandle: 'result:ended', targetHandle: 'param:condition' })).toBe('data');
+    expect(connectionKind(flow.nodes, { source: 'a', target: 'b/then/c1', ...exec })).toBe('');
+    expect(connectionKind(flow.nodes, { source: 'b/then/c1', target: 'b/then/c2/then/g1', ...exec })).toBe('');
+    expect(connectionKind(flow.nodes, { source: 'a', target: 'b', sourceHandle: 'exec-out', targetHandle: 'param:condition' })).toBe('');
+
+    const across: ActionFlowEdge = {
+      id: 'x1', source: 'a', target: 'b/then/c1', sourceHandle: 'exec-out', targetHandle: 'exec-in', data: { kind: 'exec' },
+    };
+    const back = fromFlow(graph, flow.nodes, [...flow.edges, across]);
+
+    expect(back.edges.map((edge) => edge.id)).toEqual(['e1', 'd1']);
+    expect(back.nodes[1]?.lists['then']?.edges).toEqual(graph.nodes[1]?.lists['then']?.edges);
   });
 
   it('offers the ports the catalogue declares and any an edge already uses', () => {

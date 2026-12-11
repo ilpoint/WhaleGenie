@@ -46,16 +46,21 @@ export function ParamRow({ node, name, data, pinned }: RowProps & { name: string
   );
 }
 
-/** One child list of a node: how many nodes it holds, and the way into it. */
-export function ListRow({ node, name, data }: RowProps & { name: string }) {
+/**
+ * The title row of one child list inside its container: the list's name, the number of steps it
+ * holds and the button that makes it the list new actions go into. The steps themselves are
+ * drawn on the canvas over the area below this row. The row is marked while the list is the one
+ * the page adds to.
+ */
+export function ListTitle({ node, name, data, flowId }: RowProps & { name: string; flowId: string }) {
   const count = node.lists[name]?.nodes.length ?? 0;
   return (
-    <div className="flow-row list">
+    <div className={data.addTarget === name ? 'flow-list-title target' : 'flow-list-title'}>
       <span className="flow-row-name" title={name}>{name}</span>
       <span className="flow-row-count">{count}</span>
-      <button type="button" className="flow-row-button"
+      <button type="button" className="flow-row-button flow-list-add" title={name} aria-label={`＋ ${name}`}
         {...pressIsNotADrag}
-        onClick={() => data.onList(node.id, name)}>{t('Graph.EditSubgraph')}</button>
+        onClick={() => data.onList(flowId, name)}>＋</button>
     </div>
   );
 }

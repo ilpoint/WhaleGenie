@@ -168,3 +168,5 @@
 576	src/WhaleGenie.Editing/Editor/MacroEditorViewModel.Editing.cs	keep: 迁移前的编辑层原样恢复，职责单一；拆分留到接入图节点表单之后评估
 680	src/WhaleGenie.Editing/Editor/MacroEditorViewModel.Settings.cs	keep: 迁移前的编辑层原样恢复，职责单一；拆分留到接入图节点表单之后评估
 590	src/WhaleGenie.Editing/Editor/StepRow.cs	keep: 迁移前的编辑层原样恢复，职责单一；拆分留到接入图节点表单之后评估
+398	tests/WhaleGenie.Tests/GraphRecordEdgeTests.cs	keep: 结构值接到点位、矩形、窗口规则参数时运行期的通过与拒绝用例，同属一个入口
+28609	webui/tests/graph-workbench.test.ts	keep: 图页控制器的用例按行为分节，同属一个入口
