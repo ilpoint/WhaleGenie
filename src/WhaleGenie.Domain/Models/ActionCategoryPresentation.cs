@@ -1,8 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using WhaleGenie.Core.Execution;
+using WhaleGenie.Localization;
 
 namespace WhaleGenie.Models;
+
+/// <summary>One entry of the action library's category rail: the category it narrows to, its label and short form.</summary>
+public sealed record ActionCategoryChoice(ActionCategory? Value, string Label, string Short);
 
 /// <summary>
 /// The grouping a person reads in the action library. The engine keeps OCR, vision, windows and
@@ -81,6 +86,17 @@ public static class ActionCategoryPresentation
         "control.note" or "control.log" => "Notes",
         _ => "Other",
     };
+
+    /// <summary>The rail's buttons, "all" first, each basic category after it in the order above.</summary>
+    public static IReadOnlyList<ActionCategoryChoice> BasicCategories() =>
+    [
+        new(null, Strings.Get("Add.AllActions"), Strings.Get("Add.AllActionsShort")),
+        .. BasicOrder.Select(category =>
+        {
+            var label = Strings.Get($"Add.Category.{category}");
+            return new ActionCategoryChoice(category, label, Strings.Get($"Add.Category.{category}.short", label));
+        }),
+    ];
 
     /// <summary>Where a flow group sits in the flow dock; unknown groups come last.</summary>
     public static int FlowGroupRank(string group) => group switch

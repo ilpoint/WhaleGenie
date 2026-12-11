@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GraphWorkbench, breakpointState, type WorkbenchCanvas } from '../src/features/graph/graph-workbench.js';
 import type { GraphDocument } from '../src/features/graph/graph-model.js';
 import type { NodeHighlight } from '../src/features/graph/run-highlight.js';
+import type { GraphNodeFormResult } from '../src/features/graph/popup/popup-types.js';
 import type { RunNode } from '../src/shared/bridge/generated/types.js';
 
 class FakeCanvas implements WorkbenchCanvas {
@@ -249,6 +250,126 @@ describe('graph workbench', () => {
     workbench.addNode('control.delay');
 
     expect(workbench.document.nodes[0]?.title).toBe('');
+  });
+});
+
+/** The macro with a data edge that feeds the delay's `ms` from the repeat's `times` result. */
+function fedGraph(): GraphDocument {
+  const document = graph();
+  document.nodes[1]!.params = { ms: 5 };
+  document.edges.push({
+    id: 'd1', kind: 'data', from: { node: 'repeat', port: 'result:times' }, to: { node: 'delay', port: 'param:ms' },
+  });
+  return document;
+}
+
+/** What the host answers when a node form is confirmed: the whole node as the form leaves it. */
+function confirmed(id: string, over: Partial<GraphNodeFormResult['node']> = {},
+  feeds: GraphNodeFormResult['feeds'] = []): GraphNodeFormResult {
+  return {
+    isNew: false,
+    node: { id, type: 'control.delay', params: {}, meta: {}, lists: {}, ...over },
+    feeds,
+  };
+}
+
+describe('node form results', () => {
+  it('replaces params, meta and lists as one undo step', () => {
+    const canvas = new FakeCanvas();
+    const workbench = new GraphWorkbench(canvas, graph());
+    const before = workbench.document;
+
+    const written = workbench.applyFormResult('delay', confirmed('delay', {
+      params: { ms: 30 },
+      meta: { comment: 'wait' },
+      lists: { then: { nodes: [{ id: 'inner', type: 'control.note' }] } },
+    }));
+
+    expect(written).toBe(true);
+    expect(workbench.document.nodes[1]).toMatchObject({
+      id: 'delay', type: 'control.delay', title: '', x: 120, y: 0, meta: { comment: 'wait' },
+    });
+    expect(workbench.document.nodes[1]?.params).toEqual({ ms: 30 });
+    expect(workbench.document.nodes[1]?.lists['then']?.nodes.map((node) => node.id)).toEqual(['inner']);
+    expect(canvas.synced).toBe(workbench.document);
+
+    // One confirm is one step: a single undo takes the whole form back.
+    expect(workbench.undo()).toBe(true);
+    expect(workbench.document).toBe(before);
+    expect(workbench.canUndo).toBe(false);
+  });
+
+  it('keeps the edge of a parameter the form feeds from the source it already has', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), fedGraph());
+    const before = workbench.document;
+
+    workbench.applyFormResult('delay',
+      confirmed('delay', { params: { ms: 5 } }, [{ param: 'ms', from: { node: 'repeat', port: 'times' } }]));
+
+    expect(workbench.document.edges).toEqual(before.edges);
+    expect(workbench.document.edges[1]).toBe(before.edges[1]);
+  });
+
+  it('cuts the edge of a parameter no feed names once its value changed', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), fedGraph());
+
+    workbench.applyFormResult('delay', confirmed('delay', { params: { ms: 9 } }));
+
+    expect(workbench.document.nodes[1]?.params).toEqual({ ms: 9 });
+    expect(workbench.document.edges.map((edge) => edge.id)).toEqual(['e1']);
+  });
+
+  it('replaces the edge when the form feeds the parameter from another result', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), fedGraph());
+
+    workbench.applyFormResult('delay',
+      confirmed('delay', { params: { ms: 5 } }, [{ param: 'ms', from: { node: 'repeat', port: 'intervalMs' } }]));
+
+    expect(workbench.document.edges).toEqual([
+      { id: 'e1', kind: 'exec', from: { node: 'repeat', port: 'exec-out' }, to: { node: 'delay', port: 'exec-in' } },
+      {
+        id: 'e2', kind: 'data', from: { node: 'repeat', port: 'result:intervalMs' },
+        to: { node: 'delay', port: 'param:ms' },
+      },
+    ]);
+  });
+
+  it('keeps the edge of a parameter no feed names while its value is unchanged', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), fedGraph());
+    const before = workbench.document;
+
+    workbench.applyFormResult('delay', confirmed('delay', { params: { ms: 5 } }));
+
+    expect(workbench.document.edges).toEqual(before.edges);
+    expect(workbench.document.edges[1]?.id).toBe('d1');
+  });
+
+  it('leaves the document alone for a node the shown graph does not hold', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), fedGraph());
+    const before = workbench.document;
+
+    expect(workbench.applyFormResult('nope', confirmed('delay', { params: { ms: 5 } }))).toBe(false);
+
+    expect(workbench.document).toBe(before);
+    expect(workbench.canUndo).toBe(false);
+  });
+
+  it('writes a node inside a child list back into the macro', () => {
+    const canvas = new FakeCanvas();
+    const workbench = new GraphWorkbench(canvas, container());
+    workbench.enter('if1', 'then');
+    workbench.addNode('control.delay');
+    const id = workbench.shown.nodes[0]?.id ?? '';
+
+    const written = workbench.applyFormResult(id, confirmed(id, { params: { ms: 30 } }));
+
+    expect(written).toBe(true);
+    expect(workbench.document.nodes).toHaveLength(1);
+    expect(workbench.document.nodes[0]?.lists['then']?.nodes[0]?.params).toEqual({ ms: 30 });
+    expect(canvas.synced).toBe(workbench.shown);
+
+    expect(workbench.undo()).toBe(true);
+    expect(workbench.document.nodes[0]?.lists['then']?.nodes[0]?.params).toEqual({});
   });
 });
 

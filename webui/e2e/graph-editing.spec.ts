@@ -79,10 +79,22 @@ function readProblems(page: Page) {
   });
 }
 
-async function typeInNode(page: Page, index: number, value: string): Promise<void> {
-  const input = page.locator('.react-flow__node').nth(index).locator('input').first();
-  await input.fill(value);
-  await input.press('Tab');
+/**
+ * Edits a node the way a person does now: double-click its title to open the node form, type the
+ * value into the form's field and confirm. The card itself only shows what the node holds.
+ */
+async function editInPopup(page: Page, index: number, value: string): Promise<void> {
+  await page.locator('.react-flow__node').nth(index).locator('.flow-node-title span[title]').dblclick();
+  const popup = page.locator('wg-action-editor');
+  await expect(popup).toBeVisible();
+
+  const field = popup.locator('wg-action-page wg-action-field [data-parameter] input, '
+    + 'wg-action-page wg-action-field [data-parameter] textarea').first();
+  await field.fill(value);
+  await field.press('Tab');
+
+  await popup.locator('fluent-button', { hasText: '保存步骤' }).click();
+  await expect(popup).toBeHidden();
 }
 
 async function dragNode(page: Page, index: number, dx: number, dy: number): Promise<void> {
@@ -159,7 +171,7 @@ test('在节点里填上必填参数后问题清空，保存工作流可用', as
   await addAction(page, 'control.delay');
   await expect.poll(() => readProblems(page)).toContain('MissingParameter');
 
-  await typeInNode(page, 0, '2500');
+  await editInPopup(page, 0, '2500');
 
   await expect.poll(async () => (await readDocument(page)).nodes[0].params.ms).toBe(2500);
   await expect.poll(() => readProblems(page)).toEqual([]);
@@ -191,7 +203,7 @@ test('把执行出口拖到另一个节点的执行入口，第二个节点不�
 test('撤销与重做把节点里改的值拿回再放回', async ({ page }) => {
   await openEditor(page);
   await addAction(page, 'control.delay');
-  await typeInNode(page, 0, '2500');
+  await editInPopup(page, 0, '2500');
   await expect.poll(async () => (await readDocument(page)).nodes[0].params.ms).toBe(2500);
 
   await page.getByRole('button', { name: '撤销上一步操作 (Ctrl + Z)' }).click();

@@ -14,8 +14,9 @@ import { ListRow, ParamRow, ResultRow } from './graph-flow-row.js';
 
 /**
  * One action on the canvas: its title and breakpoint, the values it takes in, the child lists it
- * owns and the results it hands back. Every value is edited in place; the ports are the file's own
- * names, so a connection needs no translation.
+ * owns and the results it hands back. The card only shows what a node holds; a double-click opens
+ * the node form that edits it. The ports are the file's own names, so a connection needs no
+ * translation.
  */
 export function ActionNode({ data, selected }: NodeProps<ActionFlowNode>) {
   const node = data.node;

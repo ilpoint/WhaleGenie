@@ -142,7 +142,7 @@
 
 462	src/WhaleGenie.App/Bridge/BridgeServer.cs	keep: 桥的路由、ready 缓冲与推送队列是同一个进程内协议边界的职责
 326	src/WhaleGenie.App/Projects/ProjectSaver.cs	keep: 包文件唯一写者——防抖、显式保存、替换闸门与状态是同一个并发边界
-91587	webui/src/shared/bridge/generated/strings.json	keep: 生成的双语桥文案表，键与文案一一对应
+103970	webui/src/shared/bridge/generated/strings.json	keep: 生成的双语桥文案表，键与文案一一对应
 35023	docs/architecture/surfaces-migration.md	keep: 三块浮层的迁移记录与真机验收清单，按阶段顺序读
 302	src/WhaleGenie.App/Runtime/MenuSurface.cs	keep: 菜单投影与格子编辑命令同属一处；页面只收快照
 347	src/WhaleGenie/Web/MenuOverlayHost.cs	keep: 一个菜单浮层的窗口职责：定位、置顶记忆、键盘交接、外边点击与前台刷新
@@ -164,3 +164,7 @@
 305	src/WhaleGenie.App/Mcp/McpSelfCheck.Helpers.cs	keep: 自检的解析与判定小函数同属一处，拆开只会让每段检查各自复制一份
 364	src/WhaleGenie.Mcp/McpGraphPatches.cs	keep: 七种图操作共用同一套端口与标识规则，拆开会出现两处端口判断
 382	tests/WhaleGenie.Domain.Tests/GraphValidatorTests.cs	keep: 每条校验规则各有通过与失败用例，同属一个入口
+590	src/WhaleGenie.Editing/Actions/HeadlessActionSession.cs	keep: 迁移前的编辑层原样恢复，职责单一；拆分留到接入图节点表单之后评估
+576	src/WhaleGenie.Editing/Editor/MacroEditorViewModel.Editing.cs	keep: 迁移前的编辑层原样恢复，职责单一；拆分留到接入图节点表单之后评估
+680	src/WhaleGenie.Editing/Editor/MacroEditorViewModel.Settings.cs	keep: 迁移前的编辑层原样恢复，职责单一；拆分留到接入图节点表单之后评估
+590	src/WhaleGenie.Editing/Editor/StepRow.cs	keep: 迁移前的编辑层原样恢复，职责单一；拆分留到接入图节点表单之后评估

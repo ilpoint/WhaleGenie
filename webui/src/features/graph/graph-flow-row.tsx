@@ -1,84 +1,36 @@
 import { Handle, Position } from '@xyflow/react';
-import { useEffect, useState } from 'react';
 import { t } from '../../shared/strings/strings.js';
 import { pressIsNotADrag } from './graph-flow-press.js';
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
 import type { ActionNodeData } from './graph-flow-model.js';
 import type { GraphNode } from './graph-model.js';
-import { isPicked, isValued } from './node-params.js';
 
 interface RowProps {
   node: GraphNode;
   data: ActionNodeData;
 }
 
-/** A text or number box that commits when the author leaves it or presses Enter. */
-function CommitBox({ value, type, onCommit }: {
-  value: string;
-  type: string;
-  onCommit: (text: string) => void;
-}) {
-  const [text, setText] = useState(value);
-
-  useEffect(() => {
-    setText(value);
-  }, [value]);
-
-  return (
-    <input className="flow-row-input" type={type} value={text}
-      onChange={(event) => setText(event.target.value)}
-      onBlur={() => onCommit(text)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          event.currentTarget.blur();
-        }
-      }} />
-  );
-}
-
-/** The editor one value gets: a box, a choice, a switch, or the shape an expression was written as. */
-function ParamEditor({ node, name, shape, options, value, data }: RowProps & {
-  name: string;
-  shape: string;
-  options: readonly string[];
-  value: unknown;
-}) {
-  const commit = (next: unknown): void => {
-    data.onParam(node.id, name, next);
-  };
-
-  // A value that is not one plain thing — a name, a formula, a record — is written by the value
-  // window; the row shows what is stored and stays out of the way.
+/** What a stored value reads as on the card: a record as its JSON, a switch as true or false. */
+function shownValue(value: unknown, shape: string): string {
   if (value !== null && typeof value === 'object') {
-    const written = JSON.stringify(value);
-    return <span className="flow-row-shape" title={written}>{written}</span>;
-  }
-
-  if (options.length > 0) {
-    return (
-      <select className="flow-row-input" value={String(value ?? '')}
-        onChange={(event) => commit(event.target.value)}>
-        {options.map((option) => <option key={option} value={option}>{option}</option>)}
-      </select>
-    );
+    return JSON.stringify(value);
   }
 
   if (shape === 'Bool') {
-    return <input type="checkbox" checked={value === true}
-      onChange={(event) => commit(event.target.checked)} />;
+    return value === true ? 'true' : 'false';
   }
 
-  const type = shape === 'Number' ? 'number' : 'text';
-  const shown = value === null || value === undefined ? '' : String(value);
-  return <CommitBox value={shown} type={type}
-    onCommit={(text) => commit(type === 'number' ? Number(text) : text)} />;
+  return value === null || value === undefined ? '' : String(value);
 }
 
-/** One input of a node: its port, its name, and the value it holds. */
+/**
+ * One input of a node: its port, its name, and the value it holds. The card only shows the value:
+ * a parameter is edited in the node form the node opens, not here.
+ */
 export function ParamRow({ node, name, data }: RowProps & { name: string }) {
   const parameter = ACTION_SEMANTICS[node.type]?.parameters.find((candidate) => candidate.name === name);
-  const shape = parameter?.shape ?? 'Text';
   const connected = data.edges.some((edge) => edge.to.node === node.id && edge.to.port === `param:${name}`);
+  const text = shownValue(node.params[name], parameter?.shape ?? 'Text');
 
   return (
     <div className="flow-row">
@@ -86,18 +38,7 @@ export function ParamRow({ node, name, data }: RowProps & { name: string }) {
       <span className="flow-row-name" title={name}>{name}</span>
       {connected
         ? <span className="flow-row-linked">{t('Graph.Connected')}</span>
-        : <ParamEditor node={node} data={data} name={name} shape={shape}
-          options={parameter?.options ?? []} value={node.params[name]} />}
-      {!connected && isValued(shape) ? (
-        <button type="button" className="flow-row-button" title={t('Add.Value')}
-          {...pressIsNotADrag}
-          onClick={() => data.onValue(node.id, name)}>{t('Add.Value')}</button>
-      ) : null}
-      {isPicked(shape, parameter?.picker ?? null) ? (
-        <button type="button" className="flow-row-button"
-          {...pressIsNotADrag}
-          onClick={() => data.onPick(node.id, name)}>{t('Graph.Pick')}</button>
-      ) : null}
+        : <span className="flow-row-value" title={text}>{text}</span>}
     </div>
   );
 }

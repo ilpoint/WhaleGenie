@@ -4,6 +4,7 @@ import { handleSettings } from './mock-settings.js';
 import { handleWindow } from './mock-window.js';
 import { handleRun } from './mock-run.js';
 import { handleGraph } from './mock-graph.js';
+import { handleEditorForm } from './mock-editor-form.js';
 import type { GraphTriggerSnapshot } from './generated/types.js';
 import type { MockGraphDocument, MockGraphSnapshot } from './mock-graph.js';
 import { handleShell } from './mock-shell.js';
@@ -165,6 +166,8 @@ export class MockTransport implements BridgeTransport {
         result = handleRun(this, method, params);
       } else if (method.startsWith('graph.')) {
         result = handleGraph(this, method, params);
+      } else if (method.startsWith('editor.')) {
+        result = handleEditorForm(method, params);
       } else if (method === 'surface.panel.view') {
         this.surfacePanel = {
           ...this.surfacePanel,

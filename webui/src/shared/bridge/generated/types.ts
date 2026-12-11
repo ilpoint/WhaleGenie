@@ -37,6 +37,787 @@ export interface DialogRequest {
   cancelLabel: string | null;
 }
 
+export interface EditorActionCategorySnapshot {
+  value: string | null;
+  label: string;
+  short: string;
+}
+
+export type EditorActionCommand =
+  | EditorActionPageCommand
+  | EditorActionFieldCommand
+  | EditorActionRowAddCommand
+  | EditorActionRowRemoveCommand
+  | EditorActionRowMoveCommand
+  | EditorActionRowCellCommand
+  | EditorActionReturnsCommand
+  | EditorActionReturnsFixNameCommand
+  | EditorActionCallArgumentCommand
+  | EditorActionMetaCommand
+  | EditorActionGlobalCommand
+  | EditorActionBranchCommand
+  | EditorActionWindowCommand
+  | EditorActionWindowRuleCommand
+  | EditorActionPadKeyCommand;
+
+export interface EditorActionPageCommand {
+  kind: 'page';
+  page: string;
+}
+
+export interface EditorActionFieldCommand {
+  kind: 'field';
+  name: string;
+  field: string;
+  value: string;
+}
+
+export interface EditorActionRowAddCommand {
+  kind: 'rowAdd';
+  name: string;
+}
+
+export interface EditorActionRowRemoveCommand {
+  kind: 'rowRemove';
+  name: string;
+  index: number;
+}
+
+export interface EditorActionRowMoveCommand {
+  kind: 'rowMove';
+  name: string;
+  index: number;
+  by: number;
+}
+
+export interface EditorActionRowCellCommand {
+  kind: 'rowCell';
+  name: string;
+  index: number;
+  column: string;
+  value: string;
+  parts?: EditorValuePartSnapshot[] | null;
+}
+
+export interface EditorActionReturnsCommand {
+  kind: 'returns';
+  key: string;
+  ticked?: boolean | null;
+  name?: string | null;
+}
+
+export interface EditorActionReturnsFixNameCommand {
+  kind: 'returnsFixName';
+  key: string;
+}
+
+export interface EditorActionCallArgumentCommand {
+  kind: 'callArgument';
+  name: string;
+  given?: boolean | null;
+  value?: string | null;
+  parts?: EditorValuePartSnapshot[] | null;
+}
+
+export interface EditorActionMetaCommand {
+  kind: 'meta';
+  field: string;
+  value: string;
+  unit: string;
+}
+
+export interface EditorActionGlobalCommand {
+  kind: 'global';
+  field: string;
+  value: string;
+  parts?: EditorValuePartSnapshot[] | null;
+}
+
+export interface EditorActionBranchCommand {
+  kind: 'branch';
+}
+
+export interface EditorActionWindowCommand {
+  kind: 'window';
+  name: string;
+  choice: string;
+  value: string;
+}
+
+export interface EditorActionWindowRuleCommand {
+  kind: 'windowRule';
+  name: string;
+  rule: string;
+}
+
+export interface EditorActionPadKeyCommand {
+  kind: 'padKey';
+  name: string;
+  key: string;
+  index: number;
+  mode: string;
+}
+
+export interface EditorActionFieldSnapshot {
+  name: string;
+  label: string;
+  hint: string;
+  kind: string;
+  valueForm: string;
+  value: string;
+  display: string;
+  parts: EditorValuePartSnapshot[];
+  options: EditorChoiceSnapshot[];
+  columns: EditorColumnSnapshot[];
+  condition: EditorConditionSnapshot | null;
+  isApplicable: boolean;
+  isDefault: boolean;
+  isMissing: boolean;
+  required: boolean;
+  advanced: boolean;
+  group: string;
+  groupLabel: string;
+  offersValue: boolean;
+  takesFormula: boolean;
+  showsNameMark: boolean;
+  allowsNewName: boolean;
+  isNumber: boolean;
+  isNumberFormula: boolean;
+  isDuration: boolean;
+  unit: string;
+  unitLabel: string;
+  durationUnits: EditorChoiceSnapshot[];
+  isPercent: boolean;
+  percentValue: number;
+  channelNote: string;
+  jitterRange: string;
+  isMultiline: boolean;
+  isCode: boolean;
+  isColor: boolean;
+  colour: string;
+  isPath: boolean;
+  pathIntent: string;
+  pathFilter: string;
+  isKey: boolean;
+  isKeys: boolean;
+  isSelector: boolean;
+  isBrowserTarget: boolean;
+  isImage: boolean;
+  isImageList: boolean;
+  isRegion: boolean;
+  isRegionList: boolean;
+  isColourPoints: boolean;
+  isColourRows: boolean;
+  isKeySequence: boolean;
+  isNarrow: boolean;
+  isWindow: boolean;
+  isWindowRule: boolean;
+  isMacro: boolean;
+  isStepChoice: boolean;
+  isRecord: boolean;
+  isPoint: boolean;
+  isRect: boolean;
+  placeholder: string;
+  hasToBeAnswered: boolean;
+  isFollowingWindow: boolean;
+  windowRuleSummary: string;
+  regions: EditorRegionRowSnapshot[];
+  images: EditorImageRowSnapshot[];
+  colours: EditorColourRowSnapshot[];
+  colourPoints: EditorColourPointRowSnapshot[];
+  keys: EditorKeyRowSnapshot[];
+  narrowRows: EditorNarrowRowSnapshot[];
+  rows: EditorGenericRowSnapshot[];
+  macros: EditorChoiceSnapshot[];
+  steps: EditorChoiceSnapshot[];
+  candidates: EditorBrowserCandidateSnapshot[];
+  windowPreview: EditorWindowPreviewSnapshot | null;
+  imagePreview: EditorImagePreviewSnapshot | null;
+  minimum: number | null;
+  maximum: number | null;
+  increment: number;
+  jitterPercent: number | null;
+  emptyMeans: string;
+  suggestions: string[];
+}
+
+export interface EditorActionFormSnapshot {
+  open: boolean;
+  isEditing: boolean;
+  canConfirm: boolean;
+  canRun: boolean;
+  running: boolean;
+  runLabel: string;
+  validationMessage: string;
+  validationIsProblem: boolean;
+  actionKey: string;
+  name: string;
+  description: string;
+  stepId: string;
+  commitLabel: string;
+  page: string;
+  pages: EditorActionPageSnapshot[];
+  rows: EditorActionRowSnapshot[];
+  advancedRows: EditorActionRowSnapshot[];
+  returns: EditorReturnsRowSnapshot[];
+  callArguments: EditorCallArgumentSnapshot[];
+  meta: EditorSteppingMetaSnapshot;
+  globalDraft: EditorGlobalDraftSnapshot | null;
+  windowRules: EditorWindowRuleChoiceSnapshot[];
+  windowAbove: string;
+  branchSummary: string;
+  attemptSummary: string;
+  isBlock: boolean;
+  showsBranches: boolean;
+  showsAttempt: boolean;
+  json: string;
+  notice: string;
+  noticeIsWarning: boolean;
+  clipboardPreview: EditorClipboardPreviewSnapshot;
+}
+
+export interface EditorActionPageSnapshot {
+  key: string;
+  label: string;
+  present: boolean;
+  hasDot: boolean;
+}
+
+export interface EditorActionParameterSnapshot {
+  name: string;
+  label: string;
+  kind: string;
+  required: boolean;
+  placeholder: string;
+  options: EditorChoiceSnapshot[];
+}
+
+export interface EditorActionRowSnapshot {
+  groupKey: string;
+  groupTitle: string;
+  groupHint: string;
+  groupIndex: number;
+  isGroupStart: boolean;
+  isQuad: boolean;
+  cells: EditorActionFieldSnapshot[];
+  picker: EditorPickerSnapshot | null;
+}
+
+export interface EditorActionSnapshot {
+  key: string;
+  name: string;
+  category: string;
+  categoryLabel: string;
+  categoryShort: string;
+  group: string;
+  groupLabel: string;
+  groupRank: number;
+  description: string;
+  parameters: EditorActionParameterSnapshot[];
+}
+
+export interface EditorBrowserCandidateSnapshot {
+  selector: string;
+  text: string;
+}
+
+export interface EditorCallArgumentSnapshot {
+  name: string;
+  hint: string;
+  required: boolean;
+  declared: boolean;
+  given: boolean;
+  value: string;
+  valueParts: EditorValuePartSnapshot[];
+  valueForm: string;
+  offersValue: boolean;
+}
+
+export interface EditorCatalogue {
+  count: number;
+  actions: EditorActionSnapshot[];
+  categories: EditorActionCategorySnapshot[];
+  publicMacros: EditorPublicMacroSnapshot[];
+  valueFunctions: EditorValueFunctionSnapshot[];
+  variableTypes: EditorVariableTypeSnapshot[];
+  conditionCompares: EditorConditionCompareSnapshot[];
+  triggerKinds: EditorTriggerKindSnapshot[];
+  systemValueChoices: EditorValueChoiceSnapshot[];
+}
+
+export interface EditorCharacterCapSnapshot {
+  normal: string;
+  shifted: string;
+  width: number;
+  kind: string;
+}
+
+export interface EditorCharacterPadSnapshot {
+  maximumLength: number;
+  rows: EditorCharacterCapSnapshot[][];
+}
+
+export interface EditorChoiceSnapshot {
+  value: string;
+  label: string;
+}
+
+export interface EditorClipboardPreviewSnapshot {
+  shown: boolean;
+  note: string;
+}
+
+export interface EditorColourPointRowSnapshot {
+  dx: string;
+  dy: string;
+  colour: string;
+  mustNot: boolean;
+  tolerance: string;
+}
+
+export interface EditorColourRowSnapshot {
+  colour: string;
+  tolerance: string;
+}
+
+export interface EditorColumnSnapshot {
+  name: string;
+  required: boolean;
+}
+
+export interface EditorConditionCommand {
+  kind: string;
+  stepId: string;
+  name: string;
+  path?: number[] | null;
+  index?: number | null;
+  field?: string | null;
+  value?: string | null;
+  join?: string | null;
+}
+
+export interface EditorConditionCompareSnapshot {
+  value: string;
+  label: string;
+}
+
+export interface EditorConditionNodeSnapshot {
+  kind: string;
+  join: string;
+  left: string;
+  compare: string;
+  right: string;
+  children: EditorConditionNodeSnapshot[];
+}
+
+export interface EditorConditionSnapshot {
+  join: string;
+  nodes: EditorConditionNodeSnapshot[];
+  editable: boolean;
+}
+
+export interface EditorDocumentSaveResult {
+  documentId: string;
+  name: string;
+  outcome: string;
+  problem: string | null;
+}
+
+export interface EditorDurationSnapshot {
+  milliseconds: number;
+  written: string;
+  unit: string;
+  units: EditorChoiceSnapshot[];
+}
+
+export interface EditorGenericRowSnapshot {
+  cells: string[];
+}
+
+export interface EditorGlobalDraftSnapshot {
+  name: string;
+  type: string;
+  default: string;
+  defaultPreview: string;
+  description: string;
+  persistValue: boolean;
+  problem: string;
+  hasError: boolean;
+  types: EditorChoiceSnapshot[];
+  valueForm: string;
+  defaultParts: EditorValuePartSnapshot[];
+}
+
+export interface EditorGlobalSnapshot {
+  name: string;
+  type: string;
+  default: string;
+  description: string;
+  persisted: boolean;
+  valueForm: string;
+  defaultParts: EditorValuePartSnapshot[];
+}
+
+export interface EditorHotstringEndKeySnapshot {
+  value: string;
+  label: string;
+  checked: boolean;
+  isCustom: boolean;
+}
+
+export interface EditorImagePreviewSnapshot {
+  dataUrl: string;
+  fileName: string;
+  problem: string;
+}
+
+export interface EditorImageRowSnapshot {
+  text: string;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  preview: EditorImagePreviewSnapshot | null;
+  parts: EditorValuePartSnapshot[];
+  suggestions: string[];
+}
+
+export interface EditorKeyCapSnapshot {
+  label: string;
+  value: string;
+  width: number;
+}
+
+export interface EditorKeyPadSnapshot {
+  mode: string;
+  maxLength: number;
+  rows: EditorKeyCapSnapshot[][];
+}
+
+export interface EditorKeyRowSnapshot {
+  number: number;
+  keys: string;
+  hold: string;
+  gap: string;
+}
+
+export interface EditorMacroFieldSnapshot {
+  name: string;
+  type: string;
+}
+
+export interface EditorMacroParameterSnapshot {
+  name: string;
+  type: string;
+  required: boolean;
+  default: string;
+  description: string;
+  fields: EditorMacroFieldSnapshot[];
+  valueForm: string;
+  defaultParts: EditorValuePartSnapshot[];
+}
+
+export interface EditorMacroResultSnapshot {
+  name: string;
+  type: string;
+  description: string;
+  fields: EditorMacroFieldSnapshot[];
+}
+
+export interface EditorNarrowRowSnapshot {
+  how: string;
+  value: string;
+  count: string;
+  needsValue: boolean;
+  wantsWords: boolean;
+  onPage: boolean;
+  ways: EditorChoiceSnapshot[];
+}
+
+export interface EditorParameterSnapshot {
+  name: string;
+  label: string;
+  kind: string;
+  value: string;
+  options: EditorChoiceSnapshot[];
+  columns: EditorColumnSnapshot[];
+  rows: EditorRowSnapshot[];
+  condition: EditorConditionSnapshot | null;
+  display: string;
+  valueForm: string;
+  offersValue: boolean;
+  takesFormula: boolean;
+  showsNameMark: boolean;
+  isNumber: boolean;
+  isNumberFormula: boolean;
+  isMultiline: boolean;
+  isColor: boolean;
+  isPath: boolean;
+  isKey: boolean;
+  placeholder: string;
+  required: boolean;
+  parts: EditorValuePartSnapshot[];
+  advanced: boolean;
+  group: string;
+  groupLabel: string;
+  isReturns: boolean;
+}
+
+export interface EditorPickerSnapshot {
+  kind: string;
+  label: string;
+  hint: string;
+  mode: string;
+}
+
+export interface EditorPublicMacroSnapshot {
+  id: string;
+  version: number;
+  name: string;
+  description: string;
+  source: string;
+}
+
+export interface EditorRecordingSnapshot {
+  positionIndex: number;
+  positionOptions: string[];
+  mouseMovement: boolean;
+  mouseButtons: boolean;
+  keyboardKeys: boolean;
+  gamepadButtons: boolean;
+  delays: boolean;
+  ignoreDelaysBelowMs: number;
+  delayScale: number;
+  delayScaleDisplay: string;
+  hasDelayScale: boolean;
+}
+
+export interface EditorRegionRowSnapshot {
+  x: EditorRowCellSnapshot;
+  y: EditorRowCellSnapshot;
+  width: EditorRowCellSnapshot;
+  height: EditorRowCellSnapshot;
+  variable: EditorRowCellSnapshot;
+}
+
+export interface EditorReturnsRowSnapshot {
+  key: string;
+  label: string;
+  hint: string;
+  structure: string;
+  structureTip: string;
+  ticked: boolean;
+  name: string;
+  isNameTaken: boolean;
+  nameWarning: string;
+  isPrimary: boolean;
+}
+
+export interface EditorRowCellSnapshot {
+  text: string;
+  parts: EditorValuePartSnapshot[];
+}
+
+export interface EditorRowSnapshot {
+  cells: string[];
+}
+
+export interface EditorSaveResponse {
+  snapshot: EditorSnapshot | null;
+  results: EditorDocumentSaveResult[];
+}
+
+export interface EditorSnapshot {
+  documentId: string;
+  name: string;
+  description: string;
+  group: string;
+  subMacros: string[];
+  callableParameters: EditorMacroParameterSnapshot[];
+  callableResults: EditorMacroResultSnapshot[];
+  followInputLimit: boolean;
+  inputLimit: number;
+  toggleKey: string;
+  dirty: boolean;
+  stepCount: number;
+  steps: EditorStepSnapshot[];
+  triggers: EditorTriggerSnapshot[];
+  variables: EditorVariableSnapshot[];
+  globals: EditorGlobalSnapshot[];
+  valueChoices: EditorValueChoiceSnapshot[];
+  canUndo: boolean;
+  canRedo: boolean;
+  canSave: boolean;
+  nameProblem: string | null;
+  problemSummary: string;
+  declarationProblemSummary: string;
+  callImpactSummary: string;
+  notice: string;
+  triggerProblemSummary: string;
+  toggleKeyProblem: string;
+  recording: EditorRecordingSnapshot;
+  isSubMacro: boolean;
+  tabs: EditorTabSnapshot[];
+  activeDocumentId: string | null;
+  actionForm: EditorActionFormSnapshot | null;
+  revision: number;
+  rootSubMacros: string[] | null;
+}
+
+export interface EditorStepSectionSnapshot {
+  name: string;
+  label: string;
+  steps: EditorStepSnapshot[];
+}
+
+export interface EditorStepSnapshot {
+  id: string;
+  type: string;
+  name: string;
+  enabled: boolean;
+  comment: string;
+  timeoutMs: number;
+  retryCount: number;
+  retryDelayMs: number;
+  onError: string;
+  acceptsSteps: boolean;
+  detail: string;
+  problem: string;
+  inputMark: string;
+  metaSummary: string;
+  parameters: EditorParameterSnapshot[];
+  sections: EditorStepSectionSnapshot[];
+}
+
+export interface EditorSteppingMetaSnapshot {
+  enabled: boolean;
+  comment: string;
+  timeout: EditorDurationSnapshot;
+  retryCount: number | null;
+  retryDelay: EditorDurationSnapshot;
+  delayBefore: EditorDurationSnapshot;
+  delayAfter: EditorDurationSnapshot;
+  retryBackoff: string;
+  onError: string;
+  retryPlan: string;
+  tuned: boolean;
+  timeoutRequired: boolean;
+  timeoutFallbackMs: number;
+}
+
+export interface EditorTabSnapshot {
+  documentId: string;
+  name: string;
+  dirty: boolean;
+  problem: boolean;
+  isSubMacro: boolean;
+  ownerDocumentId: string | null;
+}
+
+export interface EditorTrialBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  score: number;
+  role: string;
+  label: string | null;
+}
+
+export interface EditorTrialReply {
+  needsConfirm: boolean;
+  title: string | null;
+  question: string | null;
+  refused: string | null;
+  result: EditorTrialResult | null;
+}
+
+export interface EditorTrialResult {
+  success: boolean;
+  status: string;
+  key: string;
+  detail: string;
+  image: string | null;
+  boxes: EditorTrialBox[];
+  chosenIndex: number;
+  looking: string;
+  originX: number;
+  originY: number;
+  frameWidth: number;
+  frameHeight: number;
+}
+
+export interface EditorTriggerKindSnapshot {
+  value: string;
+  label: string;
+}
+
+export interface EditorTriggerSnapshot {
+  id: string;
+  kind: string;
+  kindLabel: string;
+  summary: string;
+  enabled: boolean;
+  binding: string;
+  loop: string;
+  once: boolean;
+  timerMode: string;
+  time: string;
+  interval: string;
+  unit: string;
+  filePath: string;
+  fileChange: string;
+  fileFilter: string;
+  fileSubfolders: boolean;
+  processName: string;
+  processChange: string;
+  hotstringText: string;
+  colorMatch: string;
+  colorHex: string;
+  colorTolerance: string;
+  colorX: string;
+  colorY: string;
+  followCursor: boolean;
+  idleSeconds: string;
+  windowTitle: string;
+  windowProcess: string;
+  windowClass: string;
+  windowHow: string;
+  windowChange: string;
+  interfaceTitle: string;
+  interfaceProcess: string;
+  interfaceHow: string;
+  windowCaseSensitive: boolean;
+  windowTrim: boolean;
+  windowMultiline: boolean;
+  hotstringEndChars: string;
+  hotstringCaseSensitive: boolean;
+  hotstringInsideWord: boolean;
+  hotstringRequireEnd: boolean;
+  hotstringEraseTyped: boolean;
+  hotstringKeepEnd: boolean;
+  hotstringMaximumLength: number;
+  hotstringEndKeys: EditorHotstringEndKeySnapshot[];
+  hotstringEndCaptureProblem: string;
+  interfaceHotkey: string;
+  interfaceHotkeyProblem: string;
+  interfaceGroupMembers: string[];
+  hasLoop: boolean;
+}
+
+export interface EditorUnsavedDocumentsSnapshot {
+  names: string[];
+}
+
+export interface EditorValueChoiceSnapshot {
+  name: string;
+  type: string;
+  origin: string;
+  source: string;
+  description: string;
+  group: string;
+  display: string;
+  persistent: boolean;
+}
+
 export type EditorValueCommand =
   | EditorValueOpenCommand
   | EditorValueKeyCommand
@@ -107,6 +888,13 @@ export interface EditorValueFunctionGroup {
   selected: boolean;
 }
 
+export interface EditorValueFunctionSnapshot {
+  name: string;
+  signature: string;
+  description: string;
+  group: string;
+}
+
 export interface EditorValueNode {
   kind: string;
   path: number[] | null;
@@ -151,6 +939,12 @@ export interface EditorValueOutcome {
   closed: boolean;
   applied: boolean;
   snapshot: EditorValueSnapshot;
+}
+
+export interface EditorValuePartSnapshot {
+  kind: string;
+  text: string;
+  name: string;
 }
 
 export interface EditorValueSnapshot {
@@ -241,6 +1035,41 @@ export interface EditorValueWall {
   details: string;
   isEmpty: boolean;
   shown: EditorValueVariable[];
+}
+
+export interface EditorVariableSnapshot {
+  name: string;
+  type: string;
+  initial: string;
+  description: string;
+  source: string;
+  isDeclared: boolean;
+  valueForm: string;
+  initialParts: EditorValuePartSnapshot[];
+}
+
+export interface EditorVariableTypeSnapshot {
+  value: string;
+  label: string;
+}
+
+export interface EditorWindowPreviewRowSnapshot {
+  title: string;
+  partLabel: string;
+  part: string;
+}
+
+export interface EditorWindowPreviewSnapshot {
+  summary: string;
+  note: string;
+  more: string;
+  rows: EditorWindowPreviewRowSnapshot[];
+}
+
+export interface EditorWindowRuleChoiceSnapshot {
+  summary: string;
+  rule: string;
+  count: number;
 }
 
 export interface ExportResult {

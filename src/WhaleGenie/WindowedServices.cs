@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using WhaleGenie.Bridge;
 using WhaleGenie.Core.Devices;
 using WhaleGenie.Editor;
+using WhaleGenie.Editing;
 using WhaleGenie.Localization;
 using WhaleGenie.Mcp;
 using WhaleGenie.Models;
@@ -94,6 +95,18 @@ internal static class WindowedServices
             sp.GetRequiredService<ProjectFileService>(),
             sp.GetRequiredService<IPackageStore>(),
             sp.GetRequiredService<IGraphPickerHost>()))
+        .AddSingleton(sp => new GraphNodeFormBridge(sp.GetRequiredService<ProjectWorkspace>(),
+            devices: sp.GetRequiredService<TriggerRuntime>().Devices,
+            settings: new LocalEditorSettings(sp.GetRequiredService<AppSettings>()),
+            publicLibrary: sp.GetRequiredService<IPublicLibraryStore>(),
+            pickers: new EditorPickerHost(() => sp.GetRequiredService<ShellWindowRegistry>().ActiveShell,
+                sp.GetRequiredService<TriggerRuntime>().Devices,
+                sp.GetRequiredService<WindowPickHostHolder>(),
+                sp.GetRequiredService<LookPickBridge>()),
+            aside: new EditorWindowAside(() => sp.GetRequiredService<ShellWindowRegistry>().ActiveShell),
+            browserTests: new EditorBrowserTestHost(),
+            elementTests: new EditorElementTestHost(
+                () => sp.GetRequiredService<ShellWindowRegistry>().ActiveShell)))
         .AddSingleton<IGraphPickerHost>(sp => new GraphPickerHost(
             () => sp.GetRequiredService<ShellWindowRegistry>().ActiveShell,
             sp.GetRequiredService<IDeviceLayer>(),
@@ -166,6 +179,7 @@ internal static class WindowedServices
                 ui: new AvaloniaUiPost()));
             var devices = sp.GetRequiredService<TriggerRuntime>().Devices;
             server.Register(sp.GetRequiredService<GraphSessionBridge>());
+            server.Register(sp.GetRequiredService<GraphNodeFormBridge>());
             server.Register(new LibraryBridge(sp.GetRequiredService<ProjectWorkspace>(), dialogs,
                 store: sp.GetRequiredService<IPublicLibraryStore>(),
                 packages: sp.GetRequiredService<IPackageStore>()));

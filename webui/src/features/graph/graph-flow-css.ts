@@ -18,7 +18,7 @@ export const flowCss = `
 .flow-row { position: relative; display: flex; align-items: center; gap: 6px; min-height: 24px; padding: 2px 8px; }
 .flow-row-name { flex: none; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--colorNeutralForeground2); }
 .flow-row-input { flex: 1; min-width: 0; height: 22px; padding: 0 4px; border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusSmall); background: var(--colorNeutralBackground1); color: var(--colorNeutralForeground1); font: inherit; }
-.flow-row-shape, .flow-row-linked, .flow-row-count { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--colorNeutralForeground3); font-family: var(--fontFamilyMonospace); }
+.flow-row-value, .flow-row-shape, .flow-row-linked, .flow-row-count { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--colorNeutralForeground3); font-family: var(--fontFamilyMonospace); }
 .flow-row-button { flex: none; height: 20px; padding: 0 6px; border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusSmall); background: var(--colorNeutralBackground1); color: var(--colorBrandForeground2); font: inherit; cursor: pointer; }
 .flow-row.result { justify-content: flex-end; }
 .flow-handle { width: 9px; height: 9px; border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); background: var(--colorNeutralBackground1); }

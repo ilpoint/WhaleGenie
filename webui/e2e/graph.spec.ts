@@ -48,3 +48,25 @@ test('图编辑页可以从动作面板添加节点', async ({ page }) => {
   await page.locator('wg-graph-page .palette .action[data-key="control.delay"]').first().click();
   await expect(page.locator('wg-graph-page .react-flow__node-action')).toHaveCount(1);
 });
+
+test('节点卡片只显示参数：双击打开节点浮窗改完，卡片上是文本且没有输入框', async ({ page }) => {
+  await page.goto('/?bridge=mock&window=workbench#editor');
+  await page.getByRole('tab', { name: '流程控制' }).click();
+  await page.locator('wg-graph-page .palette .action[data-key="control.delay"]').first().click();
+  const card = page.locator('wg-graph-page .react-flow__node-action').first();
+  await expect(card).toBeVisible();
+  await expect(card.locator('input')).toHaveCount(0);
+
+  await card.locator('.flow-node-title span[title]').dblclick();
+  const popup = page.locator('wg-action-editor');
+  await expect(popup).toBeVisible();
+  const field = popup.locator('wg-action-page wg-action-field [data-parameter="ms"] input');
+  await field.fill('2500');
+  await field.press('Tab');
+  await popup.locator('fluent-button', { hasText: '保存步骤' }).click();
+  await expect(popup).toBeHidden();
+
+  const row = card.locator('.flow-row', { has: page.locator('.flow-row-name[title="ms"]') });
+  await expect(row.locator('.flow-row-value')).toHaveText('2500');
+  await expect(card.locator('input')).toHaveCount(0);
+});

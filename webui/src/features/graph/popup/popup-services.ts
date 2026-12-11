@@ -1,0 +1,374 @@
+import { describeError } from '../../../shared/errors.js';
+import { isAnswer } from './popup-core.js';
+import type { PopupCore } from './popup-core.js';
+import type {
+  EditorConditionCommand,
+  EditorKeyPad,
+  EditorTrialReply,
+  EditorValueCommand,
+  EditorValueKeyCommand,
+  EditorValueOpenCommand,
+  EditorValueOutcome,
+  EditorValueSnapshot,
+  EditorWindowPreview,
+  GraphNodeFormResult,
+} from './popup-types.js';
+
+/**
+ * The action command family of the node form. The host owns the draft; every edit comes back as
+ * the whole form, and an answer the host does not give becomes the popup's own error text.
+ */
+export class PopupActionService {
+  constructor(private readonly core: PopupCore) {}
+
+  /** Opens one node's draft; the graph JSON is what the host turns into a temporary document. */
+  openNode(graph: unknown, nodeId: string, macro?: string): Promise<boolean> {
+    return this.core.formCall('editor.actionOpen', { graph, nodeId, macro });
+  }
+
+  /** Opens a draft for a new node inside a subgraph. */
+  openAction(type: string, target: { parentId?: string; list?: string } = {}): Promise<boolean> {
+    return this.core.formCall('editor.actionOpen', { type, ...target });
+  }
+
+  async setActionPage(page: string): Promise<void> {
+    await this.core.actionEdit({ kind: 'page', page });
+  }
+
+  /** Confirms the draft and hands the node patch back; no document is touched here. */
+  async confirmAction(): Promise<GraphNodeFormResult | null> {
+    if (!this.core.state.actionForm?.canConfirm) {
+      return null;
+    }
+
+    try {
+      const result = await this.core.request<GraphNodeFormResult>('editor.actionConfirm');
+      if (!isAnswer(result)) {
+        return this.fail(new Error('editor.actionConfirm answered nothing'));
+      }
+
+      this.core.state.actionForm = null;
+      this.core.state.actionError = '';
+      this.core.notify();
+      return result;
+    } catch (error) {
+      return this.fail(error);
+    }
+  }
+
+  async cancelAction(): Promise<void> {
+    if (!this.core.state.actionForm) {
+      return;
+    }
+
+    try {
+      await this.core.request('editor.actionCancel');
+    } catch {
+      // The form is popup state; closing it must not be blocked by a failed discard.
+    }
+
+    this.core.state.actionForm = null;
+    this.core.state.actionError = '';
+    this.core.notify();
+  }
+
+  patchActionField(name: string, field: string, value: string): Promise<boolean> {
+    return this.core.actionEdit({ kind: 'field', name, field, value });
+  }
+
+  addActionRow(name: string): Promise<boolean> {
+    return this.core.actionEdit({ kind: 'rowAdd', name });
+  }
+
+  removeActionRow(name: string, index: number): Promise<boolean> {
+    return this.core.actionEdit({ kind: 'rowRemove', name, index });
+  }
+
+  moveActionRow(name: string, index: number, by: number): Promise<boolean> {
+    return this.core.actionEdit({ kind: 'rowMove', name, index, by });
+  }
+
+  patchActionRow(name: string, index: number, column: string, value: string): Promise<boolean> {
+    return this.core.actionEdit({ kind: 'rowCell', name, index, column, value });
+  }
+
+  patchActionReturn(key: string, change: { ticked?: boolean; name?: string }): Promise<boolean> {
+    return this.core.actionEdit({ kind: 'returns', key, ...change });
+  }
+
+  fixActionReturnName(key: string): Promise<boolean> {
+    return this.core.actionEdit({ kind: 'returnsFixName', key });
+  }
+
+  patchActionCallArgument(name: string, change: { given?: boolean; value?: string }): Promise<boolean> {
+    return this.core.actionEdit({ kind: 'callArgument', name, ...change });
+  }
+
+  patchActionMeta(field: string, value: string, unit = ''): Promise<boolean> {
+    return this.core.actionEdit({ kind: 'meta', field, value, unit });
+  }
+
+  patchActionGlobal(field: string, value: string): Promise<boolean> {
+    return this.core.actionEdit({ kind: 'global', field, value });
+  }
+
+  addActionBranch(): Promise<boolean> {
+    return this.core.actionEdit({ kind: 'branch' });
+  }
+
+  applyActionWindow(name: string, choice: string, value = ''): Promise<boolean> {
+    return this.core.actionEdit({ kind: 'window', name, choice, value });
+  }
+
+  applyActionWindowRule(name: string, rule: string): Promise<boolean> {
+    return this.core.actionEdit({ kind: 'windowRule', name, rule });
+  }
+
+  testActionBrowser(name: string): Promise<boolean> {
+    return this.core.formCall('editor.actionTestBrowser', { name });
+  }
+
+  testActionElement(name: string): Promise<boolean> {
+    return this.core.formCall('editor.actionTestElement', { name });
+  }
+
+  testNarrow(name: string, index: number): Promise<boolean> {
+    return this.core.formCall('editor.actionTestNarrow', { name, index });
+  }
+
+  async previewActionWindow(name: string, rule: string): Promise<EditorWindowPreview | null> {
+    try {
+      const preview = await this.core.request<EditorWindowPreview | null>(
+        'editor.actionWindowPreview', { name, rule });
+      return preview ?? null;
+    } catch (error) {
+      return this.fail(error);
+    }
+  }
+
+  async runAction(confirmed = false): Promise<EditorTrialReply | null> {
+    try {
+      const reply = await this.core.request<EditorTrialReply>('editor.actionRun', { confirmed });
+      if (reply?.result) {
+        this.core.state.trial = reply.result;
+        this.core.notify();
+      }
+
+      return reply ?? null;
+    } catch (error) {
+      return this.fail(error);
+    }
+  }
+
+  closeTrial(): void {
+    this.core.state.trial = null;
+    this.core.notify();
+  }
+
+  async keyPad(mode = 'key'): Promise<EditorKeyPad | null> {
+    try {
+      const pad = await this.core.request<EditorKeyPad>('editor.actionKeyPad', { mode });
+      return isAnswer(pad) ? pad : null;
+    } catch (error) {
+      return this.fail(error);
+    }
+  }
+
+  padKey(name: string, key: string, index = -1, mode = 'key'): Promise<boolean> {
+    return this.core.actionEdit({ kind: 'padKey', name, key, index, mode });
+  }
+
+  /** The look pickers keep a modal open, so their command must not hold the edit queue. */
+  pickAction(name: string, mode: string, index = -1): Promise<boolean> {
+    if (mode === 'lookOffset' || mode === 'lookColours') {
+      return this.core.formCallNow('editor.actionLook', {
+        name, mode: mode === 'lookColours' ? 'colours' : 'offset', index,
+      });
+    }
+
+    return this.core.formCall('editor.actionPick', { name, mode, index });
+  }
+
+  async pickWindowForAction(): Promise<{ chosen: boolean; rule: string; title: string } | null> {
+    try {
+      const picked = await this.core.request<{ chosen: boolean; rule: string; title: string }>(
+        'editor.actionWindowPick');
+      return isAnswer(picked) ? picked : null;
+    } catch (error) {
+      return this.fail(error);
+    }
+  }
+
+  private fail(error: unknown): null {
+    this.core.failAction(error);
+    return null;
+  }
+}
+
+/** The value command family: one value window over the draft, answered with its own snapshot. */
+export class PopupValueService {
+  constructor(private readonly core: PopupCore) {}
+
+  async openValue(stepId: string, parameter: string): Promise<void> {
+    await this.open({ kind: 'open', step: stepId, parameter });
+  }
+
+  async openCallArgument(name: string): Promise<void> {
+    await this.openAt({ step: '', parameter: name, argument: name });
+  }
+
+  async openDeclaration(index: number): Promise<void> {
+    await this.openAt({ step: '', parameter: '', declarationIndex: index });
+  }
+
+  async openGlobal(): Promise<void> {
+    await this.openAt({ step: '', parameter: '', globalDraft: true });
+  }
+
+  async openVariable(family: 'local' | 'global', name: string): Promise<void> {
+    await this.openAt({ step: '', parameter: '', variableFamily: family, variableName: name });
+  }
+
+  async openConditionValue(stepId: string, parameter: string, path: number[],
+    field: 'left' | 'right'): Promise<void> {
+    await this.openAt({
+      step: stepId,
+      parameter,
+      conditionField: field,
+      conditionPath: path,
+    });
+  }
+
+  async openRowValue(stepId: string, parameter: string, rowIndex: number,
+    column: string): Promise<void> {
+    await this.openAt({
+      step: stepId,
+      parameter,
+      rowIndex,
+      column,
+    });
+  }
+
+  async valueCommand(action: string, params: Record<string, unknown> = {}): Promise<void> {
+    const command = { kind: 'command', action, ...params } as EditorValueKeyCommand;
+    try {
+      const snapshot = await this.core.request<EditorValueSnapshot>('editor.value', command);
+      if (!isAnswer(snapshot)) {
+        throw new Error('editor.value answered nothing');
+      }
+
+      this.core.state.valueEditor = snapshot;
+      this.core.state.valueError = '';
+    } catch (error) {
+      this.core.state.valueError = describeError(error);
+    }
+
+    this.core.notify();
+  }
+
+  /** Confirms the value window; true only once it closed, so a refused draft stops a save. */
+  async confirmValue(): Promise<boolean> {
+    try {
+      const outcome = await this.core.request<EditorValueOutcome>('editor.value', { kind: 'confirm' });
+      if (!isAnswer(outcome)) {
+        throw new Error('editor.value answered nothing');
+      }
+
+      if (outcome.closed) {
+        this.core.state.valueEditor = null;
+        this.core.state.valueError = '';
+      } else {
+        this.core.state.valueEditor = outcome.snapshot ?? null;
+        this.core.state.valueError = outcome.snapshot?.noteIsProblem ? outcome.snapshot.note : '';
+      }
+
+      this.core.notify();
+      return outcome.closed === true;
+    } catch (error) {
+      this.core.failValue(error);
+      return false;
+    }
+  }
+
+  async cancelValue(): Promise<void> {
+    try {
+      await this.core.request('editor.value', { kind: 'cancel' });
+    } catch (error) {
+      this.core.state.valueError = describeError(error);
+    }
+
+    this.core.state.valueEditor = null;
+    this.core.state.valueError = '';
+    this.core.notify();
+  }
+
+  closeValue(): void {
+    if (this.core.state.valueEditor) {
+      this.core.state.valueEditor = null;
+      this.core.state.valueError = '';
+      this.core.notify();
+    }
+  }
+
+  private async openAt(params: Omit<EditorValueOpenCommand, 'kind'>): Promise<void> {
+    await this.open({ kind: 'open', ...params });
+  }
+
+  private async open(command: EditorValueCommand): Promise<void> {
+    try {
+      const snapshot = await this.core.request<EditorValueSnapshot>('editor.value', command);
+      if (!isAnswer(snapshot)) {
+        throw new Error('editor.value answered nothing');
+      }
+
+      this.core.state.valueEditor = snapshot;
+      this.core.state.valueError = '';
+    } catch (error) {
+      this.core.state.valueError = describeError(error);
+    }
+
+    this.core.notify();
+  }
+}
+
+/** The condition tree commands plus the image picker of the draft form. */
+export class PopupStepService {
+  constructor(private readonly core: PopupCore, private readonly action: PopupActionService) {}
+
+  addConditionRow(stepId: string, name: string, path: number[] = []): Promise<boolean> {
+    return this.condition({ kind: 'rowAdd', stepId, name, path });
+  }
+
+  addConditionGroup(stepId: string, name: string, path: number[] = []): Promise<boolean> {
+    return this.condition({ kind: 'groupAdd', stepId, name, path });
+  }
+
+  removeConditionNode(stepId: string, name: string, path: number[]): Promise<boolean> {
+    return this.condition({ kind: 'rowRemove', stepId, name, path });
+  }
+
+  setConditionRow(stepId: string, name: string, path: number[], field: string,
+    value: string): Promise<boolean> {
+    return this.condition({ kind: 'row', stepId, name, path, field, value });
+  }
+
+  setConditionJoin(stepId: string, name: string, path: number[], join: string): Promise<boolean> {
+    return this.condition({ kind: 'join', stepId, name, path, join });
+  }
+
+  /** The image picker is a host dialog; a chosen path becomes the field's own text. */
+  async pickImage(_stepId: string, name: string): Promise<void> {
+    try {
+      const picked = await this.core.request<{ path: string | null }>('dialog.pickImage');
+      if (picked?.path) {
+        await this.action.patchActionField(name, 'text', picked.path);
+      }
+    } catch (error) {
+      this.core.failAction(error);
+    }
+  }
+
+  private condition(command: EditorConditionCommand): Promise<boolean> {
+    return this.core.plainCall('editor.condition', command);
+  }
+}

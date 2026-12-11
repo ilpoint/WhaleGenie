@@ -1,5 +1,6 @@
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
 import { addNode, emptyGraph, listAt, removeNode, replaceList } from './graph-commands.js';
+import { applyNodeForm, type NodeFormPatch } from './graph-node-form.js';
 import { GraphUndoStack } from './graph-undo.js';
 import { editNodeParams, parameterFields, type ParamField } from './node-params.js';
 import { validateGraph, type GraphProblem } from './graph-validation.js';
@@ -186,6 +187,21 @@ export class GraphWorkbench {
   /** Applies edited parameter values; a value fed by a data edge is refused rather than shadowed. */
   applyParams(nodeId: string, values: Record<string, unknown>): void {
     this.commit(editNodeParams(this.shown, nodeId, values));
+  }
+
+  /**
+   * Writes a confirmed node form back: the node's params, meta and lists are replaced and the data
+   * edges into its parameters follow the form's feeds, as one undo step. A node the shown graph
+   * does not hold — a new step the form made, for one — leaves the document alone.
+   */
+  applyFormResult(nodeId: string, result: NodeFormPatch): boolean {
+    const shown = this.shown;
+    if (!shown.nodes.some((node) => node.id === nodeId)) {
+      return false;
+    }
+
+    this.commit(applyNodeForm(shown, nodeId, result));
+    return true;
   }
 
   /** Whether a copied node is waiting to be pasted. */

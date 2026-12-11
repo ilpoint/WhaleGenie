@@ -1,0 +1,77 @@
+using System;
+using System.Text.Json;
+using System.Threading.Tasks;
+using WhaleGenie.Contracts;
+using WhaleGenie.Editing;
+using WhaleGenie.Localization;
+
+namespace WhaleGenie.Bridge;
+
+// The condition rows inside one field of the open form: groups, rows, joins and the edits on them.
+// The session edits the draft, so the answer is the form again and not the document it came from.
+internal sealed partial class GraphNodeFormBridge
+{
+    private Task<object?> ConditionAction(JsonElement parameters)
+    {
+        EditorConditionCommand command;
+        try
+        {
+            command = parameters.Deserialize<EditorConditionCommand>(CommandOptions)
+                ?? throw new BridgeFailureException(BridgeErrors.BadArgument,
+                    Strings.Get("Bridge.EditorNeedsField"));
+        }
+        catch (JsonException)
+        {
+            throw new BridgeFailureException(BridgeErrors.BadArgument,
+                Strings.Get("Bridge.EditorNeedsField"));
+        }
+
+        try
+        {
+            var session = Required();
+            var step = command.StepId;
+            var name = command.Name;
+            if (step.Length == 0 || name.Length == 0)
+            {
+                throw new BridgeFailureException(BridgeErrors.BadArgument,
+                    Strings.Get("Bridge.EditorNeedsField"));
+            }
+
+            var path = command.Path ?? (command.Index is { } index ? [index] : []);
+            switch (command.Kind)
+            {
+                case "rowAdd":
+                    session.AddConditionRow(step, name, path);
+                    break;
+                case "groupAdd":
+                    session.AddConditionGroup(step, name, path);
+                    break;
+                case "rowRemove":
+                    session.RemoveConditionNode(step, name, path);
+                    break;
+                case "row":
+                    session.SetConditionRow(step, name, path, ConditionText(command.Field),
+                        command.Value ?? string.Empty);
+                    break;
+                case "join":
+                    session.SetConditionJoin(step, name, ConditionText(command.Join), path);
+                    break;
+                default:
+                    throw new BridgeFailureException(BridgeErrors.BadArgument,
+                        Strings.Get("Bridge.EditorNeedsField"));
+            }
+
+            return Task.FromResult<object?>(session.ActionForm.Snapshot());
+        }
+        catch (InvalidOperationException error)
+        {
+            throw new BridgeFailureException(BridgeErrors.BadArgument, error.Message);
+        }
+    }
+
+    private static string ConditionText(string? value)
+        => value is { Length: > 0 }
+            ? value
+            : throw new BridgeFailureException(BridgeErrors.BadArgument,
+                Strings.Get("Bridge.EditorNeedsField"));
+}

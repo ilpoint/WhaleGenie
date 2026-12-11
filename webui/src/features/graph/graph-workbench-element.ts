@@ -12,9 +12,11 @@ import type { GraphDocument, GraphPathStep } from './graph-model.js';
 import type { EditorValueSnapshot } from '../../shared/bridge/protocol.js';
 import type { GraphTriggersSnapshot, RunNode, RunState } from '../../shared/bridge/generated/types.js';
 import { GraphTriggers, isTriggerNodeId } from './graph-triggers.js';
+import { NodePopup } from './graph-node-popup.js';
 import { workbenchCss } from './graph-workbench-css.js';
 import '../../shared/value-editor/value-editor.js';
 import './node-params-panel.js';
+import './popup/action-editor.js';
 import './trigger-window.js';
 
 /**
@@ -56,6 +58,7 @@ export class WgGraphWorkbench extends LitElement {
   private stopChanged: (() => void) | null = null;
   private stopTheme: (() => void) | null = null;
   private readonly triggerClient = new GraphTriggers((method, params) => bridge.value.call(method, params));
+  private readonly nodePopup = new NodePopup(this);
 
   static styles = workbenchCss;
 
@@ -225,6 +228,9 @@ export class WgGraphWorkbench extends LitElement {
           void this.attempt(() => this.values?.command(action, params ?? {}) ?? Promise.resolve())}
         .onConfirm=${() => void this.attempt(() => this.values?.confirm() ?? Promise.resolve())}
         .onCancel=${() => void this.attempt(() => this.values?.cancel() ?? Promise.resolve())}></wg-value-editor>
+      <wg-action-editor @popup-confirm=${this.onPopupConfirm}></wg-action-editor>
+      <wg-value-editor .snapshot=${this.nodePopup.snapshot} .onCommand=${this.nodePopup.command}
+        .onConfirm=${this.nodePopup.confirmValue} .onCancel=${this.nodePopup.cancelValue}></wg-value-editor>
     `;
   }
 
@@ -339,6 +345,12 @@ export class WgGraphWorkbench extends LitElement {
       return;
     }
 
+    // An action node opens the node form over the whole macro; its patch comes back on confirm.
+    if (event.type === 'node-open') {
+      this.nodePopup.open(this.workbench, detail.nodeId, this.macro);
+      return;
+    }
+
     this.workbench.select(detail.nodeId);
     const asked = { detail: { name: detail.name } } as CustomEvent<{ name: string }>;
     if (event.type === 'param-value') {
@@ -350,6 +362,11 @@ export class WgGraphWorkbench extends LitElement {
     } else {
       this.onBreakpointToggle();
     }
+  };
+
+  /** The node form confirmed a draft: the patch goes into the macro as one undo step. */
+  private readonly onPopupConfirm = (event: Event): void => {
+    void this.attempt(() => this.nodePopup.confirm(this.workbench, event));
   };
 
   /** Tells the page what the history can do now, so its undo and redo buttons stay honest. */
