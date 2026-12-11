@@ -4,18 +4,14 @@ import { bridge } from '../../shared/bridge/bridge.js';
 import { t } from '../../shared/strings/strings.js';
 import { FlowCanvas } from './graph-flow-canvas.js';
 import { listAt } from './graph-commands.js';
-import { GraphWorkbench, breakpointState, rowKey } from './graph-workbench.js';
-import type { ParamField } from './node-params.js';
+import { GraphWorkbench, rowKey } from './graph-workbench.js';
 import type { ActionNames } from './graph-actions.js';
-import { GraphValueController, pickGraphValue } from './graph-value.js';
 import type { GraphDocument, GraphPathStep } from './graph-model.js';
-import type { EditorValueSnapshot } from '../../shared/bridge/protocol.js';
 import type { GraphTriggersSnapshot, RunNode, RunState } from '../../shared/bridge/generated/types.js';
 import { GraphTriggers, isTriggerNodeId } from './graph-triggers.js';
 import { NodePopup } from './graph-node-popup.js';
 import { workbenchCss } from './graph-workbench-css.js';
 import '../../shared/value-editor/value-editor.js';
-import './node-params-panel.js';
 import './popup/action-editor.js';
 import './trigger-window.js';
 
@@ -34,13 +30,7 @@ export class WgGraphWorkbench extends LitElement {
   @property({ attribute: false }) macro = '';
 
   @state()
-  private fields: ParamField[] = [];
-
-  @state()
   private trail: GraphPathStep[] = [];
-
-  @state()
-  private value: EditorValueSnapshot | null = null;
 
   @state()
   private steps: RunNode[] = [];
@@ -51,7 +41,6 @@ export class WgGraphWorkbench extends LitElement {
 
   private workbench: GraphWorkbench | null = null;
   private editor: FlowCanvas | null = null;
-  private values: GraphValueController | null = null;
   private selectedId: string | null = null;
   private stepKey = '';
   private stopRun: (() => void) | null = null;
@@ -141,13 +130,10 @@ export class WgGraphWorkbench extends LitElement {
     this.stopChanged = null;
     this.stopTheme?.();
     this.stopTheme = null;
-    this.values?.close();
-    this.values = null;
     this.workbench?.dispose();
     this.workbench = null;
     this.editor = null;
     this.selectedId = null;
-    this.fields = [];
     this.trail = [];
     this.stepKey = '';
     this.initial = document;
@@ -168,7 +154,7 @@ export class WgGraphWorkbench extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    for (const type of ['param-value', 'param-pick', 'param-list', 'breakpoint-toggle', 'node-open']) {
+    for (const type of ['param-list', 'breakpoint-toggle', 'node-open']) {
       this.addEventListener(type, this.onCanvasAsk);
     }
     this.addEventListener('keydown', this.onKeyDown);
@@ -176,7 +162,7 @@ export class WgGraphWorkbench extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
-    for (const type of ['param-value', 'param-pick', 'param-list', 'breakpoint-toggle', 'node-open']) {
+    for (const type of ['param-list', 'breakpoint-toggle', 'node-open']) {
       this.removeEventListener(type, this.onCanvasAsk);
     }
     this.removeEventListener('keydown', this.onKeyDown);
@@ -186,15 +172,12 @@ export class WgGraphWorkbench extends LitElement {
     this.stopChanged = null;
     this.stopTheme?.();
     this.stopTheme = null;
-    this.values?.close();
-    this.values = null;
     this.workbench?.dispose();
     this.workbench = null;
     this.editor = null;
   }
 
   render() {
-    const breakpoint = breakpointState(this.steps, this.runLoaded, this.macro, this.selectedId);
     return html`
       <div class="main">
         ${this.trail.length > 0 ? html`
@@ -211,23 +194,9 @@ export class WgGraphWorkbench extends LitElement {
         ` : nothing}
         <div class="canvas"></div>
       </div>
-      ${this.fields.length > 0 ? html`
-        <aside class="params">
-          <wg-node-params .fields=${this.fields} .label=${this.selectedLabel}
-            .armed=${breakpoint.armed} .canBreak=${breakpoint.canBreak} .needsRun=${!breakpoint.holds}
-            @param-change=${this.onParamChange} @param-value=${this.onParamValue}
-            @param-pick=${this.onParamPick} @param-list=${this.onParamList} @breakpoint-toggle=${this.onBreakpointToggle}
-            @close=${this.onClose}></wg-node-params>
-        </aside>
-      ` : nothing}
       <wg-trigger-window .client=${this.triggerClient}
         @triggers-change=${(event: CustomEvent<GraphTriggersSnapshot>) => this.editor?.setTriggers(event.detail.entries)}
       ></wg-trigger-window>
-      <wg-value-editor .snapshot=${this.value}
-        .onCommand=${(action: string, params?: Record<string, unknown>) =>
-          void this.attempt(() => this.values?.command(action, params ?? {}) ?? Promise.resolve())}
-        .onConfirm=${() => void this.attempt(() => this.values?.confirm() ?? Promise.resolve())}
-        .onCancel=${() => void this.attempt(() => this.values?.cancel() ?? Promise.resolve())}></wg-value-editor>
       <wg-action-editor @popup-confirm=${this.onPopupConfirm}></wg-action-editor>
       <wg-value-editor .snapshot=${this.nodePopup.snapshot} .onCommand=${this.nodePopup.command}
         .onConfirm=${this.nodePopup.confirmValue} .onCancel=${this.nodePopup.cancelValue}></wg-value-editor>
@@ -244,21 +213,15 @@ export class WgGraphWorkbench extends LitElement {
     const editor = new FlowCanvas(host);
     editor.setDisplayName((type) => this.names?.nameOf(type) ?? type);
     this.editor = editor;
-    this.values = new GraphValueController(
-      (nodeId, name, value) => this.workbench?.applyParams(nodeId, { [name]: value }),
-      () => {
-        this.value = this.values?.snapshot ?? null;
-      },
-    );
     this.workbench = new GraphWorkbench(editor, initial, {
       changed: (document) => {
-        this.refreshFields();
+        this.refreshTrail();
         this.announce();
         this.dispatchEvent(new CustomEvent('graph-change', { detail: document }));
       },
       selected: (nodeId) => {
         this.selectedId = nodeId;
-        this.refreshFields();
+        this.refreshTrail();
         this.dispatchEvent(new CustomEvent('node-selected', { detail: nodeId }));
       },
     });
@@ -333,35 +296,31 @@ export class WgGraphWorkbench extends LitElement {
       && this.runLoaded.trim().toLowerCase() === this.macro.trim().toLowerCase();
   }
 
-  /** A node on the canvas asked for what the page owns; it is selected first, like a panel row. */
+  /** A node on the canvas asked for what the page owns: a window, a child list or a breakpoint. */
   private readonly onCanvasAsk = (event: Event): void => {
     const detail = (event as CustomEvent<{ nodeId: string; name: string }>).detail;
     if (!this.workbench || !detail?.nodeId) {
       return;
     }
 
-    if (event.type === 'node-open' && isTriggerNodeId(detail.nodeId)) {
-      this.triggerWindow?.open?.(detail.nodeId);
-      return;
-    }
-
-    // An action node opens the node form over the whole macro; its patch comes back on confirm.
     if (event.type === 'node-open') {
-      this.nodePopup.open(this.workbench, detail.nodeId, this.macro);
+      if (isTriggerNodeId(detail.nodeId)) {
+        this.triggerWindow?.open?.(detail.nodeId);
+      } else {
+        // An action node opens the node form over the whole macro; its patch comes back on confirm.
+        this.nodePopup.open(this.workbench, detail.nodeId, this.macro);
+      }
       return;
     }
 
     this.workbench.select(detail.nodeId);
-    const asked = { detail: { name: detail.name } } as CustomEvent<{ name: string }>;
-    if (event.type === 'param-value') {
-      this.onParamValue(asked);
-    } else if (event.type === 'param-pick') {
-      this.onParamPick(asked);
-    } else if (event.type === 'param-list') {
-      this.onParamList(asked);
-    } else {
-      this.onBreakpointToggle();
+    // The card's way into a child list opens that list on the same canvas.
+    if (event.type === 'param-list') {
+      this.workbench.enter(detail.nodeId, detail.name);
+      return;
     }
+
+    this.onBreakpointToggle();
   };
 
   /** The node form confirmed a draft: the patch goes into the macro as one undo step. */
@@ -376,19 +335,6 @@ export class WgGraphWorkbench extends LitElement {
     }));
   }
 
-  private get selectedLabel(): string {
-    const node = this.workbench?.shown.nodes.find((candidate) => candidate.id === this.selectedId);
-    if (!node) {
-      return '';
-    }
-
-    if (node.title.length > 0) {
-      return node.title;
-    }
-
-    return this.names?.nameOf(node.type) ?? node.type;
-  }
-
   /** The words for one level of the path: the node's name and the list opened under it. */
   private crumb(step: GraphPathStep, depth: number): string {
     const parent = this.workbench ? listAt(this.workbench.document, this.trail.slice(0, depth)) : null;
@@ -399,58 +345,9 @@ export class WgGraphWorkbench extends LitElement {
     return `${label} · ${step.list}`;
   }
 
-  private refreshFields(): void {
-    this.fields = this.workbench?.params ?? [];
+  /** The breadcrumb trail follows the level the canvas is showing. */
+  private refreshTrail(): void {
     this.trail = [...(this.workbench?.trail ?? [])];
-  }
-
-  private onParamChange(event: CustomEvent<{ name: string; value: unknown }>): void {
-    if (this.selectedId === null) {
-      return;
-    }
-
-    this.workbench?.applyParams(this.selectedId, { [event.detail.name]: event.detail.value });
-  }
-
-  /** The panel asked for the value window on one field of the selected node. */
-  private onParamValue(event: CustomEvent<{ name: string }>): void {
-    const node = this.workbench?.shown.nodes.find((candidate) => candidate.id === this.selectedId);
-    const field = this.fields.find((candidate) => candidate.name === event.detail.name);
-    if (!node || !field) {
-      return;
-    }
-
-    void this.attempt(() => this.values?.open({
-      nodeId: node.id,
-      type: node.type,
-      name: field.name,
-      value: field.value,
-    }) ?? Promise.resolve());
-  }
-
-  /** The panel asked to put this field's desktop picker up; the host answers with the value to write. */
-  private onParamPick(event: CustomEvent<{ name: string }>): void {
-    const node = this.workbench?.shown.nodes.find((candidate) => candidate.id === this.selectedId);
-    const field = this.fields.find((candidate) => candidate.name === event.detail.name);
-    if (!node || !field) {
-      return;
-    }
-
-    void this.attempt(async () => {
-      const outcome = await pickGraphValue(node.type, field.name, field.value, node.params);
-      if (outcome.chosen) {
-        this.workbench?.applyParams(node.id, { [field.name]: outcome.value });
-      }
-    });
-  }
-
-  /** The panel asked to open one of the selected node's child lists. */
-  private onParamList(event: CustomEvent<{ name: string }>): void {
-    if (this.selectedId === null) {
-      return;
-    }
-
-    this.workbench?.enter(this.selectedId, event.detail.name);
   }
 
   private onCrumb(depth: number): void {
@@ -491,10 +388,6 @@ export class WgGraphWorkbench extends LitElement {
       event.stopPropagation();
     }
   };
-
-  private onClose(): void {
-    this.workbench?.select(null);
-  }
 }
 
 declare global {

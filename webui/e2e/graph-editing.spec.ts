@@ -127,28 +127,27 @@ async function dragHandle(page: Page, from: string, to: string): Promise<void> {
   await page.mouse.up();
 }
 
-test('行表参数在参数面板里按列编辑：加一行、填值、删一行', async ({ page }) => {
+// The row table of a parameter is edited in the action popup now, and the popup draws what the
+// host's draft holds. The e2e mock host answers `editor.actionOpen` with one scalar field per
+// action and ignores the row commands (`rowAdd`, `rowCell`, `rowRemove`), so the popup's rows
+// editor cannot be driven here; this spec keeps what can be checked: the side panel is gone and
+// the popup is what opens a node.
+test('选中节点不再有侧边参数面板：节点只显示值，双击才打开动作浮窗', async ({ page }) => {
   await openEditor(page);
   await addAction(page, 'control.runMacro');
-  await page.locator('.react-flow__node').first().locator('.flow-node-title span[title]').click();
+  const card = page.locator('.react-flow__node').first();
+  await card.locator('.flow-node-title span[title]').click();
 
-  const table = page.locator('wg-node-params .rows[data-field="arguments"]');
-  await expect(table).toBeVisible();
-  await table.locator('button[data-action="add-row"]').click();
-  await expect(table.locator('.row')).toHaveCount(1);
+  // Nothing beside the canvas edits the node, and the card itself stays display-only.
+  await expect(page.locator('wg-node-params')).toHaveCount(0);
+  await expect(page.locator('wg-graph-workbench aside')).toHaveCount(0);
+  await expect(card.locator('input')).toHaveCount(0);
 
-  const name = table.locator('input[data-role="name"]');
-  await name.fill('数量');
-  await name.press('Tab');
-  const value = table.locator('input[data-role="value"]');
-  await value.fill('3');
-  await value.press('Tab');
-
-  await expect.poll(async () => (await readDocument(page)).nodes[0].params.arguments)
-    .toEqual([{ name: '数量', value: '3', given: false }]);
-
-  await table.locator('button[data-action="remove-row"]').click();
-  await expect.poll(async () => (await readDocument(page)).nodes[0].params.arguments).toEqual([]);
+  // Double-clicking the node is what opens the action popup that edits it.
+  await card.locator('.flow-node-title span[title]').dblclick();
+  const popup = page.locator('wg-action-editor');
+  await expect(popup).toBeVisible();
+  await expect(popup.locator('wg-action-page wg-action-field [data-parameter]').first()).toBeVisible();
 });
 
 test('从动作面板添加的节点出现在画布上，带着它的端口并成为入口', async ({ page }) => {

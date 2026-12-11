@@ -1,6 +1,6 @@
 import { css } from 'lit';
 
-/** The workbench element's own layout: the canvas column, its breadcrumb trail and the parameter panel. */
+/** The workbench element's own layout: the canvas column and its breadcrumb trail. */
 export const workbenchCss = css`
     :host {
       display: grid;
@@ -58,11 +58,5 @@ export const workbenchCss = css`
     .canvas > .react-flow {
       position: absolute;
       inset: 0;
-    }
-    .params {
-      width: 280px;
-      height: 100%;
-      overflow: auto;
-      border-left: 1px solid var(--colorNeutralStroke2);
     }
 `;
