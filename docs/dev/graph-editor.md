@@ -16,6 +16,8 @@
 - 运行面板的行经 `run.steps` 描到节点上；主题切换时重新取色。
 - 画布每次改动后把当前文档推给宿主，宿主据此在退出路径上发问。
 - 工程里的工作流：每条触发入口在起点动作前画一个节点，双击在详情里编辑，顶栏可以添加入口。
+- 动作库：点卡片加到空位，拖卡片落到放手的位置（拖进容器的子列表就加进那个列表）；工具条的「录制动作」打开
+  录制面板；第三个页签「Subflow」列出工程里的其他工作流与公共 Subflow。
 
 工作流级设置在右侧检视器里：常规（名称、说明、分组）、专属设置、工作流接口；变量中心列出节点读取的变量。
 
@@ -35,6 +37,7 @@
 | `graph-value.ts` | 取值窗口与桌面拾取的会话 |
 | `run-highlight.ts` | 运行行到图节点的当前与断点映射 |
 | `graph-workbench.ts` / `graph-workbench-element.ts` | 页面控制器（历史、按画布标识定位节点）与 `wg-graph-workbench` 组件 |
+| `graph-drop.ts` / `graph-library.ts` / `graph-run-follow.ts` | 拖放载荷与落点、录制与 Subflow 列表的命令、运行行跟随 |
 | `graph-page.ts` | 编辑页签：打开与保存、动作面板、问题列表 |
 | `graph-inspector.ts` / `inspector-variables.ts` / `inspector-settings.ts` / `inspector-declarations.ts` / `inspector-field.ts` / `inspector-css.ts` | 右侧检视器：变量中心、工作流设置三页签、接口声明、设置输入框 |
 | `graph-bridge.ts` / `graph-session.ts` | 薄桥客户端契约；文档落在哪里、怎么写回、未保存状态 |

@@ -176,4 +176,4 @@
 28762	webui/e2e/graph-editing.spec.ts	keep: 图页真实行为的 e2e，用例按场景排列，同属一个入口
 42152	webui/src/shared/bridge/generated/types.ts	exempt: 契约生成器的产物，按契约类型逐条列出
 303	tests/WhaleGenie.Tests/GraphRecordBridgeTests.cs	keep: 录制桥的启动、状态、停止、选项与拒绝用例，同属一个入口
-20732	docs/dev/testing-graph.md	keep: 图编辑的自动化覆盖与真机验收记录，按片追加，同属一个入口
+21581	docs/dev/testing-graph.md	keep: 图编辑的自动化覆盖与真机验收记录，按片追加，同属一个入口

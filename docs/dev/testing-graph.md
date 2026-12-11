@@ -24,7 +24,7 @@
 | MCP 只读与工具清单 | `McpToolCensusTests`、`McpSelfCheckTests`、`McpGrantsTests` |
 | 旧包拒绝 | `PackageKindTests`、`MacroGraphPackageTests` |
 | 500 节点性能 | `webui/spike/` 的 500 节点测量（约 0.33s 加载、可见渲染 1.8ms/帧） |
-| 图页的真实行为：加节点、拖端口连线、撤销重做、浮窗改值、容器子步骤嵌套显示、工具条剪贴板与检视器收起 | `webui/e2e/graph-editing.spec.ts`（9 条，mock 桥驱动页面） |
+| 图页的真实行为：加节点、拖端口连线、撤销重做、浮窗改值、容器子步骤嵌套显示、检视器（变量中心、改名、说明、接口声明）、拖入画布与子列表、Subflow 页签、录制、工具条剪贴板与检视器收起 | `webui/e2e/graph-editing.spec.ts`（19 条，mock 桥驱动页面） |
 | 行表参数的列来自目录 | `node-params-rows.test.ts` |
 | 首个节点成为入口、删掉入口后交给后继 | `graph-commands.test.ts` |
 | 触发入口的桥：读取、添加、删除、启用、各类型字段、拒绝 | `GraphTriggerBridgeTests` |
@@ -35,10 +35,13 @@
 | 浮窗写回节点（参数、元信息、子列表、数据边保留与替换） | `graph-node-form.test.ts`、`graph-workbench.test.ts` |
 | 节点表单的宿主桥：打开、命令、确定、取消、新建步骤、按键盘、取值、条件行、目录 | `GraphNodeFormBridgeTests` |
 | 新建工作流可加入口、首次保存时工作流与入口进工程、换文档时丢弃新工作流的入口 | `GraphTriggerBridgeTests`、`GraphEditorDocumentsTests` |
+| 输入引脚只给能复用返回值的参数；结构值可接到点位、矩形、窗口规则 | `graph-flow-model.test.ts`、`graph-validation.test.ts`、`GraphValidatorTests`、`GraphRecordEdgeTests` |
+| 新节点与相邻节点留空隙 | `graph-workbench.test.ts` |
+| 容器子步骤嵌套：画布形状、往返、落点；控制器按画布标识操作 | `graph-flow-model.test.ts`、`graph-flow-nest.test.ts`、`graph-workbench.test.ts` |
+| 检视器：变量中心、设置三页签、接口声明的窄栏布局；宿主桥的读取、写入、改名与拒绝 | `graph-inspector.test.ts`、`GraphInspectorBridgeTests` |
+| 拖入添加、录制合并节点、Subflow 列表与导入 | `graph-drop.test.ts`、`graph-library.test.ts`、`graph-bridge.test.ts`、`GraphRecordBridgeTests`、`GraphSubflowBridgeTests` |
 
-容器子步骤的界面编辑（加进子列表、子列表内连线、浮窗、撤销重做）有自动化覆盖：`graph-flow-model.test.ts`、
-`graph-flow-nest.test.ts`、`graph-workbench.test.ts` 与 `graph-editing.spec.ts`。容器内数据边与端口类型不匹配的
-界面连线没有单独的 e2e。
+容器内数据边与端口类型不匹配的界面连线没有单独的 e2e。
 
 ## 手动验收（真实桌面）
 
@@ -52,6 +55,7 @@
 6. 500 节点图拖动、连线、缩放保持可交互。
 
 第 1、2、3、5、6 条已在真实桌面走过并通过，第 4 条的两半也走过（「确认后可撤销」未验证）；结果见下。
+第 4–7 片（引脚规则、容器嵌套、检视器、动作库）的用户可见行为也已在真实桌面走过，结果见下。
 （见 [roadmap](../roadmap.md)）
 
 ### 第 4 条的真机结果（2026-12-10）
