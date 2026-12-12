@@ -27,6 +27,7 @@ for (const action of actions) {
     appliesWhenValues: (parameter.AppliesWhenValues ?? []).map((value) => String(value)),
     appliesWhenAlso: String(parameter.AppliesWhenAlso ?? ''),
     appliesWhenAlsoValues: (parameter.AppliesWhenAlsoValues ?? []).map((value) => String(value)),
+    allowsUnknownOption: parameter.AllowsUnknownOption === true,
     children: (parameter.ChildKeys ?? []).map((child) => String(child)),
     unit: parameter.Unit == null ? null : String(parameter.Unit),
     minimum: parameter.Minimum == null ? null : Number(parameter.Minimum),
@@ -63,6 +64,8 @@ export interface GeneratedParameterSemantics {
   /** A second field whose answer also decides it; empty for none. */
   readonly appliesWhenAlso: string;
   readonly appliesWhenAlsoValues: readonly string[];
+  /** True when a word outside the options is read as a fallback rather than refused. */
+  readonly allowsUnknownOption: boolean;
   readonly children: readonly string[];
   readonly unit: string | null;
   readonly minimum: number | null;

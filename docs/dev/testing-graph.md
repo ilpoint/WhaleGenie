@@ -42,6 +42,7 @@
 | MCP 补丁与画布同一资格规则、`pins` 写入、预览列出引脚变化 | `McpGraphPatchesTests`、`McpDraftRulesTests` |
 | 新建节点按目录默认值预填（数字、开关、选项、步骤超时；文本留给浮窗） | `graph-defaults.test.ts`、`graph-workbench.test.ts`、e2e |
 | 必填参数只在适用时才算缺（页面与宿主同一规则）；展示文件与目录的适用条件逐条对账 | `graph-applicability.test.ts`、`GraphApplicabilityTests` |
+| 数值范围与选项以目录为准（页面、宿主、弹窗同一规则）；各单位的范围对账 | `graph-ranges.test.ts`、`GraphValueRangeTests`、`GraphNodeFormBridgeTests` |
 | 新节点与相邻节点留空隙 | `graph-workbench.test.ts` |
 | 容器子步骤嵌套：画布形状、往返、落点；控制器按画布标识操作 | `graph-flow-model.test.ts`、`graph-flow-nest.test.ts`、`graph-workbench.test.ts` |
 | 检视器：变量中心、设置三页签、接口声明的窄栏布局；宿主桥的读取、写入、改名与拒绝 | `graph-inspector.test.ts`、`GraphInspectorBridgeTests` |
@@ -206,6 +207,17 @@
 | 加两个节点 | 问题列表：`NoIncomingExec`（第二个节点没有执行入口）、`MissingParameter:images`（查找图片缺图片文件） |
 | 打开「读取网页文本」的浮窗，直接保存 | 节点参数 `readWhat` 为 `text`，`matchIndex` 被浮窗省掉；问题列表里没有 `MissingParameter:matchIndex`（修之前必报） |
 | 打开「查找图片」的浮窗 | 浮窗提示「还缺：图片文件」，保存按钮不可用；节点保持原样 |
+
+控制台无错误。验证用的工作流没有保存，应用已关闭。
+
+### 数值范围统一的真机结果（2026-12-12）
+
+应用重新构建后经 CDP 在真实桌面走通（新建工作流 → 加「延迟」→ 打开浮窗）：
+
+| 步骤 | 结果 |
+| --- | --- |
+| 把等待时长填成 999,999,999 | 浮窗提示「超出范围：等待时长」，保存按钮不可用（修之前照样保存，页面随后报 `BadNumber`） |
+| 改成 20,000,000（5.5 小时） | 保存成功，节点参数 `ms` 为 20000000，问题列表为空（修之前页面按 10 分钟上限拦下） |
 
 控制台无错误。验证用的工作流没有保存，应用已关闭。
 

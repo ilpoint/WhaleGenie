@@ -68,6 +68,25 @@ public partial class StepParameterViewModel : ViewModelBase
     /// <summary>The top of the number box, in whichever unit the box is showing.</summary>
     public decimal Maximum => Definition.Maximum / _unit.Factor;
 
+    /// <summary>
+    /// True when the number in the box lies outside the range the catalogue gives the field. A
+    /// number written as an expression is not asked: what it works out to is only known when the
+    /// step runs. The same range is what the graph's own checks hold a node to.
+    /// </summary>
+    public bool IsOutOfRange
+    {
+        get
+        {
+            if (!IsNumber || UseFormula || NumberValue is not { } number)
+            {
+                return false;
+            }
+
+            var stored = IsDuration ? number * _unit.Factor : number;
+            return stored < Definition.Minimum || stored > Definition.Maximum;
+        }
+    }
+
     public decimal Increment => Definition.Increment;
 
     /// <summary>The name this field goes by right now, which a field beside it can change.</summary>

@@ -54,7 +54,7 @@ const RESULT = 'result:';
 const SEQUENCE = 'control.sequence';
 
 /** The range a number field gets from its unit when the catalogue gives no narrower one. */
-function unitBounds(unit: string | null): { min: number; max: number } {
+export function unitBounds(unit: string | null): { min: number; max: number } {
   switch (unit) {
     case 'Pixels':
       return { min: -100_000, max: 100_000 };
@@ -63,7 +63,7 @@ function unitBounds(unit: string | null): { min: number; max: number } {
     case 'Axis':
       return { min: -100, max: 100 };
     case 'Milliseconds':
-      return { min: 0, max: 600_000 };
+      return { min: 0, max: 165_600_000 };
     case 'Integer':
       return { min: -1_000_000, max: 1_000_000 };
     default:
@@ -266,6 +266,7 @@ function checkParameterValues(
 
     const value = node.params[parameter.name];
     if (parameter.options.length > 0
+      && !parameter.allowsUnknownOption
       && typeof value === 'string'
       && !parameter.options.includes(value)) {
       problems.push(problem(GraphProblemCode.BadOption, {

@@ -30,6 +30,8 @@ public static class GraphProblemCode
     public const string DuplicateEdgeId = nameof(DuplicateEdgeId);
     public const string UnknownAction = nameof(UnknownAction);
     public const string MissingParameter = nameof(MissingParameter);
+    public const string BadOption = nameof(BadOption);
+    public const string BadNumber = nameof(BadNumber);
     public const string UnknownChildList = nameof(UnknownChildList);
     public const string ChildActionNotAllowed = nameof(ChildActionNotAllowed);
     public const string HiddenAction = nameof(HiddenAction);
@@ -224,6 +226,8 @@ public static class GraphValidator
                 });
             }
         }
+
+        GraphValueChecks.Check(node, action, problems);
 
         var listParameters = action.Parameters
             .Where(parameter => parameter.Shape == ActionValueShape.Steps)

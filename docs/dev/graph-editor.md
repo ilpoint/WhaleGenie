@@ -3,7 +3,7 @@
 所属：[WhaleGenie 开发说明](../dev.md)。目标、已定决定与切片顺序见 [graph-editor-goals.md](graph-editor-goals.md)；
 架构决策见 [ADR 0004](../adr/0004-frontend-graph-editor.md)、[ADR 0006](../adr/0006-react-flow-canvas.md)、
 [ADR 0007](../adr/0007-curated-input-pins.md)、[ADR 0008](../adr/0008-new-node-defaults.md)、
-[ADR 0009](../adr/0009-parameter-applicability.md)；
+[ADR 0009](../adr/0009-parameter-applicability.md)、[ADR 0010](../adr/0010-value-range-from-catalogue.md)；
 验收记录见 [testing-graph.md](testing-graph.md)。
 
 ## 现状
@@ -70,6 +70,8 @@
   共享夹具 `tests/fixtures/graph/pins.json` 对账；不在页面另写清单。
 - 参数何时适用以动作目录为准：页面、宿主校验、引擎的运行前检查读目录，旧浮窗读展示文件；
   展示文件与目录对必填参数的适用条件必须一致，由 `GraphApplicabilityTests` 对账（ADR 0009）。
+- 数值范围与选项以动作目录为准：页面、宿主 `GraphValueChecks` 与弹窗读同一份目录范围，
+  共享夹具 `tests/fixtures/graph/ranges.json` 对账（ADR 0010）。
 
 ## 验证
 

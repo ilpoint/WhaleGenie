@@ -1,0 +1,31 @@
+{
+  "units": {
+    "Pixels": { "min": -100000, "max": 100000 },
+    "Axis": { "min": -100, "max": 100 },
+    "Integer": { "min": -1000000, "max": 1000000 },
+    "Milliseconds": { "min": 0, "max": 165600000 },
+    "Percent": { "min": 0, "max": 100 },
+    "default": { "min": 0, "max": 1000000 }
+  },
+  "numbers": [
+    { "action": "control.delay", "parameter": "ms", "value": 600001, "inRange": true },
+    { "action": "control.delay", "parameter": "ms", "value": 165600000, "inRange": true },
+    { "action": "control.delay", "parameter": "ms", "value": 165600001, "inRange": false },
+    { "action": "control.delay", "parameter": "ms", "value": -1, "inRange": false },
+    { "action": "control.waitUntil", "parameter": "intervalMs", "value": 60000, "inRange": true },
+    { "action": "control.waitUntil", "parameter": "intervalMs", "value": 60001, "inRange": false },
+    { "action": "vision.findImage", "parameter": "tolerance", "value": 100, "inRange": true },
+    { "action": "vision.findImage", "parameter": "tolerance", "value": 101, "inRange": false },
+    { "action": "control.repeat", "parameter": "times", "value": 1, "inRange": true },
+    { "action": "control.repeat", "parameter": "times", "value": 0, "inRange": false },
+    { "action": "gamepad.stick", "parameter": "x", "value": -100, "inRange": true },
+    { "action": "gamepad.stick", "parameter": "x", "value": 101, "inRange": false }
+  ],
+  "options": [
+    { "action": "control.log", "parameter": "level", "value": "info", "allowed": true },
+    { "action": "control.log", "parameter": "level", "value": "loud", "allowed": false },
+    { "action": "vision.findColor", "parameter": "orderBy", "value": "reading", "allowed": true },
+    { "action": "vision.findColor", "parameter": "orderBy", "value": "nonsense", "allowed": true },
+    { "action": "browser.switchTab", "parameter": "tabHow", "value": "nonsense", "allowed": true }
+  ]
+}

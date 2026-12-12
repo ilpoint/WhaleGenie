@@ -19,13 +19,14 @@
 把工作流编辑从有序步骤树改为允许任意连线的数据流节点图。前端（`webui/`）承担图编辑与编辑校验，
 C# 保留图执行、文件 I/O 与运行时防御校验；MCP 收缩为只读与草稿辅助编辑，`apply` 前由用户确认。
 架构决策见 [ADR 0004](adr/0004-frontend-graph-editor.md)、[ADR 0007](adr/0007-curated-input-pins.md)、
-[ADR 0008](adr/0008-new-node-defaults.md)、[ADR 0009](adr/0009-parameter-applicability.md)。
+[ADR 0008](adr/0008-new-node-defaults.md)、[ADR 0009](adr/0009-parameter-applicability.md)、
+[ADR 0010](adr/0010-value-range-from-catalogue.md)。
 
 目标、已定决定、能力缺口与切片顺序见 [dev/graph-editor-goals.md](dev/graph-editor-goals.md)；本节只记进度：
 
 - 已接通：图页读写工作流体与独立图文件、动作目录生成的端口、取值与拾取、容器子步骤嵌套显示、触发入口节点、
   三栏外壳与动作浮窗、输入引脚规则与结构值连线、默认引脚与手动引脚、浮窗的参数来源、新建节点按目录默认值预填、
-  必填参数按目录条件判断、
+  必填参数按目录条件判断、数值范围与选项按目录检查、
   检视器（变量中心与工作流设置）、动作库拖入/录制/Subflow 页、
   问题列表与保存门禁、撤销与重做、未保存保护、运行描边与断点、数据边；工作流文件只写图（包格式 37，
   见 [ADR 0005](adr/0005-graph-only-macro-body.md)）；MCP 草稿工具已迁到图模型，`apply` 由界面确认。
@@ -33,7 +34,7 @@ C# 保留图执行、文件 I/O 与运行时防御校验；MCP 收缩为只读�
   清单以目标文档第 3 节为准。
 - 验收：`dev/testing-graph.md` 六条手动验收里五条通过，第 4 条只差「确认后可撤销」；第 4–7 片以及默认引脚、
   参数来源、新建节点默认值的用户可见行为已逐片在真实桌面走通；e2e 100 条全绿，仍由 mock 桥驱动；全量
-  `dotnet test` 4438 项通过；不带 `WhaleGenieSkipWebUi` 的发布构建通过（0 警告 0 错误）。
+  `dotnet test` 4442 项通过；不带 `WhaleGenieSkipWebUi` 的发布构建通过（0 警告 0 错误）。
 
 ## 待评估
 

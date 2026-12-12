@@ -116,6 +116,27 @@ public class GraphNodeFormBridgeTests
     }
 
     [Fact]
+    public async Task A_number_outside_the_range_the_catalogue_gives_cannot_be_saved()
+    {
+        var (server, channel) = Host();
+        await Answer(server, channel,
+            $$$"""{"id":1,"method":"editor.actionOpen","params":{"graph":{{{DelayGraph}}},"nodeId":"n1"}}""");
+
+        var outside = await Answer(server, channel,
+            """{"id":2,"method":"editor.action","params":{"kind":"field","name":"ms","field":"number","value":"999999999"}}""");
+        Assert.False(outside.GetProperty("result").GetProperty("canConfirm").GetBoolean());
+
+        var refused = await Answer(server, channel, """{"id":3,"method":"editor.actionConfirm"}""");
+        Assert.False(refused.GetProperty("ok").GetBoolean());
+        Assert.Equal("BadArgument", refused.GetProperty("error").GetProperty("code").GetString());
+
+        await Answer(server, channel,
+            """{"id":4,"method":"editor.action","params":{"kind":"field","name":"ms","field":"number","value":"1000"}}""");
+        var confirmed = await Answer(server, channel, """{"id":5,"method":"editor.actionConfirm"}""");
+        Assert.True(confirmed.GetProperty("ok").GetBoolean());
+    }
+
+    [Fact]
     public async Task Opening_another_node_replaces_the_form()
     {
         var (server, channel) = Host();
