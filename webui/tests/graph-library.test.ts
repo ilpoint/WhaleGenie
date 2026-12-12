@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { GraphBridge } from '../src/features/graph/graph-bridge.js';
 import { GraphLibrary, type LibraryHost } from '../src/features/graph/graph-library.js';
 import { CALL_ACTION, type DropPoint } from '../src/features/graph/graph-drop.js';
-import type { GraphNode } from '../src/features/graph/graph-model.js';
+import type { GraphDocument } from '../src/features/graph/graph-model.js';
 import type { GraphRecordCommand, GraphSubflowsSnapshot } from '../src/shared/bridge/generated/types.js';
 
 /** The command that asks how a recording is going. */
@@ -11,7 +11,7 @@ const STATE: GraphRecordCommand = { kind: 'state', field: null, value: null };
 /** What the page was asked to do, in the order it was asked. */
 class FakePage implements LibraryHost {
   readonly added: { type: string; title: string; params: Record<string, unknown>; at: DropPoint | null }[] = [];
-  readonly merged: GraphNode[][] = [];
+  readonly merged: GraphDocument[] = [];
   readonly notices: string[] = [];
   changes = 0;
 
@@ -22,10 +22,10 @@ class FakePage implements LibraryHost {
     this.added.push({ type, title, params, at });
   }
 
-  mergeNodes(nodes: readonly GraphNode[]): number | null {
+  mergeNodes(recorded: GraphDocument): number | null {
     this.log.push('merge');
-    this.merged.push([...nodes]);
-    return nodes.length;
+    this.merged.push(recorded);
+    return recorded.nodes.length;
   }
 
   notice(message: string): void {
@@ -98,11 +98,13 @@ describe('graph library', () => {
     expect(library.view.recordOpen).toBe(true);
   });
 
-  it('hands the nodes a stopped recording caught to the page once, as one step', async () => {
+  it('hands the graph a stopped recording caught to the page once, as one step', async () => {
     const graph = {
       entry: 'r1',
       nodes: [{ id: 'r1', type: 'control.delay' }, { id: 'r2', type: 'input.mouseMove' }],
-      edges: [],
+      edges: [
+        { id: 'e1', kind: 'exec', from: { node: 'r1', port: 'exec-out' }, to: { node: 'r2', port: 'exec-in' } },
+      ],
     };
     const { commands, graphs } = recorder((command) => (command.kind === 'stop'
       ? { captured: 2, steps: 2, graph }
@@ -121,7 +123,8 @@ describe('graph library', () => {
 
     expect(commands).toEqual([{ kind: 'start', field: null, value: null }, { kind: 'stop', field: null, value: null }]);
     expect(page.merged).toHaveLength(1);
-    expect(page.merged[0]?.map((node) => node.id)).toEqual(['r1', 'r2']);
+    expect(page.merged[0]?.nodes.map((node) => node.id)).toEqual(['r1', 'r2']);
+    expect(page.merged[0]?.edges.map((edge) => [edge.from.node, edge.to.node])).toEqual([['r1', 'r2']]);
     expect(page.notices).toEqual(['']);
     expect(library.view.recording).toEqual({ recording: false, captured: 2, options: null });
   });

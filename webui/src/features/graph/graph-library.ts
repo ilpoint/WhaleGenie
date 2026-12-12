@@ -6,7 +6,7 @@ import type {
 } from '../../shared/bridge/generated/types.js';
 import type { GraphBridge, GraphRecordAnswer } from './graph-bridge.js';
 import { CALL_ACTION, type DropPoint, type SubflowCall } from './graph-drop.js';
-import type { GraphNode } from './graph-model.js';
+import type { GraphDocument } from './graph-model.js';
 import { bridgeMessage } from './graph-page-text.js';
 
 /** How often the page asks the host how a recording is going. */
@@ -19,9 +19,9 @@ const STATE: GraphRecordCommand = { kind: 'state', field: null, value: null };
 export interface LibraryHost {
   /** Adds a node; with a place it lands exactly there, in the list that place names. */
   addNode(type: string, title: string, params: Record<string, unknown>, at: DropPoint | null): void;
-  /** Merges the nodes a recording captured into the list the page's add target names; how many
-   * were merged, or null when the container declares no such list. */
-  mergeNodes(nodes: readonly GraphNode[]): number | null;
+  /** Merges the graph a recording captured into the list the page's add target names; how many
+   * nodes were merged, or null when the container declares no such list. */
+  mergeNodes(recorded: GraphDocument): number | null;
   /** Shows what the host refused; an empty message clears it. */
   notice(message: string): void;
   /** What the service holds changed: the page redraws the library. */
@@ -128,7 +128,7 @@ export class GraphLibrary {
     if ('graph' in answer) {
       this.stopPolling();
       this.recording = { recording: false, captured: answer.captured, options: this.recording?.options ?? null };
-      this.merge(answer.steps, answer.graph.nodes);
+      this.merge(answer.steps, answer.graph);
     } else {
       this.recording = answer;
       if (answer.recording) {
@@ -141,14 +141,14 @@ export class GraphLibrary {
     this.host.changed();
   }
 
-  /** The host wrote nothing into the document: the recorded nodes join the open one as one step. */
-  private merge(steps: number, nodes: readonly GraphNode[]): void {
-    if (steps === 0 || nodes.length === 0) {
+  /** The host wrote nothing into the document: the recorded graph joins the open one as one step. */
+  private merge(steps: number, recorded: GraphDocument): void {
+    if (steps === 0 || recorded.nodes.length === 0) {
       this.host.notice(t('Editor.RecordEmpty'));
       return;
     }
 
-    if (this.host.mergeNodes(nodes) === null) {
+    if (this.host.mergeNodes(recorded) === null) {
       this.host.notice(t('Editor.RecordFailed'));
       return;
     }

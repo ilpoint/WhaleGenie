@@ -129,3 +129,48 @@ export function addEdge(document: GraphDocument, edge: GraphEdge): GraphDocument
 export function removeEdge(document: GraphDocument, id: string): GraphDocument {
   return { ...document, edges: document.edges.filter((edge) => edge.id !== id) };
 }
+
+/** The file's own names of the two execution ports. */
+const EXEC_IN = 'exec-in';
+const EXEC_OUT = 'exec-out';
+
+/**
+ * The node a list's execution ends at: its entry, or the last node the execution edges lead to
+ * from there. Empty when the list has no entry node. A loop is walked once and ends where it
+ * comes back to a node already seen.
+ */
+export function tailOf(document: GraphDocument): string {
+  const seen = new Set<string>();
+  let current = document.entry;
+  while (current.length > 0 && !seen.has(current) && document.nodes.some((node) => node.id === current)) {
+    seen.add(current);
+    const next = document.edges.find((edge) => edge.kind === 'exec' && edge.from.node === current)?.to.node;
+    if (next === undefined) {
+      break;
+    }
+
+    current = next;
+  }
+
+  return seen.size > 0 ? current : '';
+}
+
+/** The id a new edge of this list gets: the first `e<n>` nothing in it holds. */
+export function freeEdgeId(document: GraphDocument): string {
+  let index = document.edges.length + 1;
+  while (document.edges.some((edge) => edge.id === `e${index}`)) {
+    index++;
+  }
+
+  return `e${index}`;
+}
+
+/** The list with an execution edge from one node to another; a connection that is already there changes nothing. */
+export function chain(document: GraphDocument, from: string, to: string): GraphDocument {
+  return addEdge(document, {
+    id: freeEdgeId(document),
+    kind: 'exec',
+    from: { node: from, port: EXEC_OUT },
+    to: { node: to, port: EXEC_IN },
+  });
+}

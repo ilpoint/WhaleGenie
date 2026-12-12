@@ -121,7 +121,9 @@ function recorded(): MockGraphDocument {
       { id: 'r1', type: 'control.delay', title: '延迟', x: 0, y: 0, params: { ms: 500 }, meta: {}, lists: {} },
       { id: 'r2', type: 'input.mouseMove', title: '移动鼠标', x: 0, y: 0, params: { x: 120, y: 80 }, meta: {}, lists: {} },
     ],
-    edges: [],
+    edges: [
+      { id: 'e1', kind: 'exec', from: { node: 'r1', port: 'exec-out' }, to: { node: 'r2', port: 'exec-in' } },
+    ],
   };
 }
 

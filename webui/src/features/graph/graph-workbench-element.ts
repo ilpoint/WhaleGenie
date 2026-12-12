@@ -6,7 +6,7 @@ import { flowIdOf, parseFlowId } from './graph-flow-ids.js';
 import { GraphWorkbench, type NodePlace } from './graph-workbench.js';
 import { RunFollower } from './graph-run-follow.js';
 import type { ActionNames } from './graph-actions.js';
-import type { GraphDocument, GraphNode, GraphPathStep } from './graph-model.js';
+import type { GraphDocument, GraphPathStep } from './graph-model.js';
 import type { GraphTriggersSnapshot } from '../../shared/bridge/generated/types.js';
 import { GraphTriggers, isTriggerNodeId } from './graph-triggers.js';
 import { NodePopup } from './graph-node-popup.js';
@@ -64,9 +64,9 @@ export class WgGraphWorkbench extends LitElement {
     this.workbench?.addNodeAt(type, into, at, title, params);
   }
 
-  /** The nodes a recording captured join the list the "＋" add target names, as one undo step. */
-  mergeNodes(nodes: readonly GraphNode[]): number | null {
-    return this.workbench?.mergeNodes(nodes, this.addTarget ?? []) ?? null;
+  /** The graph a recording captured joins the list the "＋" add target names, as one undo step. */
+  mergeNodes(recorded: GraphDocument): number | null {
+    return this.workbench?.mergeNodes(recorded, this.addTarget ?? []) ?? null;
   }
 
   /** Brings a node into view; the page calls this from a problem, which names the node's subgraph. */

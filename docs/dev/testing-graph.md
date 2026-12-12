@@ -43,6 +43,7 @@
 | 新建节点按目录默认值预填（数字、开关、选项、步骤超时；文本留给浮窗） | `graph-defaults.test.ts`、`graph-workbench.test.ts`、e2e |
 | 必填参数只在适用时才算缺（页面与宿主同一规则）；展示文件与目录的适用条件逐条对账 | `graph-applicability.test.ts`、`GraphApplicabilityTests` |
 | 数值范围与选项以目录为准（页面、宿主、弹窗同一规则）；各单位的范围对账 | `graph-ranges.test.ts`、`GraphValueRangeTests`、`GraphNodeFormBridgeTests` |
+| 新加的节点接在流程末尾；录制保留执行顺序并接在末尾；粘贴不接 | `graph-commands.test.ts`、`graph-workbench.test.ts`、`graph-library.test.ts`、e2e |
 | 新节点与相邻节点留空隙 | `graph-workbench.test.ts` |
 | 容器子步骤嵌套：画布形状、往返、落点；控制器按画布标识操作 | `graph-flow-model.test.ts`、`graph-flow-nest.test.ts`、`graph-workbench.test.ts` |
 | 检视器：变量中心、设置三页签、接口声明的窄栏布局；宿主桥的读取、写入、改名与拒绝 | `graph-inspector.test.ts`、`GraphInspectorBridgeTests` |
@@ -220,6 +221,21 @@
 | 改成 20,000,000（5.5 小时） | 保存成功，节点参数 `ms` 为 20000000，问题列表为空（修之前页面按 10 分钟上限拦下） |
 
 控制台无错误。验证用的工作流没有保存，应用已关闭。
+
+### 新节点接在流程末尾的真机结果（2026-12-12）
+
+应用重新构建后经 CDP 在真实桌面走通（新建工作流 → 在动作库搜索框里加节点）：
+
+| 步骤 | 结果 |
+| --- | --- |
+| 加「延迟」和「备注」 | 两个节点之间自动连上一条执行边，问题列表为空（修之前第二个节点报 `NoIncomingExec`） |
+| 撤销 | 节点和它的连线一起消失；重做，一起回来 |
+| 再加「等待直到」 | 接在新的末尾（备注 → 等待直到）；问题列表里只有它自己缺的条件 |
+
+控制台无错误。验证用的工作流没有保存，应用已关闭。
+
+录制结果的连线没有在真机上走：它需要真实键鼠输入，并要临时关掉「忽略程序自己的输入」这一全局设置。
+宿主返回的图带执行边由宿主用例保证，页面按新标识接上由单测与端到端（mock 桥返回与宿主同形的图）保证。
 
 ### 容器子步骤嵌套显示的真机结果（2026-12-11）
 

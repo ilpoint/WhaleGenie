@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   addEdge,
   addNode,
+  chain,
   emptyGraph,
+  freeEdgeId,
   listAt,
   moveNode,
   removeEdge,
   removeNode,
   replaceList,
+  tailOf,
   updateParams,
 } from '../src/features/graph/graph-commands.js';
 import type { GraphDocument, GraphNode } from '../src/features/graph/graph-model.js';
@@ -113,6 +116,29 @@ describe('graph commands', () => {
     });
 
     expect(removeEdge(graph, 'e1').edges).toEqual([]);
+  });
+
+  it('names the node a list ends at, and nothing when it has no entry', () => {
+    const two = addNode(addNode(empty(), node('a')), node('b'));
+    const chained = addEdge(two, {
+      id: 'e1', kind: 'exec', from: { node: 'a', port: 'exec-out' }, to: { node: 'b', port: 'exec-in' },
+    });
+
+    expect(tailOf(two)).toBe('a');
+    expect(tailOf(chained)).toBe('b');
+    expect(tailOf({ ...chained, entry: '' })).toBe('');
+    expect(tailOf(emptyGraph())).toBe('');
+  });
+
+  it('chains two nodes once, under an id nothing holds', () => {
+    const two = addNode(addNode(empty(), node('a')), node('b'));
+
+    const chained = chain(chain(two, 'a', 'b'), 'a', 'b');
+
+    expect(chained.edges).toEqual([
+      { id: 'e1', kind: 'exec', from: { node: 'a', port: 'exec-out' }, to: { node: 'b', port: 'exec-in' } },
+    ]);
+    expect(freeEdgeId(chained)).toBe('e2');
   });
 });
 

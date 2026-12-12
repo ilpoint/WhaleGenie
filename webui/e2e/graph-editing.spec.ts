@@ -190,10 +190,31 @@ test('新节点带着动作的默认值：延时的毫秒数，等待类动作�
   await expect(page.locator('.react-flow__node').first().locator('.flow-row-value')).toHaveText('1000');
 });
 
-test('把执行出口拖到另一个节点的执行入口，第二个节点不再是孤立的', async ({ page }) => {
+test('新加的节点接在流程末尾，节点和它的连线一步撤销', async ({ page }) => {
   await openEditor(page);
   await addAction(page, 'control.delay');
   await addAction(page, 'control.note');
+
+  const document = await readDocument(page);
+  expect(document.entry).toBe(document.nodes[0].id);
+  expect(document.edges.map((edge: { from: { node: string }; to: { node: string } }) => [edge.from.node, edge.to.node]))
+    .toEqual([[document.nodes[0].id, document.nodes[1].id]]);
+  await expect.poll(() => readProblems(page)).not.toContain('NoIncomingExec');
+
+  await page.getByRole('button', { name: '撤销上一步操作 (Ctrl + Z)' }).click();
+  const undone = await readDocument(page);
+  expect(undone.nodes).toHaveLength(1);
+  expect(undone.edges).toHaveLength(0);
+});
+
+test('把执行出口拖到另一个节点的执行入口，第二个节点不再是孤立的', async ({ page }) => {
+  await openEditor(page);
+  await addAction(page, 'control.delay');
+  // A pasted copy is a node of its own: nothing leads into it until a wire does.
+  await page.locator('.react-flow__node').first().locator('.flow-node-title span[title]').click();
+  await page.getByRole('button', { name: '复制选中的节点' }).click();
+  await page.getByRole('button', { name: '粘贴复制的节点' }).click();
+  await expect(page.locator('.react-flow__node-action')).toHaveCount(2);
   // Far enough apart to tell the two nodes apart, near enough that the canvas does not pan
   // while the port is dragged: the action library and the inspector take two thirds of the width.
   await dragNode(page, 1, 140, 60);
@@ -647,6 +668,9 @@ test('录制面板：工具条打开面板，开始再停止录制，录到的�
   const document = await readDocument(page);
   expect(document.nodes.map((node: { type: string }) => node.type)).toEqual(['control.delay', 'input.mouseMove']);
   expect(document.entry).toBe(document.nodes[0].id);
+  // What was recorded runs in the order it was done: the nodes are chained as they were captured.
+  expect(document.edges.map((edge: { from: { node: string }; to: { node: string } }) => [edge.from.node, edge.to.node]))
+    .toEqual([[document.nodes[0].id, document.nodes[1].id]]);
   await expect(panel.locator('[data-action="record"]')).toHaveText('开始录制');
 });
 

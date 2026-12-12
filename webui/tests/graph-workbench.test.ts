@@ -810,22 +810,71 @@ describe('locate', () => {
     expect(workbench.document.nodes[1]?.meta).toEqual({});
   });
 
-  it('merges recorded nodes as one undo step, each with an id and a free spot of its own', () => {
+  it('puts a new node after the step the list ends at, as one undo step with its edge', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), graph());
+
+    const id = workbench.addNode('control.note') ?? '';
+
+    expect(id).toBe('n3');
+    expect(workbench.document.entry).toBe('repeat');
+    expect(workbench.document.edges.map((edge) => [edge.from.node, edge.to.node]))
+      .toEqual([['repeat', 'delay'], ['delay', 'n3']]);
+
+    // The node and the edge that puts it after the delay go together.
+    expect(workbench.undo()).toBe(true);
+    expect(workbench.document.nodes).toHaveLength(2);
+    expect(workbench.document.edges).toHaveLength(1);
+  });
+
+  it('keeps the execution edges of a recording and puts its first node after the list ends', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), graph());
+    const recorded: GraphDocument = {
+      entry: 'r1',
+      nodes: [
+        { id: 'r1', type: 'control.delay', title: '', x: 0, y: 0, params: { ms: 10 }, meta: {}, pins: [], lists: {} },
+        { id: 'r2', type: 'control.delay', title: '', x: 0, y: 0, params: { ms: 20 }, meta: {}, pins: [], lists: {} },
+      ],
+      edges: [
+        { id: 'x1', kind: 'exec', from: { node: 'r1', port: 'exec-out' }, to: { node: 'r2', port: 'exec-in' } },
+      ],
+      groups: [],
+      viewport: { tx: 0, ty: 0, zoom: 1 },
+    };
+
+    expect(workbench.mergeNodes(recorded)).toBe(2);
+
+    expect(workbench.document.entry).toBe('repeat');
+    expect(workbench.document.nodes.map((node) => node.id)).toEqual(['repeat', 'delay', 'n3', 'n4']);
+    expect(workbench.document.edges.map((edge) => [edge.from.node, edge.to.node]))
+      .toEqual([['repeat', 'delay'], ['n3', 'n4'], ['delay', 'n3']]);
+  });
+
+  it('merges a recording as one undo step, each node with an id and a free spot of its own', () => {
     const workbench = new GraphWorkbench(new FakeCanvas(), container());
-    const recorded = [
-      { id: 'r1', type: 'control.delay', title: '', x: 0, y: 0, params: { ms: 10 }, meta: {}, pins: [], lists: {} },
-      { id: 'r2', type: 'control.delay', title: '', x: 0, y: 0, params: { ms: 20 }, meta: {}, pins: [], lists: {} },
-    ];
+    const recorded: GraphDocument = {
+      entry: 'r1',
+      nodes: [
+        { id: 'r1', type: 'control.delay', title: '', x: 0, y: 0, params: { ms: 10 }, meta: {}, pins: [], lists: {} },
+        { id: 'r2', type: 'control.delay', title: '', x: 0, y: 0, params: { ms: 20 }, meta: {}, pins: [], lists: {} },
+      ],
+      edges: [
+        { id: 'x1', kind: 'exec', from: { node: 'r1', port: 'exec-out' }, to: { node: 'r2', port: 'exec-in' } },
+      ],
+      groups: [],
+      viewport: { tx: 0, ty: 0, zoom: 1 },
+    };
 
     expect(workbench.mergeNodes(recorded, THEN)).toBe(2);
 
     const list = workbench.document.nodes[0]?.lists['then'];
     expect(list?.nodes.map((node) => node.id)).toEqual(['n1', 'n2']);
     expect(list?.entry).toBe('n1');
+    // The recording's own order is kept between the ids the list gave the nodes.
+    expect(list?.edges.map((edge) => [edge.from.node, edge.to.node])).toEqual([['n1', 'n2']]);
     // Each one was placed after the one before it: no card sits on top of another.
     expect(list?.nodes[1]?.x).toBeGreaterThan(list?.nodes[0]?.x ?? 0);
     // The recorded ids are not kept, and the answer shares nothing with the document.
-    expect(recorded[0]?.id).toBe('r1');
+    expect(recorded.nodes[0]?.id).toBe('r1');
     expect(list?.nodes[0]?.params).toEqual({ ms: 10 });
 
     // The whole recording is one step of the history.
@@ -836,16 +885,25 @@ describe('locate', () => {
 
   it('merges nothing when the recording caught no node', () => {
     const workbench = new GraphWorkbench(new FakeCanvas(), graph());
+    const nothing: GraphDocument = {
+      entry: '', nodes: [], edges: [], groups: [], viewport: { tx: 0, ty: 0, zoom: 1 },
+    };
 
-    expect(workbench.mergeNodes([])).toBe(0);
+    expect(workbench.mergeNodes(nothing)).toBe(0);
     expect(workbench.canUndo).toBe(false);
   });
 
   it('refuses a list the container does not declare', () => {
     const workbench = new GraphWorkbench(new FakeCanvas(), container());
-    const node = { id: 'r1', type: 'control.delay', title: '', x: 0, y: 0, params: {}, meta: {}, pins: [], lists: {} };
+    const recorded: GraphDocument = {
+      entry: 'r1',
+      nodes: [{ id: 'r1', type: 'control.delay', title: '', x: 0, y: 0, params: {}, meta: {}, pins: [], lists: {} }],
+      edges: [],
+      groups: [],
+      viewport: { tx: 0, ty: 0, zoom: 1 },
+    };
 
-    expect(workbench.mergeNodes([node], [{ nodeId: 'if1', list: 'body' }])).toBeNull();
+    expect(workbench.mergeNodes(recorded, [{ nodeId: 'if1', list: 'body' }])).toBeNull();
     expect(workbench.addNodeAt('control.delay', [{ nodeId: 'if1', list: 'body' }], { x: 0, y: 0 })).toBeNull();
     expect(workbench.canUndo).toBe(false);
   });

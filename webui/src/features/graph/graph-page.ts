@@ -7,7 +7,7 @@ import { GraphBridge } from './graph-bridge.js';
 import { GraphSession } from './graph-session.js';
 import { ActionNames } from './graph-actions.js';
 import { validateGraph, type GraphProblem } from './graph-validation.js';
-import type { GraphDocument, GraphNode, GraphPathStep } from './graph-model.js';
+import type { GraphDocument, GraphPathStep } from './graph-model.js';
 import type {
   GraphRecordCommand,
   GraphSettingCommand,
@@ -35,7 +35,7 @@ type PageCommand = ToolbarCommand | 'path-change' | 'trigger-add';
 type WorkbenchElement = Element & {
   addNode?: (kind: string, title?: string, params?: Record<string, unknown>) => void;
   addNodeAt?: (kind: string, into: readonly GraphPathStep[], at: { x: number; y: number }, title?: string, params?: Record<string, unknown>) => void;
-  mergeNodes?: (nodes: readonly GraphNode[]) => number | null;
+  mergeNodes?: (recorded: GraphDocument) => number | null;
   addTrigger?: (kind: string) => void;
   revealNode?: (id: string, path?: GraphPathStep[]) => void;
   load?: (document: GraphDocument) => void;
@@ -67,7 +67,7 @@ export class WgGraphPage extends LitElement {
     addNode: (type, title, params, at) => (at
       ? this.workbench()?.addNodeAt?.(type, at.path, at.place, title, params)
       : this.workbench()?.addNode?.(type, title, params)),
-    mergeNodes: (nodes) => this.workbench()?.mergeNodes?.(nodes) ?? null,
+    mergeNodes: (recorded) => this.workbench()?.mergeNodes?.(recorded) ?? null,
     notice: (message) => {
       this.problem = message;
     },

@@ -1,5 +1,5 @@
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
-import { addNode, emptyGraph, listAt, removeNode, replaceList } from './graph-commands.js';
+import { addNode, chain, emptyGraph, listAt, removeNode, replaceList, tailOf } from './graph-commands.js';
 import { CARD_WIDTH, cardSize, nodeBox } from './graph-card-size.js';
 import { defaultMeta, defaultParams } from './graph-defaults.js';
 import { flowIdOf, parseFlowId } from './graph-flow-ids.js';
@@ -237,7 +237,8 @@ export class GraphWorkbench {
    * Adds one action node to the subgraph `into` leads to and returns its canvas id; the first node
    * becomes the entry of the list it joins. Without a place the node takes a free spot of the list;
    * with one it is put exactly there, in the list's own coordinates. The node starts with the
-   * defaults the catalogue gives its action, under the parameters the caller passes. Null when the
+   * defaults the catalogue gives its action, under the parameters the caller passes, and follows
+   * the step the list's execution ends at — the node and its edge are one undo step. Null when the
    * container declares no such list.
    */
   addNodeAt(type: string, into: readonly GraphPathStep[], at: NodePlace | null = null, title = '',
@@ -250,7 +251,8 @@ export class GraphWorkbench {
 
     const id = freeNodeId(target.list);
     const spot = at ?? freeSpot(target.list, type);
-    this.push(replaceList(document, target.path, addNode(target.list, {
+    const tail = tailOf(target.list);
+    let list = addNode(target.list, {
       id,
       type,
       title,
@@ -260,17 +262,23 @@ export class GraphWorkbench {
       meta: defaultMeta(type),
       pins: [],
       lists: {},
-    })));
+    });
+    if (tail.length > 0) {
+      list = chain(list, tail, id);
+    }
+
+    this.push(replaceList(document, target.path, list));
     return flowIdOf(target.path, id);
   }
 
   /**
-   * Merges nodes the host recorded into the subgraph `into` leads to, as one undo step, and returns
-   * how many were merged. Every node gets an id nothing else in the list holds and a free spot of
-   * that list, each one placed after the ones before it; the first one becomes the entry when the
-   * list has none. Null when the container declares no such list.
+   * Merges the graph a recording made into the subgraph `into` leads to, as one undo step, and
+   * returns how many nodes were merged. Every node gets an id nothing else in the list holds and a
+   * free spot of that list; the recording's own execution edges are kept between the new ids, and
+   * the node it starts at follows the step the list already ended at. Null when the container
+   * declares no such list.
    */
-  mergeNodes(nodes: readonly GraphNode[], into: readonly GraphPathStep[] = []): number | null {
+  mergeNodes(recorded: GraphDocument, into: readonly GraphPathStep[] = []): number | null {
     const document = this.history.document;
     const target = listFor(document, into);
     if (target === null) {
@@ -278,15 +286,33 @@ export class GraphWorkbench {
     }
 
     let list = target.list;
-    for (const node of nodes) {
+    const tail = tailOf(list);
+    const ids = new Map<string, string>();
+    for (const node of recorded.nodes) {
+      const id = freeNodeId(list);
       const spot = freeSpot(list, node.type);
-      list = addNode(list, { ...structuredClone(node), id: freeNodeId(list), x: spot.x, y: spot.y });
+      ids.set(node.id, id);
+      list = addNode(list, { ...structuredClone(node), id, x: spot.x, y: spot.y });
+    }
+
+    for (const edge of recorded.edges) {
+      const from = ids.get(edge.from.node);
+      const to = ids.get(edge.to.node);
+      if (edge.kind === 'exec' && from !== undefined && to !== undefined) {
+        list = chain(list, from, to);
+      }
+    }
+
+    const first = ids.get(recorded.entry);
+    if (tail.length > 0 && first !== undefined) {
+      list = chain(list, tail, first);
     }
 
     if (list !== target.list) {
       this.push(replaceList(document, target.path, list));
     }
-    return nodes.length;
+
+    return recorded.nodes.length;
   }
 
   /** Picks a node by its canvas id; the page follows through `hooks.selected`. */
