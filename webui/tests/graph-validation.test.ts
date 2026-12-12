@@ -49,18 +49,15 @@ describe('graph validation', () => {
   });
 
   it('reports a required parameter and lets a data edge supply it', () => {
-    const missing = empty('delay');
-    missing.nodes = [node('delay', 'control.delay')];
+    const missing = empty('press');
+    missing.nodes = [node('press', 'input.keyPress')];
     expect(codes(missing)).toContain(GraphProblemCode.MissingParameter);
 
-    const supplied = empty('repeat');
-    supplied.nodes = [
-      { ...node('repeat', 'control.repeat'), params: { times: 2, intervalMs: 10 } },
-      node('label', 'control.sequence'),
-    ];
+    const supplied = empty('encode');
+    supplied.nodes = [encode('encode'), node('press', 'input.keyPress')];
     supplied.edges = [
-      exec('e1', 'repeat', 'label'),
-      { id: 'e2', kind: 'data', from: { node: 'repeat', port: 'result:ended' }, to: { node: 'label', port: 'param:label' } },
+      exec('e1', 'encode', 'press'),
+      data('d1', 'encode', 'result:encoded', 'press', 'param:key'),
     ];
     expect(codes(supplied)).not.toContain(GraphProblemCode.MissingParameter);
   });

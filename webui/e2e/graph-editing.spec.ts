@@ -671,6 +671,9 @@ test('录制面板：工具条打开面板，开始再停止录制，录到的�
   // What was recorded runs in the order it was done: the nodes are chained as they were captured.
   expect(document.edges.map((edge: { from: { node: string }; to: { node: string } }) => [edge.from.node, edge.to.node]))
     .toEqual([[document.nodes[0].id, document.nodes[1].id]]);
+  // What the recorder writes is complete as it stands: the parameters it left to the catalogue's
+  // defaults are not reported as missing.
+  await expect.poll(() => readProblems(page)).not.toContain('MissingParameter');
   await expect(panel.locator('[data-action="record"]')).toHaveText('开始录制');
 });
 

@@ -209,7 +209,7 @@ public static class GraphValidator
 
         foreach (var parameter in action.Parameters)
         {
-            if (!parameter.Required || !GraphApplicability.Applies(parameter, node))
+            if (!parameter.Required || !GraphApplicability.Applies(parameter, node) || !MustBeSupplied(parameter))
             {
                 continue;
             }
@@ -264,6 +264,19 @@ public static class GraphValidator
             Walk(child, path + "/" + node.Id + "/" + name, problems, childKeys);
         }
     }
+
+    /// <summary>
+    /// Whether a node has to write the parameter down for the graph to run. A parameter the
+    /// catalogue answers for it — it starts with a default, or an empty cell means something — runs
+    /// on that answer, so leaving it out is no gap: this is the engine's own rule in
+    /// ActionParameterSemantics.MissingValue. A row table is still asked for, since a table nobody
+    /// filled is a step with nothing to look for; a switch and a list of steps are never asked for.
+    /// The browser's graph-validation.ts decides the same way from the same catalogue.
+    /// </summary>
+    private static bool MustBeSupplied(ActionParameterSemantics parameter)
+        => parameter.DefaultValue.Length == 0
+            && parameter.EmptyMeans is null
+            && parameter.Shape is not (ActionValueShape.Bool or ActionValueShape.Steps);
 
     private static void CheckEdge(
         GraphEdge edge,

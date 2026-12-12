@@ -29,7 +29,7 @@
 | 模块 | 职责 |
 | --- | --- |
 | `graph-model.ts` | 图 JSON 的类型与读写，与 C# `MacroGraph` 同形 |
-| `action-semantics.generated.ts` | 由 `webui/tools/generate-action-semantics.mjs` 从 `ActionSemantics.json` 生成的语义表（形状、必填、默认值、步骤超时）；哈希对账 |
+| `action-semantics.generated.ts` | 由 `webui/tools/generate-action-semantics.mjs` 从 `ActionSemantics.json` 生成的语义表（形状、必填、默认值、空值含义、步骤超时）；哈希对账 |
 | `graph-pins.ts` | 引脚规则：默认引脚、类型是否相合、节点当前的引脚、线能接进哪些参数；与宿主 `GraphPins` 同源 |
 | `graph-feeds.ts` | 参数来源的候选：先于本节点执行、类型匹配、已命名的上游返回值 |
 | `graph-defaults.ts` | 新建节点的默认值：目录给的数字、开关、选项与建议的步骤超时 |
@@ -70,6 +70,8 @@
   共享夹具 `tests/fixtures/graph/pins.json` 对账；不在页面另写清单。
 - 参数何时适用以动作目录为准：页面、宿主校验、引擎的运行前检查读目录，旧浮窗读展示文件；
   展示文件与目录对必填参数的适用条件必须一致，由 `GraphApplicabilityTests` 对账（ADR 0009）。
+- 缺参数以引擎口径为准：必填、适用、没写，并且目录既无默认值也无空值含义的参数才算缺（行表照旧要写）；
+  页面与宿主同规则，共享夹具 `tests/fixtures/graph/missing.json` 对账（ADR 0012）。
 - 数值范围与选项以动作目录为准：页面、宿主 `GraphValueChecks` 与弹窗读同一份目录范围，
   共享夹具 `tests/fixtures/graph/ranges.json` 对账（ADR 0010）。
 

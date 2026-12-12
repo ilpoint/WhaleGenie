@@ -56,11 +56,11 @@ describe('when a parameter applies', () => {
 
 describe('the missing-parameter problem', () => {
   const problems = (params: Record<string, unknown>) => validateGraph({
-    entry: 'n', nodes: [node('browser.readText', params)], edges: [], groups: [], viewport: { tx: 0, ty: 0, zoom: 1 },
+    entry: 'n', nodes: [node('input.mouseClick', params)], edges: [], groups: [], viewport: { tx: 0, ty: 0, zoom: 1 },
   }).map((problem) => `${problem.code}:${problem.detail}`);
 
   it('names a required parameter only while it applies', () => {
-    expect(problems({ readWhat: 'text' })).not.toContain('MissingParameter:matchIndex');
-    expect(problems({ readWhat: 'text', pageSelector: 'css=a' })).toContain('MissingParameter:matchIndex');
+    expect(problems({ inputMode: 'foreground' })).not.toContain('MissingParameter:window');
+    expect(problems({ inputMode: 'background' })).toContain('MissingParameter:window');
   });
 });

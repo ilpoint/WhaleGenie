@@ -42,6 +42,7 @@
 | MCP 补丁与画布同一资格规则、`pins` 写入、预览列出引脚变化 | `McpGraphPatchesTests`、`McpDraftRulesTests` |
 | 新建节点按目录默认值预填（数字、开关、选项、步骤超时；文本留给浮窗） | `graph-defaults.test.ts`、`graph-workbench.test.ts`、e2e |
 | 必填参数只在适用时才算缺（页面与宿主同一规则）；展示文件与目录的适用条件逐条对账 | `graph-applicability.test.ts`、`GraphApplicabilityTests` |
+| 缺参数按引擎口径：有默认值或空值含义的必填参数不算缺，行表照旧要写；录制结果原样通过；两侧逐条对账 | `graph-missing.test.ts`、`GraphMissingTests` |
 | 数值范围与选项以目录为准（页面、宿主、弹窗同一规则）；各单位的范围对账 | `graph-ranges.test.ts`、`GraphValueRangeTests`、`GraphNodeFormBridgeTests` |
 | 新加的节点接在流程末尾；录制保留执行顺序并接在末尾；粘贴不接 | `graph-commands.test.ts`、`graph-workbench.test.ts`、`graph-library.test.ts`、e2e |
 | 新节点与相邻节点留空隙 | `graph-workbench.test.ts` |

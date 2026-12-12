@@ -23,6 +23,7 @@ for (const action of actions) {
     conditional: parameter.Conditional === true,
     shape: String(parameter.Shape),
     default: String(parameter.DefaultValue ?? ''),
+    emptyMeans: parameter.EmptyMeans == null ? null : String(parameter.EmptyMeans),
     appliesWhen: String(parameter.AppliesWhen ?? ''),
     appliesWhenValues: (parameter.AppliesWhenValues ?? []).map((value) => String(value)),
     appliesWhenAlso: String(parameter.AppliesWhenAlso ?? ''),
@@ -58,6 +59,8 @@ export interface GeneratedParameterSemantics {
   readonly shape: string;
   /** What the catalogue says a new step of the action starts this parameter at; empty for none. */
   readonly default: string;
+  /** What an empty cell of this parameter comes to; null when the catalogue gives it no meaning. */
+  readonly emptyMeans: string | null;
   /** The field whose answer decides whether a conditional parameter applies; empty for none. */
   readonly appliesWhen: string;
   readonly appliesWhenValues: readonly string[];

@@ -1,4 +1,4 @@
-import { ACTION_SEMANTICS, type GeneratedActionSemantics } from './action-semantics.generated.js';
+import { ACTION_SEMANTICS, type GeneratedActionSemantics, type GeneratedParameterSemantics } from './action-semantics.generated.js';
 import { appliesTo } from './graph-applicability.js';
 import type { GraphDocument, GraphEdge, GraphNode, GraphPathStep } from './graph-model.js';
 import { takesAReturn, typesFit } from './graph-pins.js';
@@ -181,7 +181,7 @@ function checkNode(
   checkPins(node, action, problems, path);
 
   for (const parameter of action.parameters) {
-    if (!parameter.required || !appliesTo(parameter, node)) {
+    if (!parameter.required || !appliesTo(parameter, node) || !mustBeSupplied(parameter)) {
       continue;
     }
 
@@ -217,6 +217,21 @@ function checkNode(
 
     walk(child, [...path, { nodeId: node.id, list: name }], problems, list?.children ?? []);
   }
+}
+
+/**
+ * Whether a node has to write the parameter down for the graph to run. A parameter the catalogue
+ * answers for it — it starts with a default, or an empty cell means something — runs on that
+ * answer, so leaving it out is no gap: this is the engine's own rule in
+ * ActionParameterSemantics.MissingValue. A row table is still asked for, since a table nobody
+ * filled is a step with nothing to look for; a switch and a list of steps are never asked for.
+ * The host's GraphValidator decides the same way from the same catalogue.
+ */
+function mustBeSupplied(parameter: GeneratedParameterSemantics): boolean {
+  return parameter.default.length === 0
+    && parameter.emptyMeans === null
+    && parameter.shape !== 'Bool'
+    && parameter.shape !== 'Steps';
 }
 
 /**

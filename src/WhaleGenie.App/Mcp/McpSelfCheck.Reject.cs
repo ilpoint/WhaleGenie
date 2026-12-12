@@ -41,7 +41,7 @@ internal sealed partial class McpSelfCheck
             ("reject.duplicate_id", "DuplicateNodeId", "cc22",
                 """{"name":"Probe","graph":{"entry":"cc22","nodes":[{"id":"cc22","type":"control.delay","params":{"ms":"1"}},{"id":"cc22","type":"control.delay","params":{"ms":"2"}}],"edges":[]}}"""),
             ("reject.missing_param", "MissingParameter", "dd22",
-                """{"name":"Probe","graph":{"entry":"dd22","nodes":[{"id":"dd22","type":"control.delay","params":{}}],"edges":[]}}"""),
+                """{"name":"Probe","graph":{"entry":"dd22","nodes":[{"id":"dd22","type":"input.keyPress","params":{}}],"edges":[]}}"""),
         };
 
         foreach (var (check, word, id, macro) in cases)

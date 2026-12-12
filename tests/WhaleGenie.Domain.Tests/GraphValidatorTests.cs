@@ -63,30 +63,22 @@ public class GraphValidatorTests
     public void A_required_parameter_left_out_is_reported()
     {
         var graph = Graph("a");
-        graph.Nodes.Add(new GraphNode { Id = "a", Type = "control.delay" });
+        graph.Nodes.Add(new GraphNode { Id = "a", Type = "input.keyPress" });
 
-        Assert.Contains(GraphProblemCode.MissingParameter, Codes(graph));
+        var problem = Assert.Single(
+            GraphValidator.Validate(graph),
+            candidate => candidate.Code == GraphProblemCode.MissingParameter);
+        Assert.Equal("key", problem.Detail);
     }
 
     [Fact]
     public void A_data_edge_can_supply_a_required_parameter()
     {
-        var graph = Graph("repeat");
-        graph.Nodes.Add(new GraphNode
-        {
-            Id = "repeat",
-            Type = "control.repeat",
-            Parameters = new JsonObject { ["times"] = 2, ["intervalMs"] = 10 },
-        });
-        graph.Nodes.Add(new GraphNode { Id = "delay", Type = "control.delay" });
-        graph.Edges.Add(Exec("e1", "repeat", "delay"));
-        graph.Edges.Add(new GraphEdge
-        {
-            Id = "e2",
-            Kind = GraphFields.Data,
-            From = new GraphPortRef { Node = "repeat", Port = "result:ended" },
-            To = new GraphPortRef { Node = "delay", Port = "param:ms" },
-        });
+        var graph = Graph("encode");
+        graph.Nodes.Add(Encode("encode"));
+        graph.Nodes.Add(new GraphNode { Id = "press", Type = "input.keyPress" });
+        graph.Edges.Add(Exec("e1", "encode", "press"));
+        graph.Edges.Add(Data("d1", "encode", "result:encoded", "press", "param:key"));
 
         Assert.DoesNotContain(
             GraphValidator.Validate(graph),
