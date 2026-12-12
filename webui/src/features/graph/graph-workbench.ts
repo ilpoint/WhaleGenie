@@ -1,6 +1,7 @@
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
 import { addNode, emptyGraph, listAt, removeNode, replaceList } from './graph-commands.js';
 import { CARD_WIDTH, cardSize, nodeBox } from './graph-card-size.js';
+import { defaultMeta, defaultParams } from './graph-defaults.js';
 import { flowIdOf, parseFlowId } from './graph-flow-ids.js';
 import { applyNodeForm, type NodeFormPatch } from './graph-node-form.js';
 import { isTriggerNodeId } from './graph-triggers.js';
@@ -235,8 +236,9 @@ export class GraphWorkbench {
   /**
    * Adds one action node to the subgraph `into` leads to and returns its canvas id; the first node
    * becomes the entry of the list it joins. Without a place the node takes a free spot of the list;
-   * with one it is put exactly there, in the list's own coordinates. Null when the container
-   * declares no such list.
+   * with one it is put exactly there, in the list's own coordinates. The node starts with the
+   * defaults the catalogue gives its action, under the parameters the caller passes. Null when the
+   * container declares no such list.
    */
   addNodeAt(type: string, into: readonly GraphPathStep[], at: NodePlace | null = null, title = '',
     params: Record<string, unknown> = {}): string | null {
@@ -254,8 +256,8 @@ export class GraphWorkbench {
       title,
       x: spot.x,
       y: spot.y,
-      params,
-      meta: {},
+      params: { ...defaultParams(type), ...params },
+      meta: defaultMeta(type),
       pins: [],
       lists: {},
     })));

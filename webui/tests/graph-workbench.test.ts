@@ -455,7 +455,7 @@ describe('node form results', () => {
 
     // Each write is one step: undo takes the form back, the next the list and its node.
     expect(workbench.undo()).toBe(true);
-    expect(workbench.document.nodes[0]?.lists['then']?.nodes[0]?.params).toEqual({});
+    expect(workbench.document.nodes[0]?.lists['then']?.nodes[0]?.params).toEqual({ ms: 1000 });
     expect(workbench.undo()).toBe(true);
     expect(workbench.document.nodes[0]?.lists['then']).toBeUndefined();
   });
@@ -704,7 +704,7 @@ describe('child lists', () => {
     workbench.applyParams(id, { ms: 30 });
 
     expect(workbench.undo()).toBe(true);
-    expect(workbench.document.nodes[0]?.lists['then']?.nodes[0]?.params).toEqual({});
+    expect(workbench.document.nodes[0]?.lists['then']?.nodes[0]?.params).toEqual({ ms: 1000 });
     expect(workbench.undo()).toBe(true);
     expect(workbench.document).toBe(before);
     expect(workbench.locate(id)).toBeNull();
@@ -775,7 +775,7 @@ describe('locate', () => {
 
     expect(flowId).toBe('if1/then/n1');
     const list = workbench.document.nodes[0]?.lists['then'];
-    expect(list?.nodes[0]).toMatchObject({ id: 'n1', type: 'control.delay', x: 30, y: 40, params: {} });
+    expect(list?.nodes[0]).toMatchObject({ id: 'n1', type: 'control.delay', x: 30, y: 40, params: { ms: 1000 } });
     expect(list?.entry).toBe('n1');
     // The node keeps the place it was given instead of being moved to a free spot.
     expect(workbench.undo()).toBe(true);
@@ -795,6 +795,19 @@ describe('locate', () => {
       y: 20,
       params: { macro: '登录助手' },
     });
+  });
+
+  it('starts a new node with the defaults of its action, under what the caller gives', () => {
+    const workbench = new GraphWorkbench(new FakeCanvas(), {
+      entry: '', nodes: [], edges: [], groups: [], viewport: { tx: 0, ty: 0, zoom: 1 },
+    });
+
+    const waiting = workbench.addNode('control.waitUntil') ?? '';
+    workbench.addNodeAt('control.delay', [], null, '', { ms: 5 });
+
+    expect(workbench.locate(waiting)?.node).toMatchObject({ params: { intervalMs: 200 }, meta: { timeoutMs: 600000 } });
+    expect(workbench.document.nodes[1]?.params).toEqual({ ms: 5 });
+    expect(workbench.document.nodes[1]?.meta).toEqual({});
   });
 
   it('merges recorded nodes as one undo step, each with an id and a free spot of its own', () => {

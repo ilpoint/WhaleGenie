@@ -168,14 +168,26 @@ test('从动作面板添加的节点出现在画布上，带着它的端口并�
 
 test('在节点里填上必填参数后问题清空，保存工作流可用', async ({ page }) => {
   await openEditor(page);
-  await addAction(page, 'control.delay');
+  await addAction(page, 'control.if');
   await expect.poll(() => readProblems(page)).toContain('MissingParameter');
 
-  await editInPopup(page, 0, '2500');
+  await editInPopup(page, 0, 'true');
 
-  await expect.poll(async () => (await readDocument(page)).nodes[0].params.ms).toBe(2500);
+  await expect.poll(async () => (await readDocument(page)).nodes[0].params.condition).toBe('true');
   await expect.poll(() => readProblems(page)).toEqual([]);
   await expect(page.getByRole('button', { name: '保存工作流' })).toBeEnabled();
+});
+
+test('新节点带着动作的默认值：延时的毫秒数，等待类动作的间隔与步骤超时', async ({ page }) => {
+  await openEditor(page);
+  await addAction(page, 'control.delay');
+  await addAction(page, 'control.waitUntil');
+
+  const document = await readDocument(page);
+  expect(document.nodes[0].params).toEqual({ ms: 1000 });
+  expect(document.nodes[1].params).toEqual({ intervalMs: 200 });
+  expect(document.nodes[1].meta).toEqual({ timeoutMs: 600000 });
+  await expect(page.locator('.react-flow__node').first().locator('.flow-row-value')).toHaveText('1000');
 });
 
 test('把执行出口拖到另一个节点的执行入口，第二个节点不再是孤立的', async ({ page }) => {
@@ -207,7 +219,7 @@ test('撤销与重做把节点里改的值拿回再放回', async ({ page }) => 
   await expect.poll(async () => (await readDocument(page)).nodes[0].params.ms).toBe(2500);
 
   await page.getByRole('button', { name: '撤销上一步操作 (Ctrl + Z)' }).click();
-  await expect.poll(async () => (await readDocument(page)).nodes[0].params.ms ?? null).toBeNull();
+  await expect.poll(async () => (await readDocument(page)).nodes[0].params.ms).toBe(1000);
 
   await page.getByRole('button', { name: '恢复被撤销的操作 (Ctrl + Y)' }).click();
   await expect.poll(async () => (await readDocument(page)).nodes[0].params.ms).toBe(2500);
@@ -671,7 +683,7 @@ test('连线传入的参数在浮窗里只读并标出来源；确定不改，�
   await popup.locator('fluent-button', { hasText: '保存步骤' }).click();
   await expect(popup).toBeHidden();
   expect(await dataEdges(page)).toHaveLength(1);
-  expect((await readDocument(page)).nodes[1].params.ms).toBeUndefined();
+  expect((await readDocument(page)).nodes[1].params.ms).toBe(1000);
 
   // Choosing to type the value brings the field back, and what is typed there is what the node keeps.
   await card.dblclick();
@@ -726,11 +738,14 @@ test('新节点只带默认引脚：延时的毫秒数没有引脚，查找图�
   await expect(delay.locator('.flow-handle.param')).toHaveCount(0);
   await expect(delay.locator('.flow-row-name')).toHaveText(['ms']);
 
-  // A region is drawn like a value, and it carries a pin as a place and a window rule do.
+  // A region is drawn like a value, and it carries a pin as a place and a window rule do. The
+  // values the catalogue gives are drawn; a region has none and stays empty.
   const find = page.locator('.react-flow__node').nth(1);
   await expect(find.locator('.flow-handle.param')).toHaveCount(2);
   await expect(find.locator('.flow-row-name')).toContainText(['window', 'region']);
-  await expect(find.locator('.flow-row-value').first()).toHaveText('');
+  await expect(find.locator('.flow-row-value').first()).toHaveText('screen');
+  const region = find.locator('.flow-row', { has: page.locator('.flow-row-name[title="region"]') });
+  await expect(region.locator('.flow-row-value')).toHaveText('');
 });
 
 test('把线拖到卡片上：只有一个参数能接时直接连上，引脚随之出现', async ({ page }) => {
