@@ -14,7 +14,7 @@ import type { GraphDocument, GraphNode } from '../src/features/graph/graph-model
 import { GraphUndoStack } from '../src/features/graph/graph-undo.js';
 
 function node(id: string): GraphNode {
-  return { id, type: 'control.sequence', title: '', x: 0, y: 0, params: {}, meta: {}, lists: {} };
+  return { id, type: 'control.sequence', title: '', x: 0, y: 0, params: {}, meta: {}, pins: [], lists: {} };
 }
 
 function empty(): GraphDocument {

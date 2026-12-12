@@ -116,6 +116,12 @@ public sealed class GraphNode
 
     public JsonObject Meta { get; set; } = new();
 
+    /// <summary>
+    /// Parameters that carry an input pin although the action does not give them one by default.
+    /// A data edge into a parameter is itself a pin, so this only holds the ones without an edge.
+    /// </summary>
+    public List<string> Pins { get; } = [];
+
     /// <summary>Child graphs keyed by the action's child list name (then, else, body, cases).</summary>
     public Dictionary<string, MacroGraph> Lists { get; } = [];
 
@@ -142,6 +148,17 @@ public sealed class GraphNode
         if (Meta.Count > 0)
         {
             node[GraphFields.Meta] = Meta.DeepClone();
+        }
+
+        if (Pins.Count > 0)
+        {
+            var pins = new JsonArray();
+            foreach (var name in Pins)
+            {
+                pins.Add(JsonValue.Create(name));
+            }
+
+            node[GraphFields.Pins] = pins;
         }
 
         if (Lists.Count > 0)
@@ -174,6 +191,17 @@ public sealed class GraphNode
                 ? (JsonObject)meta.DeepClone()
                 : new JsonObject(),
         };
+
+        if (node[GraphFields.Pins] is JsonArray pins)
+        {
+            foreach (var pin in pins.OfType<JsonValue>())
+            {
+                if (pin.TryGetValue<string>(out var name) && name.Length > 0)
+                {
+                    result.Pins.Add(name);
+                }
+            }
+        }
 
         if (node[GraphFields.Lists] is JsonObject lists)
         {

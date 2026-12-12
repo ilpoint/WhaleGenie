@@ -3,7 +3,7 @@ import { applyNodeForm, feedPort, feedsOf } from '../src/features/graph/graph-no
 import { GraphFormatError, type GraphDocument, type GraphEdge, type GraphNode } from '../src/features/graph/graph-model.js';
 
 function node(id: string, params: Record<string, unknown> = {}): GraphNode {
-  return { id, type: 'control.delay', title: '', x: 0, y: 0, params, meta: {}, lists: {} };
+  return { id, type: 'control.delay', title: '', x: 0, y: 0, params, meta: {}, pins: [], lists: {} };
 }
 
 function dataEdge(id: string, from: string, port: string, to: string, param: string): GraphEdge {

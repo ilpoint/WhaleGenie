@@ -32,6 +32,8 @@ public static class GraphFields
 
     public const string Meta = "meta";
 
+    public const string Pins = "pins";
+
     public const string Lists = "lists";
 
     public const string Kind = "kind";

@@ -1,0 +1,26 @@
+{
+  "defaultPins": {
+    "control.delay": [],
+    "control.if": [],
+    "control.repeat": [],
+    "data.base64Encode": [],
+    "input.mouseClick": ["window", "place"],
+    "input.mouseDrag": ["window", "startPlace", "endPlace"],
+    "process.exists": ["window"],
+    "vision.capture": ["window", "rect"],
+    "vision.findImage": ["window", "region"],
+    "window.move": ["window", "rect"]
+  },
+  "fits": [
+    { "result": "Record", "action": "vision.findImage", "parameter": "region", "fits": true },
+    { "result": "Record", "action": "vision.findImage", "parameter": "images", "fits": false },
+    { "result": "Record", "action": "vision.findImage", "parameter": "window", "fits": true },
+    { "result": "Record", "action": "input.mouseClick", "parameter": "place", "fits": true },
+    { "result": "Record", "action": "input.mouseDrag", "parameter": "startX", "fits": false },
+    { "result": "Number", "action": "control.delay", "parameter": "ms", "fits": true },
+    { "result": "Text", "action": "control.delay", "parameter": "ms", "fits": false },
+    { "result": "Text", "action": "input.mouseClick", "parameter": "button", "fits": true },
+    { "result": "Text", "action": "control.if", "parameter": "condition", "fits": true }
+  ],
+  "defaultPinCount": 85
+}

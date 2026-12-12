@@ -256,6 +256,7 @@ export class GraphWorkbench {
       y: spot.y,
       params,
       meta: {},
+      pins: [],
       lists: {},
     })));
     return flowIdOf(target.path, id);

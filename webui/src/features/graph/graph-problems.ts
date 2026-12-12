@@ -34,6 +34,8 @@ const SHAPES: Record<GraphProblemCodeValue, Shape> = {
   [GraphProblemCode.DataSourceOrder]: 'edge',
   [GraphProblemCode.DataSourceUnnamed]: 'nodeDetail',
   [GraphProblemCode.DataTypeMismatch]: 'edgeDetail',
+  [GraphProblemCode.DataPortMultiple]: 'edgeDetail',
+  [GraphProblemCode.PinNotLinkable]: 'nodeDetail',
   [GraphProblemCode.UnknownEdgeKind]: 'edgeDetail',
 };
 

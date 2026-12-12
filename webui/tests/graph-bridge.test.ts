@@ -157,7 +157,7 @@ describe('graph bridge', () => {
       steps: 1,
       graph: {
         entry: 'r1',
-        nodes: [{ id: 'r1', type: 'control.note', title: '', x: 0, y: 0, params: {}, meta: {}, lists: {} }],
+        nodes: [{ id: 'r1', type: 'control.note', title: '', x: 0, y: 0, params: {}, meta: {}, pins: [], lists: {} }],
         edges: [],
         groups: [],
         viewport: { tx: 0, ty: 0, zoom: 1 },

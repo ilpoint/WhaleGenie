@@ -10,7 +10,7 @@ function empty(entry: string): GraphDocument {
 }
 
 function node(id: string, type = 'control.sequence'): GraphNode {
-  return { id, type, title: '', x: 0, y: 0, params: {}, meta: {}, lists: {} };
+  return { id, type, title: '', x: 0, y: 0, params: {}, meta: {}, pins: [], lists: {} };
 }
 
 function exec(id: string, from: string, to: string): GraphEdge {
@@ -193,8 +193,11 @@ describe('graph validation', () => {
     expect(validateGraph(graph)).toEqual([]);
   });
 
-  it('a record result flows into a point, a rectangle and a window rule', () => {
-    const fitting: [string, string][] = [['input.mouseMove', 'place'], ['window.move', 'rect'], ['process.waitFor', 'window']];
+  it('a record result flows into a point, a rectangle, a window rule and a region', () => {
+    const fitting: [string, string][] = [
+      ['input.mouseMove', 'place'], ['window.move', 'rect'], ['process.waitFor', 'window'],
+      ['vision.findImage', 'region'],
+    ];
     for (const [type, parameter] of fitting) {
       const graph = empty('a');
       graph.nodes = [record('a'), node('b', type)];
@@ -204,8 +207,10 @@ describe('graph validation', () => {
     }
   });
 
-  it('a record result does not flow into a number or a text', () => {
-    const wrong: [string, string][] = [['control.delay', 'ms'], ['control.note', 'note']];
+  it('a record result does not flow into a number, a text or another row table', () => {
+    const wrong: [string, string][] = [
+      ['control.delay', 'ms'], ['control.note', 'note'], ['vision.findImage', 'images'],
+    ];
     for (const [type, parameter] of wrong) {
       const graph = empty('a');
       graph.nodes = [record('a'), node('b', type)];
@@ -213,6 +218,51 @@ describe('graph validation', () => {
 
       expect(codes(graph)).toContain(GraphProblemCode.DataTypeMismatch);
     }
+  });
+
+  it('a pin on a parameter a result could feed passes', () => {
+    const graph = empty('a');
+    const start = node('a');
+    start.pins = ['label'];
+    graph.nodes = [start];
+
+    expect(codes(graph)).not.toContain(GraphProblemCode.PinNotLinkable);
+  });
+
+  it('a pin on a parameter no result could feed is reported', () => {
+    const graph = empty('a');
+    const start = node('a');
+    start.pins = ['steps'];
+    graph.nodes = [start];
+
+    const found = validateGraph(graph).find((problem) => problem.code === GraphProblemCode.PinNotLinkable);
+    expect(found?.nodeId).toBe('a');
+    expect(found?.detail).toBe('steps');
+  });
+
+  it('a pin on a parameter the action does not have is reported', () => {
+    const graph = empty('a');
+    const start = node('a');
+    start.pins = ['nope'];
+    graph.nodes = [start];
+
+    expect(codes(graph)).toContain(GraphProblemCode.PinNotLinkable);
+  });
+
+  it('two data edges into one parameter are reported on the second edge', () => {
+    const graph = empty('a');
+    const delay = node('c', 'control.delay');
+    delay.params = { ms: 1 };
+    graph.nodes = [encode('a'), encode('b'), delay];
+    graph.edges = [
+      exec('e1', 'a', 'c'),
+      exec('e2', 'b', 'c'),
+      data('d1', 'a', 'result:encoded', 'c', 'param:ms'),
+      data('d2', 'b', 'result:encoded', 'c', 'param:ms'),
+    ];
+
+    const found = validateGraph(graph).filter((problem) => problem.code === GraphProblemCode.DataPortMultiple);
+    expect(found.map((problem) => problem.edgeId)).toEqual(['d2']);
   });
 
   it('a problem inside a child list names the lists to walk into', () => {
@@ -236,7 +286,7 @@ function encode(id: string, named = true): GraphNode {
     params['returns'] = [{ key: 'encoded', name: 'b64' }];
   }
 
-  return { id, type: 'data.base64Encode', title: '', x: 0, y: 0, params, meta: {}, lists: {} };
+  return { id, type: 'data.base64Encode', title: '', x: 0, y: 0, params, meta: {}, pins: [], lists: {} };
 }
 
 function data(id: string, from: string, fromPort: string, to: string, toPort: string): GraphEdge {
@@ -253,6 +303,7 @@ function record(id: string): GraphNode {
     y: 0,
     params: { returns: [{ key: 'program', name: 'program' }] },
     meta: {},
+    pins: [],
     lists: {},
   };
 }

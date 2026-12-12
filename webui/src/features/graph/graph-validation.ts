@@ -1,5 +1,6 @@
 import { ACTION_SEMANTICS, type GeneratedActionSemantics } from './action-semantics.generated.js';
 import type { GraphDocument, GraphEdge, GraphNode, GraphPathStep } from './graph-model.js';
+import { takesAReturn, typesFit } from './graph-pins.js';
 
 /**
  * The browser-side counterpart of GraphValidator: same rules, same names. It is a UX gate; the
@@ -28,6 +29,8 @@ export const GraphProblemCode = {
   DataSourceOrder: 'DataSourceOrder',
   DataSourceUnnamed: 'DataSourceUnnamed',
   DataTypeMismatch: 'DataTypeMismatch',
+  DataPortMultiple: 'DataPortMultiple',
+  PinNotLinkable: 'PinNotLinkable',
 } as const;
 
 export type GraphProblemCodeValue = typeof GraphProblemCode[keyof typeof GraphProblemCode];
@@ -67,22 +70,10 @@ function unitBounds(unit: string | null): { min: number; max: number } {
   }
 }
 
-/** The shapes that are themselves written as a record, so a record result may flow into them. */
-const RECORD_SHAPES = new Set(['Point', 'Rect', 'WindowRule']);
-
 /**
- * A value may flow from a result to a parameter only when their shapes agree. A record is also
- * let into the three shapes that are themselves written as a record — a point, a rectangle and a
- * window rule — because whether one fits is only known from the fields it carries, and those are
- * read when the macro runs. The host's GraphValidator decides the same way.
+ * A value may flow from a result to a parameter only when their shapes agree; `typesFit` in
+ * graph-pins.ts holds the rule, the same one the host's GraphPins applies.
  */
-export function typesFit(returnType: string, shape: string): boolean {
-  return returnType === shape
-    || (returnType === 'Text' && shape === 'Choice')
-    || (returnType === 'Choice' && shape === 'Text')
-    || (returnType === 'Record' && RECORD_SHAPES.has(shape));
-}
-
 export function validateGraph(graph: GraphDocument): GraphProblem[] {
   const problems: GraphProblem[] = [];
   walk(graph, [], problems, []);
@@ -122,12 +113,27 @@ function walk(
   }
 
   const edgeIds = new Set<string>();
+  const fedParameters = new Set<string>();
   for (const edge of graph.edges) {
     if (edgeIds.has(edge.id)) {
       problems.push(problem(GraphProblemCode.DuplicateEdgeId, { edgeId: edge.id, detail: where(path), path }));
     }
 
     edgeIds.add(edge.id);
+    // A parameter has one source: a second link into it would leave which value arrives to chance.
+    if (edge.kind === DATA) {
+      const target = `${edge.to.node}\0${edge.to.port}`;
+      if (fedParameters.has(target)) {
+        problems.push(problem(GraphProblemCode.DataPortMultiple, {
+          edgeId: edge.id,
+          detail: `${edge.to.node} -> ${edge.to.port}`,
+          path,
+        }));
+      }
+
+      fedParameters.add(target);
+    }
+
     checkEdge(edge, byId, graph, problems, path);
   }
 
@@ -171,6 +177,7 @@ function checkNode(
   }
 
   checkHiddenAction(node, action, named, problems, path);
+  checkPins(node, action, problems, path);
 
   for (const parameter of action.parameters) {
     if (!parameter.required || parameter.conditional) {
@@ -208,6 +215,23 @@ function checkNode(
     }
 
     walk(child, [...path, { nodeId: node.id, list: name }], problems, list?.children ?? []);
+  }
+}
+
+/**
+ * A pin the node turned on has to be on a parameter some result of the catalogue could feed.
+ */
+function checkPins(
+  node: GraphNode,
+  action: GeneratedActionSemantics,
+  problems: GraphProblem[],
+  path: GraphPathStep[],
+): void {
+  for (const name of node.pins) {
+    const parameter = action.parameters.find((candidate) => candidate.name === name);
+    if (!parameter || !takesAReturn(parameter)) {
+      problems.push(problem(GraphProblemCode.PinNotLinkable, { nodeId: node.id, detail: name, path }));
+    }
   }
 }
 
@@ -354,7 +378,7 @@ function checkDataEdge(
     }));
   }
 
-  if (!typesFit(sourceReturn.type, targetParameter.shape)) {
+  if (!typesFit(sourceReturn.type, targetParameter)) {
     problems.push(problem(GraphProblemCode.DataTypeMismatch, {
       edgeId: edge.id,
       detail: `${sourceReturn.type} -> ${targetParameter.shape}`,

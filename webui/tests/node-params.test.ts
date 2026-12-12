@@ -18,9 +18,10 @@ function document(): GraphDocument {
         y: 0,
         params: { times: 2, intervalMs: 10 },
         meta: {},
+        pins: [],
         lists: {},
       },
-      { id: 'delay', type: 'control.delay', title: '', x: 100, y: 0, params: {}, meta: {}, lists: {} },
+      { id: 'delay', type: 'control.delay', title: '', x: 100, y: 0, params: {}, meta: {}, pins: [], lists: {} },
     ],
     edges: [
       { id: 'e1', kind: 'exec', from: { node: 'repeat', port: 'exec-out' }, to: { node: 'delay', port: 'exec-in' } },
@@ -69,7 +70,7 @@ describe('node parameter panel model', () => {
     const fields = parameterFields({
       ...document(),
       entry: 'act',
-      nodes: [{ id: 'act', type: 'window.activate', title: '', x: 0, y: 0, params: {}, meta: {}, lists: {} }],
+      nodes: [{ id: 'act', type: 'window.activate', title: '', x: 0, y: 0, params: {}, meta: {}, pins: [], lists: {} }],
     }, 'act');
 
     expect(fields.find((field) => field.name === 'window'))

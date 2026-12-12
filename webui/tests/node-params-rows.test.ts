@@ -5,7 +5,7 @@ import { parameterFields } from '../src/features/graph/node-params.js';
 function graph(type: string, params: Record<string, unknown> = {}): GraphDocument {
   return {
     entry: 'n1',
-    nodes: [{ id: 'n1', type, title: '', x: 0, y: 0, params, meta: {}, lists: {} }],
+    nodes: [{ id: 'n1', type, title: '', x: 0, y: 0, params, meta: {}, pins: [], lists: {} }],
     edges: [],
     groups: [],
     viewport: { tx: 0, ty: 0, zoom: 1 },

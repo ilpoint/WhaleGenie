@@ -18,7 +18,7 @@ import {
 import type { GraphDocument, GraphNode } from '../src/features/graph/graph-model.js';
 
 function node(id: string, type: string, lists: Record<string, GraphDocument> = {}): GraphNode {
-  return { id, type, title: '', x: 0, y: 0, params: {}, meta: {}, lists };
+  return { id, type, title: '', x: 0, y: 0, params: {}, meta: {}, pins: [], lists };
 }
 
 function list(nodes: GraphNode[]): GraphDocument {

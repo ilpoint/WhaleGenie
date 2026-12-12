@@ -452,6 +452,85 @@ public class GraphValidatorTests
         Assert.Equal("Number -> Point", problem.Detail);
     }
 
+    [Fact]
+    public void A_record_result_may_feed_a_region_parameter()
+    {
+        var graph = RecordInto("vision.findImage", "region", new JsonObject());
+
+        Assert.DoesNotContain(GraphProblemCode.DataTypeMismatch, Codes(graph));
+    }
+
+    [Fact]
+    public void A_record_result_into_another_row_table_is_still_a_mismatch()
+    {
+        var graph = RecordInto("vision.findImage", "images", new JsonObject());
+
+        var problem = Assert.Single(
+            GraphValidator.Validate(graph),
+            candidate => candidate.Code == GraphProblemCode.DataTypeMismatch);
+        Assert.Equal("Record -> Rows", problem.Detail);
+    }
+
+    [Fact]
+    public void A_pin_on_a_parameter_a_result_could_feed_is_accepted()
+    {
+        var graph = Graph("a");
+        var node = Sequence("a");
+        node.Pins.Add("label");
+        graph.Nodes.Add(node);
+
+        Assert.Empty(GraphValidator.Validate(graph));
+    }
+
+    [Fact]
+    public void A_pin_on_a_parameter_no_result_could_feed_is_reported()
+    {
+        var graph = Graph("a");
+        var node = Sequence("a");
+        node.Pins.Add("steps");
+        graph.Nodes.Add(node);
+
+        var problem = Assert.Single(
+            GraphValidator.Validate(graph),
+            candidate => candidate.Code == GraphProblemCode.PinNotLinkable);
+        Assert.Equal("a", problem.NodeId);
+        Assert.Equal("steps", problem.Detail);
+    }
+
+    [Fact]
+    public void A_pin_on_a_parameter_the_action_does_not_have_is_reported()
+    {
+        var graph = Graph("a");
+        var node = Sequence("a");
+        node.Pins.Add("nope");
+        graph.Nodes.Add(node);
+
+        Assert.Contains(GraphProblemCode.PinNotLinkable, Codes(graph));
+    }
+
+    [Fact]
+    public void Two_data_edges_into_one_parameter_are_reported_on_the_second_edge()
+    {
+        var graph = Graph("a");
+        graph.Nodes.Add(Encode("a"));
+        graph.Nodes.Add(Encode("b"));
+        graph.Nodes.Add(new GraphNode
+        {
+            Id = "c",
+            Type = "control.delay",
+            Parameters = new JsonObject { ["ms"] = 1 },
+        });
+        graph.Edges.Add(Exec("e1", "a", "c"));
+        graph.Edges.Add(Exec("e2", "b", "c"));
+        graph.Edges.Add(Data("d1", "a", "result:encoded", "c", "param:ms"));
+        graph.Edges.Add(Data("d2", "b", "result:encoded", "c", "param:ms"));
+
+        var problem = Assert.Single(
+            GraphValidator.Validate(graph),
+            candidate => candidate.Code == GraphProblemCode.DataPortMultiple);
+        Assert.Equal("d2", problem.EdgeId);
+    }
+
     /// <summary>
     /// A graph whose window.info hands its window record to one parameter of one action, with the
     /// rest of that action's required parameters written down.

@@ -35,7 +35,7 @@ function drag(type: string, call: SubflowCall | null = null): FakeTransfer {
 }
 
 const container: GraphNode = {
-  id: 'if1', type: 'control.if', title: '', x: 0, y: 0, params: { condition: 'true' }, meta: {}, lists: {},
+  id: 'if1', type: 'control.if', title: '', x: 0, y: 0, params: { condition: 'true' }, meta: {}, pins: [], lists: {},
 };
 
 function documentOf(nodes: GraphNode[]): GraphDocument {
@@ -52,7 +52,7 @@ function documentOf(nodes: GraphNode[]): GraphDocument {
 const atOrigin: PlaceOf = () => ({ x: 0, y: 0 });
 
 const dropped = (type: string): GraphNode => ({
-  id: '', type, title: '', x: 0, y: 0, params: {}, meta: {}, lists: {},
+  id: '', type, title: '', x: 0, y: 0, params: {}, meta: {}, pins: [], lists: {},
 });
 
 describe('graph drop', () => {

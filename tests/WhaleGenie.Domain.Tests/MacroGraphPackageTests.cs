@@ -46,6 +46,23 @@ public class MacroGraphPackageTests
     }
 
     [Fact]
+    public void A_node_keeps_the_pins_it_was_given_and_writes_none_it_was_not()
+    {
+        var graph = new MacroGraph { Entry = "a" };
+        var node = new GraphNode { Id = "a", Type = "control.delay" };
+        node.Pins.Add("ms");
+        graph.Nodes.Add(node);
+
+        var read = Assert.Single(GraphFile.Read(graph.ToJson()).Nodes);
+        Assert.Equal(["ms"], read.Pins);
+        Assert.True(read.ToJson().ContainsKey(GraphFields.Pins));
+
+        var bare = new GraphNode { Id = "b", Type = "control.delay" };
+        Assert.False(bare.ToJson().ContainsKey(GraphFields.Pins));
+        Assert.Empty(GraphNode.FromJson(bare.ToJson()).Pins);
+    }
+
+    [Fact]
     public void A_package_refuses_to_save_a_graph_the_validator_rejects()
     {
         var folder = Path.Combine(Path.GetTempPath(), "whalegenie-tests",

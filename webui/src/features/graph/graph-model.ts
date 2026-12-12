@@ -38,6 +38,8 @@ export interface GraphNode {
   y: number;
   params: Record<string, unknown>;
   meta: Record<string, unknown>;
+  /** Parameters that carry an input pin although the action does not give them one by default. */
+  pins: string[];
   lists: Record<string, GraphDocument>;
 }
 
@@ -109,6 +111,15 @@ function records(value: unknown, what: string): Record<string, unknown> {
   return object(value, what);
 }
 
+/** The names a list holds; a node that names none simply has no list. */
+function names(value: unknown, what: string): string[] {
+  if (value === undefined || value === null) {
+    return [];
+  }
+
+  return array(value, what).map((name, index) => string(name, `${what}[${index}]`));
+}
+
 export function parseGraph(value: unknown): GraphDocument {
   const root = object(value, 'graph');
   const nodes = array(root['nodes'] ?? [], 'graph.nodes').map(parseNode);
@@ -141,6 +152,7 @@ function parseNode(value: unknown): GraphNode {
     y: number(node['y'], 'node.y', 0),
     params: records(node['params'], 'node.params'),
     meta: records(node['meta'], 'node.meta'),
+    pins: names(node['pins'], 'node.pins'),
     lists,
   };
 }
@@ -218,6 +230,10 @@ function serializeNode(node: GraphNode): Record<string, unknown> {
 
   if (Object.keys(node.meta).length > 0) {
     result['meta'] = node.meta;
+  }
+
+  if (node.pins.length > 0) {
+    result['pins'] = node.pins;
   }
 
   const listNames = Object.keys(node.lists);

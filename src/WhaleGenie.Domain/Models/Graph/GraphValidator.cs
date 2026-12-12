@@ -39,6 +39,8 @@ public static class GraphProblemCode
     public const string DataSourceOrder = nameof(DataSourceOrder);
     public const string DataSourceUnnamed = nameof(DataSourceUnnamed);
     public const string DataTypeMismatch = nameof(DataTypeMismatch);
+    public const string DataPortMultiple = nameof(DataPortMultiple);
+    public const string PinNotLinkable = nameof(PinNotLinkable);
     public const string UnknownEdgeKind = nameof(UnknownEdgeKind);
     public const string NoIncomingExec = nameof(NoIncomingExec);
     public const string Cycle = nameof(Cycle);
@@ -90,6 +92,7 @@ public static class GraphValidator
         }
 
         var edgeIds = new HashSet<string>(StringComparer.Ordinal);
+        var fedParameters = new HashSet<string>(StringComparer.Ordinal);
         foreach (var edge in graph.Edges)
         {
             if (!edgeIds.Add(edge.Id))
@@ -99,6 +102,18 @@ public static class GraphValidator
                     Code = GraphProblemCode.DuplicateEdgeId,
                     EdgeId = edge.Id,
                     Detail = path,
+                });
+            }
+
+            // A parameter has one source: a second link into it would leave which value arrives to
+            // chance.
+            if (edge.Kind == GraphFields.Data && !fedParameters.Add(edge.To.Node + "\0" + edge.To.Port))
+            {
+                problems.Add(new GraphProblem
+                {
+                    Code = GraphProblemCode.DataPortMultiple,
+                    EdgeId = edge.Id,
+                    Detail = edge.To.Node + " -> " + edge.To.Port,
                 });
             }
 
@@ -173,6 +188,21 @@ public static class GraphValidator
                 NodeId = node.Id,
                 Detail = node.Type,
             });
+        }
+
+        // A pin the node turned on has to be on a parameter some result of the catalogue could feed.
+        foreach (var name in node.Pins)
+        {
+            var parameter = action.Parameter(name);
+            if (parameter is null || !GraphPins.TakesAReturn(parameter))
+            {
+                problems.Add(new GraphProblem
+                {
+                    Code = GraphProblemCode.PinNotLinkable,
+                    NodeId = node.Id,
+                    Detail = name,
+                });
+            }
         }
 
         foreach (var parameter in action.Parameters)
@@ -338,7 +368,7 @@ public static class GraphValidator
             });
         }
 
-        if (!Compatible(declaredResult.Type, declaredParameter.Shape))
+        if (!GraphPins.TypesFit(declaredResult.Type, declaredParameter))
         {
             problems.Add(new GraphProblem
             {
@@ -404,24 +434,9 @@ public static class GraphValidator
         => value?.GetValueKind() == JsonValueKind.String ? value.GetValue<string>() : null;
 
     /// <summary>
-    /// A value may flow from a result into a parameter only when their shapes agree. A record is
-    /// also let into the three shapes that are themselves written as a record — a point, a
-    /// rectangle and a window rule — because whether one fits is only known from the fields it
-    /// carries, and those are read by the step that receives the value when it runs: a record that
-    /// does not fit fails that step with the engine's own refusal.
+    /// A value may flow from a result into a parameter only when their shapes agree; GraphPins
+    /// holds the rule, the same one the browser's graph-pins.ts applies.
     /// </summary>
-    private static bool Compatible(ValueKind source, ActionValueShape target)
-    {
-        var left = source.ToString();
-        var right = target.ToString();
-        return string.Equals(left, right, StringComparison.Ordinal)
-            || (left == "Text" && right == "Choice")
-            || (left == "Choice" && right == "Text")
-            || (source is ValueKind.Record
-                && target is ActionValueShape.Point or ActionValueShape.Rect
-                    or ActionValueShape.WindowRule);
-    }
-
     private static void DetectCycle(
         MacroGraph graph,
         Dictionary<string, GraphNode> byId,

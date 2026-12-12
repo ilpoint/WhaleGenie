@@ -7,7 +7,7 @@ function document(entry: string): GraphDocument {
     entry,
     nodes: entry.length === 0
       ? []
-      : [{ id: entry, type: 'control.delay', title: '', x: 0, y: 0, params: {}, meta: {}, lists: {} }],
+      : [{ id: entry, type: 'control.delay', title: '', x: 0, y: 0, params: {}, meta: {}, pins: [], lists: {} }],
     edges: [],
     groups: [],
     viewport: { tx: 0, ty: 0, zoom: 1 },

@@ -44,4 +44,40 @@ describe('graph model', () => {
       edges: [{ id: 'e', kind: 'flow', from: { node: 'a', port: 'exec-out' }, to: { node: 'b', port: 'exec-in' } }],
     })).toThrow(GraphFormatError);
   });
+
+  it('reads the pins a node was given and writes them back', () => {
+    const graph = parseGraph({
+      entry: 'n1',
+      nodes: [{ id: 'n1', type: 'control.delay', pins: ['ms'] }],
+      edges: [],
+    });
+
+    expect(graph.nodes[0]?.pins).toEqual(['ms']);
+    expect(serializeGraph(graph)).toEqual({
+      entry: 'n1',
+      nodes: [{ id: 'n1', type: 'control.delay', x: 0, y: 0, pins: ['ms'] }],
+      edges: [],
+      viewport: { tx: 0, ty: 0, zoom: 1 },
+    });
+  });
+
+  it('gives a node that names no pins an empty list and writes none', () => {
+    const written = serializeGraph(parseGraph({
+      entry: 'n1',
+      nodes: [{ id: 'n1', type: 'control.delay' }],
+      edges: [],
+    })) as { nodes: unknown[] };
+
+    expect(parseGraph({ entry: 'n1', nodes: [{ id: 'n1', type: 'control.delay' }], edges: [] }).nodes[0]?.pins)
+      .toEqual([]);
+    expect(written.nodes[0]).toEqual({ id: 'n1', type: 'control.delay', x: 0, y: 0 });
+  });
+
+  it('rejects pins that are not a list of names instead of guessing', () => {
+    expect(() => parseGraph({
+      entry: 'n1',
+      nodes: [{ id: 'n1', type: 'control.delay', pins: [1] }],
+      edges: [],
+    })).toThrow(GraphFormatError);
+  });
 });

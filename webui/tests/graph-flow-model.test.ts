@@ -7,17 +7,17 @@ import {
   inputPorts,
   outputPorts,
   pinnedPorts,
-  takesAReturn,
   toFlow,
   type ActionFlowEdge,
   type ActionFlowNode,
   type FlowNode,
 } from '../src/features/graph/graph-flow-model.js';
 import type { GraphDocument, GraphEdge, GraphNode } from '../src/features/graph/graph-model.js';
+import { takesAReturn } from '../src/features/graph/graph-pins.js';
 import type { GraphTriggerSnapshot } from '../src/shared/bridge/generated/types.js';
 
 function node(id: string, type: string, params: Record<string, unknown> = {}): GraphNode {
-  return { id, type, title: '', x: 0, y: 0, params, meta: {}, lists: {} };
+  return { id, type, title: '', x: 0, y: 0, params, meta: {}, pins: [], lists: {} };
 }
 
 function emptyList(): GraphDocument {
@@ -251,9 +251,9 @@ describe('graph flow model', () => {
     // A row table and a child list are shapes no action returns: they are rows without a pin.
     const repeat = node('r', 'control.repeat', { times: 2, intervalMs: 10 });
     expect([...pinnedPorts(repeat, [])]).toEqual(['times', 'intervalMs']);
-    expect(takesAReturn('Steps')).toBe(false);
-    expect(takesAReturn('Rows')).toBe(false);
-    expect(takesAReturn('Date')).toBe(false);
+    expect(takesAReturn({ name: 'steps', shape: 'Steps', picker: null })).toBe(false);
+    expect(takesAReturn({ name: 'images', shape: 'Rows', picker: 'Image' })).toBe(false);
+    expect(takesAReturn({ name: 'date', shape: 'Date', picker: null })).toBe(false);
 
     // The three shapes that are themselves written as a record take one: actions return Record.
     expect([...pinnedPorts(node('m', 'input.mouseMove'), [])])
@@ -261,6 +261,10 @@ describe('graph flow model', () => {
     expect([...pinnedPorts(node('w', 'window.move'), [])])
       .toEqual(['window', 'x', 'y', 'width', 'height', 'rect']);
     expect([...pinnedPorts(node('p', 'process.waitFor'), [])]).toEqual(['window']);
+
+    // A region is a row table a record still fits, so it carries a pin like the shapes above.
+    expect(takesAReturn({ name: 'region', shape: 'Rows', picker: 'Region' })).toBe(true);
+    expect([...pinnedPorts(node('f', 'vision.findImage'), [])]).toContain('region');
   });
 
   it('shows a row without a pin, and keeps the pin an edge of the file already reads', () => {

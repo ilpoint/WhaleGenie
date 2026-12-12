@@ -83,7 +83,7 @@ function readCall(text: string): SubflowCall | null {
  * list wins. Any other point puts the node into the top level, where it was dropped.
  */
 export function dropTarget(document: GraphDocument, type: string, point: Place, placeOf: PlaceOf): DropPoint {
-  const child: GraphNode = { id: '', type, title: '', x: 0, y: 0, params: {}, meta: {}, lists: {} };
+  const child: GraphNode = { id: '', type, title: '', x: 0, y: 0, params: {}, meta: {}, pins: [], lists: {} };
   const found = search(document, [], point, placeOf, child);
   return found ?? { path: [], place: { x: Math.round(point.x), y: Math.round(point.y) } };
 }

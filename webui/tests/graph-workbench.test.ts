@@ -62,8 +62,8 @@ function graph(times = 2): GraphDocument {
   return {
     entry: 'repeat',
     nodes: [
-      { id: 'repeat', type: 'control.repeat', title: '', x: 0, y: 0, params: { times, intervalMs: 10 }, meta: {}, lists: {} },
-      { id: 'delay', type: 'control.delay', title: '', x: 120, y: 0, params: {}, meta: {}, lists: {} },
+      { id: 'repeat', type: 'control.repeat', title: '', x: 0, y: 0, params: { times, intervalMs: 10 }, meta: {}, pins: [], lists: {} },
+      { id: 'delay', type: 'control.delay', title: '', x: 120, y: 0, params: {}, meta: {}, pins: [], lists: {} },
     ],
     edges: [
       { id: 'e1', kind: 'exec', from: { node: 'repeat', port: 'exec-out' }, to: { node: 'delay', port: 'exec-in' } },
@@ -80,7 +80,7 @@ function container(): GraphDocument {
     nodes: [
       {
         id: 'if1', type: 'control.if', title: '', x: 0, y: 0,
-        params: { condition: 'true' }, meta: {}, lists: {},
+        params: { condition: 'true' }, meta: {}, pins: [], lists: {},
       },
     ],
     edges: [],
@@ -252,7 +252,7 @@ describe('graph workbench', () => {
     const workbench = new GraphWorkbench(canvas, graph());
     canvas.emit({
       ...graph(),
-      nodes: [{ id: 'x', type: 'missing.action', title: '', x: 0, y: 0, params: {}, meta: {}, lists: {} }],
+      nodes: [{ id: 'x', type: 'missing.action', title: '', x: 0, y: 0, params: {}, meta: {}, pins: [], lists: {} }],
       entry: 'x',
       edges: [],
     });
@@ -314,7 +314,7 @@ describe('graph workbench', () => {
     const canvas = new FakeCanvas();
     const workbench = new GraphWorkbench(canvas, {
       entry: 'a',
-      nodes: [{ id: 'a', type: 'control.delay', title: '', x: 240, y: 80, params: {}, meta: {}, lists: {} }],
+      nodes: [{ id: 'a', type: 'control.delay', title: '', x: 240, y: 80, params: {}, meta: {}, pins: [], lists: {} }],
       edges: [], groups: [], viewport: { tx: 0, ty: 0, zoom: 1 },
     });
 
@@ -798,8 +798,8 @@ describe('locate', () => {
   it('merges recorded nodes as one undo step, each with an id and a free spot of its own', () => {
     const workbench = new GraphWorkbench(new FakeCanvas(), container());
     const recorded = [
-      { id: 'r1', type: 'control.delay', title: '', x: 0, y: 0, params: { ms: 10 }, meta: {}, lists: {} },
-      { id: 'r2', type: 'control.delay', title: '', x: 0, y: 0, params: { ms: 20 }, meta: {}, lists: {} },
+      { id: 'r1', type: 'control.delay', title: '', x: 0, y: 0, params: { ms: 10 }, meta: {}, pins: [], lists: {} },
+      { id: 'r2', type: 'control.delay', title: '', x: 0, y: 0, params: { ms: 20 }, meta: {}, pins: [], lists: {} },
     ];
 
     expect(workbench.mergeNodes(recorded, THEN)).toBe(2);
@@ -828,7 +828,7 @@ describe('locate', () => {
 
   it('refuses a list the container does not declare', () => {
     const workbench = new GraphWorkbench(new FakeCanvas(), container());
-    const node = { id: 'r1', type: 'control.delay', title: '', x: 0, y: 0, params: {}, meta: {}, lists: {} };
+    const node = { id: 'r1', type: 'control.delay', title: '', x: 0, y: 0, params: {}, meta: {}, pins: [], lists: {} };
 
     expect(workbench.mergeNodes([node], [{ nodeId: 'if1', list: 'body' }])).toBeNull();
     expect(workbench.addNodeAt('control.delay', [{ nodeId: 'if1', list: 'body' }], { x: 0, y: 0 })).toBeNull();
