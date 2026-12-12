@@ -75,6 +75,74 @@ public class StepChecksTests
     }
 
     [Fact]
+    public void A_field_that_follows_two_settings_applies_only_where_both_say_so()
+    {
+        var facts = new ActionParameterSemantics
+        {
+            Name = "nearX",
+            Conditional = true,
+            AppliesWhen = "orderBy",
+            AppliesWhenValues = ["near"],
+            AppliesWhenAlso = "detectAlgorithm",
+            AppliesWhenAlsoValues = ["normed", "feature"],
+        };
+
+        Assert.True(StepChecks.Applies(facts, Step("vision.findImage",
+            Fields.Text("orderBy", "near"), Fields.Text("detectAlgorithm", "normed"))));
+        Assert.False(StepChecks.Applies(facts, Step("vision.findImage",
+            Fields.Text("orderBy", "reading"), Fields.Text("detectAlgorithm", "normed"))));
+        Assert.False(StepChecks.Applies(facts, Step("vision.findImage",
+            Fields.Text("orderBy", "near"), Fields.Text("detectAlgorithm", "template"))));
+        // A setting the step leaves out is the blank one, which no named answer matches.
+        Assert.False(StepChecks.Applies(facts, Step("vision.findImage", Fields.Text("orderBy", "near"))));
+    }
+
+    [Fact]
+    public void A_field_that_follows_anything_applies_only_while_the_control_holds_something()
+    {
+        var facts = new ActionParameterSemantics
+        {
+            Name = "matchIndex",
+            Conditional = true,
+            AppliesWhen = "pageSelector",
+            AppliesWhenValues = [ActionParameterSemantics.AnyValue],
+        };
+
+        Assert.False(StepChecks.Applies(facts, Step("browser.readText", Fields.Text("pageSelector", "  "))));
+        Assert.False(StepChecks.Applies(facts, Step("browser.readText")));
+        Assert.True(StepChecks.Applies(facts, Step("browser.readText", Fields.Text("pageSelector", "css=a"))));
+    }
+
+    [Fact]
+    public void A_field_that_names_no_answer_applies_to_every_one_and_an_unconditional_one_always_does()
+    {
+        var any = new ActionParameterSemantics { Name = "x", Conditional = true, AppliesWhen = "mode" };
+        var plain = new ActionParameterSemantics { Name = "x" };
+
+        Assert.True(StepChecks.Applies(any, Step("a", Fields.Text("mode", "anything"))));
+        Assert.True(StepChecks.Applies(any, Step("a")));
+        Assert.True(StepChecks.Applies(plain, Step("a")));
+    }
+
+    [Fact]
+    public void The_catalogue_says_when_the_fields_the_form_leaves_out_apply()
+    {
+        var matchIndex = ActionSemanticsCatalog.Find("browser.readText")!.Parameter("matchIndex")!;
+        Assert.True(matchIndex.Conditional);
+        Assert.Equal("pageSelector", matchIndex.AppliesWhen);
+        Assert.Equal([ActionParameterSemantics.AnyValue], matchIndex.AppliesWhenValues);
+
+        var nearX = ActionSemanticsCatalog.Find("vision.findImage")!.Parameter("nearX")!;
+        Assert.True(nearX.Conditional);
+        Assert.Equal("orderBy", nearX.AppliesWhen);
+        Assert.Equal("detectAlgorithm", nearX.AppliesWhenAlso);
+
+        var useCursor = ActionSemanticsCatalog.Find("input.mouseClick")!.Parameter("useCursor")!;
+        Assert.True(useCursor.Conditional);
+        Assert.Equal("inputMode", useCursor.AppliesWhen);
+    }
+
+    [Fact]
     public void A_background_input_field_does_not_require_a_window_in_front_mode()
     {
         StepChecks.ValidateAnswers(Step("input.keyPress",
