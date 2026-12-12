@@ -662,8 +662,9 @@ test('连线传入的参数在浮窗里只读并标出来源；确定不改，�
   const popup = page.locator('wg-action-editor');
   await card.dblclick();
   await expect(popup).toBeVisible();
-  await expect(popup.locator('.fed-line')).toHaveCount(1);
-  await expect(popup.locator('.fed-line .source')).toContainText('elapsed');
+  await expect(popup.locator('wg-action-sources .source-line[data-parameter="ms"]')).toHaveCount(1);
+  await expect(popup.locator('wg-action-sources .source-line[data-parameter="ms"] option:checked'))
+    .toContainText('elapsed');
   await expect(popup.locator('wg-action-page wg-action-field [data-parameter="ms"]')).toHaveCount(0);
 
   // Confirming a draft that changed nothing leaves the link and the node's own value as they were.
@@ -672,10 +673,10 @@ test('连线传入的参数在浮窗里只读并标出来源；确定不改，�
   expect(await dataEdges(page)).toHaveLength(1);
   expect((await readDocument(page)).nodes[1].params.ms).toBeUndefined();
 
-  // Dropping the link brings the field back, and what is typed there is what the node keeps.
+  // Choosing to type the value brings the field back, and what is typed there is what the node keeps.
   await card.dblclick();
   await expect(popup).toBeVisible();
-  await popup.locator('.fed-line button').click();
+  await popup.locator('wg-action-sources .source-line[data-parameter="ms"] select').selectOption('');
   const field = popup.locator('wg-action-page wg-action-field [data-parameter="ms"] input').first();
   await field.fill('250');
   await field.press('Tab');
@@ -684,6 +685,35 @@ test('连线传入的参数在浮窗里只读并标出来源；确定不改，�
 
   expect(await dataEdges(page)).toHaveLength(0);
   expect((await readDocument(page)).nodes[1].params.ms).toBe(250);
+});
+
+test('浮窗里打开输入引脚：节点记下它，卡片上出现引脚；再关掉就收回', async ({ page }) => {
+  await openEditor(page);
+  await addAction(page, 'control.delay');
+  const card = page.locator('.react-flow__node').first();
+  const popup = page.locator('wg-action-editor');
+  const pin = popup.locator('wg-action-sources .source-line[data-parameter="ms"] input[type="checkbox"]');
+  await expect(card.locator('.flow-handle.param')).toHaveCount(0);
+
+  await card.locator('.flow-node-title span[title]').dblclick();
+  await expect(popup).toBeVisible();
+  await expect(pin).not.toBeChecked();
+  await pin.check();
+  await popup.locator('fluent-button', { hasText: '保存步骤' }).click();
+  await expect(popup).toBeHidden();
+
+  expect((await readDocument(page)).nodes[0].pins).toEqual(['ms']);
+  await expect(card.locator('.flow-handle.param')).toHaveCount(1);
+
+  await card.locator('.flow-node-title span[title]').dblclick();
+  await expect(popup).toBeVisible();
+  await expect(pin).toBeChecked();
+  await pin.uncheck();
+  await popup.locator('fluent-button', { hasText: '保存步骤' }).click();
+  await expect(popup).toBeHidden();
+
+  expect((await readDocument(page)).nodes[0].pins).toEqual([]);
+  await expect(card.locator('.flow-handle.param')).toHaveCount(0);
 });
 
 test('新节点只带默认引脚：延时的毫秒数没有引脚，查找图片的区域和窗口有', async ({ page }) => {

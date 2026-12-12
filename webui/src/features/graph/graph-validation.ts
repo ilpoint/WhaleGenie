@@ -387,8 +387,8 @@ function checkDataEdge(
   }
 }
 
-/** Whether execution edges lead from one node to the other. */
-function runsBefore(graph: GraphDocument, from: string, to: string): boolean {
+/** Whether execution edges lead from one node to the other. The node form offers the same. */
+export function runsBefore(graph: GraphDocument, from: string, to: string): boolean {
   const seen = new Set<string>([from]);
   const queue = [from];
   while (queue.length > 0) {
@@ -410,8 +410,8 @@ function runsBefore(graph: GraphDocument, from: string, to: string): boolean {
   return false;
 }
 
-/** Whether the node's own return rows name where that result goes. */
-function namesResult(node: GraphNode, key: string): boolean {
+/** Whether the node's own return rows name where that result goes. The node form offers the same. */
+export function namesResult(node: GraphNode, key: string): boolean {
   const rows = node.params['returns'];
   if (!Array.isArray(rows)) {
     return false;

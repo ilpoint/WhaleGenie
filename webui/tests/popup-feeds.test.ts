@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { popup } from '../src/features/graph/popup/popup-store.js';
-import type { PopupFeed } from '../src/features/graph/popup/popup-types.js';
+import type { PopupDraft, PopupFeed } from '../src/features/graph/popup/popup-types.js';
 import { bridge, type BridgeApi } from '../src/shared/bridge/bridge.js';
 
 /**
- * The node form and the graph's data edges. The host's draft is a step and has no edges, so the
- * page tells the popup which parameters the graph feeds and which of them the person dropped.
+ * The node form and where a node's values come from. The host's draft is a step and has no edges
+ * and no pins, so the page tells the popup what the graph says — the links the node has, the pins
+ * it turned on, the results each parameter could take — and the popup hands the choices back.
  */
-const feeds: PopupFeed[] = [
-  { param: 'ms', from: { node: 'n1', port: 'result:elapsed' }, source: '等待条件' },
-  { param: 'note', from: { node: 'n1', port: 'result:text' }, source: '等待条件' },
-];
+const linked: PopupFeed = { param: 'ms', from: { node: 'n1', port: 'result:elapsed' }, source: '等待条件' };
+const other: PopupFeed = { param: 'note', from: { node: 'n1', port: 'result:text' }, source: '等待条件' };
+const choice: PopupFeed = { param: 'ms', from: { node: 'n3', port: 'result:took' }, source: '另一个' };
 
 const node = { id: 'n2', type: 'control.delay', params: { ms: 5 }, meta: {}, lists: {} };
 
@@ -28,58 +28,86 @@ bridge.connect({
       return null as T;
     }
 
-    return { open: true, canConfirm, page: 'base' } as unknown as T;
+    return { open: true, canConfirm, page: 'base', actionKey: 'control.delay' } as unknown as T;
   },
   on: () => () => {},
 } as unknown as BridgeApi);
 
-async function open(): Promise<void> {
-  await popup.action.openNode({ nodes: [node] }, 'n2', 'demo', feeds);
+function draft(feeds: PopupFeed[] = [linked, other], pins: string[] = []): PopupDraft {
+  return { feeds, pins, sources: { ms: [choice], note: [] } };
 }
 
-describe('the node form and the data edges into its node', () => {
+async function open(feeds?: PopupFeed[], pins?: string[]): Promise<void> {
+  await popup.action.openNode({ nodes: [node] }, 'n2', 'demo', draft(feeds, pins));
+}
+
+describe('the node form and where the values come from', () => {
   beforeEach(() => {
     calls.length = 0;
     canConfirm = true;
   });
 
-  it('opens a draft with the parameters the graph feeds', async () => {
-    await open();
+  it('opens a draft with the links, the pins and the choices the graph gives', async () => {
+    await open([linked], ['note']);
 
     expect(calls[0]?.method).toBe('editor.actionOpen');
-    expect(popup.get().feeds).toEqual(feeds);
-    expect(popup.get().cut).toEqual([]);
+    expect(popup.get().opened).toEqual(['ms']);
+    expect(popup.get().feeds).toEqual([linked]);
+    expect(popup.get().pins).toEqual(['note']);
+    expect(popup.get().sources['ms']).toEqual([choice]);
   });
 
-  it('moves a parameter from the feeds to the cut when its link is dropped, once', async () => {
+  it('replaces the link of a parameter when another source is chosen', async () => {
+    await open();
+
+    popup.action.setSource('ms', choice);
+
+    expect(popup.get().feeds).toEqual([choice, other]);
+  });
+
+  it('takes the link away when the value is typed here again', async () => {
     await open();
 
     popup.action.cutFeed('ms');
-    popup.action.cutFeed('ms');
 
-    expect(popup.get().cut).toEqual(['ms']);
+    expect(popup.get().feeds).toEqual([other]);
   });
 
-  it('confirms with the links that survived and the parameters that were cut', async () => {
+  it('turns a pin on, and off again with the link it held', async () => {
+    await open([]);
+
+    popup.action.setPin('ms', true);
+    popup.action.setSource('ms', choice);
+    expect(popup.get().pins).toEqual(['ms']);
+
+    popup.action.setPin('ms', false);
+    expect(popup.get().pins).toEqual([]);
+    expect(popup.get().feeds).toEqual([]);
+  });
+
+  it('confirms with the links that survived, the ones cut and the pins', async () => {
     await open();
     popup.action.cutFeed('ms');
+    popup.action.setPin('note', true);
 
     const result = await popup.action.confirmAction();
 
     expect(result?.node).toEqual(node);
-    expect(result?.feeds).toEqual([feeds[1]]);
+    expect(result?.feeds).toEqual([{ param: 'note', from: other.from }]);
     expect(result?.cut).toEqual(['ms']);
+    expect(result?.pins).toEqual(['note']);
     expect(popup.get().actionForm).toBeNull();
     expect(popup.get().feeds).toEqual([]);
-    expect(popup.get().cut).toEqual([]);
+    expect(popup.get().pins).toEqual([]);
   });
 
-  it('confirms with every link when none was dropped', async () => {
-    await open();
+  it('confirms a link chosen in the draft and no cut for it', async () => {
+    await open([other]);
 
+    popup.action.setSource('ms', choice);
     const result = await popup.action.confirmAction();
 
-    expect(result?.feeds).toEqual(feeds);
+    expect(result?.feeds).toEqual([{ param: 'note', from: other.from }, { param: 'ms', from: choice.from }]);
     expect(result?.cut).toEqual([]);
   });
 
@@ -90,25 +118,27 @@ describe('the node form and the data edges into its node', () => {
 
     expect(await popup.action.confirmAction()).toBeNull();
     expect(calls.some((call) => call.method === 'editor.actionConfirm')).toBe(false);
-    expect(popup.get().cut).toEqual(['ms']);
+    expect(popup.get().feeds).toEqual([other]);
   });
 
-  it('forgets the links of a draft that is dropped', async () => {
+  it('forgets the choices of a draft that is dropped', async () => {
     await open();
     popup.action.cutFeed('ms');
 
     await popup.action.cancelAction();
 
     expect(popup.get().feeds).toEqual([]);
-    expect(popup.get().cut).toEqual([]);
+    expect(popup.get().pins).toEqual([]);
+    expect(popup.get().opened).toEqual([]);
   });
 
-  it('opens a new step with nothing fed', async () => {
+  it('opens a new step with nothing linked and nothing pinned', async () => {
     await open();
 
     await popup.action.openAction('control.note');
 
     expect(popup.get().feeds).toEqual([]);
-    expect(popup.get().cut).toEqual([]);
+    expect(popup.get().pins).toEqual([]);
+    expect(popup.get().sources).toEqual({});
   });
 });

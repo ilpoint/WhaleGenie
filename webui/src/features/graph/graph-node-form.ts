@@ -17,6 +17,7 @@ export interface NodeFormFeed {
  * What a confirmed node form carries; the node's own id, type, title and place are the page's.
  * `feeds` names every parameter that still takes its value from an upstream return value and
  * `cut` every one the person disconnected. An edge into a parameter neither names is left alone.
+ * `pins` is the node's own list of parameters it turns an input pin on for.
  */
 export interface NodeFormPatch {
   node: {
@@ -26,6 +27,7 @@ export interface NodeFormPatch {
   };
   feeds?: readonly NodeFormFeed[];
   cut?: readonly string[];
+  pins?: readonly string[];
 }
 
 const PARAM = 'param:';
@@ -54,9 +56,10 @@ export function feedsOf(list: GraphDocument, nodeId: string): NodeFormFeed[] {
 
 /**
  * The document with one node's form written back. `params`, `meta` and `lists` are replaced as a
- * whole; the node's id, type, title and place are left as the page had them. A parameter a feed
- * names keeps the value the node itself holds: the form shows no field for it, and at run time
- * the edge rather than the node says what it is. A node the document does not hold is untouched.
+ * whole and `pins` with the list the form gives; the node's id, type, title and place are left as
+ * the page had them. A parameter a feed names keeps the value the node itself holds: the form
+ * shows no field for it, and at run time the edge rather than the node says what it is. A node
+ * the document does not hold is untouched.
  */
 export function applyNodeForm(document: GraphDocument, nodeId: string, form: NodeFormPatch): GraphDocument {
   const before = document.nodes.find((node) => node.id === nodeId);
@@ -76,7 +79,8 @@ export function applyNodeForm(document: GraphDocument, nodeId: string, form: Nod
 
   const meta = structuredClone(form.node.meta ?? {});
   const lists = formLists(form.node.lists);
-  const nodes = document.nodes.map((node) => (node.id === nodeId ? { ...node, params, meta, lists } : node));
+  const pins = form.pins ? [...form.pins] : before.pins;
+  const nodes = document.nodes.map((node) => (node.id === nodeId ? { ...node, params, meta, pins, lists } : node));
   return { ...document, nodes, edges: rewriteFeeds(document.edges, nodeId, feeds, form.cut ?? []) };
 }
 

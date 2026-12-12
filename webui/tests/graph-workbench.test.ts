@@ -338,12 +338,14 @@ function fedGraph(): GraphDocument {
 
 /** What the host answers when a node form is confirmed: the whole node as the form leaves it. */
 function confirmed(id: string, over: Partial<GraphNodeFormResult['node']> = {},
-  feeds: GraphNodeFormResult['feeds'] = [], cut: GraphNodeFormResult['cut'] = []): GraphNodeFormResult {
+  feeds: GraphNodeFormResult['feeds'] = [], cut: GraphNodeFormResult['cut'] = [],
+  pins: GraphNodeFormResult['pins'] = []): GraphNodeFormResult {
   return {
     isNew: false,
     node: { id, type: 'control.delay', params: {}, meta: {}, lists: {}, ...over },
     feeds,
     cut,
+    pins,
   };
 }
 

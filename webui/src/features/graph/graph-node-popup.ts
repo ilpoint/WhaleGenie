@@ -1,20 +1,11 @@
 import type { ReactiveControllerHost } from 'lit';
 import { StoreController } from '../../shared/lit/store-controller.js';
-import { serializeGraph, type GraphDocument } from './graph-model.js';
+import { displayName, sourcesOf } from './graph-feeds.js';
+import { serializeGraph } from './graph-model.js';
 import { feedsOf } from './graph-node-form.js';
 import type { GraphWorkbench } from './graph-workbench.js';
 import { popup } from './popup/popup-store.js';
-import type { GraphNodeFormResult, PopupFeed } from './popup/popup-types.js';
-
-/** What the popup calls the node a fed value comes from: its own title, else its action's name. */
-function sourceName(list: GraphDocument, nodeId: string, nameOf: (type: string) => string): string {
-  const node = list.nodes.find((candidate) => candidate.id === nodeId);
-  if (!node) {
-    return nodeId;
-  }
-
-  return node.title.length > 0 ? node.title : nameOf(node.type);
-}
+import type { GraphNodeFormResult, PopupDraft } from './popup/popup-types.js';
 
 /**
  * The page's end of the node form. The popup keeps the draft and never touches a document: this
@@ -48,8 +39,9 @@ export class NodePopup {
 
   /**
    * Opens the draft of the node a canvas id stands for. The host reads the subgraph the node lives
-   * in and the node's own id in it; an id the macro no longer holds opens nothing. The data edges
-   * into the node go along, so the form can show which parameters they feed instead of a field.
+   * in and the node's own id in it; an id the macro no longer holds opens nothing. What the graph
+   * says about where the node's values come from goes along: the links it already has, the pins it
+   * turned on and the upstream results each parameter could take.
    */
   open(workbench: GraphWorkbench, flowId: string, macro: string, nameOf: (type: string) => string): void {
     const found = workbench.locate(flowId);
@@ -58,11 +50,16 @@ export class NodePopup {
     }
 
     this.openedId = flowId;
-    const feeds: PopupFeed[] = feedsOf(found.list, found.node.id).map((feed) => ({
-      ...feed,
-      source: sourceName(found.list, feed.from.node, nameOf),
-    }));
-    void popup.action.openNode(serializeGraph(found.list), found.node.id, macro, feeds);
+    const draft: PopupDraft = {
+      feeds: feedsOf(found.list, found.node.id).map((feed) => ({
+        ...feed,
+        source: displayName(
+          found.list.nodes.find((candidate) => candidate.id === feed.from.node) ?? found.node, nameOf),
+      })),
+      pins: [...found.node.pins],
+      sources: sourcesOf(found.list, found.node, nameOf),
+    };
+    void popup.action.openNode(serializeGraph(found.list), found.node.id, macro, draft);
 
     // The condition editor lists the host's shared tables, which a draft does not carry. One ask
     // for the page is enough, and it goes behind the open so a slow table never holds the form back.

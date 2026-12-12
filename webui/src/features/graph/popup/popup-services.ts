@@ -12,8 +12,12 @@ import type {
   EditorValueSnapshot,
   EditorWindowPreview,
   GraphNodeFormResult,
+  PopupDraft,
   PopupFeed,
 } from './popup-types.js';
+
+/** A new step has no links, no pins and nothing upstream of it yet. */
+const EMPTY_DRAFT: PopupDraft = { feeds: [], pins: [], sources: {} };
 
 /**
  * The action command family of the node form. The host owns the draft; every edit comes back as
@@ -24,16 +28,17 @@ export class PopupActionService {
 
   /**
    * Opens one node's draft; the graph JSON is what the host turns into a temporary document.
-   * `feeds` are the parameters the graph's data edges hand in: the form shows no field for them.
+   * `draft` is what the graph says about where the node's values come from: the links it has, the
+   * pins it turned on and the upstream results each parameter could take.
    */
-  openNode(graph: unknown, nodeId: string, macro?: string, feeds: readonly PopupFeed[] = []): Promise<boolean> {
-    this.core.beginDraft(feeds);
+  openNode(graph: unknown, nodeId: string, macro?: string, draft: PopupDraft = EMPTY_DRAFT): Promise<boolean> {
+    this.core.beginDraft(draft);
     return this.core.formCall('editor.actionOpen', { graph, nodeId, macro });
   }
 
   /** Opens a draft for a new node inside a subgraph. */
   openAction(type: string, target: { parentId?: string; list?: string } = {}): Promise<boolean> {
-    this.core.beginDraft([]);
+    this.core.beginDraft(EMPTY_DRAFT);
     return this.core.formCall('editor.actionOpen', { type, ...target });
   }
 
@@ -42,10 +47,36 @@ export class PopupActionService {
    * confirming writes what the person types there instead of the upstream result.
    */
   cutFeed(param: string): void {
-    if (!this.core.state.cut.includes(param)) {
-      this.core.state.cut.push(param);
-      this.core.notify();
+    this.setSource(param, null);
+  }
+
+  /** Chooses where a parameter's value comes from: an upstream result, or nothing for typing it here. */
+  setSource(param: string, feed: PopupFeed | null): void {
+    const state = this.core.state;
+    const at = state.feeds.findIndex((item) => item.param === param);
+    const feeds = state.feeds.filter((item) => item.param !== param);
+    if (feed) {
+      // A parameter keeps its place among the links: another source replaces the one it had.
+      feeds.splice(at < 0 ? feeds.length : at, 0, feed);
     }
+
+    state.feeds = feeds;
+    this.core.notify();
+  }
+
+  /** Turns the input pin of a parameter on or off; a pin turned off takes its link with it. */
+  setPin(param: string, on: boolean): void {
+    const state = this.core.state;
+    const pins = new Set(state.pins);
+    if (on) {
+      pins.add(param);
+    } else {
+      pins.delete(param);
+      state.feeds = state.feeds.filter((feed) => feed.param !== param);
+    }
+
+    state.pins = [...pins];
+    this.core.notify();
   }
 
   async setActionPage(page: string): Promise<void> {
@@ -59,17 +90,18 @@ export class PopupActionService {
     }
 
     try {
-      const answer = await this.core.request<Omit<GraphNodeFormResult, 'cut'>>('editor.actionConfirm');
+      const answer = await this.core.request<Omit<GraphNodeFormResult, 'cut' | 'pins'>>('editor.actionConfirm');
       if (!isAnswer(answer)) {
         return this.fail(new Error('editor.actionConfirm answered nothing'));
       }
 
-      // The host's step holds no edges, so the page says which links survived the draft.
-      const { feeds, cut } = this.core.state;
+      // The host's step holds no edges and no pins, so the page says which survived the draft.
+      const { opened, feeds, pins } = this.core.state;
       const result: GraphNodeFormResult = {
         ...answer,
-        feeds: feeds.filter((feed) => !cut.includes(feed.param)),
-        cut: [...cut],
+        feeds: feeds.map(({ param, from }) => ({ param, from })),
+        cut: opened.filter((param) => !feeds.some((feed) => feed.param === param)),
+        pins: [...pins],
       };
       this.core.state.actionForm = null;
       this.core.state.actionError = '';

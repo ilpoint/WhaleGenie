@@ -79,10 +79,21 @@ export interface PopupFeed extends GraphNodeFormFeed {
   source: string;
 }
 
+/** What the graph says about where a node's values come from when its form opens. */
+export interface PopupDraft {
+  /** The links the document already has into the node. */
+  feeds: PopupFeed[];
+  /** The parameters the node turned an input pin on for. */
+  pins: string[];
+  /** The upstream results each parameter could take, by parameter name. */
+  sources: Record<string, PopupFeed[]>;
+}
+
 /**
  * What `editor.actionConfirm` answers with. The popup does not touch any document: the page
- * replaces the node's params, meta and lists, then rewrites the data edges from `feeds` and `cut`.
- * `feeds` and `cut` are the page's own reading of the draft: the host's step has no edges.
+ * replaces the node's params, meta and lists, then rewrites the data edges from `feeds` and `cut`
+ * and the node's pins from `pins`. Those three are the page's own reading of the draft: the
+ * host's step has no edges and no pins.
  */
 export interface GraphNodeFormResult {
   isNew: boolean;
@@ -90,4 +101,6 @@ export interface GraphNodeFormResult {
   feeds: GraphNodeFormFeed[];
   /** The parameters the person disconnected from their upstream node while the draft was open. */
   cut: string[];
+  /** The parameters the node turns an input pin on for after this draft. */
+  pins: string[];
 }

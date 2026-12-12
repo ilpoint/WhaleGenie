@@ -118,7 +118,8 @@ public sealed class GraphNode
 
     /// <summary>
     /// Parameters that carry an input pin although the action does not give them one by default.
-    /// A data edge into a parameter is itself a pin, so this only holds the ones without an edge.
+    /// A data edge into a parameter is itself a pin; a name kept here for a parameter that also
+    /// has an edge is harmless, and keeps the pin when the edge is taken away.
     /// </summary>
     public List<string> Pins { get; } = [];
 

@@ -203,12 +203,36 @@ describe('applyNodeForm', () => {
   it('writes a form that changed nothing back as the same document', () => {
     const before = graph();
     const sink = before.nodes[2] as GraphNode;
+    sink.pins = ['ms'];
 
     const written = applyNodeForm(before, 'sink', {
       node: { params: sink.params, meta: sink.meta, lists: sink.lists },
       feeds: feedsOf(before, 'sink'),
+      pins: sink.pins,
     });
 
     expect(written).toEqual(before);
+  });
+
+  it('writes the pins the form gives', () => {
+    const written = applyNodeForm(graph(), 'sink', {
+      node: { params: { dataText: 'old', ms: 5 } },
+      feeds: feedsOf(graph(), 'sink'),
+      pins: ['ms'],
+    });
+
+    expect(written.nodes[2]?.pins).toEqual(['ms']);
+  });
+
+  it('keeps the pins the node had when the form gives none', () => {
+    const before = graph();
+    (before.nodes[2] as GraphNode).pins = ['ms'];
+
+    const written = applyNodeForm(before, 'sink', {
+      node: { params: { dataText: 'old', ms: 5 } },
+      feeds: feedsOf(before, 'sink'),
+    });
+
+    expect(written.nodes[2]?.pins).toEqual(['ms']);
   });
 });

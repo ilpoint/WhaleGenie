@@ -5,11 +5,12 @@ import { popup as editor } from './popup-store.js';
 import { StoreController } from '../../../shared/lit/store-controller.js';
 import { WindowEventController } from '../../../shared/lit/window-event-controller.js';
 import { PointerDrag } from '../../../shared/input/pointer-drag.js';
-import type { EditorActionField, EditorActionRow, EditorCallArgument, GraphNodeFormResult } from './popup-types.js';
+import type { EditorActionField, EditorCallArgument, GraphNodeFormResult } from './popup-types.js';
 import { editorBase } from '../../../shared/styles/editor-base.js';
 import { renderActionDialogHeader } from './action-dialog-header.js';
 import './action-trial-look.js';
 import './action-page.js';
+import './action-sources.js';
 import './value-field.js';
 import './action-exec.js';
 import './action-other.js';
@@ -55,9 +56,6 @@ export class WgActionEditor extends LitElement {
     .banner.problem { color: var(--colorStatusDangerForeground1); background: var(--colorStatusDangerBackground1); border: var(--strokeWidthThin) solid var(--colorStatusDangerBorder1); }
     .block { display: grid; gap: 3px; }
     .block > span { color: var(--colorNeutralForeground2); font-size: var(--fontSizeBase200); }
-    .fed-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: var(--spacingHorizontalS); align-items: center; }
-    .fed-line .name { color: var(--colorNeutralForeground1); font-size: var(--fontSizeBase200); }
-    .fed-line .source { color: var(--colorNeutralForeground2); font-size: var(--fontSizeBase200); overflow-wrap: anywhere; }
     .note { margin: 0; color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase100); }
     .summary { padding: var(--spacingVerticalS) var(--spacingHorizontalS); border: var(--strokeWidthThin) solid var(--colorNeutralStroke2); border-radius: var(--borderRadiusMedium); background: var(--colorNeutralBackground2); color: var(--colorNeutralForeground2); font-size: var(--fontSizeBase200); }
     .call { display: grid; gap: 3px; }
@@ -304,45 +302,15 @@ export class WgActionEditor extends LitElement {
 
     const rows = page === 'advanced' ? form.advancedRows : form.rows;
     return html`
-      ${this.renderFed(rows)}
+      <wg-action-sources .rows=${rows}></wg-action-sources>
       <wg-action-page .rows=${rows} .locked=${this.locked()}></wg-action-page>
       ${page === 'base' ? this.renderBase(form) : nothing}
     `;
   }
 
-  /** The parameters the graph's data edges still feed: the form shows no field for them. */
+  /** The parameters whose value a node before this one hands in: the form shows no field for them. */
   private locked(): ReadonlySet<string> {
-    const { feeds, cut } = editor.get();
-    return new Set(feeds.filter((feed) => !cut.includes(feed.param)).map((feed) => feed.param));
-  }
-
-  /**
-   * The parameters of this page whose value a node before this one hands in. They are named with
-   * where the value comes from and a way to drop the link; the form's own field takes over then.
-   */
-  private renderFed(rows: readonly EditorActionRow[]): TemplateResult | typeof nothing {
-    const { feeds, cut } = editor.get();
-    const labels = new Map(rows.flatMap((row) => row.cells.map((cell) => [cell.name, cell.label] as const)));
-    const fed = feeds.filter((feed) => !cut.includes(feed.param) && labels.has(feed.param));
-    if (fed.length === 0) {
-      return nothing;
-    }
-
-    return html`
-      <section class="sections surface-card">
-        <h3>${t('Graph.Popup.FedTitle')}</h3>
-        <p class="note">${t('Graph.Popup.FedHint')}</p>
-        ${fed.map((feed) => html`
-          <div class="fed-line">
-            <span class="name">${labels.get(feed.param)}</span>
-            <span class="source">${t('Graph.Popup.FedFrom')
-              .replace('{0}', feed.source)
-              .replace('{1}', feed.from.port.replace(/^result:/, ''))}</span>
-            <button class="chip" type="button"
-              @click=${() => editor.action.cutFeed(feed.param)}>${t('Graph.Popup.FedCut')}</button>
-          </div>`)}
-      </section>
-    `;
+    return new Set(editor.get().feeds.map((feed) => feed.param));
   }
 
   private callArgumentField(argument: EditorCallArgument): EditorActionField {

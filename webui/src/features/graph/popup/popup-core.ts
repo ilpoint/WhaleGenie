@@ -7,6 +7,7 @@ import type {
   EditorCatalogue,
   EditorTrialResult,
   EditorValueSnapshot,
+  PopupDraft,
   PopupFeed,
 } from './popup-types.js';
 
@@ -19,10 +20,14 @@ export interface PopupState {
   valueEditor: EditorValueSnapshot | null;
   valueError: string;
   catalogue: EditorCatalogue | null;
-  /** The parameters the graph's data edges feed into the node being edited. */
+  /** The parameters the document's data edges fed into the node when its draft opened. */
+  opened: string[];
+  /** Where each parameter's value comes from in this draft: the document's links and the chosen ones. */
   feeds: PopupFeed[];
-  /** The fed parameters the person disconnected during this draft. */
-  cut: string[];
+  /** The parameters the node turns an input pin on for in this draft. */
+  pins: string[];
+  /** The upstream results each parameter could take, by parameter name. */
+  sources: Record<string, PopupFeed[]>;
 }
 
 /** A method the host has not registered yet answers nothing; that is a failed command, not a crash. */
@@ -47,8 +52,10 @@ export class PopupCore {
     valueEditor: null,
     valueError: '',
     catalogue: null,
+    opened: [],
     feeds: [],
-    cut: [],
+    pins: [],
+    sources: {},
   };
 
   private readonly listeners = new Set<() => void>();
@@ -67,16 +74,20 @@ export class PopupCore {
     }
   }
 
-  /** A draft starts with the parameters the graph feeds and none of them cut. */
-  beginDraft(feeds: readonly PopupFeed[]): void {
-    this.state.feeds = [...feeds];
-    this.state.cut = [];
+  /** A draft starts from what the graph says about the node: its links, its pins, its choices. */
+  beginDraft(draft: PopupDraft): void {
+    this.state.opened = draft.feeds.map((feed) => feed.param);
+    this.state.feeds = [...draft.feeds];
+    this.state.pins = [...draft.pins];
+    this.state.sources = { ...draft.sources };
   }
 
   /** A draft is over, confirmed or dropped: none of its links may colour the next one. */
   endDraft(): void {
+    this.state.opened = [];
     this.state.feeds = [];
-    this.state.cut = [];
+    this.state.pins = [];
+    this.state.sources = {};
   }
 
   /** Appends one bridge request to the queue and returns its answer. */
