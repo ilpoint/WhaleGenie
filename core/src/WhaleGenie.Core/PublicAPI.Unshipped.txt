@@ -34,6 +34,11 @@ WhaleGenie.Core.Execution.ActionParameterSemantics.AppliesWhen.get -> string!
 WhaleGenie.Core.Execution.ActionParameterSemantics.AppliesWhenValues.get -> System.Collections.Generic.IReadOnlyList<string!>!
 WhaleGenie.Core.Execution.ActionParameterSemantics.AppliesWhen.init -> void
 WhaleGenie.Core.Execution.ActionParameterSemantics.AppliesWhenValues.init -> void
+WhaleGenie.Core.Execution.ActionParameterSemantics.AppliesWhenAlso.get -> string!
+WhaleGenie.Core.Execution.ActionParameterSemantics.AppliesWhenAlsoValues.get -> System.Collections.Generic.IReadOnlyList<string!>!
+WhaleGenie.Core.Execution.ActionParameterSemantics.AppliesWhenAlso.init -> void
+WhaleGenie.Core.Execution.ActionParameterSemantics.AppliesWhenAlsoValues.init -> void
+const WhaleGenie.Core.Execution.ActionParameterSemantics.AnyValue = "*" -> string!
 WhaleGenie.Core.Execution.ActionSemantics.TimeoutFallbackMs.get -> int
 WhaleGenie.Core.Execution.ActionSemantics.TimeoutFallbackMs.init -> void
 WhaleGenie.Core.Devices.IFileDevice.Copy(string! from, string! to, System.Threading.CancellationToken token) -> void
