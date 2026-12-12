@@ -41,6 +41,7 @@
 | 浮窗的参数来源：被喂养的参数只读并标来源、断开、换来源、输入引脚开关、一次撤销 | `popup-feeds.test.ts`、`action-sources.test.ts`、`graph-feeds.test.ts`、`graph-node-form.test.ts`、`graph-workbench.test.ts`、`GraphNodeFormBridgeTests` |
 | MCP 补丁与画布同一资格规则、`pins` 写入、预览列出引脚变化 | `McpGraphPatchesTests`、`McpDraftRulesTests` |
 | 新建节点按目录默认值预填（数字、开关、选项、步骤超时；文本留给浮窗） | `graph-defaults.test.ts`、`graph-workbench.test.ts`、e2e |
+| 必填参数只在适用时才算缺（页面与宿主同一规则）；展示文件与目录的适用条件逐条对账 | `graph-applicability.test.ts`、`GraphApplicabilityTests` |
 | 新节点与相邻节点留空隙 | `graph-workbench.test.ts` |
 | 容器子步骤嵌套：画布形状、往返、落点；控制器按画布标识操作 | `graph-flow-model.test.ts`、`graph-flow-nest.test.ts`、`graph-workbench.test.ts` |
 | 检视器：变量中心、设置三页签、接口声明的窄栏布局；宿主桥的读取、写入、改名与拒绝 | `graph-inspector.test.ts`、`GraphInspectorBridgeTests` |
@@ -193,10 +194,20 @@
 
 控制台无错误。验证用的工作流没有保存，应用已关闭。
 
-过程中确认了一处与默认值无关的既有口径差：旧浮窗按展示覆盖文件（`ActionDisplay.json`）隐藏「不适用」的参数，
-保存时不写回它们；页面校验只读语义目录，仍把其中 47 个必填参数当必填。例如 `browser.readText` 的 `matchIndex`
-只在 `pageSelector` 有值时适用，浮窗保存后节点被报 `MissingParameter`。修它要先定「适用条件」以哪一份为准，
-留给后续决定。
+过程中发现一处与默认值无关的口径差（旧浮窗隐藏「不适用」的必填参数、保存时不写回，页面校验却报缺），
+已按 [ADR 0009](../adr/0009-parameter-applicability.md) 修掉，见下节。
+
+### 必填口径统一的真机结果（2026-12-12）
+
+应用重新构建后经 CDP 在真实桌面走通（新建工作流 → 加「读取网页文本」和「查找图片」）：
+
+| 步骤 | 结果 |
+| --- | --- |
+| 加两个节点 | 问题列表：`NoIncomingExec`（第二个节点没有执行入口）、`MissingParameter:images`（查找图片缺图片文件） |
+| 打开「读取网页文本」的浮窗，直接保存 | 节点参数 `readWhat` 为 `text`，`matchIndex` 被浮窗省掉；问题列表里没有 `MissingParameter:matchIndex`（修之前必报） |
+| 打开「查找图片」的浮窗 | 浮窗提示「还缺：图片文件」，保存按钮不可用；节点保持原样 |
+
+控制台无错误。验证用的工作流没有保存，应用已关闭。
 
 ### 容器子步骤嵌套显示的真机结果（2026-12-11）
 

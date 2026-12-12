@@ -207,7 +207,7 @@ public static class GraphValidator
 
         foreach (var parameter in action.Parameters)
         {
-            if (!parameter.Required || parameter.Conditional)
+            if (!parameter.Required || !GraphApplicability.Applies(parameter, node))
             {
                 continue;
             }

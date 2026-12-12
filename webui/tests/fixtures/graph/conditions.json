@@ -1,0 +1,24 @@
+{
+  "cases": [
+    { "action": "browser.readText", "parameter": "matchIndex", "controls": { "pageSelector": "" }, "applies": false },
+    { "action": "browser.readText", "parameter": "matchIndex", "controls": {}, "applies": false },
+    { "action": "browser.readText", "parameter": "matchIndex", "controls": { "pageSelector": "css=a" }, "applies": true },
+    { "action": "vision.findImage", "parameter": "nearX", "controls": { "orderBy": "near", "detectAlgorithm": "normed" }, "applies": true },
+    { "action": "vision.findImage", "parameter": "nearX", "controls": { "orderBy": "reading", "detectAlgorithm": "normed" }, "applies": false },
+    { "action": "vision.findImage", "parameter": "nearX", "controls": { "orderBy": "near", "detectAlgorithm": "template" }, "applies": false },
+    { "action": "vision.findImage", "parameter": "nearX", "controls": { "orderBy": "near" }, "applies": false },
+    { "action": "input.mouseClick", "parameter": "useCursor", "controls": { "inputMode": "foreground" }, "applies": true },
+    { "action": "input.mouseClick", "parameter": "useCursor", "controls": { "inputMode": "FOREGROUND" }, "applies": true },
+    { "action": "input.mouseClick", "parameter": "useCursor", "controls": { "inputMode": "background" }, "applies": false },
+    { "action": "file.listFiles", "parameter": "depth", "controls": { "recurse": true }, "applies": true },
+    { "action": "file.listFiles", "parameter": "depth", "controls": { "recurse": false }, "applies": false },
+    { "action": "data.hash", "parameter": "dataText", "controls": { "hashSource": "text" }, "applies": true },
+    { "action": "data.hash", "parameter": "dataText", "controls": { "hashSource": "file" }, "applies": false },
+    { "action": "system.sound", "parameter": "sound", "controls": { "soundSource": "system" }, "applies": true },
+    { "action": "system.sound", "parameter": "sound", "controls": { "soundSource": "file" }, "applies": false },
+    { "action": "uia.select", "parameter": "itemIndex", "controls": { "item": "" }, "applies": true },
+    { "action": "uia.select", "parameter": "itemIndex", "controls": { "item": "x" }, "applies": false },
+    { "action": "control.delay", "parameter": "ms", "controls": {}, "applies": true }
+  ],
+  "requiredConditionalCount": 67
+}

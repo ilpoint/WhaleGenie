@@ -2,7 +2,8 @@
 
 所属：[WhaleGenie 开发说明](../dev.md)。目标、已定决定与切片顺序见 [graph-editor-goals.md](graph-editor-goals.md)；
 架构决策见 [ADR 0004](../adr/0004-frontend-graph-editor.md)、[ADR 0006](../adr/0006-react-flow-canvas.md)、
-[ADR 0007](../adr/0007-curated-input-pins.md)、[ADR 0008](../adr/0008-new-node-defaults.md)；
+[ADR 0007](../adr/0007-curated-input-pins.md)、[ADR 0008](../adr/0008-new-node-defaults.md)、
+[ADR 0009](../adr/0009-parameter-applicability.md)；
 验收记录见 [testing-graph.md](testing-graph.md)。
 
 ## 现状
@@ -32,6 +33,7 @@
 | `graph-pins.ts` | 引脚规则：默认引脚、类型是否相合、节点当前的引脚、线能接进哪些参数；与宿主 `GraphPins` 同源 |
 | `graph-feeds.ts` | 参数来源的候选：先于本节点执行、类型匹配、已命名的上游返回值 |
 | `graph-defaults.ts` | 新建节点的默认值：目录给的数字、开关、选项与建议的步骤超时 |
+| `graph-applicability.ts` | 参数何时适用：必填参数只在目录声明的条件满足时才算缺；与宿主 `GraphApplicability` 同源 |
 | `graph-node-form.ts` | 浮窗写回：参数、元信息、子列表，以及数据边与引脚的去留 |
 | `graph-flow-model.ts` | 文件模型与 React Flow 节点、端口、边的映射；往返不改写文档 |
 | `graph-flow-node.tsx` / `graph-flow-row.tsx` / `graph-flow-press.ts` | 节点卡片（值行、返回值行、子列表标题与区域），以及「按下不算拖动」 |
@@ -66,6 +68,8 @@
 - 编辑校验只是体验；保存与运行前的最终判定仍由 C# `GraphValidator` 做，两边规则同名同义。
 - 引脚与连线资格只有一套规则：页面 `graph-pins.ts`、宿主 `GraphPins` 与 MCP `addEdge` 读同一份目录，
   共享夹具 `tests/fixtures/graph/pins.json` 对账；不在页面另写清单。
+- 参数何时适用以动作目录为准：页面、宿主校验、引擎的运行前检查读目录，旧浮窗读展示文件；
+  展示文件与目录对必填参数的适用条件必须一致，由 `GraphApplicabilityTests` 对账（ADR 0009）。
 
 ## 验证
 

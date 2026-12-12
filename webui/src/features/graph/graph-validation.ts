@@ -1,4 +1,5 @@
 import { ACTION_SEMANTICS, type GeneratedActionSemantics } from './action-semantics.generated.js';
+import { appliesTo } from './graph-applicability.js';
 import type { GraphDocument, GraphEdge, GraphNode, GraphPathStep } from './graph-model.js';
 import { takesAReturn, typesFit } from './graph-pins.js';
 
@@ -180,7 +181,7 @@ function checkNode(
   checkPins(node, action, problems, path);
 
   for (const parameter of action.parameters) {
-    if (!parameter.required || parameter.conditional) {
+    if (!parameter.required || !appliesTo(parameter, node)) {
       continue;
     }
 

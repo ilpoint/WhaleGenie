@@ -65,7 +65,7 @@
 486	core/src/WhaleGenie.Platform.Windows/WindowsWindowDevice.cs	keep: 一台设备的适配，接口方法与实现一一对应
 304	core/src/WhaleGenie.Core/Devices/Frames.cs	keep: 画面与帧货架的一族：帧形状、缓存有效期、显示器与时间口径同属一处
 302	core/src/WhaleGenie.Core/Devices/UiTypes.cs	keep: 设备值类型的一族，按领域拆分后单一职责
-682	core/src/WhaleGenie.Core/Execution/ActionSemantics.cs	keep: 动作语义模型的一整套枚举与记录
+704	core/src/WhaleGenie.Core/Execution/ActionSemantics.cs	keep: 动作语义模型的一整套枚举与记录
 481	core/src/WhaleGenie.Core/Execution/MacroRunner.Attempts.cs	keep: 执行引擎的一族，按执行阶段拆分后单一职责
 449	core/src/WhaleGenie.Core/Execution/MacroRunner.Dispatch.cs	keep: 执行引擎的一族，按执行阶段拆分后单一职责
 648	core/src/WhaleGenie.Core/Execution/ScreenSight.cs	keep: 看屏的一层：搜索区域、按机器保管的回合与画面取图、试看标记
@@ -176,5 +176,5 @@
 36135	webui/e2e/graph-editing.spec.ts	keep: 图页真实行为的 e2e，用例按场景排列，同属一个入口
 42152	webui/src/shared/bridge/generated/types.ts	exempt: 契约生成器的产物，按契约类型逐条列出
 303	tests/WhaleGenie.Tests/GraphRecordBridgeTests.cs	keep: 录制桥的启动、状态、停止、选项与拒绝用例，同属一个入口
-25029	docs/dev/testing-graph.md	keep: 图编辑的自动化覆盖与真机验收记录，按片追加，同属一个入口
+25757	docs/dev/testing-graph.md	keep: 图编辑的自动化覆盖与真机验收记录，按片追加，同属一个入口
 20491	webui/src/features/graph/popup/action-editor.ts	keep: 动作浮窗的单一对话框：页签、页内容、取值窗口与试运行浮层同属一个草稿表单

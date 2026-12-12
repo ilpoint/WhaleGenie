@@ -23,6 +23,10 @@ for (const action of actions) {
     conditional: parameter.Conditional === true,
     shape: String(parameter.Shape),
     default: String(parameter.DefaultValue ?? ''),
+    appliesWhen: String(parameter.AppliesWhen ?? ''),
+    appliesWhenValues: (parameter.AppliesWhenValues ?? []).map((value) => String(value)),
+    appliesWhenAlso: String(parameter.AppliesWhenAlso ?? ''),
+    appliesWhenAlsoValues: (parameter.AppliesWhenAlsoValues ?? []).map((value) => String(value)),
     children: (parameter.ChildKeys ?? []).map((child) => String(child)),
     unit: parameter.Unit == null ? null : String(parameter.Unit),
     minimum: parameter.Minimum == null ? null : Number(parameter.Minimum),
@@ -53,6 +57,12 @@ export interface GeneratedParameterSemantics {
   readonly shape: string;
   /** What the catalogue says a new step of the action starts this parameter at; empty for none. */
   readonly default: string;
+  /** The field whose answer decides whether a conditional parameter applies; empty for none. */
+  readonly appliesWhen: string;
+  readonly appliesWhenValues: readonly string[];
+  /** A second field whose answer also decides it; empty for none. */
+  readonly appliesWhenAlso: string;
+  readonly appliesWhenAlsoValues: readonly string[];
   readonly children: readonly string[];
   readonly unit: string | null;
   readonly minimum: number | null;
