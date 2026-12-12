@@ -24,7 +24,7 @@
 | MCP 只读与工具清单 | `McpToolCensusTests`、`McpSelfCheckTests`、`McpGrantsTests` |
 | 旧包拒绝 | `PackageKindTests`、`MacroGraphPackageTests` |
 | 500 节点性能 | `webui/spike/` 的 500 节点测量（约 0.33s 加载、可见渲染 1.8ms/帧） |
-| 图页的真实行为：加节点、拖端口连线、撤销重做、浮窗改值、容器子步骤嵌套显示、检视器（变量中心、改名、说明、接口声明）、拖入画布与子列表、Subflow 页签、录制、工具条剪贴板与检视器收起 | `webui/e2e/graph-editing.spec.ts`（19 条，mock 桥驱动页面） |
+| 图页的真实行为：加节点、拖端口连线、撤销重做、浮窗改值、容器子步骤嵌套显示、检视器（变量中心、改名、说明、接口声明）、拖入画布与子列表、Subflow 页签、录制、工具条剪贴板与检视器收起 | `webui/e2e/graph-editing.spec.ts`（25 条，mock 桥驱动页面） |
 | 行表参数的列来自目录 | `node-params-rows.test.ts` |
 | 首个节点成为入口、删掉入口后交给后继 | `graph-commands.test.ts` |
 | 触发入口的桥：读取、添加、删除、启用、各类型字段、拒绝 | `GraphTriggerBridgeTests` |
@@ -36,6 +36,11 @@
 | 节点表单的宿主桥：打开、命令、确定、取消、新建步骤、按键盘、取值、条件行、目录 | `GraphNodeFormBridgeTests` |
 | 新建工作流可加入口、首次保存时工作流与入口进工程、换文档时丢弃新工作流的入口 | `GraphTriggerBridgeTests`、`GraphEditorDocumentsTests` |
 | 输入引脚只给能复用返回值的参数；结构值可接到点位、矩形、窗口规则 | `graph-flow-model.test.ts`、`graph-validation.test.ts`、`GraphValidatorTests`、`GraphRecordEdgeTests` |
+| 默认引脚（点位、矩形、窗口规则、区域共 85 个）、节点手动引脚、删线收回 | `graph-pins.test.ts`、`graph-flow-model.test.ts`、`GraphPinsTests`、`GraphValidatorTests`、`MacroGraphPackageTests` |
+| 把线拖到卡片上选参数：一个候选直接连上，多个候选弹出选择 | `graph-flow-wire.test.ts`、`graph-flow-model.test.ts`、e2e |
+| 浮窗的参数来源：被喂养的参数只读并标来源、断开、换来源、输入引脚开关、一次撤销 | `popup-feeds.test.ts`、`action-sources.test.ts`、`graph-feeds.test.ts`、`graph-node-form.test.ts`、`graph-workbench.test.ts`、`GraphNodeFormBridgeTests` |
+| MCP 补丁与画布同一资格规则、`pins` 写入、预览列出引脚变化 | `McpGraphPatchesTests`、`McpDraftRulesTests` |
+| 新建节点按目录默认值预填（数字、开关、选项、步骤超时；文本留给浮窗） | `graph-defaults.test.ts`、`graph-workbench.test.ts`、e2e |
 | 新节点与相邻节点留空隙 | `graph-workbench.test.ts` |
 | 容器子步骤嵌套：画布形状、往返、落点；控制器按画布标识操作 | `graph-flow-model.test.ts`、`graph-flow-nest.test.ts`、`graph-workbench.test.ts` |
 | 检视器：变量中心、设置三页签、接口声明的窄栏布局；宿主桥的读取、写入、改名与拒绝 | `graph-inspector.test.ts`、`GraphInspectorBridgeTests` |
@@ -55,7 +60,8 @@
 6. 500 节点图拖动、连线、缩放保持可交互。
 
 第 1、2、3、5、6 条已在真实桌面走过并通过，第 4 条的两半也走过（「确认后可撤销」未验证）；结果见下。
-第 4–7 片（引脚规则、容器嵌套、检视器、动作库）的用户可见行为也已在真实桌面走过，结果见下。
+第 4–7 片（引脚规则、容器嵌套、检视器、动作库）以及之后的默认引脚、参数来源与新建节点默认值的用户可见行为
+也已在真实桌面走过，结果见下。
 （见 [roadmap](../roadmap.md)）
 
 ### 第 4 条的真机结果（2026-12-10）
@@ -159,6 +165,38 @@
 没有在真机上走：结构值在运行时按字段检查形状的那一步（记录喂给点位、矩形、窗口规则：字段齐全时执行，缺字段时
 用到它的那个步骤报错）。这一条由宿主用例 `GraphRecordEdgeTests` 覆盖（点位、矩形、窗口规则各一组通过与一组被
 拒绝），留给手动验收。
+
+### 默认引脚、拖线到卡片与参数来源的真机结果（2026-12-12）
+
+应用重新构建后经 CDP 在真实桌面走通（新建工作流，在动作库搜索框里加节点）：
+
+| 步骤 | 结果 |
+| --- | --- |
+| 加 `control.delay`、`vision.findImage`、`input.mouseClick` | 卡片上的输入引脚：延时没有；查找图片只有 `window`、`region`；鼠标点击只有 `window`、`place` |
+| 把 `control.waitUntil` 的 `elapsed` 输出拖到延时卡片上 | 只有一个参数能接，数据边直接连上 `param:ms`，卡片上出现 `ms` 引脚 |
+| 把 `vision.findImage` 的 `match` 输出拖到鼠标点击卡片上 | 弹出选择 `window` / `place`；选 `place` 后数据边连上 `param:place` |
+| 打开被数据边喂养的参数的浮窗 | 不画输入框，标出「来自「等待直到」的返回值 elapsed」，有「断开并手动填写」；不改就确定，文档不变 |
+| 断开后填 250 保存 | 数据边消失，节点参数 `ms` 为 250 |
+| 上游勾选返回值并起名，下游浮窗打开引脚 | 来源可选「手动填写」或「来自「Base64 编码」的返回值 encoded」；选后者保存，出现数据边 |
+| 没有上游的延时节点只开引脚 | 保存后节点 `pins` 为 `["ms"]` |
+
+控制台无错误。
+
+### 新建节点默认值的真机结果（2026-12-12）
+
+| 步骤 | 结果 |
+| --- | --- |
+| 加 `control.delay` | 参数 `ms` 为 1000，卡片上显示 1000 |
+| 加 `input.waitKey` | 参数 `event` 为 `down`、`swallow` 为 `false`，`meta.timeoutMs` 为 600000；浮窗不用填任何东西就能保存，保存后节点不变 |
+| 加 `browser.readText` | 参数 `readWhat` 为 `text`、`matchIndex` 为 1，`meta.timeoutMs` 为 10000；浮窗能直接保存 |
+| 同一个 `browser.readText` 节点先把参数清空 | 浮窗提示「还缺：超时」，保存按钮不可用 |
+
+控制台无错误。验证用的工作流没有保存，应用已关闭。
+
+过程中确认了一处与默认值无关的既有口径差：旧浮窗按展示覆盖文件（`ActionDisplay.json`）隐藏「不适用」的参数，
+保存时不写回它们；页面校验只读语义目录，仍把其中 47 个必填参数当必填。例如 `browser.readText` 的 `matchIndex`
+只在 `pageSelector` 有值时适用，浮窗保存后节点被报 `MissingParameter`。修它要先定「适用条件」以哪一份为准，
+留给后续决定。
 
 ### 容器子步骤嵌套显示的真机结果（2026-12-11）
 
