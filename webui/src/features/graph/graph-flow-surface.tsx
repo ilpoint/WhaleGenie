@@ -10,7 +10,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { FlowCanvas } from './graph-flow-canvas.js';
+import type { FlowCanvas, WireChoice } from './graph-flow-canvas.js';
 import type { ActionFlowEdge, FlowNode } from './graph-flow-model.js';
 import { ActionNode, TriggerNode } from './graph-flow-node.js';
 
@@ -36,6 +36,7 @@ function FlowInner({ canvas }: { canvas: FlowCanvas }) {
   const start = useMemo(() => canvas.initial(), [canvas]);
   const [nodes, setNodes] = useState(start.nodes);
   const [edges, setEdges] = useState(start.edges);
+  const [choice, setChoice] = useState<WireChoice | null>(null);
   const flow = useReactFlow<FlowNode, ActionFlowEdge>();
 
   useEffect(() => {
@@ -72,12 +73,20 @@ function FlowInner({ canvas }: { canvas: FlowCanvas }) {
       onNodesChange={onNodesChange}
       onEdgesChange={onEdgesChange}
       onConnect={(connection) => canvas.connected(connection)}
+      onConnectEnd={(event, state) => {
+        const point = event instanceof MouseEvent ? event : event.changedTouches[0];
+        setChoice(canvas.wireDropped(state, event.composedPath(), point?.clientX ?? 0, point?.clientY ?? 0));
+      }}
+      onPaneClick={() => setChoice(null)}
       onNodeDoubleClick={(_event, node) => canvas.opened(node.id)}
       onNodesDelete={(deleted) => canvas.removed(deleted.map((node) => node.id), [])}
       onEdgesDelete={(deleted) => canvas.removed([], deleted.map((edge) => edge.id))}
       onSelectionChange={(selection) => canvas.selected(selection.nodes)}
       onPointerDownCapture={(event) => canvas.pressed(event.nativeEvent.composedPath())}
-      onNodeDragStart={() => canvas.gesture(true)}
+      onNodeDragStart={() => {
+        setChoice(null);
+        canvas.gesture(true);
+      }}
       onNodeDragStop={() => canvas.gesture(false)}
       onMoveEnd={(_event, viewport) => canvas.moved(viewport)}
       onDragOver={(event) => {
@@ -93,6 +102,17 @@ function FlowInner({ canvas }: { canvas: FlowCanvas }) {
       <Background />
       <Controls />
       <MiniMap pannable zoomable />
+      {choice
+        ? <div className="flow-choose" role="menu" style={{ left: choice.x, top: choice.y }}>
+            {choice.parameters.map((name) => (
+              <button type="button" role="menuitem" key={name}
+                onClick={() => {
+                  canvas.joined(choice, name);
+                  setChoice(null);
+                }}>{name}</button>
+            ))}
+          </div>
+        : null}
     </ReactFlow>
   );
 }

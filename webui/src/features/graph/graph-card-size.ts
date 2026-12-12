@@ -1,5 +1,6 @@
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
 import type { GraphDocument, GraphNode } from './graph-model.js';
+import { isRegionRow } from './graph-pins.js';
 
 /** What a card measures on the canvas: a fixed width, a title row and one row per value it shows. */
 export const CARD_WIDTH = 222;
@@ -17,7 +18,9 @@ export const LIST_GAP = 12;
 export function cardRows(type: string): number {
   const action = ACTION_SEMANTICS[type];
   return action
-    ? action.parameters.filter((parameter) => parameter.shape !== 'Rows' && parameter.shape !== 'Steps').length
+    ? action.parameters
+      .filter((parameter) => (parameter.shape !== 'Rows' && parameter.shape !== 'Steps')
+        || isRegionRow(parameter)).length
       + action.returns.length
     : 2;
 }

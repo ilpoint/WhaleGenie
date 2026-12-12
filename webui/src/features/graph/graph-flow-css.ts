@@ -25,6 +25,10 @@ export const flowCss = `
 .flow-row.result { justify-content: flex-end; }
 .flow-handle { width: 9px; height: 9px; border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); background: var(--colorNeutralBackground1); }
 .flow-handle.exec { width: 11px; height: 11px; border-color: var(--colorBrandStroke1); }
+/* The parameters a wire let go over a card may be joined to. */
+.flow-choose { position: fixed; z-index: 20; display: grid; gap: 2px; min-width: 120px; padding: 4px; border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusMedium); background: var(--colorNeutralBackground1); box-shadow: var(--shadow8); font-family: var(--fontFamilyBase); font-size: 12px; }
+.flow-choose button { height: 26px; padding: 0 8px; border: 0; border-radius: var(--borderRadiusSmall); background: transparent; color: var(--colorNeutralForeground1); font: inherit; text-align: left; cursor: pointer; }
+.flow-choose button:hover { background: var(--colorNeutralBackground1Hover); }
 /* Execution ports sit on the title row, clear of the rows: at the middle of the node they landed
    under whichever parameter or result port happened to be at mid-height, and a drop there was
    read as that port instead. */

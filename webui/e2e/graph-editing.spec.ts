@@ -157,7 +157,8 @@ test('从动作面板添加的节点出现在画布上，带着它的端口并�
   await expect(page.locator('.react-flow__node')).toHaveCount(1);
   const node = page.locator('.react-flow__node').first();
   await expect(node.locator('.flow-handle.exec')).toHaveCount(2);
-  await expect(node.locator('.flow-handle.param')).toHaveCount(1);
+  // ms takes a number, but a pin is drawn for it only when a link is.
+  await expect(node.locator('.flow-handle.param')).toHaveCount(0);
 
   const document = await readDocument(page);
   expect(document.nodes).toHaveLength(1);
@@ -651,8 +652,8 @@ test('连线传入的参数在浮窗里只读并标出来源；确定不改，�
 
   await dragHandle(
     page,
-    '.react-flow__node >> nth=0 >> .flow-handle.result.react-flow__handle-right',
-    '.react-flow__node >> nth=1 >> .flow-handle.param.react-flow__handle-left',
+    '.react-flow__node >> nth=0 >> .flow-handle.result[data-handleid="result:elapsed"]',
+    '.react-flow__node >> nth=1 >> .flow-node-title',
   );
   await expect.poll(async () => (await dataEdges(page)).length).toBe(1);
 
@@ -683,4 +684,67 @@ test('连线传入的参数在浮窗里只读并标出来源；确定不改，�
 
   expect(await dataEdges(page)).toHaveLength(0);
   expect((await readDocument(page)).nodes[1].params.ms).toBe(250);
+});
+
+test('新节点只带默认引脚：延时的毫秒数没有引脚，查找图片的区域和窗口有', async ({ page }) => {
+  await openEditor(page);
+  await addAction(page, 'control.delay');
+  await addAction(page, 'vision.findImage');
+
+  // ms takes a number, but a node does not get a pin for it until a link is drawn.
+  const delay = page.locator('.react-flow__node').nth(0);
+  await expect(delay.locator('.flow-handle.param')).toHaveCount(0);
+  await expect(delay.locator('.flow-row-name')).toHaveText(['ms']);
+
+  // A region is drawn like a value, and it carries a pin as a place and a window rule do.
+  const find = page.locator('.react-flow__node').nth(1);
+  await expect(find.locator('.flow-handle.param')).toHaveCount(2);
+  await expect(find.locator('.flow-row-name')).toContainText(['window', 'region']);
+  await expect(find.locator('.flow-row-value').first()).toHaveText('');
+});
+
+test('把线拖到卡片上：只有一个参数能接时直接连上，引脚随之出现', async ({ page }) => {
+  await openEditor(page);
+  await addAction(page, 'control.waitUntil');
+  await addAction(page, 'control.delay');
+  await dragNode(page, 1, 140, 60);
+
+  const delay = page.locator('.react-flow__node').nth(1);
+  await expect(delay.locator('.flow-handle.param')).toHaveCount(0);
+
+  // The wire ends on the card, not on a port.
+  await dragHandle(
+    page,
+    '.react-flow__node >> nth=0 >> .flow-handle.result[data-handleid="result:elapsed"]',
+    '.react-flow__node >> nth=1 >> .flow-node-title',
+  );
+
+  await expect.poll(async () => (await dataEdges(page)).length).toBe(1);
+  const document = await readDocument(page);
+  expect((await dataEdges(page))[0].to).toEqual({ node: document.nodes[1].id, port: 'param:ms' });
+  await expect(delay.locator('.flow-handle.param')).toHaveCount(1);
+  await expect(delay.locator('.flow-row-linked')).toHaveText('连线传入');
+});
+
+test('把线拖到卡片上：多个参数能接时弹出选择，选中的那个连上', async ({ page }) => {
+  await openEditor(page);
+  await addAction(page, 'vision.findImage');
+  await addAction(page, 'input.mouseClick');
+  await dragNode(page, 1, 160, 60);
+
+  await dragHandle(
+    page,
+    '.react-flow__node >> nth=0 >> .flow-handle.result[data-handleid="result:match"]',
+    '.react-flow__node >> nth=1 >> .flow-node-title',
+  );
+
+  const menu = page.locator('.flow-choose');
+  await expect(menu).toBeVisible();
+  await expect(menu.locator('button')).toHaveText(['window', 'place']);
+  await menu.getByRole('menuitem', { name: 'place' }).click();
+  await expect(menu).toBeHidden();
+
+  const edges = await dataEdges(page);
+  expect(edges).toHaveLength(1);
+  expect(edges[0].to.port).toBe('param:place');
 });

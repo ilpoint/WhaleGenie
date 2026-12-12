@@ -10,11 +10,13 @@ import { listAt, removeEdge, removeNode, replaceList, updateParams } from './gra
 import { flowCss } from './graph-flow-css.js';
 import { flowIdOf, parseFlowId } from './graph-flow-ids.js';
 import { dropTarget, readDragged } from './graph-drop.js';
+import { linkableParameters, resultKeyOf } from './graph-pins.js';
 import {
   connectionKind,
   fromFlow,
   toFlow,
   type ActionFlowEdge,
+  type ActionFlowNode,
   type ConnectionEnds,
   type FlowNode,
 } from './graph-flow-model.js';
@@ -81,6 +83,24 @@ export function pressedNode(path: readonly EventTarget[]): string | null | undef
 /** The file id a canvas id ends with, or the id itself when it is not one. */
 function bareId(flowId: string): string {
   return parseFlowId(flowId)?.nodeId ?? flowId;
+}
+
+/** What a wire's end tells the canvas: where it started and whether it landed on a port. */
+export interface WireEnd {
+  isValid: boolean | null;
+  fromNode: { id: string } | null;
+  fromHandle: { id?: string | null } | null;
+  toHandle: { id?: string | null } | null;
+}
+
+/** The parameters a wire let go over a card may be joined to, and where to offer them. */
+export interface WireChoice {
+  x: number;
+  y: number;
+  source: string;
+  sourceHandle: string;
+  target: string;
+  parameters: string[];
 }
 
 /** Where a node is on the canvas: its own place plus the places of the cards it is drawn in. */
@@ -287,6 +307,56 @@ export class FlowCanvas implements WorkbenchCanvas {
       data: { kind: kind === 'exec' ? 'exec' : 'data' },
     };
     this.emit(fromFlow(this.document, this.nodes, [...this.edges, edge]), true);
+  }
+
+  /**
+   * A wire was let go. The library joins it when it ends on a port; when it ends on a card, the
+   * parameters of that card the result fits are offered, and one of them is joined. One
+   * parameter that fits is joined at once; none is left for the canvas to refuse.
+   *
+   * The library names the node it ended on only when a port is under the pointer, so `path`, the
+   * elements under the pointer, is what says which card it is.
+   */
+  wireDropped(end: WireEnd, path: readonly EventTarget[], x: number, y: number): WireChoice | null {
+    const sourceHandle = end.fromHandle?.id ?? '';
+    const source = this.nodes.find((node) => node.id === end.fromNode?.id);
+    const target = this.nodes.find((node) => node.id === pressedNode(path));
+    if (end.isValid || end.toHandle || resultKeyOf(sourceHandle).length === 0
+      || source?.type !== 'action' || target?.type !== 'action') {
+      return null;
+    }
+
+    const parameters = this.linkableTo(source, sourceHandle, target);
+    if (parameters.length === 0) {
+      return null;
+    }
+
+    const choice = { source: source.id, sourceHandle, target: target.id, x, y, parameters };
+    if (parameters.length === 1) {
+      this.joined(choice, parameters[0]!);
+      return null;
+    }
+
+    return choice;
+  }
+
+  /** The parameters of the target this result may be joined to, the ones its own subgraph holds. */
+  private linkableTo(source: ActionFlowNode, sourceHandle: string, target: ActionFlowNode): string[] {
+    return linkableParameters(source.data.node.type, resultKeyOf(sourceHandle), target.data.node, target.data.edges)
+      .map((parameter) => parameter.name)
+      .filter((name) => connectionKind(this.nodes, {
+        source: source.id, sourceHandle, target: target.id, targetHandle: `param:${name}`,
+      }).length > 0);
+  }
+
+  /** The parameter a wire let go over a card was joined to. */
+  joined(choice: WireChoice, parameter: string): void {
+    this.connected({
+      source: choice.source,
+      sourceHandle: choice.sourceHandle,
+      target: choice.target,
+      targetHandle: `param:${parameter}`,
+    });
   }
 
   removed(nodeIds: readonly string[], edgeIds: readonly string[]): void {

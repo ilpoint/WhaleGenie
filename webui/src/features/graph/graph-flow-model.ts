@@ -5,7 +5,7 @@ import { flowIdOf, parseFlowId } from './graph-flow-ids.js';
 import { areaExtent, childOffset, childPosition, clampToArea } from './graph-flow-nest.js';
 import { isTriggerNodeId, triggerNodeId, triggerPosition } from './graph-triggers.js';
 import type { GraphDocument, GraphEdge, GraphNode, GraphPathStep } from './graph-model.js';
-import { takesAReturn } from './graph-pins.js';
+import { isRegionRow, pinnedNames } from './graph-pins.js';
 import { highlightKind, type NodeHighlight } from './run-highlight.js';
 import type { GraphTriggerSnapshot } from '../../shared/bridge/generated/types.js';
 
@@ -69,33 +69,27 @@ function edgeInputs(node: GraphNode, edges: readonly GraphEdge[]): string[] {
 }
 
 /**
- * Which of a node's inputs carry a pin. A pin is where another action's return value can arrive,
- * so only a parameter some result of the catalogue could feed gets one; every other parameter
- * stays a row that shows its name and its value. An edge already in the file keeps its pin even
- * when nothing fits it, so a file the validator refuses still opens with its shape intact.
+ * Which of a node's inputs carry a pin: the ones the action gives by default, the ones the node
+ * turned on, and the ones a data edge already feeds. Every other parameter stays a row that shows
+ * its name and its value; a wire let go over the card offers those the result fits.
  */
 export function pinnedPorts(node: GraphNode, edges: readonly GraphEdge[]): Set<string> {
-  const action = ACTION_SEMANTICS[node.type];
-  const pins = new Set<string>((action?.parameters ?? [])
-    .filter((parameter) => takesAReturn(parameter))
-    .map((parameter) => parameter.name));
-  for (const name of edgeInputs(node, edges)) {
-    pins.add(name);
-  }
-
-  return pins;
+  return pinnedNames(node, edges);
 }
 
 /**
  * Which inputs a node shows as rows. The action catalogue decides: every parameter it declares is
- * a row on the card, with or without a pin. An edge already in the file keeps its port even when
- * the catalogue does not name it, so a file the validator refuses still opens with its shape
- * intact.
+ * a row on the card, with or without a pin, except the structured ones — a child list, a row table
+ * — and the region table, which is drawn like a value. An edge already in the file keeps its port
+ * even when the catalogue does not name it, so a file the validator refuses still opens with its
+ * shape intact.
  */
 export function inputPorts(node: GraphNode, edges: readonly GraphEdge[]): string[] {
   const action = ACTION_SEMANTICS[node.type];
   const ports = new Set<string>(action
-    ? action.parameters.filter((parameter) => !STRUCTURED.has(parameter.shape)).map((parameter) => parameter.name)
+    ? action.parameters
+      .filter((parameter) => !STRUCTURED.has(parameter.shape) || isRegionRow(parameter))
+      .map((parameter) => parameter.name)
     : Object.keys(node.params));
   for (const name of edgeInputs(node, edges)) {
     ports.add(name);

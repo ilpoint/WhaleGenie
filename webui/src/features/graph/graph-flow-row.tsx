@@ -4,6 +4,7 @@ import { pressIsNotADrag } from './graph-flow-press.js';
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
 import type { ActionNodeData } from './graph-flow-model.js';
 import type { GraphNode } from './graph-model.js';
+import { isRegionRow } from './graph-pins.js';
 
 interface RowProps {
   node: GraphNode;
@@ -23,6 +24,25 @@ function shownValue(value: unknown, shape: string): string {
   return value === null || value === undefined ? '' : String(value);
 }
 
+/** What a region reads as on the card: what its first row says, else the four numbers it holds. */
+function regionText(value: unknown): string {
+  const row = Array.isArray(value) ? value[0] : null;
+  if (!row || typeof row !== 'object') {
+    return '';
+  }
+
+  const cells = row as Record<string, unknown>;
+  const written = cells['variable'] ?? cells['text'];
+  if (typeof written === 'string' && written.length > 0) {
+    return written;
+  }
+
+  const numbers = ['x', 'y', 'width', 'height'].map((key) => cells[key]);
+  return numbers.every((cell) => cell !== undefined && cell !== null && cell !== '')
+    ? `${numbers[0]}, ${numbers[1]}, ${numbers[2]}×${numbers[3]}`
+    : '';
+}
+
 /**
  * One input of a node: its name and the value it holds, with the pin a return value can arrive
  * on when the catalogue has an action that returns a fitting type. The card only shows the value:
@@ -31,7 +51,9 @@ function shownValue(value: unknown, shape: string): string {
 export function ParamRow({ node, name, data, pinned }: RowProps & { name: string; pinned: boolean }) {
   const parameter = ACTION_SEMANTICS[node.type]?.parameters.find((candidate) => candidate.name === name);
   const connected = data.edges.some((edge) => edge.to.node === node.id && edge.to.port === `param:${name}`);
-  const text = shownValue(node.params[name], parameter?.shape ?? 'Text');
+  const text = parameter && isRegionRow(parameter)
+    ? regionText(node.params[name])
+    : shownValue(node.params[name], parameter?.shape ?? 'Text');
 
   return (
     <div className="flow-row">

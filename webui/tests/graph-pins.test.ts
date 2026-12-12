@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ACTION_SEMANTICS } from '../src/features/graph/action-semantics.generated.js';
-import { hasDefaultPin, takesAReturn, typesFit } from '../src/features/graph/graph-pins.js';
+import type { GraphEdge, GraphNode } from '../src/features/graph/graph-model.js';
+import {
+  hasDefaultPin,
+  linkableParameters,
+  pinnedNames,
+  resultKeyOf,
+  takesAReturn,
+  typesFit,
+} from '../src/features/graph/graph-pins.js';
 
 /**
  * The pin rules, read from the fixture the host's own pin tests read, so the two sides cannot
@@ -54,5 +62,52 @@ describe('the pin rules', () => {
     expect(takesAReturn(parameter('control.repeat', 'body'))).toBe(false);
     expect(takesAReturn(parameter('vision.findImage', 'images'))).toBe(false);
     expect(takesAReturn(parameter('vision.findImage', 'region'))).toBe(true);
+  });
+});
+
+function node(type: string, pins: string[] = []): GraphNode {
+  return { id: 'n', type, title: '', x: 0, y: 0, params: {}, meta: {}, pins, lists: {} };
+}
+
+describe('the pins of a node', () => {
+  it('are the default ones, the ones the node turned on and the ones an edge feeds', () => {
+    expect([...pinnedNames(node('input.mouseClick'), [])]).toEqual(['window', 'place']);
+    expect([...pinnedNames(node('control.delay'), [])]).toEqual([]);
+    expect([...pinnedNames(node('control.delay', ['ms']), [])]).toEqual(['ms']);
+
+    const fed: GraphEdge = {
+      id: 'd1', kind: 'data', from: { node: 'x', port: 'result:elapsed' }, to: { node: 'n', port: 'param:ms' },
+    };
+    expect([...pinnedNames(node('control.delay'), [fed])]).toEqual(['ms']);
+  });
+});
+
+describe('the parameters a result may be wired into', () => {
+  it('are the ones its type fits that no edge feeds yet', () => {
+    expect(linkableParameters('vision.findImage', 'match', node('input.mouseClick'), []).map((entry) => entry.name))
+      .toEqual(['window', 'place']);
+    expect(linkableParameters('control.waitUntil', 'elapsed', node('control.delay'), []).map((entry) => entry.name))
+      .toEqual(['ms']);
+    expect(linkableParameters('vision.findImage', 'match', node('control.delay'), []).map((entry) => entry.name))
+      .toEqual([]);
+    expect(linkableParameters('vision.findImage', 'nope', node('input.mouseClick'), []).map((entry) => entry.name))
+      .toEqual([]);
+  });
+
+  it('leave out a parameter another edge already feeds', () => {
+    const fed: GraphEdge = {
+      id: 'd1', kind: 'data', from: { node: 'x', port: 'result:match' }, to: { node: 'n', port: 'param:place' },
+    };
+
+    expect(linkableParameters('vision.findImage', 'match', node('input.mouseClick'), [fed]).map((entry) => entry.name))
+      .toEqual(['window']);
+  });
+});
+
+describe('resultKeyOf', () => {
+  it('names the result a source handle stands for, and nothing for any other handle', () => {
+    expect(resultKeyOf('result:elapsed')).toBe('elapsed');
+    expect(resultKeyOf('exec-out')).toBe('');
+    expect(resultKeyOf(null)).toBe('');
   });
 });

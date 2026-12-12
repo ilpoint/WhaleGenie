@@ -244,27 +244,36 @@ describe('graph flow model', () => {
     expect(childLists(branch)).toEqual(['then', 'else']);
   });
 
-  it('pins only the parameters some action of the catalogue can return a value for', () => {
-    // ms is a Number and control.waitUntil returns one, so the pin stays.
-    expect([...pinnedPorts(node('d', 'control.delay', { ms: 100 }), [])]).toEqual(['ms']);
-
-    // A row table and a child list are shapes no action returns: they are rows without a pin.
+  it('pins the parameters the action gives a pin by default', () => {
+    // A number, a row table and a child list get no pin of their own, whatever could feed them.
+    expect([...pinnedPorts(node('d', 'control.delay', { ms: 100 }), [])]).toEqual([]);
     const repeat = node('r', 'control.repeat', { times: 2, intervalMs: 10 });
-    expect([...pinnedPorts(repeat, [])]).toEqual(['times', 'intervalMs']);
+    expect([...pinnedPorts(repeat, [])]).toEqual([]);
+    expect(takesAReturn({ name: 'ms', shape: 'Number', picker: null })).toBe(true);
     expect(takesAReturn({ name: 'steps', shape: 'Steps', picker: null })).toBe(false);
     expect(takesAReturn({ name: 'images', shape: 'Rows', picker: 'Image' })).toBe(false);
     expect(takesAReturn({ name: 'date', shape: 'Date', picker: null })).toBe(false);
 
-    // The three shapes that are themselves written as a record take one: actions return Record.
-    expect([...pinnedPorts(node('m', 'input.mouseMove'), [])])
-      .toEqual(['inputMode', 'window', 'x', 'y', 'place', 'durationMs', 'style']);
-    expect([...pinnedPorts(node('w', 'window.move'), [])])
-      .toEqual(['window', 'x', 'y', 'width', 'height', 'rect']);
+    // A place, a rectangle, a window rule and a region are where a return value usually goes.
+    expect([...pinnedPorts(node('m', 'input.mouseMove'), [])]).toEqual(['window', 'place']);
+    expect([...pinnedPorts(node('w', 'window.move'), [])]).toEqual(['window', 'rect']);
     expect([...pinnedPorts(node('p', 'process.waitFor'), [])]).toEqual(['window']);
+    expect([...pinnedPorts(node('f', 'vision.findImage'), [])]).toEqual(['window', 'region']);
 
-    // A region is a row table a record still fits, so it carries a pin like the shapes above.
-    expect(takesAReturn({ name: 'region', shape: 'Rows', picker: 'Region' })).toBe(true);
-    expect([...pinnedPorts(node('f', 'vision.findImage'), [])]).toContain('region');
+    // The region is drawn like a value; the other row tables are not.
+    expect(inputPorts(node('f', 'vision.findImage'), [])).toContain('region');
+    expect(inputPorts(node('f', 'vision.findImage'), [])).not.toContain('images');
+  });
+
+  it('pins a parameter the node turned on and one a data edge feeds', () => {
+    const turnedOn = node('d', 'control.delay', { ms: 100 });
+    turnedOn.pins = ['ms'];
+    expect([...pinnedPorts(turnedOn, [])]).toEqual(['ms']);
+
+    const fed: GraphEdge = {
+      id: 'd1', kind: 'data', from: { node: 'x', port: 'result:elapsed' }, to: { node: 'd', port: 'param:ms' },
+    };
+    expect([...pinnedPorts(node('d', 'control.delay'), [fed])]).toEqual(['ms']);
   });
 
   it('shows a row without a pin, and keeps the pin an edge of the file already reads', () => {
