@@ -23,7 +23,7 @@ namespace WhaleGenie.Web;
 public sealed class WorkbenchWindowHost(
     BridgeServer bridge,
     IEditorDocuments editor,
-    EditorLeavePrompt prompt,
+    GraphEditorDocuments documents,
     ShellWindowRegistry registry,
     IUserPrompt prompts,
     AppSettings settings) : IWorkbenchHost, IWindowCommands, IDisposable
@@ -72,6 +72,17 @@ public sealed class WorkbenchWindowHost(
 
     public void OpenEditor(string? name)
     {
+        // The page shows whatever document the host holds, so the macro is loaded before the
+        // window comes forward: the named one, or a new one when no name was given.
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            documents.New();
+        }
+        else
+        {
+            documents.Open(name);
+        }
+
         Show();
         _window?.OpenEditor(name ?? string.Empty);
     }
@@ -169,22 +180,10 @@ public sealed class WorkbenchWindowHost(
         _prompting = true;
         try
         {
-            if (editor.HasUnsavedWork)
+            if (editor.HasUnsavedWork && !await ResolveAsync())
             {
-                var answer = await prompt.AskAsync(editor.UnsavedDocuments);
-                if (answer is null)
-                {
-                    if (!await ResolveAsync())
-                    {
-                        CancelExit();
-                        return;
-                    }
-                }
-                else if (!answer.Value || editor.HasUnsavedWork)
-                {
-                    CancelExit();
-                    return;
-                }
+                CancelExit();
+                return;
             }
 
             await editor.CloseAllAsync();
@@ -206,7 +205,7 @@ public sealed class WorkbenchWindowHost(
         }
     }
 
-    /// <summary>The page was not ready to draw the question; ask in the web prompt overlay.</summary>
+    /// <summary>The close question for the graph the workbench carries.</summary>
     private async Task<bool> ResolveAsync()
     {
         var names = string.Join(Environment.NewLine, editor.UnsavedDocuments);

@@ -7,10 +7,10 @@ using WhaleGenie.Models;
 namespace WhaleGenie.Runtime;
 
 /// <summary>
-/// Builds the runner a run needs. Three places start one — the debugger, a trigger and an MCP call —
-/// and every one of them used to repeat the same settings by hand: a run that had to carry one more
-/// thing had to be changed in three files, and the one that got missed failed in a way that read like
-/// the macro's own fault.
+/// Builds the runner a run needs. Two places start one — the debugger and a trigger — and every one
+/// of them used to repeat the same settings by hand: a run that had to carry one more thing had to
+/// be changed in each of them, and the one that got missed failed in a way that read like the
+/// macro's own fault.
 /// </summary>
 internal static class RunFactory
 {
@@ -34,7 +34,7 @@ internal static class RunFactory
 /// </summary>
 internal sealed record RunRequest
 {
-    /// <summary>The variables this run reads and writes. A trigger or an MCP call makes a fresh one.</summary>
+    /// <summary>The variables this run reads and writes. A trigger makes a fresh one.</summary>
     public required VariableStore Variables { get; init; }
 
     /// <summary>Who to ask when a step fails or wants an answer, and whose step hooks run.</summary>

@@ -55,7 +55,14 @@ public partial class RunViewModel
         }
 
         _callable = macro.Callable;
-        Load(macro.Steps);
+        if (macro.HasGraph)
+        {
+            LoadGraph(macro.Graph);
+        }
+        else
+        {
+            Load(macro.Steps);
+        }
         Debugged = macro.Name;
         _inputRate = macro.InputRate;
         OnPropertyChanged(nameof(ShowsInputOwner));

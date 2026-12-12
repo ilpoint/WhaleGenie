@@ -32,7 +32,7 @@
 | `Run.BadModelShape` | 这个模型答出的形状读不了：{0} |
 | `Run.BadOption` | 「{0}」不是这一步允许的选项。 |
 | `Run.BadArgumentType` | 传给「{0}」的值与它声明的类型不符。 |
-| `Run.BadDeclaration` | 这个宏的声明「{0}」是空的、读不出来的、重名的、用了运行保留的名字，或者既必填又给了默认值。 |
+| `Run.BadDeclaration` | 这个工作流的声明「{0}」是空的、读不出来的、重名的、用了运行保留的名字，或者既必填又给了默认值。 |
 | `Run.BadResult` | 返回值的「{0}」无效：结果不在动作目录里，或者结果键、目标变量名重复、读不出来。 |
 | `Run.BadRegistryData` | 「{0}」不是一个 32 位注册表值能放下的数字。 |
 | `Run.BadRegistryName` | 「{0}」不是注册表能用的键路径：写根之下的那一串，不要带根名，两端也不要带反斜杠。 |
@@ -98,7 +98,7 @@
 | `Run.FileNotFound` | 找不到这个文件：{0} |
 | `Run.FilePathInvalid` | 文件路径无效：{0} |
 | `Run.FolderNotFound` | 找不到这个文件夹：{0} |
-| `Run.GlobalMustExist` | 全局变量 {0} 不存在，请先在宏编辑器的变量中心创建 |
+| `Run.GlobalMustExist` | 全局变量 {0} 不存在，请先在工作流编辑器的变量中心创建 |
 | `Run.ImageNotFound` | 始终没有找到参考图片：{0} |
 | `Run.IndexOutOfRange` | 下标超出列表范围：{0} |
 | `Run.ItemNotFound` | 没有找到要选的那一项：{0} |
@@ -106,9 +106,9 @@
 | `Run.LayoutNotFound` | 这台机器上没有安装匹配的键盘布局：{0} |
 | `Run.LayoutNotSwitched` | 已请求当前窗口切换到 {0}，但它始终没有完成切换。 |
 | `Run.LockRefused` | Windows 没有锁定屏幕。 |
-| `Run.MacroNotFound` | 本项目里没有名为“{0}”的宏。 |
-| `Run.MacroTooDeep` | 宏之间的互相调用层级过深：{0} |
-| `Run.MissingArgument` | 这个宏要求“{0}”，调用处或直接运行都没有填。 |
+| `Run.MacroNotFound` | 本项目里没有名为“{0}”的工作流。 |
+| `Run.MacroTooDeep` | 工作流之间的互相调用层级过深：{0} |
+| `Run.MissingArgument` | 这个工作流要求“{0}”，调用处或直接运行都没有填。 |
 | `Run.GivenWithValue` | “{0}”既填了值，又勾了「传空值」：两个只能留一个，运行到这一步会停下。 |
 | `Run.MissingCondition` | 这一步没有填写条件。 |
 | `Run.MissingField` | 「{0}」是必填的，这一步没有填。 |
@@ -144,7 +144,7 @@
 | `Run.NoPython` | 这台机器上没有 Python，无法运行这段脚本：启动 {0} 失败。请安装 Python 3，并让命令行里的 python 能运行它。 |
 | `Run.NoSuchColumn` | 这张表里没有叫 {0} 的列：写表头里的名字，或者写这一列所在的字母。 |
 | `Run.NoSuchProcess` | 没有这个正在运行的程序：{0} |
-| `Run.NoSuchStep` | 这个宏里没有叫 {0} 的步骤。 |
+| `Run.NoSuchStep` | 这个工作流里没有叫 {0} 的步骤。 |
 | `Run.NotAList` | {0} 不是列表 |
 | `Run.NotALookingStep` | 这一步不看屏幕，没有可以试找的东西。 |
 | `Run.NotANumber` | {0} 不是数字，不能增加 |
@@ -164,14 +164,14 @@
 | `Run.ScriptCompileFailed` | 脚本没有编译通过：{0} |
 | `Run.ScriptFailed` | 脚本以退出码 {0} 结束 |
 | `Run.SoundRefused` | 这台机器没有可用的声音设备，放不出这个提示音。 |
-| `Run.StepFailedByMacro` | 宏把这一步判为失败。{0} |
+| `Run.StepFailedByMacro` | 工作流把这一步判为失败。{0} |
 | `Run.SystemVariableReadOnly` | 「{0}」是鲸灵自己提供的值，变量文件不能写它。 |
 | `Run.TextNotFound` | 始终没有找到文字：{0} |
 | `Run.TextNotTyped` | 这段文字没能输出去：没有窗口接收它。目标窗口可能已经关闭，或者它的权限比鲸灵高。 |
 | `Run.Timeout` | 该步骤的运行时间超过了允许的 {0} 毫秒。 |
 | `Run.DuplicateArgument` | 这一步有两行都写了形参“{0}”，传哪一个并不确定。 |
-| `Run.UndeclaredArgument` | 被调用的宏没有形参“{0}”，这一步传的值没有去处。 |
-| `Run.UndeclaredResult` | 被调用的宏没有声明要交回“{0}”。 |
+| `Run.UndeclaredArgument` | 被调用的工作流没有形参“{0}”，这一步传的值没有去处。 |
+| `Run.UndeclaredResult` | 被调用的工作流没有声明要交回“{0}”。 |
 | `Run.UnknownBrightnessAction` | 无法识别这个亮度动作：{0} |
 | `Run.UnknownDesktopAction` | 无法识别这种整理桌面的方式：{0} |
 | `Run.UnknownGamepadButton` | 虚拟手柄没有这个按键：{0} |
@@ -200,6 +200,6 @@
 
 ### 用户自定义失败原因
 
-「判为失败」留空失败键时仍报 `Run.StepFailedByMacro`。填写时只能使用 `User.` 开头、后面是宏语言能读回来的
+「判为失败」留空失败键时仍报 `Run.StepFailedByMacro`。填写时只能使用 `User.` 开头、后面是工作流语言能读回来的
 变量名，例如 `User.NoScreen`；这样的键可以写在「何时捕获」里与 `caught.key` 比较。用户失败键不使用
 `Run.` 前缀，也不混进上面的引擎失败键表。

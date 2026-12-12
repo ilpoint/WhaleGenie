@@ -1,7 +1,6 @@
 using System.IO;
 using System.Text.Json.Nodes;
 using WhaleGenie.Core.Devices;
-using WhaleGenie.Editing;
 using WhaleGenie.Models;
 using WhaleGenie.Storage;
 using WhaleGenie.ViewModels;
@@ -83,40 +82,6 @@ public class ProjectTriggerTests
     /// "Add" pressed on the menu or the wheel view puts the new macro where that view keeps things.
     /// It happens after the save, because a cell and a position both name the macro.
     /// </summary>
-    [Fact]
-    public void A_macro_created_from_the_menu_or_wheel_view_is_placed_there()
-    {
-        var viewModel = new MainViewModel();
-
-        var menuMacro = new MacroItem { Name = "from-menu" };
-        viewModel.AddMacro(menuMacro);
-        ProjectMacroCommit.PlaceNewMacro(MacroView.Menu, menuMacro, viewModel.Workspace);
-
-        var cell = Assert.Single(viewModel.Triggers.Entries);
-        Assert.Equal(TriggerKind.Menu, cell.Kind);
-        Assert.Equal("from-menu", cell.MacroName);
-        var cellSpec = Assert.IsType<MenuSpec>(cell.Spec);
-        Assert.Equal(viewModel.Triggers.CommonMenuPages()[0].Id, cellSpec.PageId);
-        Assert.Equal(0, cellSpec.Row);
-        Assert.Equal(0, cellSpec.Column);
-
-        // The next one takes the cell after it, not the same one again.
-        var second = new MacroItem { Name = "second" };
-        viewModel.AddMacro(second);
-        ProjectMacroCommit.PlaceNewMacro(MacroView.Menu, second, viewModel.Workspace);
-        var secondCell = Assert.IsType<MenuSpec>(viewModel.Triggers.Entries
-            .Single(entry => entry.MacroName == "second").Spec);
-        Assert.Equal(0, secondCell.Row);
-        Assert.Equal(1, secondCell.Column);
-
-        var wheelMacro = new MacroItem { Name = "from-wheel" };
-        viewModel.AddMacro(wheelMacro);
-        ProjectMacroCommit.PlaceNewMacro(MacroView.Wheel, wheelMacro, viewModel.Workspace);
-
-        Assert.Equal("from-wheel", viewModel.Triggers.Wheel.Global.Inner[0].Macro);
-        Assert.True(viewModel.Triggers.InView("from-wheel", MacroView.Wheel));
-    }
-
     [Fact]
     public void A_watched_pixel_belongs_to_the_event_view()
     {

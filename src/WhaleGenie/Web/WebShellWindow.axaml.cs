@@ -133,15 +133,14 @@ public partial class WebShellWindow : Window, ITriggerFocusProbe
     bool ITriggerFocusProbe.IsTextInputFocused => IsActive && Volatile.Read(ref _textInputFocused) == 1;
 
     /// <summary>
-    /// Opens a macro in the editor. On the main window this hands the request to the workbench;
-    /// on the workbench it asks its own page to load the document.
+    /// Opens the workbench on its editor tab. The workbench host loads the named macro before it
+    /// gets here, so the window only has to come forward.
     /// </summary>
     internal void OpenEditor(string name)
     {
+        _ = name;
         if (_workbenchWindow)
         {
-            _ = _bridge?.PushAsync("editor.openRequested", new { name },
-                BridgePushMode.Latest, _surface);
             return;
         }
 

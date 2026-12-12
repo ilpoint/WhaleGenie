@@ -46,7 +46,11 @@ public partial class RunViewModel : ViewModelBase, IRunHost, IRunLooks
     private readonly VariableStore _variables;
     private readonly IUiPost _ui;
     private readonly IDeviceLayer _devices;
+    private readonly MacroGraphRunner _graphs;
     private readonly double _delayScale;
+
+    /// <summary>The graph a graph macro was loaded from, or null while this window is on a tree.</summary>
+    private MacroGraph? _graph;
 
     /// <summary>
     /// The macro's own input ceiling, or null to follow the program. It is replaced whenever the
@@ -264,10 +268,11 @@ public partial class RunViewModel : ViewModelBase, IRunHost, IRunLooks
         IMacroLibrary? macros = null, IReadOnlyList<MacroItem>? listed = null,
         MacroTriggerService? triggers = null, string macroName = "",
         MacroCallable? callable = null, int? inputRate = null, VariableSession? variables = null,
-        IUiPost? ui = null)
+        IUiPost? ui = null, MacroGraphRunner? graphs = null)
     {
         _ui = ui ?? InlineUiPost.Instance;
         _devices = devices;
+        _graphs = graphs ?? new MacroGraphRunner();
         _session = variables ?? new VariableSession();
         _delayScale = delayScale;
         _inputRate = inputRate;
@@ -295,6 +300,24 @@ public partial class RunViewModel : ViewModelBase, IRunHost, IRunLooks
     /// the steps that are no longer there.
     /// </summary>
     public void Load(IEnumerable<MacroStep> steps)
+    {
+        _graph = null;
+        LoadCore(steps);
+    }
+
+    /// <summary>
+    /// Points the window at a macro whose body is a graph. The steps the panel lists are the same
+    /// execution order the graph runner will carry out, so a breakpoint still lands on the node it
+    /// names; the run itself takes the graph path in <see cref="RunAsync"/>.
+    /// </summary>
+    public void LoadGraph(MacroGraph graph)
+    {
+        ArgumentNullException.ThrowIfNull(graph);
+        _graph = GraphFile.Read(graph.ToJson());
+        LoadCore(MacroGraphSteps.ToSteps(graph));
+    }
+
+    private void LoadCore(IEnumerable<MacroStep> steps)
     {
         BuildArguments();
         var source = steps as IReadOnlyList<MacroStep> ?? [.. steps];

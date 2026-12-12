@@ -39,7 +39,7 @@ internal static partial class McpPatches
         if (Said(operation, "description") is { } description)
         {
             macro.Description = description;
-            touches.Add(new Touch("macro", null, "description"));
+            touches.Add(new Touch("macro", Field: "description"));
             changed++;
         }
 
@@ -47,14 +47,14 @@ internal static partial class McpPatches
             && !string.Equals(name.Trim(), macro.Name, StringComparison.Ordinal))
         {
             macro.Name = name.Trim();
-            touches.Add(new Touch("macro", null, "name"));
+            touches.Add(new Touch("macro", Field: "name"));
             changed++;
         }
 
         if (Flag(operation, "enabled") is { } enabled)
         {
             macro.IsEnabled = enabled;
-            touches.Add(new Touch("macro", null, "enabled"));
+            touches.Add(new Touch("macro", Field: "enabled"));
             changed++;
         }
 
@@ -70,7 +70,7 @@ internal static partial class McpPatches
             }
 
             macro.DelayScale = delay;
-            touches.Add(new Touch("macro", null, "delayScale"));
+            touches.Add(new Touch("macro", Field: "delayScale"));
             changed++;
         }
 
@@ -95,7 +95,7 @@ internal static partial class McpPatches
                 macro.InputRate = rate;
             }
 
-            touches.Add(new Touch("macro", null, "inputRate"));
+            touches.Add(new Touch("macro", Field: "inputRate"));
             changed++;
         }
 
@@ -111,7 +111,7 @@ internal static partial class McpPatches
             }
 
             macro.ToggleKey = key;
-            touches.Add(new Touch("macro", null, "toggleKey"));
+            touches.Add(new Touch("macro", Field: "toggleKey"));
             changed++;
         }
 

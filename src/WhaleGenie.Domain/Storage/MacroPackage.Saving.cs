@@ -68,6 +68,7 @@ public static partial class MacroPackage
         // gets one before the file is written rather than on the next load.
         foreach (var macro in macros)
         {
+            CheckGraph(macro);
         }
 
 
@@ -152,6 +153,8 @@ public static partial class MacroPackage
                 throw new InvalidDataException(Strings.Format(
                     "PublicMacroManager.BadDeclaration", name, problems[0].Name));
             }
+
+            CheckGraph(entry.Macro);
         }
 
         var fullPath = Path.GetFullPath(path);

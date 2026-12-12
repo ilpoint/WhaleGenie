@@ -13,7 +13,7 @@ import { StoreController } from '../../shared/lit/store-controller.js';
 import { SubscriptionController } from '../../shared/lit/subscription-controller.js';
 import { WindowEventController } from '../../shared/lit/window-event-controller.js';
 import { isTextEntryEvent } from '../../shared/input/typing.js';
-import { editorBase } from '../editor/index.js';
+import { editorBase } from '../../shared/styles/editor-base.js';
 import {
   answerRun,
   latestRunLook,
@@ -200,7 +200,6 @@ export class WgRun extends LitElement {
               })}
             </div>
             <wg-value-editor
-              .controlled=${true}
               .snapshot=${this.breakpointValue}
               .onCommand=${(action: string, params?: Record<string, unknown>) =>
                 void this.breakpointValueCommand(action, params ?? {})}

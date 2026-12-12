@@ -79,7 +79,7 @@ public partial class McpServerTests
                 {
                     ["draftId"] = draft,
                     ["macro"] = JsonNode.Parse("""
-                        {"name":"登录","steps":[{"type":"control.delay","params":{"ms":"10"}}]}
+                        {"name":"登录","graph":{"entry":"d1","nodes":[{"id":"d1","type":"control.delay","params":{"ms":"10"}}],"edges":[]}}
                         """),
                 })).RootElement;
             await Wrote(client, "whalegenie_apply", new Dictionary<string, object?>
@@ -98,7 +98,7 @@ public partial class McpServerTests
 
             var login = project.GetProperty("macros").EnumerateArray()
                 .Single(macro => macro.GetProperty("name").GetString() == "登录");
-            Assert.Equal(1, login.GetProperty("steps").GetInt32());
+            Assert.Equal(1, login.GetProperty("nodes").GetInt32());
 
             // Where the macro's own page is, escaped so a Chinese name survives being a path.
             var uri = login.GetProperty("uri").GetString()!;
@@ -106,11 +106,11 @@ public partial class McpServerTests
 
             var page = await ReadPage(client, uri);
             Assert.Equal("登录", page.GetProperty("name").GetString());
-            var steps = page.GetProperty("outline").EnumerateArray().ToList();
-            Assert.Single(steps);
-            Assert.Equal(written.GetProperty("outline")[0].GetProperty("id").GetString(),
-                steps[0].GetProperty("id").GetString());
-            Assert.Equal("0", steps[0].GetProperty("path").GetString());
+            var nodes = page.GetProperty("outline").GetProperty("nodes").EnumerateArray().ToList();
+            Assert.Single(nodes);
+            Assert.Equal(written.GetProperty("outline").GetProperty("nodes")[0].GetProperty("id").GetString(),
+                nodes[0].GetProperty("id").GetString());
+            Assert.Equal("control.delay", nodes[0].GetProperty("type").GetString());
 
             await loop.StopAsync();
             return true;
@@ -135,7 +135,7 @@ public partial class McpServerTests
             {
                 ["draftId"] = draft,
                 ["macro"] = JsonNode.Parse("""
-                    {"name":"登录","steps":[{"type":"control.delay","params":{"ms":"10"}}]}
+                    {"name":"登录","graph":{"entry":"d1","nodes":[{"id":"d1","type":"control.delay","params":{"ms":"10"}}],"edges":[]}}
                     """),
             });
             await Wrote(client, "whalegenie_apply", new Dictionary<string, object?>

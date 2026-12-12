@@ -1,18 +1,16 @@
 import type {
-  EditorParameter,
-  EditorSnapshot,
+  EditorValueFunction,
   LookView,
   RunArgument,
   RunGlobal,
   RunLocal,
   RunLook,
   RunState,
-  RunStep,
+  RunNode,
   RunTrigger,
   RunWatch,
 } from './protocol.js';
 import { MockValueEditor } from './mock-value-editor.js';
-import { defaultValueFunctions } from './mock-editor-fixtures.js';
 import type { MockRunContext } from './mock-context.js';
 import raw from './data/run.json';
 
@@ -31,7 +29,7 @@ interface RunFixtures {
   globals: RunGlobal[];
   locals: RunLocal[];
   steps: { id: string; label: string; outcome: string; result: string }[];
-  stepDefaults: Omit<RunStep, 'id' | 'label' | 'outcome' | 'result'>;
+  stepDefaults: Omit<RunNode, 'id' | 'label' | 'outcome' | 'result'>;
   unload: Partial<RunState>;
 }
 
@@ -132,10 +130,11 @@ function swapNote(was: string, name: string): string {
   return '已停止“' + was + '”的运行，改为调试“' + name + '”。';
 }
 
-function step(id: string, label: string, outcome = '', result = ''): RunStep {
+function step(id: string, label: string, outcome = '', result = ''): RunNode {
   return {
     ...structuredClone(DATA.stepDefaults),
     id,
+    nodeId: id,
     label,
     outcome,
     result,
@@ -223,9 +222,11 @@ const VALUE_PARAMETER = {
   value: '',
   valueForm: 'Value',
   isNumber: false,
-} as unknown as EditorParameter;
+};
 
-const VALUE_DOCUMENT = { valueChoices: [] } as unknown as EditorSnapshot;
+const VALUE_DOCUMENT = { valueChoices: [] };
+
+const VALUE_FUNCTIONS: EditorValueFunction[] = [];
 
 function breakpointValue(host: MockRunContext, params: Record<string, unknown>): unknown {
   const kind = String(params['kind'] ?? '');
@@ -244,7 +245,7 @@ function openBreakpointValue(host: MockRunContext, params: Record<string, unknow
   host.breakpointValue = new MockValueEditor(
     VALUE_DOCUMENT,
     { ...VALUE_PARAMETER, value: step?.expression ?? '' },
-    defaultValueFunctions(),
+    VALUE_FUNCTIONS,
     (value) => {
       host.runState = {
         ...host.runState,

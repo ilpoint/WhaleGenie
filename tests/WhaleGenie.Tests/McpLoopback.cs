@@ -33,11 +33,11 @@ internal sealed class McpLoopback : IAsyncDisposable
     /// <summary>What the report calls this run: there is no address to name any more.</summary>
     public string Label => "stdio";
 
-    public static McpLoopback Start(MainViewModel project)
+    public static McpLoopback Start(MainViewModel project, IMcpApplyConfirm? confirm = null)
     {
         var (serverIn, clientOut) = LoopbackStream.Pair();
         var (clientIn, serverOut) = LoopbackStream.Pair();
-        var host = AppServices.HostFor(project.Workspace);
+        var host = AppServices.HostFor(project.Workspace, confirm);
         host.Start(serverIn, serverOut);
         return new McpLoopback(host, clientOut, clientIn);
     }

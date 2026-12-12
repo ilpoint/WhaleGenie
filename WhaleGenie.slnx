@@ -16,6 +16,9 @@
   <Project Path="src/WhaleGenie.Editing/WhaleGenie.Editing.csproj">
     <Platform Solution="*|x64" Project="x64" />
   </Project>
+  <Project Path="src/WhaleGenie.ValueEditing/WhaleGenie.ValueEditing.csproj">
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
   <Project Path="tools/WhaleGenie.ContractsGen/WhaleGenie.ContractsGen.csproj">
     <Platform Solution="*|x64" Project="x64" />
   </Project>
@@ -56,9 +59,6 @@
     <Platform Solution="*|x64" Project="x64" />
   </Project>
   <Project Path="core/tests/WhaleGenie.Platform.Tests/WhaleGenie.Platform.Tests.csproj">
-    <Platform Solution="*|x64" Project="x64" />
-  </Project>
-  <Project Path="tests/WhaleGenie.Editor.Tests/WhaleGenie.Editor.Tests.csproj">
     <Platform Solution="*|x64" Project="x64" />
   </Project>
   <Project Path="tests/WhaleGenie.Actions.Tests/WhaleGenie.Actions.Tests.csproj">

@@ -77,7 +77,7 @@ public static partial class MacroPackage
     /// for another version is refused rather than half-read: no field is guessed at from a spelling
     /// that once meant something else.
     /// </summary>
-    public const int FormatVersion = 34;
+    public const int FormatVersion = 37;
 
     private const string ManifestEntry = "manifest.json";
     private const string ReadmeEntry = "README.md";
@@ -92,4 +92,24 @@ public static partial class MacroPackage
     public const int LibraryEntriesVersion = 1;
 
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
+
+    /// <summary>
+    /// Refuses a macro whose graph cannot run before it is written. A tree macro is written as the
+    /// graph it is equivalent to without this gate: a recording or a draft that misses a field is
+    /// the editor's to show and mend, and the run refuses such a graph before any device acts.
+    /// </summary>
+    internal static void CheckGraph(MacroItem macro)
+    {
+        if (!macro.HasGraph)
+        {
+            return;
+        }
+
+        var problems = GraphValidator.Validate(macro.Graph);
+        if (problems.Count > 0)
+        {
+            throw new InvalidDataException(Strings.Format("Package.GraphInvalid",
+                macro.Name, problems[0].Code, problems[0].Detail));
+        }
+    }
 }

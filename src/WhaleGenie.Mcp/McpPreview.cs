@@ -1,63 +1,49 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Text.Json.Nodes;
 using WhaleGenie.Models;
 
 namespace WhaleGenie.Mcp;
 
-/// <summary>One step of a macro, named the way an insert or a move names it.</summary>
-public sealed record McpStepRef(string Id, string Type, string Path);
+/// <summary>One node of a macro, and where it sits: <c>graph</c>, <c>graph/if1/then</c>, <c>sub:名字</c>.</summary>
+public sealed record McpNodeRef(string Id, string Type, string Path);
 
-/// <summary>One step that is in both versions of a macro but no longer says the same thing.</summary>
-public sealed record McpStepChange(McpStepRef Step, IReadOnlyList<string> Parameters);
+/// <summary>A node that stays but says something else: which fields differ and which pins it gains or loses.</summary>
+public sealed record McpNodeChange(
+    McpNodeRef Node,
+    IReadOnlyList<string> Parameters,
+    IReadOnlyList<string> PinsAdded,
+    IReadOnlyList<string> PinsRemoved);
 
-/// <summary>
-/// What one macro looks like after applying: new, gone, or the same name with a different body. A
-/// changed macro says which steps came, went, moved or changed, so the person does not have to diff
-/// two 40-step macros by eye.
-/// </summary>
 public sealed record McpMacroChange(
     string Name,
     string Change,
-    int Steps,
-    int StepsBefore,
-    IReadOnlyList<McpStepRef> AddedSteps,
-    IReadOnlyList<McpStepRef> RemovedSteps,
-    IReadOnlyList<McpStepRef> MovedSteps,
-    IReadOnlyList<McpStepChange> ChangedSteps);
+    int Nodes,
+    int NodesBefore,
+    IReadOnlyList<McpNodeRef> AddedNodes,
+    IReadOnlyList<McpNodeRef> RemovedNodes,
+    IReadOnlyList<McpNodeRef> MovedNodes,
+    IReadOnlyList<McpNodeChange> ChangedNodes);
 
-/// <summary>One global declaration that would be added, changed or removed.</summary>
 public sealed record McpGlobalChange(string Name, string Change);
 
-/// <summary>How many macros each way, which is the line a person reads first.</summary>
 public sealed record McpPreviewTotals(int Added, int Changed, int Removed, int Unchanged);
 
-/// <summary>
-/// What applying one draft would change, worked out from the copy it was taken from and the copy the
-/// client has been editing. Nothing here touches the project: this is the answer to "what am I about
-/// to agree to", which is the question apply used to answer only after it had already written.
-/// </summary>
 public sealed record McpPreviewResult(
     IReadOnlyList<McpMacroChange> Macros,
     IReadOnlyList<McpGlobalChange> Globals,
     McpPreviewTotals Totals);
 
 /// <summary>
-/// Works out the difference between a draft and the project it was taken from. Steps are matched by
-/// their id, which is the same id a patch and an outline use, so "this step changed" points at the
-/// row the client already knows rather than at a position that shifting has already moved.
+/// What applying a draft would change, macro by macro and node by node. A node is named by the id
+/// the file keeps, so the answer points at what a patch would address.
 /// </summary>
 public static class McpPreview
 {
     public static McpPreviewResult Of(McpDraft draft)
         => Of(draft.Basis.Macros, draft.MacroSnapshot(), draft.Basis.Globals, draft.Globals);
 
-    /// <summary>
-    /// The pure diff: the two macro lists and two global lists are enough. No draft lock, project or
-    /// clock is involved, so a caller can preview any candidate before it has a session.
-    /// </summary>
     public static McpPreviewResult Of(IReadOnlyList<MacroItem> beforeMacros,
         IReadOnlyList<MacroItem> afterMacros, IReadOnlyList<VariableDefinition> beforeGlobals,
         IReadOnlyList<VariableDefinition> afterGlobals)
@@ -77,8 +63,7 @@ public static class McpPreview
             if (!before.TryGetValue(name, out var was))
             {
                 added++;
-                macros.Add(new McpMacroChange(name, "added", macro.Steps.Count, 0,
-                    [], [], [], []));
+                macros.Add(new McpMacroChange(name, "added", Count(macro), 0, [], [], [], []));
                 continue;
             }
 
@@ -99,7 +84,7 @@ public static class McpPreview
             }
 
             removed++;
-            macros.Add(new McpMacroChange(name, "removed", 0, macro.Steps.Count, [], [], [], []));
+            macros.Add(new McpMacroChange(name, "removed", 0, Count(macro), [], [], [], []));
         }
 
         return new McpPreviewResult(
@@ -108,87 +93,102 @@ public static class McpPreview
             new McpPreviewTotals(added, changed, removed, after.Count - added - changed));
     }
 
-    /// <summary>True when two versions of a macro are the same file, triggers and sub-macros included.</summary>
     private static bool Same(MacroItem was, MacroItem now)
         => string.Equals(was.ToJson().ToJsonString(), now.ToJson().ToJsonString(), StringComparison.Ordinal);
 
     private static McpMacroChange Compare(string name, MacroItem was, MacroItem now)
     {
-        var before = Steps(was);
-        var after = Steps(now);
+        var before = Nodes(was);
+        var after = Nodes(now);
 
         var added = after.Keys.Where(id => !before.ContainsKey(id))
             .OrderBy(id => after[id].Path, StringComparer.Ordinal)
-            .Select(id => new McpStepRef(id, after[id].Type, after[id].Path)).ToList();
+            .Select(id => new McpNodeRef(id, after[id].Type, after[id].Path)).ToList();
         var removed = before.Keys.Where(id => !after.ContainsKey(id))
             .OrderBy(id => before[id].Path, StringComparer.Ordinal)
-            .Select(id => new McpStepRef(id, before[id].Type, before[id].Path)).ToList();
+            .Select(id => new McpNodeRef(id, before[id].Type, before[id].Path)).ToList();
 
-        var moved = new List<McpStepRef>();
-        var changed = new List<McpStepChange>();
+        var moved = new List<McpNodeRef>();
+        var changed = new List<McpNodeChange>();
         foreach (var id in after.Keys.Where(before.ContainsKey).OrderBy(id => after[id].Path,
                      StringComparer.Ordinal))
         {
-            var step = after[id];
-            var was_ = before[id];
-            if (string.Equals(step.Json, was_.Json, StringComparison.Ordinal))
+            var node = after[id];
+            var earlier = before[id];
+            if (string.Equals(node.Json, earlier.Json, StringComparison.Ordinal))
             {
-                // The same step in a different place is a move, not a change: saying it changed
+                // The same node in a different place is a move, not a change: saying it changed
                 // would send the client looking for a parameter that is exactly as it was.
-                if (!string.Equals(step.Path, was_.Path, StringComparison.Ordinal))
+                if (!string.Equals(node.Path, earlier.Path, StringComparison.Ordinal))
                 {
-                    moved.Add(new McpStepRef(id, step.Type, step.Path));
+                    moved.Add(new McpNodeRef(id, node.Type, node.Path));
                 }
 
                 continue;
             }
 
-            changed.Add(new McpStepChange(new McpStepRef(id, step.Type, step.Path),
-                Differing(was_.Json, step.Json)));
+            changed.Add(new McpNodeChange(new McpNodeRef(id, node.Type, node.Path),
+                Differing(earlier.Json, node.Json),
+                PinsOf(node.Json).Except(PinsOf(earlier.Json), StringComparer.Ordinal).ToList(),
+                PinsOf(earlier.Json).Except(PinsOf(node.Json), StringComparer.Ordinal).ToList()));
         }
 
-        return new McpMacroChange(name, "changed", now.Steps.Count, was.Steps.Count,
-            added, removed, moved, changed);
+        return new McpMacroChange(name, "changed", after.Count, before.Count, added, removed, moved, changed);
     }
 
-    /// <summary>Every step of a macro, main body and sub-macros, keyed by the id a patch would name.</summary>
-    private static Dictionary<string, (string Type, string Path, string Json)> Steps(MacroItem macro)
+    private static int Count(MacroItem macro) => Nodes(macro).Count;
+
+    private static Dictionary<string, (string Type, string Path, string Json)> Nodes(MacroItem macro)
     {
-        var steps = new Dictionary<string, (string, string, string)>(StringComparer.OrdinalIgnoreCase);
-        Walk(macro.Steps, string.Empty, "main", steps);
+        var nodes = new Dictionary<string, (string, string, string)>(StringComparer.OrdinalIgnoreCase);
+        Walk(macro.Body, "graph", nodes);
         foreach (var sub in macro.SubMacros)
         {
-            Walk(sub.Steps, string.Empty, "sub:" + sub.Name, steps);
+            Walk(sub.Body, "sub:" + sub.Name.Trim(), nodes);
         }
 
-        return steps;
+        return nodes;
     }
 
-    private static void Walk(IReadOnlyList<MacroStep> steps, string prefix, string scope,
+    private static void Walk(MacroGraph graph, string scope,
         Dictionary<string, (string Type, string Path, string Json)> into)
     {
-        for (var at = 0; at < steps.Count; at++)
+        foreach (var node in graph.Nodes)
         {
-            var step = steps[at];
-            var path = prefix.Length == 0
-                ? at.ToString(CultureInfo.InvariantCulture)
-                : prefix + "." + at.ToString(CultureInfo.InvariantCulture);
-            if (step.Id.Length > 0)
+            if (node.Id.Length > 0)
             {
-                into[step.Id] = (step.Type, path, step.ToJson().ToJsonString());
+                into[node.Id] = (node.Type, scope, Meaning(node));
             }
 
-            foreach (var list in step.StepLists)
+            foreach (var (name, child) in node.Lists)
             {
-                Walk(list.Steps, path + "." + list.Name, scope, into);
+                Walk(child, scope + "/" + node.Id + "/" + name, into);
             }
         }
     }
 
     /// <summary>
-    /// Which parts of a step are not what they were: the parameter names where they differ, and
-    /// anything else the step writes besides its id.
+    /// What a node says: its parameters and its own fields. Where it sits on the canvas and the
+    /// child graphs it carries are not part of it — a child graph is compared node by node.
     /// </summary>
+    private static string Meaning(GraphNode node)
+    {
+        var json = node.ToJson();
+        json.Remove(GraphFields.X);
+        json.Remove(GraphFields.Y);
+        json.Remove(GraphFields.Lists);
+        return json.ToJsonString();
+    }
+
+    /// <summary>The pins a node's own words give it, in the order it lists them.</summary>
+    private static IReadOnlyList<string> PinsOf(string json)
+        => JsonNode.Parse(json) is JsonObject node && node[GraphFields.Pins] is JsonArray pins
+            ? pins.OfType<JsonValue>()
+                .Select(pin => pin.TryGetValue<string>(out var name) ? name : string.Empty)
+                .Where(name => name.Length > 0)
+                .ToList()
+            : [];
+
     private static IReadOnlyList<string> Differing(string was, string now)
     {
         if (JsonNode.Parse(was) is not JsonObject before || JsonNode.Parse(now) is not JsonObject after)
@@ -212,7 +212,7 @@ public static class McpPreview
 
         foreach (var name in after.Select(pair => pair.Key)
                      .Union(before.Select(pair => pair.Key), StringComparer.Ordinal)
-                     .Where(name => name is not ("id" or "params" or "type"))
+                     .Where(name => name is not ("id" or "params"))
                      .OrderBy(name => name, StringComparer.Ordinal))
         {
             if (!string.Equals(before[name]?.ToJsonString(), after[name]?.ToJsonString(),

@@ -28,7 +28,7 @@ public partial class McpServerTests
     /// to use addRow and then refused that very call, which was a loop with no exit.
     /// </summary>
     [Fact]
-    public void The_first_row_of_a_table_can_be_added()
+    public void A_node_patch_can_write_the_rows_of_a_table()
     {
         Ui.RunAsync(async () =>
         {
@@ -41,12 +41,11 @@ public partial class McpServerTests
                 {
                     ["draftId"] = draft,
                     ["macro"] = JsonNode.Parse("""
-                        {"name":"调用","steps":[
-                          {"type":"control.runMacro","params":{"macro":"别的"}}
-                        ]}
+                        {"name":"调用","graph":{"entry":"c1","nodes":[
+                          {"id":"c1","type":"control.runMacro","params":{"macro":"别的"}}],"edges":[]}}
                         """),
                 })).RootElement;
-            var id = put.GetProperty("outline")[0].GetProperty("id").GetString()!;
+            var id = put.GetProperty("outline").GetProperty("nodes")[0].GetProperty("id").GetString()!;
 
             var answer = await client.CallToolAsync("whalegenie_patch_macro",
                 new Dictionary<string, object?>
@@ -54,8 +53,8 @@ public partial class McpServerTests
                     ["draftId"] = draft,
                     ["name"] = "调用",
                     ["operations"] = JsonNode.Parse(
-                        "[{\"op\":\"addRow\",\"stepId\":\"" + id
-                        + "\",\"param\":\"arguments\",\"values\":{\"name\":\"数量\",\"value\":\"3\"}}]"),
+                        "[{\"op\":\"setNode\",\"id\":\"" + id
+                        + "\",\"params\":{\"arguments\":[{\"name\":\"数量\",\"value\":\"3\"}]}}]"),
                 });
             Assert.True(answer.IsError is not true,
                 answer.Content.OfType<TextContentBlock>().First().Text);
@@ -66,7 +65,7 @@ public partial class McpServerTests
                     ["draftId"] = draft,
                     ["name"] = "调用",
                 })).RootElement;
-            var rows = macro.GetProperty("steps")[0].GetProperty("params")
+            var rows = macro.GetProperty("graph").GetProperty("nodes")[0].GetProperty("params")
                 .GetProperty("arguments");
             Assert.Equal(1, rows.GetArrayLength());
             Assert.Equal("数量", rows[0].GetProperty("name").GetString());
@@ -93,7 +92,7 @@ public partial class McpServerTests
             {
                 ["draftId"] = draft,
                 ["macro"] = JsonNode.Parse($$"""
-                    {"name":"触发器","steps":[],
+                    {"name":"触发器","graph":{{OneNode}},
                      "triggers":[{"kind":"key","macro":"触发器","enabled":true,
                                   "bindKey":"Ctrl+Alt+1","loopMode":"Toggle","triggerOnce":false}]}
                     """),
@@ -111,7 +110,7 @@ public partial class McpServerTests
             await Call(client, "whalegenie_put_macro", new Dictionary<string, object?>
             {
                 ["draftId"] = draft,
-                ["macro"] = JsonNode.Parse("""{"name":"触发器","steps":[]}"""),
+                ["macro"] = JsonNode.Parse($$"""{"name":"触发器","graph":{{OneNode}}}"""),
             });
             var still = JsonDocument.Parse(await Call(client, "whalegenie_get_macro",
                 new Dictionary<string, object?>
@@ -125,7 +124,7 @@ public partial class McpServerTests
             await Call(client, "whalegenie_put_macro", new Dictionary<string, object?>
             {
                 ["draftId"] = draft,
-                ["macro"] = JsonNode.Parse("""{"name":"触发器","steps":[],"triggers":[]}"""),
+                ["macro"] = JsonNode.Parse($$"""{"name":"触发器","graph":{{OneNode}},"triggers":[]}"""),
             });
             var gone = JsonDocument.Parse(await Call(client, "whalegenie_get_macro",
                 new Dictionary<string, object?>

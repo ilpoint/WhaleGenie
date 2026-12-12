@@ -1,0 +1,144 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { popup } from '../src/features/graph/popup/popup-store.js';
+import type { PopupDraft, PopupFeed } from '../src/features/graph/popup/popup-types.js';
+import { bridge, type BridgeApi } from '../src/shared/bridge/bridge.js';
+
+/**
+ * The node form and where a node's values come from. The host's draft is a step and has no edges
+ * and no pins, so the page tells the popup what the graph says — the links the node has, the pins
+ * it turned on, the results each parameter could take — and the popup hands the choices back.
+ */
+const linked: PopupFeed = { param: 'ms', from: { node: 'n1', port: 'result:elapsed' }, source: '等待条件' };
+const other: PopupFeed = { param: 'note', from: { node: 'n1', port: 'result:text' }, source: '等待条件' };
+const choice: PopupFeed = { param: 'ms', from: { node: 'n3', port: 'result:took' }, source: '另一个' };
+
+const node = { id: 'n2', type: 'control.delay', params: { ms: 5 }, meta: {}, lists: {} };
+
+const calls: { method: string; params: unknown }[] = [];
+let canConfirm = true;
+
+bridge.connect({
+  call: async <T>(method: string, params?: unknown): Promise<T> => {
+    calls.push({ method, params });
+    if (method === 'editor.actionConfirm') {
+      return { isNew: false, node, feeds: [] } as T;
+    }
+
+    if (method === 'editor.actionCancel') {
+      return null as T;
+    }
+
+    return { open: true, canConfirm, page: 'base', actionKey: 'control.delay' } as unknown as T;
+  },
+  on: () => () => {},
+} as unknown as BridgeApi);
+
+function draft(feeds: PopupFeed[] = [linked, other], pins: string[] = []): PopupDraft {
+  return { feeds, pins, sources: { ms: [choice], note: [] } };
+}
+
+async function open(feeds?: PopupFeed[], pins?: string[]): Promise<void> {
+  await popup.action.openNode({ nodes: [node] }, 'n2', 'demo', draft(feeds, pins));
+}
+
+describe('the node form and where the values come from', () => {
+  beforeEach(() => {
+    calls.length = 0;
+    canConfirm = true;
+  });
+
+  it('opens a draft with the links, the pins and the choices the graph gives', async () => {
+    await open([linked], ['note']);
+
+    expect(calls[0]?.method).toBe('editor.actionOpen');
+    expect(popup.get().opened).toEqual(['ms']);
+    expect(popup.get().feeds).toEqual([linked]);
+    expect(popup.get().pins).toEqual(['note']);
+    expect(popup.get().sources['ms']).toEqual([choice]);
+  });
+
+  it('replaces the link of a parameter when another source is chosen', async () => {
+    await open();
+
+    popup.action.setSource('ms', choice);
+
+    expect(popup.get().feeds).toEqual([choice, other]);
+  });
+
+  it('takes the link away when the value is typed here again', async () => {
+    await open();
+
+    popup.action.cutFeed('ms');
+
+    expect(popup.get().feeds).toEqual([other]);
+  });
+
+  it('turns a pin on, and off again with the link it held', async () => {
+    await open([]);
+
+    popup.action.setPin('ms', true);
+    popup.action.setSource('ms', choice);
+    expect(popup.get().pins).toEqual(['ms']);
+
+    popup.action.setPin('ms', false);
+    expect(popup.get().pins).toEqual([]);
+    expect(popup.get().feeds).toEqual([]);
+  });
+
+  it('confirms with the links that survived, the ones cut and the pins', async () => {
+    await open();
+    popup.action.cutFeed('ms');
+    popup.action.setPin('note', true);
+
+    const result = await popup.action.confirmAction();
+
+    expect(result?.node).toEqual(node);
+    expect(result?.feeds).toEqual([{ param: 'note', from: other.from }]);
+    expect(result?.cut).toEqual(['ms']);
+    expect(result?.pins).toEqual(['note']);
+    expect(popup.get().actionForm).toBeNull();
+    expect(popup.get().feeds).toEqual([]);
+    expect(popup.get().pins).toEqual([]);
+  });
+
+  it('confirms a link chosen in the draft and no cut for it', async () => {
+    await open([other]);
+
+    popup.action.setSource('ms', choice);
+    const result = await popup.action.confirmAction();
+
+    expect(result?.feeds).toEqual([{ param: 'note', from: other.from }, { param: 'ms', from: choice.from }]);
+    expect(result?.cut).toEqual([]);
+  });
+
+  it('does not confirm while the form itself refuses', async () => {
+    canConfirm = false;
+    await open();
+    popup.action.cutFeed('ms');
+
+    expect(await popup.action.confirmAction()).toBeNull();
+    expect(calls.some((call) => call.method === 'editor.actionConfirm')).toBe(false);
+    expect(popup.get().feeds).toEqual([other]);
+  });
+
+  it('forgets the choices of a draft that is dropped', async () => {
+    await open();
+    popup.action.cutFeed('ms');
+
+    await popup.action.cancelAction();
+
+    expect(popup.get().feeds).toEqual([]);
+    expect(popup.get().pins).toEqual([]);
+    expect(popup.get().opened).toEqual([]);
+  });
+
+  it('opens a new step with nothing linked and nothing pinned', async () => {
+    await open();
+
+    await popup.action.openAction('control.note');
+
+    expect(popup.get().feeds).toEqual([]);
+    expect(popup.get().pins).toEqual([]);
+    expect(popup.get().sources).toEqual({});
+  });
+});

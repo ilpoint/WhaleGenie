@@ -10,6 +10,7 @@ using WhaleGenie.Core.Recording;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
 using WhaleGenie.Storage;
+using WhaleGenie.ValueEditing;
 using WhaleGenie.ViewModels;
 namespace WhaleGenie.Editing;
 

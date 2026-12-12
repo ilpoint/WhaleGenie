@@ -2,10 +2,8 @@ using System.Collections.Generic;
 
 namespace WhaleGenie.Contracts;
 
-/// <summary>The answer of the value editor: whether it closed, and whether the field was written.</summary>
-[BridgeContract]
-public sealed record EditorValueOutcome(
-    bool Closed, bool Applied, EditorValueSnapshot Snapshot, EditorSnapshot? State = null);
+// EditorValueOutcome lives in EditorValueContracts.cs: the value picker came back on its own and
+// keeps that answer, so this file only carries what the action form adds to it.
 
 /// <summary>One box a trial found on the frame.</summary>
 [BridgeContract]

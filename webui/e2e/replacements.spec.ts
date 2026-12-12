@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-/** 按键替换是项目规则：独立页、随宏包保存，不混在机器设置里。 */
+/** 按键替换是项目规则：独立页、随工作流包保存，不混在机器设置里。 */
 test.beforeEach(async ({ page }) => {
   await page.goto('/?bridge=mock');
   await expect(page.locator('wg-titlebar .title')).toContainText('鲸灵');

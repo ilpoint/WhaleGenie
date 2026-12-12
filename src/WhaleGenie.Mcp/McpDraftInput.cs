@@ -27,6 +27,16 @@ internal static class McpDraftInput
                 "Every macro needs a name: it is how apply, get_macro and the trigger list find it.");
         }
 
+        // One macro has one body, and it is a graph. A step list is the shape this tool used to
+        // take; there is no reader for it here any more, so it is refused with the shape to send.
+        if (json["graph"] is not JsonObject && json["steps"] is JsonArray)
+        {
+            throw new McpFailure(McpErrors.BadArgument, "This macro's body is a step list.",
+                "Send graph: {entry, nodes:[{id,type,x,y,params}], edges:[{id,kind,from:{node,port},to:{node,port}}]}. "
+                + "whalegenie_macro_template shows the shape, and whalegenie_get_action what an action takes.",
+                retryable: true);
+        }
+
         return new McpDraftPutInput(macro, Triggers(json, macro.Name));
     }
 

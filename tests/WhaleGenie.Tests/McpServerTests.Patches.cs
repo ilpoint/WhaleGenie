@@ -37,9 +37,9 @@ public partial class McpServerTests
                 new Dictionary<string, object?>
                 {
                     ["draftId"] = draft,
-                    ["macro"] = JsonNode.Parse("""{"name":"短","steps":[{"type":"control.delay","params":{"ms":"1"}}]}"""),
+                    ["macro"] = JsonNode.Parse("""{"name":"短","graph":""" + OneNode + "}"),
                 })).RootElement;
-            var id = put.GetProperty("outline")[0].GetProperty("id").GetString()!;
+            var id = put.GetProperty("outline").GetProperty("nodes")[0].GetProperty("id").GetString()!;
 
             var small = JsonDocument.Parse(await Call(client, "whalegenie_patch_macro",
                 new Dictionary<string, object?>
@@ -47,7 +47,7 @@ public partial class McpServerTests
                     ["draftId"] = draft,
                     ["name"] = "短",
                     ["operations"] = JsonNode.Parse(
-                        $$"""[{"op":"set","stepId":"{{id}}","param":"ms","value":7}]"""),
+                        $$$"""[{"op":"setNode","id":"{{{id}}}","params":{"ms":7}}]"""),
                     ["includeOutline"] = false,
                 })).RootElement;
             Assert.False(small.TryGetProperty("outline", out _));
@@ -63,7 +63,7 @@ public partial class McpServerTests
     /// skipped, its timeout and its retries.
     /// </summary>
     [Fact]
-    public void A_patch_can_change_what_a_step_says_about_itself()
+    public void A_patch_can_change_what_a_node_says_about_itself()
     {
         Ui.RunAsync(async () =>
         {
@@ -75,32 +75,32 @@ public partial class McpServerTests
                 new Dictionary<string, object?>
                 {
                     ["draftId"] = draft,
-                    ["macro"] = JsonNode.Parse("""{"name":"设置","steps":[{"type":"control.delay","params":{"ms":"1"}}]}"""),
+                    ["macro"] = JsonNode.Parse("""{"name":"设置","graph":""" + OneNode + "}"),
                 })).RootElement;
-            var id = put.GetProperty("outline")[0].GetProperty("id").GetString()!;
+            var id = put.GetProperty("outline").GetProperty("nodes")[0].GetProperty("id").GetString()!;
 
             var answer = JsonDocument.Parse(await Wrote(client, "whalegenie_patch_macro",
                 new Dictionary<string, object?>
                 {
                     ["draftId"] = draft,
                     ["name"] = "设置",
-                    ["operations"] = JsonNode.Parse($$"""
-                        [{"op":"meta","stepId":"{{id}}","comment":"等一下","enabled":false,
-                          "timeoutMs":2500,"retryCount":2,"retryDelayMs":300,"onError":"continue"}]
+                    ["operations"] = JsonNode.Parse($$$"""
+                        [{"op":"setNode","id":"{{{id}}}","meta":{"comment":"等一下","enabled":false,
+                          "timeoutMs":2500,"retryCount":2,"retryDelayMs":300,"onError":"continue"}}]
                         """),
                 })).RootElement;
 
             var touched = answer.GetProperty("changed")[0];
-            Assert.Equal("meta", touched.GetProperty("op").GetString());
-            Assert.Equal(id, touched.GetProperty("stepId").GetString());
+            Assert.Equal("setNode", touched.GetProperty("op").GetString());
+            Assert.Equal(id, touched.GetProperty("nodeId").GetString());
 
-            var step = JsonDocument.Parse(await Call(client, "whalegenie_get_step",
+            var step = JsonDocument.Parse(await Call(client, "whalegenie_get_node",
                 new Dictionary<string, object?>
                 {
                     ["draftId"] = draft,
                     ["name"] = "设置",
-                    ["stepId"] = id,
-                })).RootElement.GetProperty("step").GetProperty("meta");
+                    ["nodeId"] = id,
+                })).RootElement.GetProperty("node").GetProperty("meta");
             Assert.Equal("等一下", step.GetProperty("comment").GetString());
             Assert.False(step.GetProperty("enabled").GetBoolean());
             Assert.Equal(2500, step.GetProperty("timeoutMs").GetInt32());
@@ -128,7 +128,7 @@ public partial class McpServerTests
             await Call(client, "whalegenie_put_macro", new Dictionary<string, object?>
             {
                 ["draftId"] = draft,
-                ["macro"] = JsonNode.Parse("""{"name":"宏设置","description":"原来的","steps":[]}"""),
+                ["macro"] = JsonNode.Parse("""{"name":"宏设置","description":"原来的","graph":""" + OneNode + "}"),
             });
 
             var answer = JsonDocument.Parse(await Wrote(client, "whalegenie_patch_macro",
@@ -184,7 +184,7 @@ public partial class McpServerTests
             await Call(client, "whalegenie_put_macro", new Dictionary<string, object?>
             {
                 ["draftId"] = draft,
-                ["macro"] = JsonNode.Parse("""{"name":"互斥","steps":[]}"""),
+                ["macro"] = JsonNode.Parse("""{"name":"互斥","graph":""" + OneNode + "}"),
             });
 
             var refused = await client.CallToolAsync("whalegenie_patch_macro",
@@ -224,7 +224,7 @@ public partial class McpServerTests
             await Call(client, "whalegenie_put_macro", new Dictionary<string, object?>
             {
                 ["draftId"] = draft,
-                ["macro"] = JsonNode.Parse("""{"name":"专属","steps":[]}"""),
+                ["macro"] = JsonNode.Parse("""{"name":"专属","graph":""" + OneNode + "}"),
             });
 
             await Wrote(client, "whalegenie_patch_macro", new Dictionary<string, object?>
@@ -281,7 +281,7 @@ public partial class McpServerTests
             await Call(client, "whalegenie_put_macro", new Dictionary<string, object?>
             {
                 ["draftId"] = draft,
-                ["macro"] = JsonNode.Parse("""{"name":"声明","steps":[]}"""),
+                ["macro"] = JsonNode.Parse("""{"name":"声明","graph":""" + OneNode + "}"),
             });
 
             await Wrote(client, "whalegenie_patch_macro", new Dictionary<string, object?>

@@ -29,19 +29,19 @@ internal sealed partial class McpSelfCheck
 
         _drafts.Add(draft!);
 
-        // Every probe carries a step id, and what is looked for is the code rather than the
+        // Every probe carries a node id, and what is looked for is the code rather than the
         // sentence: the sentence is in the interface's language, so a client that compared sentences
-        // would break the day someone translates it. The step id stays in the answer for the reader.
+        // would break the day someone translates it. The node id stays in the answer for the reader.
         var cases = new (string Check, string Token, string Id, string Macro)[]
         {
             ("reject.action_key", "UnknownAction", "aa22",
-                """{"name":"Probe","steps":[{"type":"control.delai","id":"aa22","params":{"ms":"500"}}]}"""),
-            ("reject.child_keys", "CaseOutsideSwitch", "bb22",
-                """{"name":"Probe","steps":[{"type":"control.case","id":"bb22","params":{"values":"1","body":[]}}]}"""),
-            ("reject.record_field", "WindowBounds", "cc22",
-                """{"name":"Probe","steps":[{"type":"window.move","id":"cc22","params":{"rect":{"left":1,"top":2,"height":100}}}]}"""),
-            ("reject.enum_value", "BadOption", "dd22",
-                """{"name":"Probe","steps":[{"type":"control.switch","id":"dd22","params":{"switchValue":"1","switchMode":"bogus","cases":[{"type":"control.case","params":{"values":"1","body":[]}}]}}]}"""),
+                """{"name":"Probe","graph":{"entry":"aa22","nodes":[{"id":"aa22","type":"control.delai","params":{"ms":"500"}}],"edges":[]}}"""),
+            ("reject.child_keys", "HiddenAction", "bb22",
+                """{"name":"Probe","graph":{"entry":"if1","nodes":[{"id":"if1","type":"control.if","params":{"condition":"true"},"lists":{"then":{"entry":"bb22","nodes":[{"id":"bb22","type":"control.case","params":{"values":"1"}}],"edges":[]}}}],"edges":[]}}"""),
+            ("reject.duplicate_id", "DuplicateNodeId", "cc22",
+                """{"name":"Probe","graph":{"entry":"cc22","nodes":[{"id":"cc22","type":"control.delay","params":{"ms":"1"}},{"id":"cc22","type":"control.delay","params":{"ms":"2"}}],"edges":[]}}"""),
+            ("reject.missing_param", "MissingParameter", "dd22",
+                """{"name":"Probe","graph":{"entry":"dd22","nodes":[{"id":"dd22","type":"input.keyPress","params":{}}],"edges":[]}}"""),
         };
 
         foreach (var (check, word, id, macro) in cases)
@@ -90,11 +90,17 @@ internal sealed partial class McpSelfCheck
                 ["required"] = true,
             }),
             ["returns"] = new JsonArray(new JsonObject { ["name"] = "答案", ["type"] = "Number" }),
-            ["steps"] = new JsonArray(new JsonObject
+            ["graph"] = new JsonObject
             {
-                ["type"] = "control.delay",
-                ["params"] = new JsonObject { ["ms"] = "1" },
-            }),
+                ["entry"] = "d1",
+                ["nodes"] = new JsonArray(new JsonObject
+                {
+                    ["id"] = "d1",
+                    ["type"] = "control.delay",
+                    ["params"] = new JsonObject { ["ms"] = "1" },
+                }),
+                ["edges"] = new JsonArray(),
+            },
         };
         await InvokeAsync("whalegenie_put_macro", MacroArguments(draft!, child), token)
             .ConfigureAwait(false);

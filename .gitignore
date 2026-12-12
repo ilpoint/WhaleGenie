@@ -384,3 +384,4 @@ webui/test-results/
 
 # scratch folders a build or a probe was pointed at
 .build/
+.security/scan-config.json

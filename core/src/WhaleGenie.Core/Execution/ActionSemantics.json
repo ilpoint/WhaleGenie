@@ -2393,7 +2393,12 @@
         "Required": true,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "recurse",
+        "AppliesWhenValues": [
+          "true"
+        ]
       },
       {
         "Name": "minKb",
@@ -2931,7 +2936,12 @@
         "Required": true,
         "DefaultValue": "false",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "writeMode",
+        "AppliesWhenValues": [
+          "append"
+        ]
       },
       {
         "Name": "separator",
@@ -4834,7 +4844,13 @@
         "Required": true,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "powerAction",
+        "AppliesWhenValues": [
+          "restart",
+          "shutDown"
+        ]
       }
     ],
     "Returns": []
@@ -4907,7 +4923,12 @@
         "Required": true,
         "DefaultValue": "50",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "volumeAction",
+        "AppliesWhenValues": [
+          "set"
+        ]
       },
       {
         "Name": "stepPercent",
@@ -4920,7 +4941,13 @@
         "Required": true,
         "DefaultValue": "5",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "volumeAction",
+        "AppliesWhenValues": [
+          "up",
+          "down"
+        ]
       },
       {
         "Name": "returns",
@@ -4992,7 +5019,12 @@
           "question"
         ],
         "ChildKeys": [],
-        "OptionKey": "Run.UnknownSound"
+        "OptionKey": "Run.UnknownSound",
+        "Conditional": true,
+        "AppliesWhen": "soundSource",
+        "AppliesWhenValues": [
+          "system"
+        ]
       },
       {
         "Name": "soundFile",
@@ -5177,7 +5209,12 @@
         "Required": true,
         "DefaultValue": "50",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "brightnessAction",
+        "AppliesWhenValues": [
+          "set"
+        ]
       },
       {
         "Name": "stepPercent",
@@ -5190,7 +5227,13 @@
         "Required": true,
         "DefaultValue": "10",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "brightnessAction",
+        "AppliesWhenValues": [
+          "up",
+          "down"
+        ]
       },
       {
         "Name": "returns",
@@ -6853,7 +6896,13 @@
         "Required": true,
         "DefaultValue": "false",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "foreground",
+          "driver"
+        ]
       },
       {
         "Name": "place",
@@ -6905,7 +6954,13 @@
         "Required": true,
         "DefaultValue": "false",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "foreground",
+          "driver"
+        ]
       },
       {
         "Name": "holdMs",
@@ -7089,7 +7144,13 @@
         "Required": true,
         "DefaultValue": "false",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "foreground",
+          "driver"
+        ]
       },
       {
         "Name": "place",
@@ -7141,7 +7202,13 @@
         "Required": true,
         "DefaultValue": "false",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "foreground",
+          "driver"
+        ]
       },
       {
         "Name": "repeat",
@@ -7312,7 +7379,13 @@
         "Required": true,
         "DefaultValue": "false",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "foreground",
+          "driver"
+        ]
       },
       {
         "Name": "place",
@@ -7484,7 +7557,13 @@
         "Required": true,
         "DefaultValue": "false",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "foreground",
+          "driver"
+        ]
       },
       {
         "Name": "place",
@@ -7656,7 +7735,13 @@
         "Required": true,
         "DefaultValue": "false",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "inputMode",
+        "AppliesWhenValues": [
+          "foreground",
+          "driver"
+        ]
       },
       {
         "Name": "place",
@@ -8901,7 +8986,12 @@
         "Required": true,
         "DefaultValue": "6",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "detectAlgorithm",
+        "AppliesWhenValues": [
+          "feature"
+        ]
       },
       {
         "Name": "confidence",
@@ -8934,7 +9024,14 @@
           "centre",
           "random"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "detectAlgorithm",
+        "AppliesWhenValues": [
+          "normed",
+          "correlated",
+          "difference"
+        ]
       },
       {
         "Name": "nearX",
@@ -8947,7 +9044,18 @@
         "Required": true,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "orderBy",
+        "AppliesWhenValues": [
+          "near"
+        ],
+        "AppliesWhenAlso": "detectAlgorithm",
+        "AppliesWhenAlsoValues": [
+          "normed",
+          "correlated",
+          "difference"
+        ]
       },
       {
         "Name": "nearY",
@@ -8960,7 +9068,18 @@
         "Required": true,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "orderBy",
+        "AppliesWhenValues": [
+          "near"
+        ],
+        "AppliesWhenAlso": "detectAlgorithm",
+        "AppliesWhenAlsoValues": [
+          "normed",
+          "correlated",
+          "difference"
+        ]
       },
       {
         "Name": "matchIndex",
@@ -8975,7 +9094,14 @@
         "Required": true,
         "DefaultValue": "1",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "detectAlgorithm",
+        "AppliesWhenValues": [
+          "normed",
+          "correlated",
+          "difference"
+        ]
       },
       {
         "Name": "returns",
@@ -9346,7 +9472,12 @@
         "Required": true,
         "DefaultValue": "6",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "detectAlgorithm",
+        "AppliesWhenValues": [
+          "feature"
+        ]
       },
       {
         "Name": "confidence",
@@ -9379,7 +9510,14 @@
           "centre",
           "random"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "detectAlgorithm",
+        "AppliesWhenValues": [
+          "normed",
+          "correlated",
+          "difference"
+        ]
       },
       {
         "Name": "nearX",
@@ -9392,7 +9530,18 @@
         "Required": true,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "orderBy",
+        "AppliesWhenValues": [
+          "near"
+        ],
+        "AppliesWhenAlso": "detectAlgorithm",
+        "AppliesWhenAlsoValues": [
+          "normed",
+          "correlated",
+          "difference"
+        ]
       },
       {
         "Name": "nearY",
@@ -9405,7 +9554,18 @@
         "Required": true,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "orderBy",
+        "AppliesWhenValues": [
+          "near"
+        ],
+        "AppliesWhenAlso": "detectAlgorithm",
+        "AppliesWhenAlsoValues": [
+          "normed",
+          "correlated",
+          "difference"
+        ]
       },
       {
         "Name": "matchIndex",
@@ -9420,7 +9580,14 @@
         "Required": true,
         "DefaultValue": "1",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "detectAlgorithm",
+        "AppliesWhenValues": [
+          "normed",
+          "correlated",
+          "difference"
+        ]
       },
       {
         "Name": "returns",
@@ -9785,7 +9952,12 @@
         "Required": true,
         "DefaultValue": "6",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "detectAlgorithm",
+        "AppliesWhenValues": [
+          "feature"
+        ]
       },
       {
         "Name": "confidence",
@@ -9818,7 +9990,14 @@
           "centre",
           "random"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "detectAlgorithm",
+        "AppliesWhenValues": [
+          "normed",
+          "correlated",
+          "difference"
+        ]
       },
       {
         "Name": "nearX",
@@ -9831,7 +10010,18 @@
         "Required": true,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "orderBy",
+        "AppliesWhenValues": [
+          "near"
+        ],
+        "AppliesWhenAlso": "detectAlgorithm",
+        "AppliesWhenAlsoValues": [
+          "normed",
+          "correlated",
+          "difference"
+        ]
       },
       {
         "Name": "nearY",
@@ -9844,7 +10034,18 @@
         "Required": true,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "orderBy",
+        "AppliesWhenValues": [
+          "near"
+        ],
+        "AppliesWhenAlso": "detectAlgorithm",
+        "AppliesWhenAlsoValues": [
+          "normed",
+          "correlated",
+          "difference"
+        ]
       },
       {
         "Name": "matchIndex",
@@ -9859,7 +10060,14 @@
         "Required": true,
         "DefaultValue": "1",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "detectAlgorithm",
+        "AppliesWhenValues": [
+          "normed",
+          "correlated",
+          "difference"
+        ]
       },
       {
         "Name": "button",
@@ -11967,7 +12175,12 @@
         "Required": true,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "orderBy",
+        "AppliesWhenValues": [
+          "near"
+        ]
       },
       {
         "Name": "nearY",
@@ -11980,7 +12193,12 @@
         "Required": true,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "orderBy",
+        "AppliesWhenValues": [
+          "near"
+        ]
       },
       {
         "Name": "scoreWeight",
@@ -11995,7 +12213,12 @@
         "Required": true,
         "DefaultValue": "50",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "orderBy",
+        "AppliesWhenValues": [
+          "combined"
+        ]
       },
       {
         "Name": "matchIndex",
@@ -12376,7 +12599,12 @@
         "Required": true,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "orderBy",
+        "AppliesWhenValues": [
+          "near"
+        ]
       },
       {
         "Name": "nearY",
@@ -12389,7 +12617,12 @@
         "Required": true,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "orderBy",
+        "AppliesWhenValues": [
+          "near"
+        ]
       },
       {
         "Name": "scoreWeight",
@@ -12404,7 +12637,12 @@
         "Required": true,
         "DefaultValue": "50",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "orderBy",
+        "AppliesWhenValues": [
+          "combined"
+        ]
       },
       {
         "Name": "matchIndex",
@@ -12779,7 +13017,12 @@
         "Required": true,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "orderBy",
+        "AppliesWhenValues": [
+          "near"
+        ]
       },
       {
         "Name": "nearY",
@@ -12792,7 +13035,12 @@
         "Required": true,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "orderBy",
+        "AppliesWhenValues": [
+          "near"
+        ]
       },
       {
         "Name": "scoreWeight",
@@ -12807,7 +13055,12 @@
         "Required": true,
         "DefaultValue": "50",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "orderBy",
+        "AppliesWhenValues": [
+          "combined"
+        ]
       },
       {
         "Name": "matchIndex",
@@ -15630,7 +15883,12 @@
         "Required": true,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "item",
+        "AppliesWhenValues": [
+          ""
+        ]
       }
     ],
     "Returns": []
@@ -16471,7 +16729,12 @@
         "Required": true,
         "DefaultValue": "30",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "fillHow",
+        "AppliesWhenValues": [
+          "type"
+        ]
       },
       {
         "Name": "matchIndex",
@@ -16577,7 +16840,12 @@
         "Required": true,
         "DefaultValue": "1",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "pageSelector",
+        "AppliesWhenValues": [
+          "*"
+        ]
       },
       {
         "Name": "returns",
@@ -17207,7 +17475,12 @@
         "Required": true,
         "DefaultValue": "1",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "pageSelector",
+        "AppliesWhenValues": [
+          "*"
+        ]
       }
     ],
     "Returns": []
@@ -17476,7 +17749,16 @@
         "Required": true,
         "DefaultValue": "1",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "scrollHow",
+        "AppliesWhenValues": [
+          "element"
+        ],
+        "AppliesWhenAlso": "pageSelector",
+        "AppliesWhenAlsoValues": [
+          "*"
+        ]
       }
     ],
     "Returns": []
@@ -17552,7 +17834,12 @@
         "Required": true,
         "DefaultValue": "1",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "pageSelector",
+        "AppliesWhenValues": [
+          "*"
+        ]
       },
       {
         "Name": "returns",
@@ -17840,7 +18127,12 @@
         "Required": true,
         "DefaultValue": "1",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "tabHow",
+        "AppliesWhenValues": [
+          "index"
+        ]
       },
       {
         "Name": "tabMatch",
@@ -17977,7 +18269,12 @@
           "gbk",
           "utf16"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "scriptSource",
+        "AppliesWhenValues": [
+          "text"
+        ]
       },
       {
         "Name": "sendsInput",

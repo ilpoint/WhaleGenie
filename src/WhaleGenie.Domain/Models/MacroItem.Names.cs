@@ -57,6 +57,24 @@ public partial class MacroItem : ObservableObject, ILanguageAware
     public List<MacroStep> Steps { get; } = [];
 
     /// <summary>
+    /// The macro as a graph. A package written from a graph carries this instead of <see cref="Steps"/>:
+    /// the graph is the document, and the step tree is rebuilt from it when the package is read.
+    /// </summary>
+    public MacroGraph Graph { get; set; } = new();
+
+    /// <summary>
+    /// Whether this macro's body is a graph. A package written from the graph editor carries one; a
+    /// macro that still holds a step tree has none, and writing a graph over it would drop the steps.
+    /// </summary>
+    public bool HasGraph => Graph.Nodes.Count > 0 || Graph.Edges.Count > 0 || Graph.Entry.Length > 0;
+
+    /// <summary>
+    /// The graph this macro is written with: its own, or the one its step tree is equivalent to.
+    /// A body that was produced as a tree has no graph until it is written or opened on the page.
+    /// </summary>
+    public MacroGraph Body => HasGraph ? Graph : StepsToGraph.FromSteps(Steps);
+
+    /// <summary>
     /// Callable macros owned by this macro. They travel inside the parent document, are not listed
     /// as project macros, and are reached by name from the parent or from one another.
     /// </summary>

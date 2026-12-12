@@ -26,6 +26,7 @@ public class McpToolDiscoveryTests
         var services = new ServiceCollection();
         services.AddSingleton(new McpDraftStore());
         services.AddSingleton<IProjectGateway>(new UnusedGateway());
+        services.AddSingleton<IMcpApplyConfirm>(new McpApplyAllowed());
         services.AddSingleton<IWindowAside>(NoWindowAside.Instance);
         services.AddSingleton<Func<IDeviceLayer>>(_ => NoDevice);
         using var container = services.BuildServiceProvider();
@@ -51,7 +52,9 @@ public class McpToolDiscoveryTests
         // rest, or the same class twice, shows up as a missing or repeated name.
         Assert.Equal(written, offered);
         Assert.Contains("whalegenie_open_project", offered);
-        Assert.Contains("whalegenie_mouse_click", offered);
+        Assert.Contains("whalegenie_apply", offered);
+        Assert.DoesNotContain("whalegenie_save_project", offered);
+        Assert.DoesNotContain("whalegenie_mouse_click", offered);
         Assert.DoesNotContain("whalegenie_run_macro", offered);
     }
 
@@ -68,6 +71,8 @@ public class McpToolDiscoveryTests
 
         public Task<(McpProjectSnapshot Snapshot, bool Dirty)> ReadAsync()
             => throw new NotSupportedException();
+
+        public Task GuardAsync(IReadOnlyList<MacroItem> macros) => throw new NotSupportedException();
 
         public Task<int> ApplyAsync(McpProjectSnapshot basis, IReadOnlyList<MacroItem> macros,
             IReadOnlyList<VariableDefinition> globals) => throw new NotSupportedException();

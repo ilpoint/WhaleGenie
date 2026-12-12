@@ -35,6 +35,18 @@ public partial class McpServerTests : IDisposable
 
     public void Dispose() => _gate.Dispose();
 
+    /// <summary>The smallest body a graph can have: one delay node, entered.</summary>
+    private const string OneNode =
+        """{"entry":"d1","nodes":[{"id":"d1","type":"control.delay","params":{"ms":"1"}}],"edges":[]}""";
+
+    /// <summary>A macro the graph validator calls clean: one node, entered, with its parameter filled.</summary>
+    private static MacroItem Ready(string name)
+    {
+        var macro = new MacroItem { Name = name };
+        macro.Graph = GraphFile.Read(JsonNode.Parse(OneNode)!.AsObject());
+        return macro;
+    }
+
     private static async Task<string> Call(McpClient client, string name,
         Dictionary<string, object?> arguments)
     {

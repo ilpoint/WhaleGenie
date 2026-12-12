@@ -72,7 +72,9 @@ public partial class AddActionViewModel
 
             return MissingParameters() is { Count: > 0 } missing
                 ? Strings.Format("Add.StillNeeded", string.Join(", ", missing))
-                : string.Empty;
+                : OutOfRangeParameters() is { Count: > 0 } outside
+                    ? Strings.Format("Add.OutOfRange", string.Join(", ", outside))
+                    : string.Empty;
         }
     }
 
@@ -101,7 +103,14 @@ public partial class AddActionViewModel
         && ScopeError() is null
         && GlobalVariableProblem.Length == 0
         && !(TimeoutRequired && MetaTimeout.Milliseconds <= 0)
-        && MissingParameters().Count == 0;
+        && MissingParameters().Count == 0
+        && OutOfRangeParameters().Count == 0;
+
+    /// <summary>The fields whose number lies outside the range the catalogue gives them.</summary>
+    private List<string> OutOfRangeParameters()
+        => Parameters.Where(parameter => parameter.IsOutOfRange)
+            .Select(parameter => parameter.Definition.LocalLabel)
+            .ToList();
 
     /// <summary>True when this step can be run on its own from the dialog.</summary>
     public bool CanRun => ShowsRun && CanSave;

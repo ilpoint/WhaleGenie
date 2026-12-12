@@ -1,0 +1,41 @@
+{
+  "cases": [
+    { "action": "input.mouseClick", "parameter": "inputMode", "controls": {}, "missing": false },
+    { "action": "input.mouseClick", "parameter": "variance", "controls": {}, "missing": false },
+    { "action": "input.mouseClick", "parameter": "holdMs", "controls": {}, "missing": false },
+    { "action": "input.mouseClick", "parameter": "repeat", "controls": {}, "missing": false },
+    { "action": "input.mouseMove", "parameter": "style", "controls": {}, "missing": false },
+    { "action": "input.keyPress", "parameter": "intervalMs", "controls": {}, "missing": false },
+    { "action": "gamepad.button", "parameter": "buttonMode", "controls": {}, "missing": false },
+    { "action": "control.delay", "parameter": "ms", "controls": {}, "missing": false },
+    { "action": "browser.readText", "parameter": "matchIndex", "controls": { "pageSelector": "css=a" }, "missing": false },
+    { "action": "input.keyPress", "parameter": "key", "controls": {}, "missing": true },
+    { "action": "input.hotkey", "parameter": "keys", "controls": {}, "missing": true },
+    { "action": "control.if", "parameter": "condition", "controls": {}, "missing": true },
+    { "action": "vision.findImage", "parameter": "images", "controls": {}, "missing": true },
+    { "action": "browser.click", "parameter": "pageSelector", "controls": {}, "missing": true },
+    { "action": "uia.click", "parameter": "uiSelector", "controls": {}, "missing": true },
+    { "action": "process.start", "parameter": "programFile", "controls": {}, "missing": true },
+    { "action": "input.mouseClick", "parameter": "window", "controls": { "inputMode": "background" }, "missing": true },
+    { "action": "input.mouseClick", "parameter": "window", "controls": { "inputMode": "foreground" }, "missing": false },
+    { "action": "input.keyPress", "parameter": "key", "controls": { "key": "Enter" }, "missing": false }
+  ],
+  "recorded": [
+    { "kind": "Delay", "action": "control.delay", "parameters": ["ms"], "missing": [] },
+    { "kind": "KeyPress", "action": "input.keyPress", "parameters": ["key", "holdMs"], "missing": [] },
+    { "kind": "KeyDown", "action": "input.keyDown", "parameters": ["key"], "missing": [] },
+    { "kind": "KeyUp", "action": "input.keyUp", "parameters": ["key"], "missing": [] },
+    { "kind": "Hotkey", "action": "input.hotkey", "parameters": ["keys", "holdMs"], "missing": [] },
+    { "kind": "MouseClick", "action": "input.mouseClick", "parameters": ["button", "x", "y", "intervalMs"], "missing": [] },
+    { "kind": "MouseDoubleClick", "action": "input.mouseDoubleClick", "parameters": ["button", "x", "y"], "missing": [] },
+    { "kind": "MouseDown", "action": "input.mouseDown", "parameters": ["button", "x", "y"], "missing": [] },
+    { "kind": "MouseUp", "action": "input.mouseUp", "parameters": ["button", "x", "y"], "missing": [] },
+    { "kind": "MouseMove", "action": "input.mouseMove", "parameters": ["x", "y", "durationMs"], "missing": [] },
+    { "kind": "MouseMoveRelative", "action": "input.mouseMoveRelative", "parameters": ["dx", "dy", "durationMs"], "missing": [] },
+    { "kind": "Scroll", "action": "input.mouseScroll", "parameters": ["direction", "amount", "x", "y"], "missing": [] },
+    { "kind": "GamepadPress", "action": "gamepad.button", "parameters": ["button", "mode", "holdMs"], "missing": [] },
+    { "kind": "GamepadDown", "action": "gamepad.button", "parameters": ["button", "mode"], "missing": [] },
+    { "kind": "GamepadUp", "action": "gamepad.button", "parameters": ["button", "mode"], "missing": [] }
+  ],
+  "counts": { "required": 493, "asked": 119 }
+}

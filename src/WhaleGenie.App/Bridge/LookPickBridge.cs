@@ -6,9 +6,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using WhaleGenie.Contracts;
 using WhaleGenie.Core.Devices;
-using WhaleGenie.Editing;
 using WhaleGenie.Localization;
 using WhaleGenie.Runtime;
+using WhaleGenie.ValueEditing;
 
 namespace WhaleGenie.Bridge;
 

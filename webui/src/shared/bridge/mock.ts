@@ -3,16 +3,18 @@ import wordTables from './generated/strings.json';
 import { handleSettings } from './mock-settings.js';
 import { handleWindow } from './mock-window.js';
 import { handleRun } from './mock-run.js';
+import { handleGraph } from './mock-graph.js';
+import { handleEditorForm } from './mock-editor-form.js';
+import type { GraphTriggerSnapshot } from './generated/types.js';
+import type { MockGraphDocument, MockGraphSnapshot } from './mock-graph.js';
 import { handleShell } from './mock-shell.js';
 import { handleSurfaceMenu } from './mock-menu.js';
 import type { BridgeTransport } from './transport.js';
-import { MockEditor } from './mock-editor.js';
 import type { MockValueEditor } from './mock-value-editor.js';
 import { MockTransfer } from './mock-transfer.js';
 import { applyProjectReplacement } from './mock-replacements.js';
 import type {
   AppInfo,
-  EditorSnapshot,
   LibraryEntry,
   MacroEntry,
   McpState,
@@ -97,12 +99,26 @@ export class MockTransport implements BridgeTransport {
 
   projectState: ProjectState = structuredClone(STATE.project);
 
-  /** 编辑器域的假宿主：多文档、步骤树与录制都在 MockEditor 里。 */
-  private readonly mockEditor = new MockEditor(
-    () => this.projectState.macros,
-    () => this.info.language,
-    (document, previousName) => this.macroSaved(document, previousName),
-  );
+  /** A macro body as the graph page reads and writes it; keyed by project macro name. */
+  readonly macroGraphs: Record<string, MockGraphDocument> = {
+    '演示宏': {
+      entry: 'm1',
+      nodes: [{ id: 'm1', type: 'control.delay', x: 0, y: 0, params: { ms: 10 } }],
+      edges: [],
+    },
+  };
+
+  /** The trigger entries of each project macro, as the graph page reads and writes them. */
+  readonly triggers: Record<string, GraphTriggerSnapshot[]> = {};
+
+  /** The graph document the page sees, with the macro it was opened from when there is one. */
+  graphState: MockGraphSnapshot = {
+    documentId: 'graph',
+    revision: 0,
+    macro: '',
+    packagePath: '',
+    graph: { entry: '', nodes: [], edges: [] },
+  };
 
   constructor() {
     const asked = new URLSearchParams(window.location.search).get('lang');
@@ -123,42 +139,6 @@ export class MockTransport implements BridgeTransport {
         ? this.settingsState.systemHotkey
         : wordTables.zh['Common.None']!,
     };
-  }
-
-  /** The editor saved a macro: the mock project really takes the new name and contents. */
-  private macroSaved(document: EditorSnapshot, previousName: string | null): void {
-    if (document.isSubMacro) {
-      return;
-    }
-
-    const macros = [...this.projectState.macros];
-    const at = macros.findIndex((entry) => entry.name === previousName
-      || entry.name === document.name);
-    const existing = at >= 0 ? macros[at] : undefined;
-    const entry: MacroEntry = {
-      name: document.name,
-      group: document.group,
-      description: document.description,
-      enabled: existing?.enabled ?? true,
-      running: false,
-      triggerSummary: existing?.triggerSummary ?? '',
-      triggerActions: existing?.triggerActions ?? '',
-      triggerPreview: existing?.triggerPreview ?? '',
-      views: existing?.views ?? ['All'],
-    };
-    if (at >= 0) {
-      macros[at] = entry;
-    } else {
-      macros.push(entry);
-    }
-
-    this.projectState = {
-      ...this.projectState,
-      macros,
-      dirty: !this.projectState.autoSave,
-      revision: this.projectState.revision + 1,
-    };
-    this.push('project.changed', this.projectState);
   }
 
   /** 测试与演练用：假装宿主推来一个事件。 */
@@ -184,6 +164,10 @@ export class MockTransport implements BridgeTransport {
         result = handleWindow(method);
       } else if (method.startsWith('run.')) {
         result = handleRun(this, method, params);
+      } else if (method.startsWith('graph.')) {
+        result = handleGraph(this, method, params);
+      } else if (method.startsWith('editor.')) {
+        result = handleEditorForm(method, params);
       } else if (method === 'surface.panel.view') {
         this.surfacePanel = {
           ...this.surfacePanel,
@@ -227,7 +211,7 @@ export class MockTransport implements BridgeTransport {
         case 'library.create':
           this.libraryEntries = [...this.libraryEntries, {
             id: 'library-' + String(this.libraryEntries.length + 1),
-            name: '公共宏 ' + String(this.libraryEntries.length + 1),
+            name: '公共 Subflow ' + String(this.libraryEntries.length + 1),
             version: 1,
             description: '',
           }];
@@ -411,13 +395,9 @@ export class MockTransport implements BridgeTransport {
           break;
         case 'mcp.copyConfig':
         case 'mcp.openAudit':
+        case 'mcp.answerApply':
           break;
         default:
-          if (method.startsWith('editor.')) {
-            result = this.mockEditor.run(method, params);
-            break;
-          }
-
           this.answer({ id: request.id, ok: false, error: { code: 'NoSuchMethod', message: method } });
           return;
       }

@@ -5,11 +5,10 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
-using Avalonia.Controls;
-using Avalonia.Threading;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using WhaleGenie.Core.Execution;
+using WhaleGenie.Core.Expressions;
 using WhaleGenie.Localization;
 using WhaleGenie.Mcp;
 using WhaleGenie.Models;
@@ -20,11 +19,11 @@ using WhaleGenie.Views;
 
 namespace WhaleGenie.Tests;
 
-// Changing one step without sending the whole project back.
+// Changing one node without sending the whole project back.
 public partial class McpServerTests
 {
     [Fact]
-    public void A_client_can_change_one_step_without_resending_the_macro()
+    public void A_client_can_change_one_node_without_resending_the_macro()
     {
         Ui.RunAsync(async () =>
         {
@@ -34,7 +33,7 @@ public partial class McpServerTests
             {
                 var path = Path.Combine(folder, "project.wgmacro");
                 var viewModel = new MainViewModel();
-                viewModel.AddMacro(new MacroItem { Name = "原宏" });
+                viewModel.AddMacro(Ready("原宏"));
                 viewModel.CurrentPath = path;
                 TestProjectFiles.Service.Save(viewModel.Workspace, path);
 
@@ -48,22 +47,26 @@ public partial class McpServerTests
                     {
                         ["draftId"] = draft,
                         ["macro"] = JsonNode.Parse("""
-                            {"name":"补丁宏","steps":[
-                              {"type":"control.delay","params":{"ms":"100"}},
-                              {"type":"control.repeat","params":{"times":"2","intervalMs":"0","body":[]}}]}
+                            {"name":"补丁宏","graph":{"entry":"d1","nodes":[
+                              {"id":"d1","type":"control.delay","params":{"ms":"100"}},
+                              {"id":"r1","type":"control.repeat","params":{"times":"2","intervalMs":"0"},
+                               "lists":{"body":{"entry":"b1","nodes":[
+                                 {"id":"b1","type":"control.delay","params":{"ms":"5"}}],"edges":[]}}}],
+                             "edges":[{"id":"e1","kind":"exec",
+                               "from":{"node":"d1","port":"exec-out"},
+                               "to":{"node":"r1","port":"exec-in"}}]}}
                             """),
                     })).RootElement;
 
-                // The outline is what a patch targets: one line per step, with the id a run reports.
-                var outline = put.GetProperty("outline").EnumerateArray().ToArray();
+                // The outline is what a patch targets: one line per node, with the id a run reports.
+                var outline = put.GetProperty("outline").GetProperty("nodes").EnumerateArray().ToArray();
                 Assert.Equal(2, outline.Length);
-                Assert.All(outline, step => Assert.Equal(4, step.GetProperty("id").GetString()!.Length));
-                Assert.Equal(2, outline.Select(step => step.GetProperty("id").GetString()).Distinct().Count());
+                Assert.Equal(["d1", "r1"], outline.Select(node => node.GetProperty("id").GetString() ?? string.Empty).ToArray());
+                Assert.Equal("body", outline[1].GetProperty("lists")[0].GetString());
 
                 // The macro itself is not echoed back: it is what the caller just sent.
                 Assert.False(put.TryGetProperty("macro", out _));
 
-                var first = outline[0].GetProperty("id").GetString()!;
                 var patched = JsonDocument.Parse(await Call(client, "whalegenie_patch_macro",
                     new Dictionary<string, object?>
                     {
@@ -71,23 +74,22 @@ public partial class McpServerTests
                         ["name"] = "补丁宏",
                         ["operations"] = new JsonArray(new JsonObject
                         {
-                            ["op"] = "set",
-                            ["stepId"] = first,
-                            ["param"] = "ms",
-                            ["value"] = "250",
+                            ["op"] = "setNode",
+                            ["id"] = "d1",
+                            ["params"] = new JsonObject { ["ms"] = "250" },
                         }),
                     })).RootElement;
-                Assert.Equal(2, patched.GetProperty("steps").GetInt32());
-                Assert.Equal("set", patched.GetProperty("changed")[0].GetProperty("op").GetString());
+                Assert.Equal(2, patched.GetProperty("nodes").GetInt32());
+                Assert.Equal("setNode", patched.GetProperty("changed")[0].GetProperty("op").GetString());
 
                 var written = JsonDocument.Parse(await Call(client, "whalegenie_get_macro",
                     new Dictionary<string, object?> { ["draftId"] = draft, ["name"] = "补丁宏" }))
                     .RootElement;
-                Assert.Equal("250", written.GetProperty("steps")[0].GetProperty("params")
-                    .GetProperty("ms").ToString());
+                Assert.Equal("250", written.GetProperty("graph").GetProperty("nodes")[0]
+                    .GetProperty("params").GetProperty("ms").GetString());
 
-                // A case outside a switch is refused, and the refusal is the whole story: the macro
-                // is exactly as it was, because a patch is one write or none.
+                // An edge between ports that cannot make one is refused, and the refusal is the
+                // whole story: the macro is exactly as it was, because a patch is one write or none.
                 var refused = await client.CallToolAsync("whalegenie_patch_macro",
                     new Dictionary<string, object?>
                     {
@@ -95,23 +97,21 @@ public partial class McpServerTests
                         ["name"] = "补丁宏",
                         ["operations"] = new JsonArray(new JsonObject
                         {
-                            ["op"] = "insert",
-                            ["step"] = new JsonObject
-                            {
-                                ["type"] = "control.case",
-                                ["params"] = new JsonObject { ["values"] = "1" },
-                            },
+                            ["op"] = "addEdge",
+                            ["from"] = new JsonObject { ["node"] = "d1", ["port"] = "exec-out" },
+                            ["to"] = new JsonObject { ["node"] = "r1", ["port"] = "param:times" },
                         }),
                     });
                 Assert.True(refused.IsError == true);
                 var error = JsonDocument.Parse(refused.Content.OfType<TextContentBlock>().First().Text)
                     .RootElement.GetProperty("error");
-                Assert.Equal(McpErrors.BadPlacement, error.GetProperty("code").GetString());
+                Assert.Equal(McpErrors.BadPatch, error.GetProperty("code").GetString());
 
                 var unchanged = JsonDocument.Parse(await Call(client, "whalegenie_get_macro",
                     new Dictionary<string, object?> { ["draftId"] = draft, ["name"] = "补丁宏" }))
                     .RootElement;
-                Assert.Equal(2, unchanged.GetProperty("steps").GetArrayLength());
+                Assert.Equal(2, unchanged.GetProperty("graph").GetProperty("nodes").GetArrayLength());
+                Assert.Equal(1, unchanged.GetProperty("graph").GetProperty("edges").GetArrayLength());
 
                 // A key that is not in the catalogue is a typo, and the code says so: a client that
                 // branches on the code has to look this up rather than fix a placement.
@@ -122,72 +122,57 @@ public partial class McpServerTests
                         ["name"] = "补丁宏",
                         ["operations"] = new JsonArray(new JsonObject
                         {
-                            ["op"] = "insert",
-                            ["step"] = new JsonObject { ["type"] = "control.delai" },
+                            ["op"] = "addNode",
+                            ["type"] = "control.delai",
                         }),
                     });
                 var typo = JsonDocument.Parse(mistyped.Content.OfType<TextContentBlock>().First().Text)
                     .RootElement.GetProperty("error");
                 Assert.Equal(McpErrors.UnknownAction, typo.GetProperty("code").GetString());
 
-                // What a call passes is a table now, so changing one argument is a row operation.
-                // Without these the client would be back to resending the whole macro — the cost
-                // the patch tool exists to remove — for a table rather than a single value.
+                // What a call passes is a table, and a table is one parameter: a patch sends the rows
+                // it wants, so the client is not back to resending the whole macro for one of them.
                 await Call(client, "whalegenie_put_macro", new Dictionary<string, object?>
                 {
                     ["draftId"] = draft,
-                    ["macro"] = JsonNode.Parse("""{"name":"子","steps":[]}"""),
+                    ["macro"] = JsonNode.Parse($$"""{"name":"子","graph":{{OneNode}}}"""),
                 });
-                var withCall = JsonDocument.Parse(await Call(client, "whalegenie_put_macro",
-                    new Dictionary<string, object?>
-                    {
-                        ["draftId"] = draft,
-                        ["macro"] = JsonNode.Parse("""
-                            {"name":"补丁宏","steps":[
-                              {"type":"control.runMacro","params":{"macro":"子","arguments":[
-                                 {"name":"次数","value":"1"},
-                                 {"name":"标签","value":"甲"}]}}]}
-                            """),
-                    })).RootElement;
-                var callId = withCall.GetProperty("outline")[0].GetProperty("id").GetString()!;
-
+                await Call(client, "whalegenie_put_macro", new Dictionary<string, object?>
+                {
+                    ["draftId"] = draft,
+                    ["macro"] = JsonNode.Parse("""
+                        {"name":"补丁宏","graph":{"entry":"c1","nodes":[
+                          {"id":"c1","type":"control.runMacro","params":{"macro":"子","arguments":[
+                             {"name":"次数","value":"1"},
+                             {"name":"标签","value":"甲"}]}}],"edges":[]}}
+                        """),
+                });
                 var rows = JsonDocument.Parse(await Call(client, "whalegenie_patch_macro",
                     new Dictionary<string, object?>
                     {
                         ["draftId"] = draft,
                         ["name"] = "补丁宏",
-                        ["operations"] = new JsonArray(
-                            new JsonObject
+                        ["operations"] = new JsonArray(new JsonObject
+                        {
+                            ["op"] = "setNode",
+                            ["id"] = "c1",
+                            ["params"] = new JsonObject
                             {
-                                ["op"] = "addRow",
-                                ["stepId"] = callId,
-                                ["param"] = "arguments",
-                                ["values"] = new JsonObject { ["name"] = "备注", ["value"] = "乙" },
+                                ["arguments"] = new JsonArray(
+                                    new JsonObject
+                                    {
+                                        ["name"] = "次数",
+                                        ["value"] = new JsonObject { ["name"] = "n" },
+                                    },
+                                    new JsonObject { ["name"] = "备注", ["value"] = "乙" }),
                             },
-                            new JsonObject
-                            {
-                                ["op"] = "setRow",
-                                ["stepId"] = callId,
-                                ["param"] = "arguments",
-                                ["match"] = new JsonObject { ["name"] = "次数" },
-                                ["values"] = new JsonObject { ["value"] = new JsonObject { ["name"] = "n" } },
-                            },
-                            new JsonObject
-                            {
-                                ["op"] = "removeRow",
-                                ["stepId"] = callId,
-                                ["param"] = "arguments",
-                                ["match"] = new JsonObject { ["name"] = "标签" },
-                            }),
+                        }),
                     })).RootElement;
-                Assert.Equal(["addRow", "setRow", "removeRow"],
-                    rows.GetProperty("changed").EnumerateArray()
-                        .Select(change => change.GetProperty("op").GetString() ?? string.Empty)
-                        .ToArray());
-
+                Assert.Equal("setNode", rows.GetProperty("changed")[0].GetProperty("op").GetString());
+                Assert.Equal("c1", rows.GetProperty("changed")[0].GetProperty("nodeId").GetString());
                 var table = JsonDocument.Parse(await Call(client, "whalegenie_get_macro",
                     new Dictionary<string, object?> { ["draftId"] = draft, ["name"] = "补丁宏" }))
-                    .RootElement.GetProperty("steps")[0].GetProperty("params")
+                    .RootElement.GetProperty("graph").GetProperty("nodes")[0].GetProperty("params")
                     .GetProperty("arguments").EnumerateArray().ToArray();
                 Assert.Equal(2, table.Length);
                 Assert.Equal("次数", table[0].GetProperty("name").GetString());
@@ -196,49 +181,8 @@ public partial class McpServerTests
                 Assert.Equal("n", table[0].GetProperty("value").GetProperty("name").GetString());
                 Assert.Equal("备注", table[1].GetProperty("name").GetString());
 
-                // A row is named by what it says, so two rows saying the same thing can be neither
-                // changed nor removed: which one was meant would be a guess.
-                var ambiguous = await client.CallToolAsync("whalegenie_patch_macro",
-                    new Dictionary<string, object?>
-                    {
-                        ["draftId"] = draft,
-                        ["name"] = "补丁宏",
-                        ["operations"] = new JsonArray(new JsonObject
-                        {
-                            ["op"] = "removeRow",
-                            ["stepId"] = callId,
-                            ["param"] = "arguments",
-                            ["match"] = new JsonObject { ["value"] = string.Empty },
-                        }),
-                    });
-                Assert.True(ambiguous.IsError == true);
-                Assert.Equal(McpErrors.BadPatch,
-                    JsonDocument.Parse(ambiguous.Content.OfType<TextContentBlock>().First().Text)
-                        .RootElement.GetProperty("error").GetProperty("code").GetString());
-
-                // A column the catalogue does not declare is refused: nothing would read it, and a
-                // value nobody reads looks like the step ignoring what it was told.
-                var unknownColumn = await client.CallToolAsync("whalegenie_patch_macro",
-                    new Dictionary<string, object?>
-                    {
-                        ["draftId"] = draft,
-                        ["name"] = "补丁宏",
-                        ["operations"] = new JsonArray(new JsonObject
-                        {
-                            ["op"] = "addRow",
-                            ["stepId"] = callId,
-                            ["param"] = "arguments",
-                            ["values"] = new JsonObject { ["nmae"] = "打错了" },
-                        }),
-                    });
-                Assert.Equal(McpErrors.BadArgument,
-                    JsonDocument.Parse(unknownColumn.Content.OfType<TextContentBlock>().First().Text)
-                        .RootElement.GetProperty("error").GetProperty("code").GetString());
-
-                // A window rule is the one record written as an object in the file, so it is the one
-                // that can be sent whole. A rectangle is written as one value instead, and an object
-                // there would be a shape the run reads as something else — so it is refused with the
-                // way that field is actually written.
+                // A window rule is a record, and a node carries it whole: addNode writes the node,
+                // setNode replaces the record, and neither needs the rest of the macro.
                 var withWindow = JsonDocument.Parse(await Call(client, "whalegenie_patch_macro",
                     new Dictionary<string, object?>
                     {
@@ -246,24 +190,22 @@ public partial class McpServerTests
                         ["name"] = "补丁宏",
                         ["operations"] = new JsonArray(new JsonObject
                         {
-                            ["op"] = "insert",
-                            ["index"] = 0,
-                            ["step"] = new JsonObject
+                            ["op"] = "addNode",
+                            ["id"] = "w1",
+                            ["type"] = "window.activate",
+                            ["params"] = new JsonObject
                             {
-                                ["type"] = "window.activate",
-                                ["params"] = new JsonObject
+                                ["window"] = new JsonObject
                                 {
-                                    ["window"] = new JsonObject
-                                    {
-                                        ["title"] = "记事本",
-                                        ["how"] = "contains",
-                                    },
+                                    ["title"] = "记事本",
+                                    ["how"] = "contains",
                                 },
                             },
                         }),
                     })).RootElement;
-                var windowId = withWindow.GetProperty("outline")[0].GetProperty("id").GetString()!;
-
+                var added = withWindow.GetProperty("outline").GetProperty("nodes").EnumerateArray()
+                    .Single(node => node.GetProperty("id").GetString() == "w1");
+                Assert.Equal("window.activate", added.GetProperty("type").GetString());
                 var rule = JsonDocument.Parse(await Call(client, "whalegenie_patch_macro",
                     new Dictionary<string, object?>
                     {
@@ -271,43 +213,26 @@ public partial class McpServerTests
                         ["name"] = "补丁宏",
                         ["operations"] = new JsonArray(new JsonObject
                         {
-                            ["op"] = "set",
-                            ["stepId"] = windowId,
-                            ["param"] = "window",
-                            ["value"] = new JsonObject
+                            ["op"] = "setNode",
+                            ["id"] = "w1",
+                            ["params"] = new JsonObject
                             {
-                                ["title"] = "计算器",
-                                ["how"] = "equal",
+                                ["window"] = new JsonObject
+                                {
+                                    ["title"] = "计算器",
+                                    ["how"] = "equal",
+                                },
                             },
                         }),
                     })).RootElement;
                 Assert.Equal(1, rule.GetProperty("changed").GetArrayLength());
-
-                // A field the window rule does not have is refused with the ones it has.
-                var wrongField = await client.CallToolAsync("whalegenie_patch_macro",
-                    new Dictionary<string, object?>
-                    {
-                        ["draftId"] = draft,
-                        ["name"] = "补丁宏",
-                        ["operations"] = new JsonArray(new JsonObject
-                        {
-                            ["op"] = "set",
-                            ["stepId"] = windowId,
-                            ["param"] = "window",
-                            ["value"] = new JsonObject { ["titel"] = "打错了" },
-                        }),
-                    });
-                Assert.True(wrongField.IsError == true);
-                Assert.Equal(McpErrors.BadArgument,
-                    JsonDocument.Parse(wrongField.Content.OfType<TextContentBlock>().First().Text)
-                        .RootElement.GetProperty("error").GetProperty("code").GetString());
 
                 // The macro comes back when it is asked for, which is the one time it is wanted.
                 var echoed = JsonDocument.Parse(await Call(client, "whalegenie_put_macro",
                     new Dictionary<string, object?>
                     {
                         ["draftId"] = draft,
-                        ["macro"] = JsonNode.Parse("""{"name":"补丁宏","steps":[]}"""),
+                        ["macro"] = JsonNode.Parse($$"""{"name":"补丁宏","graph":{{OneNode}}}"""),
                         ["includeMacro"] = true,
                     })).RootElement;
                 Assert.True(echoed.TryGetProperty("macro", out _));

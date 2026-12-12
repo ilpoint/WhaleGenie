@@ -16,7 +16,7 @@ namespace WhaleGenie.Mcp;
 /// </summary>
 public sealed class McpLiveProject(ProjectWorkspace project, IUiDispatcher ui,
     IPackageStore packages, IProjectSaver? autoSave = null,
-    WhaleGenie.Editor.IEditorDocuments? editor = null)
+    WhaleGenie.Editor.GraphDocumentService? documents = null)
     : IProjectGateway
 {
     public async Task<McpProjectStatus> StatusAsync()
@@ -48,14 +48,7 @@ public sealed class McpLiveProject(ProjectWorkspace project, IUiDispatcher ui,
         IReadOnlyList<VariableDefinition> globals)
         => await ui.InvokeAsync(() =>
         {
-            if (editor is { HasOpenDocuments: true })
-            {
-                throw new McpFailure(McpErrors.RevisionConflict,
-                    "The editor has open macro documents, so the project cannot be replaced.",
-                    "Close the macro tabs in WhaleGenie, then open the draft again and apply it. " +
-                    "Nothing was written.",
-                    retryable: true);
-            }
+            RefuseOpenInEditor(macros);
 
             if (project.Revision != basis.Revision)
             {
@@ -75,6 +68,36 @@ public sealed class McpLiveProject(ProjectWorkspace project, IUiDispatcher ui,
     /// Writes the project's current package. The old file is kept as .bak by the package writer
     /// itself, so this path and the window's own Save behave the same way.
     /// </summary>
+    public async Task GuardAsync(IReadOnlyList<MacroItem> macros)
+        => await ui.InvokeAsync(() =>
+        {
+            RefuseOpenInEditor(macros);
+            return true;
+        });
+
+    private void RefuseOpenInEditor(IReadOnlyList<MacroItem> macros)
+    {
+        // The graph page may have this macro open. What it shows is what the person is working
+        // on: unsaved changes there are theirs to keep or drop, and a body the page does not
+        // show would come back the next time the page saves. Either way the draft waits.
+        if (documents is { HasDocument: true, Macro: { } open }
+            && macros.FirstOrDefault(macro => SameName(macro.Name, open.Name)) is { } shown
+            && (documents.IsDirty || documents.IsNew || !Same(shown.Graph, documents.Current)))
+        {
+            var unsaved = documents.IsDirty;
+            throw new McpFailure(McpErrors.OpenInEditor,
+                unsaved
+                    ? "The graph page holds unsaved changes for this macro, so the draft was not written."
+                    : documents.IsNew
+                        ? "The graph page has a new macro with this name open, so the draft was not written."
+                        : "The graph page has this macro open with a different body, so the draft was not written.",
+                unsaved
+                    ? "Save the changes in the graph page, open the project again and apply the draft. Nothing was written."
+                    : "Close the macro in the graph page, open the project again and apply the draft. Nothing was written.",
+                retryable: true, details: new { macro = open.Name, unsaved });
+        }
+    }
+
     public async Task<string> SaveAsync()
     {
         // The window's own Save is behind the same writer: two writers of one package can replace
@@ -126,7 +149,20 @@ public sealed class McpLiveProject(ProjectWorkspace project, IUiDispatcher ui,
 
     private McpProjectSnapshot Snapshot()
     {
+        // The draft speaks the shape the file does: a graph. ToJson turns a macro that still holds
+        // only a step tree into its graph, so a client reads one body whatever the project holds.
         var macros = project.Macros.Select(macro => MacroItem.FromJson(macro.ToJson())).ToList();
+
+        // What the graph page holds and has not saved is what the person is looking at. A draft that
+        // could not see it would answer with a body that is already out of date.
+        if (documents is { HasDocument: true, IsDirty: true, Macro: { } open }
+            && macros.FirstOrDefault(macro => SameName(macro.Name, open.Name)) is { } shown)
+        {
+            shown.Graph = GraphFile.Read(documents.Current.ToJson());
+            shown.Steps.Clear();
+            shown.Steps.AddRange(MacroGraphSteps.ToSteps(shown.Graph));
+        }
+
         var triggers = project.Triggers.Copy();
         return new(
             project.CurrentPath,
@@ -135,6 +171,12 @@ public sealed class McpLiveProject(ProjectWorkspace project, IUiDispatcher ui,
             [.. project.Variables.Globals.Select(Copy)],
             triggers);
     }
+
+    private static bool SameName(string left, string right)
+        => string.Equals(left.Trim(), right.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private static bool Same(MacroGraph left, MacroGraph right)
+        => string.Equals(left.ToJson().ToJsonString(), right.ToJson().ToJsonString(), StringComparison.Ordinal);
 
     private static VariableDefinition Copy(VariableDefinition variable)
         => new()

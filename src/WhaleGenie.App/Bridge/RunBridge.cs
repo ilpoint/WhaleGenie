@@ -174,7 +174,7 @@ internal sealed partial class RunBridge : IBridgeHandler, IDisposable
         return Task.FromResult<object?>(Snapshot());
     }
 
-    private Task<object?> Breakpoint(JsonElement parameters)
+    private async Task<object?> Breakpoint(JsonElement parameters)
     {
         var id = parameters.TryGetProperty("id", out var given) ? given.GetString() : null;
         var row = _session.Run?.Steps.FirstOrDefault(step =>
@@ -185,7 +185,11 @@ internal sealed partial class RunBridge : IBridgeHandler, IDisposable
         }
 
         _session.Run!.ToggleBreakpointCommand.Execute(row);
-        return Task.FromResult<object?>(Snapshot());
+
+        // A breakpoint is drawn wherever the rows are: the run panel and the graph page both follow
+        // them, and the command may have come from either.
+        await PushAsync();
+        return Snapshot();
     }
 
     private Task<object?> BreakpointRule(JsonElement parameters)

@@ -260,6 +260,21 @@ public sealed class ActionParameterSemantics
     public IReadOnlyList<string> AppliesWhenValues { get; init; } = [];
 
     /// <summary>
+    /// The answer that stands for "the controlling field holds anything at all": a field that
+    /// follows it applies while the control is answered, and not while it is blank.
+    /// </summary>
+    public const string AnyValue = "*";
+
+    /// <summary>
+    /// A second field whose answer also decides whether a conditional field applies, or empty when
+    /// one field decides it. A field that follows two settings is asked for only where both say so.
+    /// </summary>
+    public string AppliesWhenAlso { get; init; } = string.Empty;
+
+    /// <summary>The answers of <see cref="AppliesWhenAlso"/> that make this field apply; empty means any answer.</summary>
+    public IReadOnlyList<string> AppliesWhenAlsoValues { get; init; } = [];
+
+    /// <summary>
     /// The failure key an unanswered field reports. Most fields report
     /// <see cref="RunKeys.MissingField"/>; a field whose action already has a word for its absence
     /// (a path, a program, a run handle) keeps that word.
@@ -504,6 +519,13 @@ public static class ActionSemanticsCatalog
                 {
                     throw new InvalidOperationException(
                         $"{action.Key}.{parameter.Name}: controlling field {parameter.AppliesWhen} is not a parameter.");
+                }
+
+                if (parameter.AppliesWhenAlso.Length > 0
+                    && action.Parameter(parameter.AppliesWhenAlso) is null)
+                {
+                    throw new InvalidOperationException(
+                        $"{action.Key}.{parameter.Name}: second controlling field {parameter.AppliesWhenAlso} is not a parameter.");
                 }
             }
 

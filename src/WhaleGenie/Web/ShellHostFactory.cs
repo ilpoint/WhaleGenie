@@ -22,7 +22,6 @@ internal sealed class ShellHostFactory(
     WhaleGenie.Projects.IProjectSaver saver,
     WhaleGenie.Projects.ProjectFileService files,
     WhaleGenie.Editor.IEditorDocuments editor,
-    WhaleGenie.Editor.IEditorLeavePrompt editorPrompt,
     ShellWindowRegistry registry,
     PromptBridge prompts,
     WindowPickHostHolder windowPick,
@@ -71,7 +70,7 @@ internal sealed class ShellHostFactory(
             menu.Overlay, wheelOverlay,
             key => new PanelOverlayHost(bridge, panelFrames, key, runtime.Devices.Windows),
             panelFrames.Surface,
-            saver, editor, editorPrompt, prompts);
+            saver, editor, prompts);
 #if DEBUG
         if (App.WheelOverlay)
         {

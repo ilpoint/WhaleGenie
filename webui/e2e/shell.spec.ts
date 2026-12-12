@@ -19,7 +19,7 @@ function called(page: Page, method: string, params: Record<string, string>): Pro
   { method, params });
 }
 
-test('启动直接落在宏列表', async ({ page }) => {
+test('启动直接落在工作流列表', async ({ page }) => {
   await expect(page.locator('wg-macros')).toBeVisible();
   await expect(page.locator('wg-macros .card .name').first()).toContainText('自动保存');
   await expect(page.locator('wg-home')).toHaveCount(0);
@@ -54,13 +54,13 @@ test('关于页默认隐藏付款码，支持按钮展开后显示', async ({ pa
 });
 
 test('activity bar 图标切换页面', async ({ page }) => {
-  await expect(page.locator('wg-nav .activity button[aria-label="宏"]')).toHaveCount(1);
-  await expect(page.locator('wg-nav .activity button[aria-label="公共宏库"]')).toHaveCount(1);
+  await expect(page.locator('wg-nav .activity button[aria-label="工作流"]')).toHaveCount(1);
+  await expect(page.locator('wg-nav .activity button[aria-label="公共 Subflow 库"]')).toHaveCount(1);
   await expect(page.locator('wg-nav .activity button[aria-label="按键替换"]')).toHaveCount(1);
   await expect(page.locator('wg-nav .activity button[aria-label="编辑器"]')).toHaveCount(0);
   await expect(page.locator('wg-nav .activity button[aria-label="运行调试"]')).toHaveCount(0);
   await expect(page.locator('wg-nav .activity button[aria-label="首页"]')).toHaveCount(0);
-  const macros = page.locator('wg-nav .activity button[aria-label="宏"]');
+  const macros = page.locator('wg-nav .activity button[aria-label="工作流"]');
   await macros.click();
   await expect(page.locator('wg-macros .card .name').first()).toContainText('自动保存');
 
@@ -73,10 +73,10 @@ test('activity bar 图标切换页面', async ({ page }) => {
 test('标题栏文件与帮助菜单', async ({ page }) => {
   const file = page.locator('wg-titlebar .menu', { hasText: '文件' }).getByRole('button', { name: '文件' });
   await file.click();
-  await expect(page.getByRole('menuitem', { name: '打开宏项目' })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: '保存宏项目' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: '打开工作流项目' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: '保存工作流项目' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: '导入…' })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: '导出宏…' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: '导出工作流…' })).toBeVisible();
 
   const help = page.locator('wg-titlebar .menu', { hasText: '帮助' }).getByRole('button', { name: '帮助' });
   await help.click();
@@ -106,22 +106,22 @@ test('标题栏文件与帮助菜单', async ({ page }) => {
   await expect(page.locator('wg-about h1')).toHaveText('关于');
 });
 
-test('导航切换到宏列表与占位页', async ({ page }) => {
-  await page.locator('wg-nav .activity button[aria-label="宏"]').click();
+test('导航切换到工作流列表与占位页', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="工作流"]').click();
   await expect(page.locator('wg-macros .card .name').first()).toContainText('自动保存');
   await expect(page.locator('wg-macros')).toContainText('每 1 分钟');
 
-  await page.locator('wg-nav .activity button[aria-label="公共宏库"]').click();
+  await page.locator('wg-nav .activity button[aria-label="公共 Subflow 库"]').click();
   await expect(page.locator('wg-library')).toBeVisible();
 
-  await page.locator('wg-nav .activity button[aria-label="宏"]').click();
+  await page.locator('wg-nav .activity button[aria-label="工作流"]').click();
   await expect(page.locator('wg-macros')).toBeVisible();
 });
 
-test('宏列表的过滤、搜索与启停', async ({ page }) => {
-  await page.locator('wg-nav .activity button[aria-label="宏"]').click();
+test('工作流列表的过滤、搜索与启停', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="工作流"]').click();
 
-  // 视图 dock：切到"按键"，只剩带键触发的宏。视图 dock 是过滤区的第一排，分组 chips 在它
+  // 视图 dock：切到"按键"，只剩带键触发的工作流。视图 dock 是过滤区的第一排，分组 chips 在它
   // 下面、不带 role——按第一排的 role=tab 定位。dock 文案来自桥下发的词表，按 views 的
   // 顺序点第二格（按键），不把词表内容写进断言。
   const viewDock = page.locator('wg-macros .filters .dock').first();
@@ -158,22 +158,22 @@ test('侧栏系统开关在任何页面都能按，并显示开关键', async ({
   await expect(page.locator('wg-nav .system')).toHaveAttribute('data-enabled', 'true');
   await expect(power).toHaveAttribute('data-icon', 'pause');
   await expect(power.locator('.state')).toHaveText('停用');
-  await page.locator('wg-nav .activity button[aria-label="公共宏库"]').click();
+  await page.locator('wg-nav .activity button[aria-label="公共 Subflow 库"]').click();
   await expect(page.locator('wg-nav .system .power')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('打开包后标题与列表跟着换，保存清掉未保存标记', async ({ page }) => {
-  await page.locator('wg-nav .activity button[aria-label="宏"]').click();
+  await page.locator('wg-nav .activity button[aria-label="工作流"]').click();
   await expect(page.locator('wg-titlebar .title')).toContainText('未命名项目');
 
   // 打开：文件按钮先问程序，mock 宿主给出一个固定路径；标题与列表都换成包里的。
-  // 按钮文案是词表的原话（"打开宏项目"），选择器必须按整句匹配。
+  // 按钮文案是词表的原话（"打开工作流项目"），选择器必须按整句匹配。
   await page.locator('wg-titlebar .menu', { hasText: '文件' }).getByRole('button', { name: '文件' }).click();
-  await page.getByRole('menuitem', { name: '打开宏项目' }).click();
+  await page.getByRole('menuitem', { name: '打开工作流项目' }).click();
   const preview = page.locator('wg-transfer');
   await expect(preview).toContainText('包内容');
   await expect(preview).toContainText('包里的宏');
-  await preview.locator('fluent-button', { hasText: '打开宏项目' }).click();
+  await preview.locator('fluent-button', { hasText: '打开工作流项目' }).click();
   await expect(page.locator('wg-titlebar .title')).toContainText('opened-project');
   await expect(page.locator('wg-macros .card .name')).toContainText('包里的宏');
   await expect(page.locator('wg-macros .filebar .path')).toContainText('opened-project.wgmacro');
@@ -182,7 +182,7 @@ test('打开包后标题与列表跟着换，保存清掉未保存标记', async
   await page.locator('wg-macros .card fluent-switch').click();
   await expect(page.locator('wg-macros .filebar fluent-badge')).toContainText('有未保存修改');
   await page.locator('wg-titlebar .menu', { hasText: '文件' }).getByRole('button', { name: '文件' }).click();
-  await page.getByRole('menuitem', { name: '保存宏项目' }).click();
+  await page.getByRole('menuitem', { name: '保存工作流项目' }).click();
   await expect(page.locator('wg-macros .filebar fluent-badge')).toHaveCount(0);
 });
 
@@ -206,7 +206,7 @@ test('主题推送改变页面令牌', async ({ page }) => {
 });
 
 test('文本框焦点上报给宿主', async ({ page }) => {
-  await page.locator('wg-nav .activity button[aria-label="宏"]').click();
+  await page.locator('wg-nav .activity button[aria-label="工作流"]').click();
   await page.locator('wg-macros input[type="search"]').click();
 
   // 宿主靠这条报告决定系统热键是否该让路；mock 只记录方法名，真实标志在 C# 侧与真机验收。
@@ -216,7 +216,7 @@ test('文本框焦点上报给宿主', async ({ page }) => {
 });
 
 test('关闭全部先问页面，确认后清空', async ({ page }) => {
-  await page.locator('wg-nav .activity button[aria-label="宏"]').click();
+  await page.locator('wg-nav .activity button[aria-label="工作流"]').click();
   await page.locator('wg-titlebar .menu', { hasText: '文件' }).getByRole('button', { name: '文件' }).click();
   await page.getByRole('menuitem', { name: '关闭全部项目' }).click();
 
@@ -227,15 +227,15 @@ test('关闭全部先问页面，确认后清空', async ({ page }) => {
   await expect(page.locator('wg-titlebar .title')).toContainText('未命名项目');
 });
 
-test('删除宏先问页面，确认后离开列表', async ({ page }) => {
-  await page.locator('wg-nav .activity button[aria-label="宏"]').click();
+test('删除工作流先问页面，确认后离开列表', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="工作流"]').click();
   await page
     .locator('wg-macros .card', { hasText: '自动保存' })
     .locator('.iconbuttons button.danger')
     .click();
 
   // 程序推删除确认，页面画出来；取消不动，确认后那一张卡离开列表。
-  await expect(page.locator('wg-confirm h2')).toContainText('删除宏');
+  await expect(page.locator('wg-confirm h2')).toContainText('删除工作流');
   await page.locator('wg-confirm .actions fluent-button[appearance="subtle"]').click();
   await expect(page.locator('wg-macros .card .name').first()).toContainText('自动保存');
   await expect(page.locator('wg-macros .card')).toHaveCount(2);
@@ -250,7 +250,7 @@ test('删除宏先问页面，确认后离开列表', async ({ page }) => {
 });
 
 test('MCP 浮层切换授权', async ({ page }) => {
-  await page.locator('wg-nav .activity button[aria-label="宏"]').click();
+  await page.locator('wg-nav .activity button[aria-label="工作流"]').click();
   await page.locator('wg-macros .filebar fluent-button', { hasText: 'MCP' }).click();
   await expect(page.locator('wg-mcp-panel h2')).toHaveText('MCP');
 
@@ -267,15 +267,15 @@ test('MCP 浮层切换授权', async ({ page }) => {
     .toBe('true|false');
 });
 
-test('公共宏库可新建和导入', async ({ page }) => {
-  await page.locator('wg-nav .activity button[aria-label="公共宏库"]').click();
+test('公共 Subflow 库可新建和导入', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="公共 Subflow 库"]').click();
   await page.locator('wg-library .tools fluent-button', { hasText: '新建' }).click();
-  await expect(page.locator('wg-library .card', { hasText: '公共宏 2' })).toBeVisible();
+  await expect(page.locator('wg-library .card', { hasText: '公共 Subflow 2' })).toBeVisible();
 
   await page.locator('wg-library .tools fluent-button', { hasText: '从文件导入' }).click();
   const libraryPreview = page.locator('wg-transfer');
   await expect(libraryPreview).toContainText('包内容');
-  await libraryPreview.locator('fluent-button', { hasText: '合并公共宏' }).click();
+  await libraryPreview.locator('fluent-button', { hasText: '合并公共 Subflow' }).click();
   await expect
     .poll(() => page.evaluate(() => window.__mock!.seen.includes('library.import')))
     .toBe(true);
@@ -283,104 +283,20 @@ test('公共宏库可新建和导入', async ({ page }) => {
   await expect(page.locator('wg-library .card', { hasText: '包里的宏' })).toBeVisible();
 });
 
-test('运行页载入宏并驱动运行面板', async ({ page }) => {
-  await page.goto('/?bridge=mock&window=workbench#run');
-  await expect(page.locator('wg-workbench')).toBeVisible();
-  await expect(page.locator('wg-run .side .macros .macro-row')).toHaveCount(2);
-  await page.locator('wg-run .side .macros .macro-row').first().click();
-  await expect(page.locator('wg-run .step')).toHaveCount(2);
-  await page.locator('wg-run .args input').first().fill('abc');
-  await page.locator('wg-run .args input').first().press('Tab');
-  await expect
-    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('run.argument')))
-    .toBe(true);
-  await expect(page.locator('wg-run .vars')).toContainText('count');
-  await expect(page.locator('wg-run .vars')).toContainText('found');
-  await page.locator('wg-run .step .break').first().click();
-  await expect(page.locator('wg-run .step .break').first()).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('wg-run .condition-field').first().click();
-  await expect(page.locator('wg-value-editor .dialog')).toBeVisible();
-  await page.locator('wg-value-editor .close').click();
-  await expect(page.locator('wg-value-editor .dialog')).toHaveCount(0);
-  await page.locator('wg-run .rule input[type="number"]').first().fill('2');
-  await page.locator('wg-run .rule input[type="number"]').first().press('Tab');
-  await expect
-    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('run.breakpointRule')))
-    .toBe(true);
-  await page.locator('wg-run .command-bar fluent-button', { hasText: '运行' }).click();
-  await expect
-    .poll(async () => page.evaluate(() => window.__mock!.seen.includes('run.command')))
-    .toBe(true);
-});
-
-test('公共宏库把条目交给工作台，而不是切主壳路由', async ({ page }) => {
-  await page.locator('wg-nav .activity button[aria-label="公共宏库"]').click();
-  const card = page.locator('wg-library .card', { hasText: '打开记事本' });
-  await card.locator('fluent-button', { hasText: '在编辑器中插入' }).click();
-
-  await expect
-    .poll(() => page.evaluate(() => window.__mock!.seen.includes('app.openEditor')))
-    .toBe(true);
-  await expect(page).not.toHaveURL(/#editor$/);
-});
-
-test('公共宏库页列出并删除公共宏', async ({ page }) => {
-  await page.locator('wg-nav .activity button[aria-label="公共宏库"]').click();
-  await expect(page.locator('wg-library h1')).toHaveText('公共宏库');
+test('公共 Subflow 库页列出并删除公共 Subflow', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="公共 Subflow 库"]').click();
+  await expect(page.locator('wg-library h1')).toHaveText('公共 Subflow 库');
   await expect(page.locator('wg-library')).toContainText('没有触发方式');
   await expect(page.locator('wg-library .card')).toHaveCount(1);
-  await page.locator('wg-library .card fluent-button[aria-label="从公共宏库删除"]').click();
+  await page.locator('wg-library .card fluent-button[aria-label="从公共 Subflow 库删除"]').click();
   await expect(page.locator('wg-library .card')).toHaveCount(0);
-  await expect(page.locator('wg-library .empty')).toContainText('公共宏库还是空的');
-});
-
-test('宿主询问未保存宏时使用网页对话框并回传答案', async ({ page }) => {
-  await page.goto('/?bridge=mock&window=workbench#editor');
-  await expect(page.locator('wg-workbench')).toBeVisible();
-  await page.evaluate(() => window.__mock!.push('editor.leaveAsked', {
-    requestId: 41,
-    documents: ['Macro 1'],
-  }));
-
-  const dialog = page.locator('wg-editor-unsaved .dialog');
-  await expect(dialog).toContainText('Macro 1');
-  await dialog.locator('fluent-button', { hasText: '取消' }).click();
-  await expect
-    .poll(() => page.evaluate(() => window.__mock!.calls.some((call) =>
-      call.method === 'editor.leaveAnswered'
-      && call.params.requestId === 41
-      && call.params.leave === false)))
-    .toBe(true);
-
-  await page.evaluate(() => window.__mock!.push('editor.leaveAsked', {
-    requestId: 42,
-    documents: ['Macro 2'],
-  }));
-  await expect(page.locator('wg-editor-unsaved .dialog')).toContainText('Macro 2');
-  await page.locator('wg-editor-unsaved .dialog fluent-button', { hasText: '放弃修改' }).click();
-  await expect
-    .poll(() => page.evaluate(() => window.__mock!.calls.some((call) =>
-      call.method === 'editor.leaveAnswered'
-      && call.params.requestId === 42
-      && call.params.leave === true)))
-    .toBe(true);
-});
-
-test('原生菜单请求编辑会进入工作台编辑器', async ({ page }) => {
-  await page.goto('/?bridge=mock&window=workbench#editor');
-  await expect(page.locator('wg-workbench')).toBeVisible();
-  await page.evaluate(() => window.__mock!.push('editor.openRequested', { name: '游戏连招' }));
-  await expect
-    .poll(() => called(page, 'editor.session', { kind: 'open', name: '游戏连招' }))
-    .toBe(true);
-  await expect(page).toHaveURL(/#editor$/);
-  await expect(page.locator('wg-editor-tabs .tab[aria-selected="true"]')).toContainText('游戏连招');
+  await expect(page.locator('wg-library .empty')).toContainText('公共 Subflow 库还是空的');
 });
 
 test('从主壳新建与编辑把请求交给工作台', async ({ page }) => {
-  await page.locator('wg-nav .activity button[aria-label="宏"]').click();
+  await page.locator('wg-nav .activity button[aria-label="工作流"]').click();
 
-  await page.locator('wg-macros .filebar fluent-button', { hasText: '新建宏' }).click();
+  await page.locator('wg-macros .filebar fluent-button', { hasText: '新建工作流' }).click();
   await expect
     .poll(() => page.evaluate(() => window.__mock!.seen.includes('app.newEditor')))
     .toBe(true);
@@ -393,8 +309,8 @@ test('从主壳新建与编辑把请求交给工作台', async ({ page }) => {
   await expect(page).not.toHaveURL(/#editor$/);
 });
 
-test('宏卡片的运行按钮把请求交给工作台', async ({ page }) => {
-  await page.locator('wg-nav .activity button[aria-label="宏"]').click();
+test('工作流卡片的运行按钮把请求交给工作台', async ({ page }) => {
+  await page.locator('wg-nav .activity button[aria-label="工作流"]').click();
   await page.locator('wg-macros .card', { hasText: '自动保存' })
     .locator('.iconbuttons button[title="运行调试"]').click();
   await expect
@@ -404,7 +320,7 @@ test('宏卡片的运行按钮把请求交给工作台', async ({ page }) => {
 });
 
 test('导入导出向导走完一个往返', async ({ page }) => {
-  await page.locator('wg-nav .activity button[aria-label="宏"]').click();
+  await page.locator('wg-nav .activity button[aria-label="工作流"]').click();
 
   // Import: the picker answers a path, the plan lists the package, the wizard asks the ticks and
   // the global conflict, and the apply report is shown before the wizard closes.
@@ -432,7 +348,7 @@ test('导入导出向导走完一个往返', async ({ page }) => {
 
   // Export: the plan comes first, the file picker second, and the write carries the ticked name.
   await page.locator('wg-macros .card', { hasText: '包里的宏' })
-    .locator('.iconbuttons button[title="导出宏…"]').click();
+    .locator('.iconbuttons button[title="导出工作流…"]').click();
   await expect(wizard.locator('.row', { hasText: '包里的宏' }).locator('input')).toBeChecked();
   await wizard.locator('fluent-button', { hasText: '导出' }).click();
   await expect(wizard.locator('.report')).toContainText('/mock/');

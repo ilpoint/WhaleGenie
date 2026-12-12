@@ -12,8 +12,8 @@ import type {
   LookView,
   ProjectState,
   RunLook,
+  RunNode,
   RunState,
-  RunStep,
 } from '../../../src/shared/bridge/protocol.js';
 import wordTables from '../../../src/shared/bridge/generated/strings.json';
 import { strings } from '../../../src/shared/strings/strings.js';
@@ -58,9 +58,10 @@ const LOOK_B: RunLook = {
   metadata: null,
 };
 
-function step(id: string, extra: Partial<RunStep> = {}): RunStep {
+function step(id: string, extra: Partial<RunNode> = {}): RunNode {
   return {
     id,
+    nodeId: id,
     label: 'Step ' + id,
     detail: 'action.key',
     depth: 0,

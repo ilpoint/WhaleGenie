@@ -10,6 +10,7 @@ using WhaleGenie.Core.Recording;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
 using WhaleGenie.Storage;
+using WhaleGenie.ValueEditing;
 using WhaleGenie.ViewModels;
 
 namespace WhaleGenie.Editing;
@@ -186,6 +187,14 @@ internal sealed partial class HeadlessEditorSession
 
         return new HeadlessEditorSession(workspace, existing, devices: devices, settings: settings);
     }
+
+    /// <summary>
+    /// A session over a macro the project does not hold: the caller owns the draft, reads the
+    /// confirmed step back from the form and drops the session. Nothing is added to the project.
+    /// </summary>
+    internal static HeadlessEditorSession OpenDraft(ProjectWorkspace workspace, MacroItem draft,
+        IDeviceLayer? devices = null, IEditorSettings? settings = null)
+        => new(workspace, draft, devices: devices, settings: settings);
 
     public string Name => _model.Name;
 

@@ -30,6 +30,8 @@ internal static class McpErrors
     public const string RevisionConflict = "RevisionConflict";
     public const string NoPackagePath = "NoPackagePath";
     public const string DraftHasBlockingProblems = "DraftHasBlockingProblems";
+    public const string ApplyNotConfirmed = "ApplyNotConfirmed";
+    public const string OpenInEditor = "OpenInEditor";
     public const string DirectControlOff = "DirectControlOff";
 
     /// <summary>The project or its package may not be written: the same door as direct control.</summary>

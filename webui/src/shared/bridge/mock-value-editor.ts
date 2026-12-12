@@ -1,12 +1,9 @@
 import type {
-  EditorParameter,
-  EditorSnapshot,
-  EditorValueFunctionSnapshot,
+  EditorValueFunction,
   EditorValueNode,
   EditorValueOutcome,
   EditorValueSnapshot,
   EditorValueVariable,
-  EditorValuePickerFunction,
 } from './protocol.js';
 import raw from './data/value-panel.json';
 
@@ -28,7 +25,7 @@ interface ValuePanelData {
 
 const DATA = raw as unknown as ValuePanelData;
 
-type ValueAnswer = Omit<EditorValueOutcome, 'state'>;
+type ValueAnswer = EditorValueOutcome;
 
 export class MockValueEditor {
   private text: string;
@@ -46,9 +43,14 @@ export class MockValueEditor {
   private readonly mode: 'Text' | 'Run' | 'Value' | 'Name';
 
   constructor(
-    private readonly document: EditorSnapshot,
-    private readonly parameter: EditorParameter,
-    private readonly functions: EditorValueFunctionSnapshot[],
+    private readonly document: { valueChoices: EditorValueVariable[] },
+    private readonly parameter: {
+      value: string;
+      isNumber: boolean;
+      valueForm: string;
+      label: string;
+    },
+    private readonly functions: EditorValueFunction[],
     private readonly write: (value: string) => void,
   ) {
     this.text = parameter.value;
@@ -74,21 +76,10 @@ export class MockValueEditor {
         selected: this.functionGroup === group,
       })),
     ];
-    const functions: EditorValuePickerFunction[] = this.functions
+    const functions: EditorValueFunction[] = this.functions
       .filter((fn) => this.functionGroup.length === 0 || fn.group === this.functionGroup)
       .filter((fn) => this.functionQuery.trim().length === 0
-        || fn.name.toLowerCase().includes(this.functionQuery.trim().toLowerCase()))
-      .map((fn) => ({
-        name: fn.name,
-        tag: fn.name,
-        heading: fn.name + '(' + fn.signature + ')',
-        writtenAs: fn.signature,
-        arityNote: '',
-        hint: fn.description,
-        group: fn.group,
-        insert: fn.name + '(',
-        arguments: [],
-      }));
+        || fn.name.toLowerCase().includes(this.functionQuery.trim().toLowerCase()));
 
     const valueNode: EditorValueNode = this.text.length > 0
       ? this.node('value', [0, 0], this.text, { isName: this.mode === 'Name' })
@@ -264,18 +255,7 @@ export class MockValueEditor {
   }
 
   private variables(): EditorValueVariable[] {
-    return this.document.valueChoices.map((choice) => ({
-      name: choice.name,
-      display: choice.display,
-      type: choice.type,
-      group: choice.group,
-      origin: choice.origin,
-      source: choice.source,
-      description: choice.description,
-      persistent: choice.persistent,
-      tone: choice.group.toLowerCase(),
-      details: [choice.description, choice.source].filter((part) => part.length > 0).join(' · '),
-    }));
+    return this.document.valueChoices;
   }
 
   private node(

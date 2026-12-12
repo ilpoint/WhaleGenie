@@ -68,7 +68,7 @@ public partial class McpServerTests
     /// Before this, changing one parameter meant fetching the whole macro.
     /// </summary>
     [Fact]
-    public void A_client_can_read_one_step_by_id()
+    public void A_client_can_read_one_node_by_id()
     {
         Ui.RunAsync(async () =>
         {
@@ -81,34 +81,37 @@ public partial class McpServerTests
                 {
                     ["draftId"] = draft,
                     ["macro"] = JsonNode.Parse("""
-                        {"name":"单步","steps":[
-                          {"type":"control.repeat","params":{"times":"2","intervalMs":"0","body":[
-                            {"type":"control.delay","params":{"ms":"5"}}
-                          ]}}
-                        ]}
+                        {"name":"单步","graph":{"entry":"r1","nodes":[
+                          {"id":"r1","type":"control.repeat","params":{"times":"2","intervalMs":"0"},
+                           "lists":{"body":{"entry":"b1","nodes":[
+                             {"id":"b1","type":"control.delay","params":{"ms":"5"}}],"edges":[]}}}
+                        ],"edges":[]}}
                         """),
                 })).RootElement;
-            var inner = put.GetProperty("outline")[1].GetProperty("id").GetString()!;
+            // The outline names the container and the list it carries; the node inside that list is
+            // read by the id the client wrote, and the answer is the node as the file stores it.
+            var container = put.GetProperty("outline").GetProperty("nodes")[0];
+            Assert.Equal("body", container.GetProperty("lists")[0].GetString());
 
-            var step = JsonDocument.Parse(await Call(client, "whalegenie_get_step",
+            var step = JsonDocument.Parse(await Call(client, "whalegenie_get_node",
                 new Dictionary<string, object?>
                 {
                     ["draftId"] = draft,
                     ["name"] = "单步",
-                    ["stepId"] = inner,
+                    ["nodeId"] = "b1",
                 })).RootElement;
             Assert.Equal("control.delay", step.GetProperty("type").GetString());
-            Assert.Equal("0.body.0", step.GetProperty("path").GetString());
-            Assert.Equal("5", step.GetProperty("step").GetProperty("params")
-                .GetProperty("ms").GetRawText());
+            Assert.Equal("main", step.GetProperty("macro").GetString());
+            Assert.Equal("5", step.GetProperty("node").GetProperty("params")
+                .GetProperty("ms").GetString());
             Assert.Equal(0, step.GetProperty("problems").GetArrayLength());
 
-            var missing = await client.CallToolAsync("whalegenie_get_step",
+            var missing = await client.CallToolAsync("whalegenie_get_node",
                 new Dictionary<string, object?>
                 {
                     ["draftId"] = draft,
                     ["name"] = "单步",
-                    ["stepId"] = "zzzz",
+                    ["nodeId"] = "zzzz",
                 });
             Assert.True(missing.IsError);
 

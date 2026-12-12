@@ -44,10 +44,7 @@ export function handleShell(host: MockShellContext, method: string, params: Reco
           host.push('run.openRequested', { name: String(params['name'] ?? '') });
           break;
         case 'app.openEditor':
-          host.push('editor.openRequested', { name: String(params['name'] ?? '') });
-          break;
         case 'app.newEditor':
-          host.push('editor.openRequested', { name: '' });
           break;
         case 'workbench.focusMain':
           break;

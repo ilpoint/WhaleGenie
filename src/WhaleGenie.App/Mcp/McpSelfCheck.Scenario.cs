@@ -22,38 +22,59 @@ internal sealed partial class McpSelfCheck
     /// a number with a unit.</summary>
     private JsonObject Scenario()
     {
-        static JsonObject Step(string type, JsonObject parameters) => new()
+        static JsonObject Node(string id, string type, JsonObject parameters) => new()
         {
+            ["id"] = id,
             ["type"] = type,
             ["params"] = parameters,
+        };
+
+        static JsonObject Child(params JsonObject[] nodes) => new()
+        {
+            ["entry"] = nodes.Length > 0 ? nodes[0]["id"]!.GetValue<string>() : string.Empty,
+            ["nodes"] = new JsonArray(nodes.Cast<JsonNode?>().ToArray()),
+            ["edges"] = new JsonArray(),
+        };
+
+        var branch = Node("if1", "control.if", new JsonObject
+        {
+            // A condition is a shape in the file, so the scenario writes one.
+            ["condition"] = FormulaJson.Write(Formula.Binary(">",
+                Formula.Name("sys.screenWidth"), Formula.Number(1))),
+        });
+        branch["lists"] = new JsonObject
+        {
+            ["then"] = Child(Node("then1", "control.delay", new JsonObject { ["ms"] = "200" })),
+        };
+
+        var repeat = Node("repeat1", "control.repeat", new JsonObject
+        {
+            ["times"] = "3",
+            ["intervalMs"] = "0",
+        });
+        repeat["lists"] = new JsonObject
+        {
+            ["body"] = Child(Node("body1", "control.delay", new JsonObject { ["ms"] = "100" })),
         };
 
         return new JsonObject
         {
             ["name"] = _options.ScratchMacro,
-            ["steps"] = new JsonArray(
-                Step("control.if", new JsonObject
+            ["graph"] = new JsonObject
+            {
+                ["entry"] = "if1",
+                ["nodes"] = new JsonArray(branch, repeat),
+                ["edges"] = new JsonArray(new JsonObject
                 {
-                    // A condition is a shape in the file, so the scenario writes one.
-                    ["condition"] = FormulaJson.Write(Formula.Binary(">",
-                        Formula.Name("sys.screenWidth"), Formula.Number(1))),
-                    ["then"] = new JsonArray(Step("control.delay", new JsonObject { ["ms"] = "200" })),
-                    ["else"] = new JsonArray(),
+                    ["id"] = "e1",
+                    ["kind"] = "exec",
+                    ["from"] = new JsonObject { ["node"] = "if1", ["port"] = "exec-out" },
+                    ["to"] = new JsonObject { ["node"] = "repeat1", ["port"] = "exec-in" },
                 }),
-                Step("control.repeat", new JsonObject
-                {
-                    ["times"] = "3",
-                    ["intervalMs"] = "0",
-                    ["body"] = new JsonArray(Step("control.delay", new JsonObject { ["ms"] = "100" })),
-                })),
+            },
         };
     }
 
-    /// <summary>
-    /// The macro handed over in the argument the server declares: an object when the surface takes
-    /// one, text when it still takes JSON inside a string. Reading the declared names is how the
-    /// ruler follows the server instead of assuming a shape.
-    /// </summary>
     private Dictionary<string, object?> MacroArguments(string draft, JsonObject macro)
     {
         var arguments = new Dictionary<string, object?>(StringComparer.Ordinal) { ["draftId"] = draft };

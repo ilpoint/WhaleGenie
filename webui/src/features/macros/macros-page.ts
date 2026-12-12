@@ -8,7 +8,6 @@ import { icon } from '../../shared/icons.js';
 import { project } from '../../shared/project/store.js';
 import { strings, t } from '../../shared/strings/strings.js';
 import { StoreController } from '../../shared/lit/store-controller.js';
-import { newMacro, openMacro } from '../editor/index.js';
 import type {
   BridgeFailurePayload,
   BridgeMethod,
@@ -384,12 +383,11 @@ export class WgMacros extends LitElement {
   }
 
   private async onAddMacro(): Promise<void> {
-    // 网页编辑器是默认编辑器：先开一份 C# 会话，再切到编辑器路由。
-    await newMacro();
+    await bridge.value.call('app.newEditor');
   }
 
   private async onEdit(entry: MacroEntry): Promise<void> {
-    await openMacro(entry.name);
+    await bridge.value.call('app.openEditor', { name: entry.name });
   }
 
   private onRun(entry: MacroEntry): void {

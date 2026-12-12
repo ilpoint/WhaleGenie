@@ -13,24 +13,15 @@ namespace WhaleGenie.Runtime;
 public sealed partial class ProjectSession
 {
     /// <summary>
-    /// Asks about the open macros before the window goes out of the way. The page draws the
-    /// question when it is there; the native dialog is the fallback for a window whose page is not
-    /// ready. Answers true only when the documents were saved or discarded and nothing is left
-    /// unsaved; false keeps the window open.
+    /// Asks about the open macros before the window goes out of the way. The web prompt overlay
+    /// draws the question; answers true only when the documents were saved or discarded and
+    /// nothing is left unsaved; false keeps the window open.
     /// </summary>
     public async Task<bool> AskToLeaveEditorAsync()
     {
-        if (_editor is not { HasUnsavedWork: true } editor)
+        if (_editor is not { HasUnsavedWork: true })
         {
             return true;
-        }
-
-        if (_editorPrompt is not null
-            && await _editorPrompt.AskAsync(editor.UnsavedDocuments) is { } answered)
-        {
-            // The page says "leave", but a document may still be dirty if its save was refused
-            // between the answer and this check. Staying is safer than closing over that work.
-            return answered && !editor.HasUnsavedWork;
         }
 
         return await ResolveEditorWorkAsync();

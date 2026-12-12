@@ -11,7 +11,6 @@
 | 画面获取 | `WhaleGenie.GraphicsCapture.Tests` | 选路、缓存、复用、矩形越界与图片落位 |
 | 文档与运行期服务 | `WhaleGenie.Domain.Tests` | 包往返、设计期检查、变量、触发器、运行日志与单实例；不开窗口 |
 | 协议与工具 | `WhaleGenie.Mcp.Tests` | 工具清单、拒绝码、审计、命令行与容器生命周期；不经窗口 |
-| 编辑器 | `WhaleGenie.Editor.Tests` | 动作目录契约、菜单规则与主题、宏包与问句、步骤文件与 id、轮盘手势与项目落位的无头交互 |
 | 动作表单 | `WhaleGenie.Actions.Tests` | 动作对话框、页面归属、返回值与拾取器 |
 | 运行与其余界面 | `WhaleGenie.Tests` | 运行与调试、MCP、设置、界面文案与文档对账 |
 | 网页壳协议 | `WhaleGenie.Tests`（`BridgeServerTests`、`ProjectBridgeTests`、`DialogBridgeTests`、`StringsBundleTests`） | 桥路由、错误码、ready 前按事件合并、显式 fetch 清 pending、问话无页/超时失败关闭、系统开关推送、词表快照；内存管道直调处理器，不开窗口 |
@@ -34,16 +33,16 @@
 | --- | --- |
 | 字段值形态、控件形状、单位、空值、范围、位置与矩形 | `ExpressionFieldTests`、`ActionContractTests`、`ActionPageTests` |
 | 参数约束、行列表、类型检查和设计期诊断 | `MacroRunnerTests`、`MacroCheckTests`、`ActionContractTests` |
-| 宏声明、直接运行、调用参数和结果交付 | `MacroSignatureTests`、`MacroCallTests`、`RunDebugTests` |
-| 输入副作用、互斥门和宏调用图 | `ActionContractTests`、`DeviceActionTests`、`MacroRunnerTests` |
-| 输入限速（程序与每宏）、启用/停用键 | `InputLimitTests`、`LocalSettingsTests`、`RuntimeHookSafetyTests` |
+| 工作流声明、直接运行、调用参数和结果交付 | `MacroSignatureTests`、`MacroCallTests`、`RunDebugTests` |
+| 输入副作用、互斥门和工作流调用图 | `ActionContractTests`、`DeviceActionTests`、`MacroRunnerTests` |
+| 输入限速（程序与每工作流）、启用/停用键 | `InputLimitTests`、`LocalSettingsTests`、`RuntimeHookSafetyTests` |
 | 返回页、引擎返回键和记录字段 | `ReturnsPageTests`、`ActionContractTests`、`DeviceActionTests` |
 | 失败键、函数表和中英文文案 | `FailureKeyTests`、`FunctionTableTests`、`LocalizationTests` |
 | 字段命名与步骤落点 | `FieldNameTests`、`StepEditingTests`、`EditorGateTests` |
 | 依赖方向与主题资源 | `LayeringTests`、`ControlsRegistryTests`、`StyleVocabularyTests` |
 | 主题材质开关与持久化 | `LocalSettingsTests`、webui `e2e/settings.spec.ts`（默认关闭、打开后回传） |
 | 引擎的公共面与自足 | `core/src/WhaleGenie.Core/PublicAPI.Shipped.txt`（RS0016/RS0017）、`LayeringTests` 的五条守卫 |
-| 中键菜单宏回归、按住/移动/松开手势、方向命中、第三圈几何、场景覆盖来源、图标绘制、选项往返、设置页与轮盘预览 | `WheelGestureTests`、`WheelSurfaceTests`、`WheelPlacementTests` |
+| 中键菜单工作流回归、按住/移动/松开手势、方向命中、第三圈几何、场景覆盖来源、图标绘制、选项往返、设置页与轮盘预览 | `WheelGestureTests`、`WheelSurfaceTests`、`WheelPlacementTests` |
 
 ### 值的形状往返
 
@@ -60,8 +59,8 @@
 
 两个等式不要混：文件用 `JsonNode.DeepEquals`，模型用测试侧的结构比较器。`ToJson` 相等分不清
 `Formula.Text("{\"name\":\"窗口\"}")` 与 `Formula.Name("窗口")`，窗口规则写成变量与写成字面量
-在文件里都是对象。行单元格的载荷由 `EditorValueParts` 在快照与命令之间双向转换，页面只收发 parts；行本身在
-`Editing/Value/RowShapes` 里完成数字/名字/矩形与 parts 的纯变换。
+在文件里都是对象。值编辑的模型现在在 `WhaleGenie.ValueEditing`（`Value/` 的拾取器、`Editor/` 的形状树、
+`Variables/` 的变量墙）；旧编辑栈的 `EditorValueParts` 与 `Editing/Value/RowShapes` 已随它一起删除。
 
 改了字段形状、行表列或 `ValueOf` 一类读取路径时，先加一条会失败的生成器断言，再改实现。
 已保存的项目包用 `tools/WhaleGenie.ProjectScan` 只读扫描，报告不自动修。
@@ -71,7 +70,7 @@
 Stryker.NET 5.1.0 由 `.config/dotnet-tools.json` 固定；先 `dotnet tool restore`，再按要跑的范围：
 
 ```powershell
-pwsh tools/stryker.ps1 -Target domain   # 或 editing / all
+pwsh tools/stryker.ps1 -Target domain   # 或 all
 ```
 
 脚本把配置生成到 `TestResults/Stryker/run`，报告写到 `TestResults/Stryker/`，两者都不提交。它只在
@@ -93,10 +92,8 @@ pwsh tools/stryker.ps1 -Target domain   # 或 editing / all
 | 库仓的 `devices-window`（`WindowRule`、`WindowHow`） | 39 | 89.74% |
 | 库仓的 `devices-files`（`DelimitedFile`） | 47 | 74.47% |
 | 库仓的 `rules`（`StepMeta`、`HitSort`、`StepChecks`、`CallBinder`、`RetryPolicy`、`WheelPlan`、`CountPlan`、`LoopControl`、`FileOrder`、`TableColumns` 等） | 566 | 85.16% |
-| Editing 的 `RowShapes.cs`、`EditorValueParts.cs` | 67 | 100% |
 
-Editing 只变异纯行变换与 parts 转换（67 个计分变异，100%）；行 VM 里的显示、占位、`Prepare`/`Remove`
-不在变异范围。Stryker 的 CompileError 与 Ignored 不计分。
+Stryker 的 CompileError 与 Ignored 不计分。
 
 库仓的 `tools/stryker.ps1` 按区域跑（`formula-json`、`recording`、`expressions-value`、
 `expressions-writer`、`rules`、`devices-names`、`devices-colour`、`devices-window`、
@@ -161,12 +158,12 @@ Editing 只变异纯行变换与 parts 转换（67 个计分变异，100%）；�
   `RunLookHistoryTests` 守住固定、同一步更新与失败切帧，`FrameDataUrlTests` 守住缩略图尺寸。完整分辨率由
   `run.lookImage` 在打开时取，历史 `run.look` 仍是 320px BMP；没有真实桌面的用例只能验证几何与状态，
   真机 DPI、窗口锚定与多屏负坐标仍在手动清单。
-- 运行页布局用 `e2e/run.spec.ts` 覆盖宏列表筛选、状态条、120px 宏栏、变量字号、步骤/日志/变量/取景四区
-  与日志底边；命令回传由 `e2e/shell.spec.ts` 的「运行页载入宏并驱动运行面板」覆盖。
+- 运行页布局用 `e2e/run.spec.ts` 覆盖工作流列表筛选、状态条、120px 工作流栏、变量字号、步骤/日志/变量/取景四区
+  与日志底边；命令回传由 `e2e/shell.spec.ts` 的「运行页载入工作流并驱动运行面板」覆盖。
   `tests/features/run/run-view-model.test.ts` 覆盖状态类、日志筛选与 F5/F10/Shift+F5 的键位规则；
   输入框聚焦保护走共享 `isTextEntryEvent`，真实键盘焦点仍需手动清单确认。`e2e/baseline.spec.ts`
-  的 `run-dark.png` 是空运行页基线，载入宏后的布局用 `run-loaded-dark.png` 单独守住。运行页的真实
-  工作台需要按 996×720、1280×800、100%/150%/200% DPI 和长宏（200 步）检查独立滚动与跟随。
+  的 `run-dark.png` 是空运行页基线，载入工作流后的布局用 `run-loaded-dark.png` 单独守住。运行页的真实
+  工作台需要按 996×720、1280×800、100%/150%/200% DPI 和长工作流（200 步）检查独立滚动与跟随。
 - 拾取器的确认键要从 `IInputHook` 读，不能只靠窗口自己的 `KeyDown`：拾取器开在最上面，但 Windows
   不保证把前台交给它，交不出去时 F1/Esc 就落到别的窗口上了。`RegionPickerWindow` 与
   `WindowPickWindow` 都同时挂了钩子与窗口按键，`Finish` 只做一次。
