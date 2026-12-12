@@ -99,6 +99,34 @@ public class McpDraftRulesTests
         Assert.Empty(clean.Blocking);
     }
 
+    [Fact]
+    public void The_preview_names_the_pins_a_node_gains_and_loses()
+    {
+        var before = Waiting("loses", "condition", "intervalMs");
+        var after = Waiting("loses", "condition");
+        var gaining = Waiting("gains", "condition");
+        var gained = Waiting("gains", "condition", "intervalMs");
+
+        var result = McpPreview.Of([before, gaining], [after, gained], [], []);
+
+        var lost = Assert.Single(result.Macros.Single(change => change.Name == "loses").ChangedNodes);
+        Assert.Equal("w1", lost.Node.Id);
+        Assert.Empty(lost.PinsAdded);
+        Assert.Equal(["intervalMs"], lost.PinsRemoved);
+        var won = Assert.Single(result.Macros.Single(change => change.Name == "gains").ChangedNodes);
+        Assert.Equal(["intervalMs"], won.PinsAdded);
+        Assert.Empty(won.PinsRemoved);
+    }
+
+    private static MacroItem Waiting(string name, params string[] pins)
+    {
+        var macro = new MacroItem { Name = name };
+        macro.Graph.Entry = "w1";
+        macro.Graph.Nodes.Add(new GraphNode { Id = "w1", Type = "control.waitUntil" });
+        macro.Graph.Nodes[0].Pins.AddRange(pins);
+        return macro;
+    }
+
     private static MacroItem Ready(string name)
     {
         var macro = new MacroItem { Name = name };

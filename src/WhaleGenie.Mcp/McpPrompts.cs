@@ -95,17 +95,18 @@ public sealed class McpPrompts
         4. Put a new macro in with whalegenie_put_macro as a JSON object whose body is a graph:
            entry, nodes and edges. Every node carries an id you choose, unique in its graph. To
            change a macro that is already written, use whalegenie_patch_macro: setNode sets
-           parameters on one node by id, addNode and removeNode add or drop nodes, addEdge and
-           removeEdge connect or disconnect ports (exec-out to exec-in for execution,
-           result:<key> to param:<name> for data), setEntry names where execution starts, and
-           setList writes the child graph of one list. A node inside a submacro is named the way
-           the outline names it, by adding "macro":"sub:<name>" to that one operation, or
-           "sub:a/sub:b" for a submacro written inside another. Sending the whole macro again for
-           one number is how a long macro
-           gets rewritten in a place nobody meant to touch. Then call whalegenie_validate and fix
-           every blocking problem. Every problem names the macro and
-           the node id it came from, so you can go straight to the node instead of re-reading the
-           macro. Hints are worth reading and block nothing.
+           parameters on one node by id and the input pins it shows, addNode and removeNode add or
+           drop nodes, addEdge and removeEdge connect or disconnect ports (exec-out to exec-in for
+           execution, result:<key> to param:<name> for data), setEntry names where execution starts,
+           and setList writes the child graph of one list. A data edge needs a result the source
+           action returns whose value fits the parameter, and a parameter takes one data edge. A
+           node inside a submacro is named the way the outline names it, by adding
+           "macro":"sub:<name>" to that one operation, or "sub:a/sub:b" for a submacro written
+           inside another. Sending the whole macro again for one number is how a long macro gets
+           rewritten in a place nobody meant to touch. Then call whalegenie_validate and fix every
+           blocking problem. Every problem names the macro and the node id it came from, so you can
+           go straight to the node instead of re-reading the macro. Hints are worth reading and
+           block nothing.
         5. Call whalegenie_apply only after the user confirms they want the draft in the open project.
            It refuses a draft that validation calls blocking, so fix that first rather than forcing
            it. Applying does not run the macro and does not save the package; the person runs and

@@ -9,8 +9,12 @@ namespace WhaleGenie.Mcp;
 /// <summary>One node of a macro, and where it sits: <c>graph</c>, <c>graph/if1/then</c>, <c>sub:名字</c>.</summary>
 public sealed record McpNodeRef(string Id, string Type, string Path);
 
-/// <summary>A node that stays but says something else, and which of its fields differ.</summary>
-public sealed record McpNodeChange(McpNodeRef Node, IReadOnlyList<string> Parameters);
+/// <summary>A node that stays but says something else: which fields differ and which pins it gains or loses.</summary>
+public sealed record McpNodeChange(
+    McpNodeRef Node,
+    IReadOnlyList<string> Parameters,
+    IReadOnlyList<string> PinsAdded,
+    IReadOnlyList<string> PinsRemoved);
 
 public sealed record McpMacroChange(
     string Name,
@@ -124,7 +128,9 @@ public static class McpPreview
             }
 
             changed.Add(new McpNodeChange(new McpNodeRef(id, node.Type, node.Path),
-                Differing(earlier.Json, node.Json)));
+                Differing(earlier.Json, node.Json),
+                PinsOf(node.Json).Except(PinsOf(earlier.Json), StringComparer.Ordinal).ToList(),
+                PinsOf(earlier.Json).Except(PinsOf(node.Json), StringComparer.Ordinal).ToList()));
         }
 
         return new McpMacroChange(name, "changed", after.Count, before.Count, added, removed, moved, changed);
@@ -173,6 +179,15 @@ public static class McpPreview
         json.Remove(GraphFields.Lists);
         return json.ToJsonString();
     }
+
+    /// <summary>The pins a node's own words give it, in the order it lists them.</summary>
+    private static IReadOnlyList<string> PinsOf(string json)
+        => JsonNode.Parse(json) is JsonObject node && node[GraphFields.Pins] is JsonArray pins
+            ? pins.OfType<JsonValue>()
+                .Select(pin => pin.TryGetValue<string>(out var name) ? name : string.Empty)
+                .Where(name => name.Length > 0)
+                .ToList()
+            : [];
 
     private static IReadOnlyList<string> Differing(string was, string now)
     {

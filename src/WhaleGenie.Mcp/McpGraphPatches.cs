@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
+using WhaleGenie.Core.Execution;
 using WhaleGenie.Models;
 
 namespace WhaleGenie.Mcp;
@@ -184,8 +185,54 @@ internal static class McpGraphPatches
         // A parameter set to null is taken out; every other one replaces what was there.
         Copy(operation["params"] as JsonObject, node.Parameters);
         Copy(operation["meta"] as JsonObject, node.Meta);
+        if (operation.ContainsKey("pins"))
+        {
+            if (PinNames(node, operation["pins"]) is not { } pins)
+            {
+                return Refusal(McpErrors.BadPatch,
+                    $"Operation {index} turns on an input pin \"{node.Type}\" cannot use.",
+                    "pins lists parameters the action declares that some result of the catalogue could feed; "
+                    + "whalegenie_get_action lists them.",
+                    new { index, node = id });
+            }
+
+            node.Pins.Clear();
+            node.Pins.AddRange(pins);
+        }
+
         touches.Add(new GraphTouch("setNode", id));
         return null;
+    }
+
+    /// <summary>
+    /// The pin names an operation gives a node: each one a parameter the action declares that some
+    /// result of the catalogue could feed, each once. Null when the operation did not give a list
+    /// or one name does not fit.
+    /// </summary>
+    private static List<string>? PinNames(GraphNode node, JsonNode? written)
+    {
+        if (written is not JsonArray names)
+        {
+            return null;
+        }
+
+        var action = ActionSemanticsCatalog.Find(node.Type);
+        var pins = new List<string>();
+        foreach (var item in names)
+        {
+            var name = Text(item).Trim();
+            if (action?.Parameter(name) is not { } parameter || !GraphPins.TakesAReturn(parameter))
+            {
+                return null;
+            }
+
+            if (!pins.Contains(name))
+            {
+                pins.Add(name);
+            }
+        }
+
+        return pins;
     }
 
     private static GraphRefusal? AddEdge(MacroGraph graph, JsonObject operation,
@@ -228,6 +275,11 @@ internal static class McpGraphPatches
                 "Two edges of one kind cannot join the same two ports.", new { index });
         }
 
+        if (kind == GraphFields.Data && DataRefusal(graph, from, to, index) is { } refused)
+        {
+            return refused;
+        }
+
         var id = Text(operation["id"]).Trim();
         if (id.Length == 0)
         {
@@ -242,6 +294,47 @@ internal static class McpGraphPatches
 
         graph.Edges.Add(new GraphEdge { Id = id, Kind = kind, From = from, To = to });
         touches.Add(new GraphTouch("addEdge", EdgeId: id));
+        return null;
+    }
+
+    /// <summary>
+    /// Why a data edge does not fit, or null when it does: both ports are ones the actions declare,
+    /// the result's value fits the parameter, and no other edge feeds that parameter already. These
+    /// are the rules the canvas applies when a wire is let go over a card.
+    /// </summary>
+    private static GraphRefusal? DataRefusal(MacroGraph graph, GraphPortRef from, GraphPortRef to, int index)
+    {
+        var source = graph.Nodes.Find(node => node.Id == from.Node)!;
+        var target = graph.Nodes.Find(node => node.Id == to.Node)!;
+        var result = ActionSemanticsCatalog.Find(source.Type)?.Return(from.Port[Result.Length..]);
+        var parameter = ActionSemanticsCatalog.Find(target.Type)?.Parameter(to.Port[Param.Length..]);
+        if (result is null || parameter is null)
+        {
+            return Refusal(McpErrors.BadPatch,
+                $"Operation {index} joins ports the actions do not declare: {from.Port} -> {to.Port}.",
+                "A data edge goes from a result the source action returns to a parameter the target action "
+                + "declares; whalegenie_get_action lists both.",
+                new { index, from = from.Port, to = to.Port });
+        }
+
+        if (!GraphPins.TypesFit(result.Type, parameter))
+        {
+            return Refusal(McpErrors.BadPatch,
+                $"Operation {index} carries a {result.Type} to a parameter that takes {parameter.Shape}: "
+                + $"{from.Port} -> {to.Port}.",
+                "A value fits a parameter of its own shape, a text fits a choice and the other way round, and "
+                + "a record fits a point, a rectangle, a window rule or a region.",
+                new { index, result = result.Type.ToString(), parameter = parameter.Shape.ToString() });
+        }
+
+        if (graph.Edges.Any(edge => edge.Kind == GraphFields.Data && Same(edge.To, to)))
+        {
+            return Refusal(McpErrors.BadPatch,
+                $"Operation {index} feeds {to.Port} of \"{to.Node}\", which another edge already feeds.",
+                "A parameter has one source: remove the edge that feeds it, or change that edge.",
+                new { index, node = to.Node, port = to.Port });
+        }
+
         return null;
     }
 

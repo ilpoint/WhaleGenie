@@ -107,7 +107,8 @@ JSON 读成工作流、触发器节点与全局声明，不生成 id、不碰草
 算出差异。草稿锁、id 发放、审计、revision 检查和真正应用仍由 `McpDraftStore`/`McpLiveProject` 外壳负责。项目写入遵循“草稿 → 校验 → 预览 → 应用 → 保存”。一次会话最多保留 8 张草稿；达到上限时先丢弃
 最旧的已应用草稿，没有可丢弃项则返回 `TooManyDrafts`，不删除尚未落地的修改。工作流体是图：局部补丁按节点
 标识定位，支持 `addNode` / `removeNode` / `setNode` / `addEdge` / `removeEdge` / `setEntry` / `setList`
-（端口须与边的种类相符，子列表只写在声明了它的节点上）、工作流设置与签名声明；Subflow 路径写作 `sub:a/sub:b`。
+（端口须与边的种类相符，数据边两头须是动作声明的端口、值的类型须能接进那个参数、一个参数只接一条数据边，
+`setNode` 可写节点的输入引脚 `pins`，子列表只写在声明了它的节点上）、工作流设置与签名声明；Subflow 路径写作 `sub:a/sub:b`。
 写入结果默认返回图的大纲（入口、节点、边、Subflow），调用方需要完整工作流时显式请求 `includeMacro`。
 `apply` 写进工程前经 `IMcpApplyConfirm` 问一次：有窗口的运行注册 `McpApplyConfirmHost`，页面经
 `mcp.answerApply` 回答；无人回答（默认 3 分钟）按拒绝处理，返回 `ApplyNotConfirmed`，草稿保留。无窗口的

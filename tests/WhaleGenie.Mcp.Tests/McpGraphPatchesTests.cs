@@ -20,6 +20,27 @@ public class McpGraphPatchesTests
 
     private static JsonArray Ops(string json) => (JsonArray)JsonNode.Parse(json)!;
 
+    /// <summary>
+    /// Actions whose ports are real ones of the catalogue: a wait that returns a number, a delay and
+    /// a note that take one, two finds and a capture for records, rectangles and regions, a click
+    /// for a place, a window rule and a choice.
+    /// </summary>
+    private static MacroGraph Wired() => Graph("""
+        {"entry":"w","nodes":[{"id":"w","type":"control.waitUntil","x":0,"y":0},
+        {"id":"d","type":"control.delay","x":220,"y":0},
+        {"id":"n","type":"control.note","x":440,"y":0},
+        {"id":"f","type":"vision.findImage","x":660,"y":0},
+        {"id":"g","type":"vision.findImage","x":880,"y":0},
+        {"id":"r","type":"vision.findColor","x":1100,"y":0},
+        {"id":"c","type":"vision.capture","x":1320,"y":0},
+        {"id":"k","type":"input.mouseClick","x":1540,"y":0}],"edges":[]}
+        """);
+
+    private static GraphPatchOutcome Join(MacroGraph graph, string from, string fromPort, string to, string toPort)
+        => McpGraphPatches.Apply(graph, Ops(
+            $"[{{\"op\":\"addEdge\",\"from\":{{\"node\":\"{from}\",\"port\":\"{fromPort}\"}},"
+            + $"\"to\":{{\"node\":\"{to}\",\"port\":\"{toPort}\"}}}}]"));
+
     [Fact]
     public void Adding_a_node_gives_it_a_free_id_and_makes_it_the_entry_of_an_empty_graph()
     {
@@ -75,16 +96,128 @@ public class McpGraphPatchesTests
         var wrong = McpGraphPatches.Apply(Graph(), Ops("""
             [{"op":"addEdge","from":{"node":"a","port":"exec-out"},"to":{"node":"b","port":"param:note"}}]
             """));
-        var right = McpGraphPatches.Apply(Graph(), Ops("""
-            [{"op":"addEdge","from":{"node":"a","port":"exec-out"},"to":{"node":"b","port":"exec-in"}},
-             {"op":"addEdge","id":"d1","from":{"node":"a","port":"result:ended"},"to":{"node":"b","port":"param:note"}}]
+        var right = McpGraphPatches.Apply(Wired(), Ops("""
+            [{"op":"addEdge","from":{"node":"w","port":"exec-out"},"to":{"node":"d","port":"exec-in"}},
+             {"op":"addEdge","id":"d1","from":{"node":"w","port":"result:elapsed"},"to":{"node":"d","port":"param:ms"}}]
             """));
 
         Assert.NotNull(wrong.Refused);
         Assert.Null(wrong.Graph);
         Assert.Null(right.Refused);
-        Assert.Equal(["e3", "d1"], right.Graph!.Edges.Select(edge => edge.Id));
+        Assert.Equal(2, right.Graph!.Edges.Count);
+        Assert.Equal("d1", right.Graph.Edges[1].Id);
         Assert.Equal(GraphFields.Data, right.Graph.Edges[1].Kind);
+    }
+
+    [Fact]
+    public void A_data_edge_is_refused_for_a_port_an_action_does_not_declare()
+    {
+        var noResult = Join(Wired(), "w", "result:ended", "d", "param:ms");
+        var noParameter = Join(Wired(), "w", "result:elapsed", "d", "param:steps");
+        var noReturns = Join(Wired(), "d", "result:ms", "d", "param:ms");
+
+        foreach (var outcome in new[] { noResult, noParameter, noReturns })
+        {
+            Assert.Equal(McpErrors.BadPatch, outcome.Refused!.Code);
+            Assert.Contains("do not declare", outcome.Refused.Message);
+            Assert.Null(outcome.Graph);
+        }
+    }
+
+    [Fact]
+    public void A_data_edge_is_refused_when_the_value_does_not_fit_the_parameter()
+    {
+        var numberToText = Join(Wired(), "w", "result:elapsed", "n", "param:note");
+        var boolToPlace = Join(Wired(), "f", "result:found", "k", "param:place");
+        var recordToChoice = Join(Wired(), "f", "result:match", "k", "param:button");
+
+        foreach (var outcome in new[] { numberToText, boolToPlace, recordToChoice })
+        {
+            Assert.Equal(McpErrors.BadPatch, outcome.Refused!.Code);
+            Assert.Null(outcome.Graph);
+        }
+
+        Assert.Contains("Number", numberToText.Refused!.Message);
+        Assert.Contains("Text", numberToText.Refused!.Message);
+    }
+
+    [Fact]
+    public void A_record_result_feeds_a_point_a_rectangle_a_window_rule_and_a_region()
+    {
+        var graph = Wired();
+
+        foreach (var (to, port) in new[]
+                 {
+                     ("k", "param:place"), ("c", "param:rect"), ("k", "param:window"), ("g", "param:region"),
+                 })
+        {
+            var outcome = Join(graph, "f", "result:match", to, port);
+
+            Assert.Null(outcome.Refused);
+            Assert.Single(outcome.Graph!.Edges);
+        }
+    }
+
+    [Fact]
+    public void A_text_result_feeds_a_choice_parameter()
+    {
+        var outcome = Join(Wired(), "f", "result:method", "k", "param:button");
+
+        Assert.Null(outcome.Refused);
+        Assert.Single(outcome.Graph!.Edges);
+    }
+
+    [Fact]
+    public void A_parameter_takes_one_data_edge()
+    {
+        var fed = Join(Wired(), "w", "result:elapsed", "d", "param:ms").Graph!;
+        var second = Join(fed, "r", "result:coverage", "d", "param:ms");
+
+        Assert.Equal(McpErrors.BadPatch, second.Refused!.Code);
+        Assert.Contains("already feeds", second.Refused.Message);
+        Assert.Null(second.Graph);
+        // One source per parameter, not one per node: the same result may feed another parameter.
+        Assert.Null(Join(fed, "r", "result:coverage", "k", "param:x").Refused);
+    }
+
+    [Fact]
+    public void Setting_pins_keeps_each_parameter_once_in_the_order_given()
+    {
+        var outcome = McpGraphPatches.Apply(Wired(), Ops("""
+            [{"op":"setNode","id":"w","pins":["condition","intervalMs","condition"]}]
+            """));
+
+        Assert.Null(outcome.Refused);
+        var node = outcome.Graph!.Nodes.Single(candidate => candidate.Id == "w");
+        Assert.Equal(["condition", "intervalMs"], node.Pins);
+    }
+
+    [Fact]
+    public void Pins_that_no_result_could_feed_are_refused_and_write_nothing()
+    {
+        var graph = Wired();
+
+        foreach (var pins in new[] { """["returns"]""", """["nope"]""", """["ms"]""", "\"ms\"" })
+        {
+            var outcome = McpGraphPatches.Apply(graph, Ops($$"""[{"op":"setNode","id":"w","pins":{{pins}}}]"""));
+
+            Assert.Equal(McpErrors.BadPatch, outcome.Refused!.Code);
+            Assert.Null(outcome.Graph);
+        }
+
+        Assert.Empty(graph.Nodes.Single(node => node.Id == "w").Pins);
+    }
+
+    [Fact]
+    public void Setting_pins_again_replaces_what_was_there()
+    {
+        var pinned = McpGraphPatches.Apply(Wired(), Ops("""
+            [{"op":"setNode","id":"w","pins":["condition"]}]
+            """)).Graph!;
+        var cleared = McpGraphPatches.Apply(pinned, Ops("""[{"op":"setNode","id":"w","pins":[]}]""")).Graph!;
+
+        Assert.Equal(["condition"], pinned.Nodes.Single(node => node.Id == "w").Pins);
+        Assert.Empty(cleared.Nodes.Single(node => node.Id == "w").Pins);
     }
 
     [Fact]
