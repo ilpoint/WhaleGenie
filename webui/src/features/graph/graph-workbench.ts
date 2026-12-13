@@ -5,9 +5,8 @@ import { defaultMeta, defaultParams } from './graph-defaults.js';
 import { flowIdOf, parseFlowId } from './graph-flow-ids.js';
 import { applyNodeForm, type NodeFormPatch } from './graph-node-form.js';
 import { isTriggerNodeId } from './graph-triggers.js';
-import { GraphUndoStack } from './graph-undo.js';
 import { editNodeParams } from './node-params.js';
-import { validateGraph, type GraphProblem } from './graph-validation.js';
+import { WorkflowEditorSession } from './workflow-editor-session.js';
 import { highlightFromSteps, type NodeHighlight } from './run-highlight.js';
 import type { GraphDocument, GraphNode, GraphPathStep } from './graph-model.js';
 import type { RunNode } from '../../shared/bridge/generated/types.js';
@@ -171,7 +170,7 @@ export function breakpointState(steps: readonly RunNode[], loaded: string, macro
  * canvas id (`flowIdOf`), and every edit is written straight into the macro.
  */
 export class GraphWorkbench {
-  private readonly history: GraphUndoStack;
+  private readonly session: WorkflowEditorSession;
   private readonly canvas: WorkbenchCanvas;
   private readonly hooks: GraphWorkbenchHooks;
   private selectedId: string | null = null;
@@ -182,7 +181,7 @@ export class GraphWorkbench {
 
   constructor(canvas: WorkbenchCanvas, initial: GraphDocument, hooks: GraphWorkbenchHooks = {}) {
     this.canvas = canvas;
-    this.history = new GraphUndoStack(initial);
+    this.session = new WorkflowEditorSession(initial);
     this.hooks = hooks;
     this.canvas.onChange((document) => this.accept(document));
     this.canvas.onSelect((nodeId) => {
@@ -199,15 +198,15 @@ export class GraphWorkbench {
 
   /** The whole macro, as the canvas draws it. */
   get document(): GraphDocument {
-    return this.history.document;
+    return this.session.document;
   }
 
   get canUndo(): boolean {
-    return this.history.canUndo;
+    return this.session.canUndo;
   }
 
   get canRedo(): boolean {
-    return this.history.canRedo;
+    return this.session.canRedo;
   }
 
   /** The canvas id of the node picked for the page, or null while none is. */
@@ -215,13 +214,13 @@ export class GraphWorkbench {
     return this.selectedId;
   }
 
-  get problems(): GraphProblem[] {
-    return validateGraph(this.history.document);
+  get problems() {
+    return this.session.problems;
   }
 
   /** The node a canvas id stands for, or null for an id that names none in this macro. */
   locate(flowId: string | null): LocatedNode | null {
-    return locateNode(this.history.document, flowId);
+    return locateNode(this.session.document, flowId);
   }
 
   /**
@@ -243,7 +242,7 @@ export class GraphWorkbench {
    */
   addNodeAt(type: string, into: readonly GraphPathStep[], at: NodePlace | null = null, title = '',
     params: Record<string, unknown> = {}): string | null {
-    const document = this.history.document;
+    const document = this.session.document;
     const target = listFor(document, into);
     if (target === null) {
       return null;
@@ -279,7 +278,7 @@ export class GraphWorkbench {
    * declares no such list.
    */
   mergeNodes(recorded: GraphDocument, into: readonly GraphPathStep[] = []): number | null {
-    const document = this.history.document;
+    const document = this.session.document;
     const target = listFor(document, into);
     if (target === null) {
       return null;
@@ -331,7 +330,7 @@ export class GraphWorkbench {
   applyParams(flowId: string, values: Record<string, unknown>): void {
     const found = this.locate(flowId);
     if (found) {
-      this.push(replaceList(this.history.document, found.path, editNodeParams(found.list, found.node.id, values)));
+      this.push(replaceList(this.session.document, found.path, editNodeParams(found.list, found.node.id, values)));
     }
   }
 
@@ -346,7 +345,7 @@ export class GraphWorkbench {
       return false;
     }
 
-    this.push(replaceList(this.history.document, found.path, applyNodeForm(found.list, found.node.id, result)));
+    this.push(replaceList(this.session.document, found.path, applyNodeForm(found.list, found.node.id, result)));
     return true;
   }
 
@@ -362,7 +361,7 @@ export class GraphWorkbench {
       return false;
     }
 
-    this.push(replaceList(this.history.document, found.path, removeNode(found.list, found.node.id)));
+    this.push(replaceList(this.session.document, found.path, removeNode(found.list, found.node.id)));
     this.select(null);
     return true;
   }
@@ -392,7 +391,7 @@ export class GraphWorkbench {
       return false;
     }
 
-    const document = this.history.document;
+    const document = this.session.document;
     const kept = listAt(document, copied.path);
     const path = kept ? copied.path : [];
     const node = structuredClone(copied.node);
@@ -409,7 +408,7 @@ export class GraphWorkbench {
   }
 
   undo(): boolean {
-    const previous = this.history.undo();
+    const previous = this.session.undo();
     if (previous === null) {
       return false;
     }
@@ -420,7 +419,7 @@ export class GraphWorkbench {
   }
 
   redo(): boolean {
-    const next = this.history.redo();
+    const next = this.session.redo();
     if (next === null) {
       return false;
     }
@@ -438,7 +437,7 @@ export class GraphWorkbench {
 
   /** Puts the canvas back in line with the current document, e.g. after the names it shows changed. */
   refresh(): void {
-    this.reload(this.history.document);
+    this.reload(this.session.document);
   }
 
   dispose(): void {
@@ -447,7 +446,7 @@ export class GraphWorkbench {
 
   /** An edit that did not come from the canvas: it is pushed as one step. */
   private push(next: GraphDocument): void {
-    this.history.push(next);
+    this.session.push(next);
     this.reload(next);
     this.hooks.changed?.(next);
   }
@@ -460,9 +459,9 @@ export class GraphWorkbench {
 
     // A drag reports a change for every step it takes; the whole gesture is one undo step.
     if (this.gesture && this.stepped) {
-      this.history.replace(document);
+      this.session.replace(document);
     } else {
-      this.history.push(document);
+      this.session.push(document);
       this.stepped = this.gesture;
     }
 
