@@ -69,7 +69,9 @@ public static class MacroGraphSteps
         var outgoing = nodes.ToDictionary(node => node.Id, _ => new List<string>(),
             StringComparer.Ordinal);
 
-        foreach (var edge in graph.Edges)
+        // Only normal execution edges order a tree projection. Data edges do not order the run,
+        // and an error edge is an alternative path the tree runner does not own.
+        foreach (var edge in graph.Edges.Where(edge => edge.Kind == GraphFields.Exec))
         {
             if (!byId.ContainsKey(edge.From.Node) || !byId.ContainsKey(edge.To.Node)
                 || string.Equals(edge.From.Node, edge.To.Node, StringComparison.Ordinal))
