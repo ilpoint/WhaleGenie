@@ -179,5 +179,5 @@
 27865	docs/dev/testing-graph.md	keep: 图编辑的自动化覆盖与真机验收记录，按片追加，同属一个入口
 20491	webui/src/features/graph/popup/action-editor.ts	keep: 动作浮窗的单一对话框：页签、页内容、取值窗口与试运行浮层同属一个草稿表单
 350	src/WhaleGenie.App/Bridge/GraphNodeFormBridge.cs	keep: 节点表单桥的统一入口：打开、确认、取消、发布值与批量草稿的字段应用同属一个协议适配层
-20413	webui/src/features/graph/popup/popup-core.ts	keep: 浮窗状态与草稿投影集中在一个状态盒，避免多份选择/草稿副本
+22347	webui/src/features/graph/popup/popup-core.ts	keep: 浮窗状态与草稿投影集中在一个状态盒，避免多份选择/草稿副本
 442	tests/WhaleGenie.Tests/GraphNodeFormBridgeTests.cs	keep: 节点表单桥的一条路线：打开、确认、取消、发布值、条件、拾取、试运行与拒绝，共用同一套夹具

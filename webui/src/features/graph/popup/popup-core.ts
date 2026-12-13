@@ -328,7 +328,66 @@ export class PopupCore {
 
   /** Whether the field is a generic table whose cells the page can hold. */
   canEditRow(name: string): boolean {
-    return this.cellFor(name)?.columns.length ? true : false;
+    const cell = this.cellFor(name);
+    return cell ? cell.columns.length > 0
+      || cell.regions.length > 0 || cell.images.length > 0 || cell.colours.length > 0
+      || cell.colourPoints.length > 0 || cell.keys.length > 0 || cell.narrowRows.length > 0
+      : false;
+  }
+
+  /** Whether the field's row structure can be changed entirely in the page. */
+  canEditStructure(name: string): boolean {
+    return this.rowListFor(name) !== undefined;
+  }
+
+  private rowListFor(name: string): unknown[] | undefined {
+    const cell = this.cellFor(name);
+    if (!cell) {
+      return undefined;
+    }
+
+    if (cell.columns.length > 0) {
+      return cell.rows;
+    }
+
+    const specialized = cell as unknown as Record<string, unknown[]>;
+    for (const key of ['regions', 'images', 'colours', 'colourPoints', 'keys', 'narrowRows']) {
+      if (Array.isArray(specialized[key]) && specialized[key].length > 0) {
+        return specialized[key];
+      }
+    }
+
+    return undefined;
+  }
+
+  private blankRow(cell: EditorActionForm['rows'][number]['cells'][number]): unknown {
+    if (cell.columns.length > 0) {
+      return { cells: cell.columns.map(() => '') };
+    }
+
+    if (cell.regions.length > 0) {
+      const empty = (): { text: string; parts: [] } => ({ text: '', parts: [] });
+      return { x: empty(), y: empty(), width: empty(), height: empty(), variable: empty() };
+    }
+
+    if (cell.images.length > 0) {
+      return { text: '', canMoveUp: false, canMoveDown: false, preview: null, parts: [], suggestions: [] };
+    }
+
+    if (cell.colours.length > 0) {
+      return { colour: '', tolerance: '' };
+    }
+
+    if (cell.colourPoints.length > 0) {
+      return { dx: '', dy: '', colour: '', mustNot: false, tolerance: '' };
+    }
+
+    if (cell.keys.length > 0) {
+      return { number: cell.keys.length + 1, keys: '', hold: '', gap: '' };
+    }
+
+    const narrow = cell.narrowRows[0];
+    return { how: narrow?.ways[0]?.value ?? '', value: '', count: '', needsValue: false, wantsWords: false, onPage: false, ways: narrow?.ways ?? [] };
   }
 
   private cellFor(name: string): EditorActionForm['rows'][number]['cells'][number] | undefined {
@@ -350,47 +409,48 @@ export class PopupCore {
   /** Adds one blank generic row in the page; the host applies the same operation at confirm. */
   addGenericRow(name: string): void {
     const cell = this.cellFor(name);
-    if (!cell || cell.columns.length === 0) {
+    const list = this.rowListFor(name);
+    if (!cell || !list) {
       return;
     }
 
-    cell.rows.push({ cells: cell.columns.map(() => '') });
-    this.state.rowOps.push({ kind: 'add', name, index: cell.rows.length - 1 });
-    this.remapRows(name, cell.rows.length);
+    list.push(this.blankRow(cell));
+    this.state.rowOps.push({ kind: 'add', name, index: list.length - 1 });
+    this.remapRows(name, list.length);
     this.notify();
   }
 
   removeGenericRow(name: string, index: number): void {
-    const cell = this.cellFor(name);
-    if (!cell || index < 0 || index >= cell.rows.length) {
+    const list = this.rowListFor(name);
+    if (!list || index < 0 || index >= list.length) {
       return;
     }
 
-    cell.rows.splice(index, 1);
+    list.splice(index, 1);
     this.state.rowOps.push({ kind: 'remove', name, index });
-    this.remapRows(name, cell.rows.length);
+    this.remapRows(name, list.length);
     this.notify();
   }
 
   moveGenericRow(name: string, index: number, by: number): void {
-    const cell = this.cellFor(name);
-    if (!cell || index < 0 || index >= cell.rows.length) {
+    const list = this.rowListFor(name);
+    if (!list || index < 0 || index >= list.length) {
       return;
     }
 
     const target = index + by;
-    if (target < 0 || target >= cell.rows.length) {
+    if (target < 0 || target >= list.length) {
       return;
     }
 
-    const [row] = cell.rows.splice(index, 1);
+    const [row] = list.splice(index, 1);
     if (!row) {
       return;
     }
 
-    cell.rows.splice(target, 0, row);
+    list.splice(target, 0, row);
     this.state.rowOps.push({ kind: 'move', name, index, by });
-    this.remapRows(name, cell.rows.length);
+    this.remapRows(name, list.length);
     this.notify();
   }
 
