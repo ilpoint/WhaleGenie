@@ -89,6 +89,25 @@ export function summaryPorts(node: GraphNode): string[] {
   return [...(ACTION_SEMANTICS[node.type]?.summary ?? [])];
 }
 
+/** The card model the canvas draws: a node's identity, summary fields and result handles. */
+export interface NodeView {
+  readonly id: string;
+  readonly type: string;
+  readonly title: string;
+  readonly summary: readonly string[];
+  readonly outputs: readonly string[];
+}
+
+export function nodeView(node: GraphNode, edges: readonly GraphEdge[]): NodeView {
+  return {
+    id: node.id,
+    type: node.type,
+    title: node.title,
+    summary: summaryPorts(node),
+    outputs: outputPorts(node, edges),
+  };
+}
+
 export function inputPorts(node: GraphNode, edges: readonly GraphEdge[]): string[] {
   const action = ACTION_SEMANTICS[node.type];
   const ports = new Set<string>(action

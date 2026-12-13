@@ -8,9 +8,8 @@ import {
   ERROR_OUT,
   EXEC_IN,
   EXEC_OUT,
-  outputPorts,
+  nodeView,
   pinnedPorts,
-  summaryPorts,
   type ActionFlowNode,
   type TriggerFlowNode,
 } from './graph-flow-model.js';
@@ -26,7 +25,8 @@ import { ListTitle, ParamRow, ResultRow } from './graph-flow-row.js';
 export function ActionNode({ id, data, selected }: NodeProps<ActionFlowNode>) {
   const node = data.node;
   const pins = pinnedPorts(node, data.edges);
-  const summary = summaryPorts(node);
+  const view = nodeView(node, data.edges);
+  const summary = view.summary;
   const shown = new Set(summary);
   const hiddenPorts = (ACTION_SEMANTICS[node.type]?.ports ?? []).filter((name) => !shown.has(name));
   const lists = listNames(node).map((name) => ({ name, area: listArea(node, name) }));
@@ -53,7 +53,7 @@ export function ActionNode({ id, data, selected }: NodeProps<ActionFlowNode>) {
           <Handle key={name} type="target" id={`param:${name}`} position={Position.Left}
             className="flow-handle data hidden" />
         ))}
-        {outputPorts(node, data.edges).map((key) => (
+        {view.outputs.map((key) => (
           <ResultRow key={key} node={node} resultKey={key} />
         ))}
       </div>
