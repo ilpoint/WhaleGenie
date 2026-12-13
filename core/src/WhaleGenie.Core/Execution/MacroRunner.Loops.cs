@@ -182,6 +182,12 @@ public sealed partial class MacroRunner
             {
                 if (CaseMatches(step, value, wanted, mode))
                 {
+                    if (_graphMode)
+                    {
+                        _graphBranch = "cases/" + branch.Id + "/body";
+                        return Signal.Normal;
+                    }
+
                     var signal = await RunBranch(branch, depth, token);
 
                     // A branch is a block of the macro like any other, so it says how it went
@@ -194,6 +200,12 @@ public sealed partial class MacroRunner
                     return signal is Signal.Break ? Signal.Normal : signal;
                 }
             }
+        }
+
+        if (_graphMode)
+        {
+            _graphBranch = "otherwise";
+            return Signal.Normal;
         }
 
         var otherwise = await RunBranch(step, depth, token, "otherwise");
