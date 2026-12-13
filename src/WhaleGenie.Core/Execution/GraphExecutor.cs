@@ -134,7 +134,7 @@ public sealed class GraphExecutor
                 return new GraphRunResult { ExecutedNodeIds = executed, Failures = failures };
             }
 
-            if (!string.IsNullOrEmpty(result.Branch) && node.Lists.TryGetValue(result.Branch, out var child))
+            if (!string.IsNullOrEmpty(result.Branch) && Child(node, result.Branch) is { } child)
             {
                 for (var repeat = 0; repeat < result.Repeat; repeat++)
                 {
@@ -219,6 +219,30 @@ public sealed class GraphExecutor
         }
 
         return inputs;
+    }
+
+    /// <summary>Resolves a one-level list name or a nested <c>list/node/list</c> branch path.</summary>
+    private static ExecutableGraph? Child(ExecutableGraphNode node, string branch)
+    {
+        var separator = branch.IndexOf('/');
+        if (separator < 0)
+        {
+            return node.Lists.TryGetValue(branch, out var direct) ? direct : null;
+        }
+
+        if (!node.Lists.TryGetValue(branch[..separator], out var container))
+        {
+            return null;
+        }
+
+        var rest = branch[(separator + 1)..].Split('/');
+        if (rest.Length != 2
+            || container.Nodes.FirstOrDefault(candidate => candidate.Step.Id == rest[0]) is not { } childNode)
+        {
+            return null;
+        }
+
+        return childNode.Lists.TryGetValue(rest[1], out var child) ? child : null;
     }
 
     /// <summary>The one outgoing edge of a kind, or null when the token stops here.</summary>
