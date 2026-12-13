@@ -66,39 +66,22 @@ internal sealed partial class GraphNodeFormBridge(
 
     /// <summary>
     /// Opens the form for a node of the graph the page sent, or for a new step of a given type.
-    /// The graph becomes a temporary macro the project does not hold: its declarations come from
-    /// the project macro of the same name when there is one, so the form's choices are the real ones.
+    /// The form reads the node itself; no step tree is built for the whole graph.
     /// </summary>
     private Task<object?> ActionOpen(JsonElement parameters)
     {
         var graph = ReadGraph(parameters);
-        var name = OptionalString(parameters, "macro") ?? "graph";
-        var draft = new MacroItem { Name = name };
         var stepId = OptionalString(parameters, "nodeId");
-        if (stepId is { Length: > 0 })
-        {
-            var node = graph.Nodes.FirstOrDefault(candidate =>
-                string.Equals(candidate.Id, stepId, StringComparison.Ordinal));
-            if (node is not null)
-            {
-                draft.Steps.Add(MacroGraphSteps.ToStep(node));
-            }
-        }
-        var project = workspace.Macros.FirstOrDefault(candidate =>
-            string.Equals(candidate.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
-        if (project is not null)
-        {
-            draft.Parameters.AddRange(project.Parameters);
-            draft.Results.AddRange(project.Results);
-            draft.Locals.AddRange(project.Locals);
-        }
-
-        var session = ActionFormBridgeSession.OpenDraft(workspace, draft, devices, settings);
+        var session = ActionFormBridgeSession.OpenDraft(workspace, devices, settings);
         var type = OptionalString(parameters, "type");
         try
         {
-            var form = stepId is { Length: > 0 }
-                ? session.OpenStepDraft(stepId)
+            var node = stepId is { Length: > 0 }
+                ? graph.Nodes.FirstOrDefault(candidate =>
+                    string.Equals(candidate.Id, stepId, StringComparison.Ordinal))
+                : null;
+            var form = node is not null
+                ? session.OpenNodeDraft(node)
                 : type is { Length: > 0 }
                     ? session.OpenActionDraft(type, OptionalString(parameters, "parentId") ?? string.Empty,
                         OptionalString(parameters, "list") ?? string.Empty)

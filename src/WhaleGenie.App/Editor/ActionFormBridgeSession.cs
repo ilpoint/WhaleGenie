@@ -24,32 +24,27 @@ namespace WhaleGenie.Bridge;
 internal sealed class ActionFormBridgeSession
 {
     private readonly ProjectWorkspace _workspace;
-    private readonly MacroItem _macro;
     private readonly IDeviceLayer? _devices;
     private HeadlessActionSession? _action;
     private ActionFormBridgeDraft? _draft;
 
-    private ActionFormBridgeSession(ProjectWorkspace workspace, MacroItem macro,
-        IDeviceLayer? devices)
+    private ActionFormBridgeSession(ProjectWorkspace workspace, IDeviceLayer? devices)
     {
         _workspace = workspace;
-        _macro = macro;
         _devices = devices;
     }
 
-    public static ActionFormBridgeSession OpenDraft(ProjectWorkspace workspace, MacroItem draft,
+    public static ActionFormBridgeSession OpenDraft(ProjectWorkspace workspace,
         IDeviceLayer? devices, IEditorSettings? settings)
-        => new(workspace, draft, devices);
+        => new(workspace, devices);
 
     public ActionFormBridgeDraft ActionForm => _draft
         ?? throw new InvalidOperationException("no action is being edited");
 
-    public EditorActionFormSnapshot OpenStepDraft(string stepId)
+    public EditorActionFormSnapshot OpenNodeDraft(GraphNode node)
     {
-        var step = _macro.Steps.FirstOrDefault(candidate =>
-            string.Equals(candidate.Id, stepId, StringComparison.Ordinal))
-            ?? throw new InvalidOperationException("the node is not in the form draft");
-        _action = Create(step.Type, step);
+        var step = MacroGraphSteps.ToStep(node);
+        _action = Create(node.Type, step);
         _draft = new ActionFormBridgeDraft(_action);
         return _action.Snapshot();
     }
