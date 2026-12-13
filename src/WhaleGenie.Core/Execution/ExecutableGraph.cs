@@ -34,6 +34,9 @@ public static class GraphPorts
     public const string CaughtNode = "caught.node";
 
     public const string CaughtAttempts = "caught.attempts";
+
+    /// <summary>The zero-based round while a child graph is repeated.</summary>
+    public const string RepeatIndex = "graph.repeatIndex";
 }
 
 /// <summary>

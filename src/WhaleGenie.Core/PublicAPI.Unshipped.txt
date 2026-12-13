@@ -151,6 +151,7 @@ const WhaleGenie.Core.Execution.GraphPorts.CaughtKey = "caught.key" -> string!
 const WhaleGenie.Core.Execution.GraphPorts.CaughtDetail = "caught.detail" -> string!
 const WhaleGenie.Core.Execution.GraphPorts.CaughtNode = "caught.node" -> string!
 const WhaleGenie.Core.Execution.GraphPorts.CaughtAttempts = "caught.attempts" -> string!
+const WhaleGenie.Core.Execution.GraphPorts.RepeatIndex = "graph.repeatIndex" -> string!
 WhaleGenie.Core.Execution.GraphNodeResult.Failed.get -> bool
 WhaleGenie.Core.Execution.GraphNodeResult.Failed.init -> void
 WhaleGenie.Core.Execution.GraphNodeResult.FailureKey.get -> string!

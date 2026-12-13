@@ -32,7 +32,7 @@ public sealed class GraphExecutor
             throw new InvalidOperationException($"entry node is missing: {graph.EntryId}");
         }
 
-        return await WalkAsync(graph, nodes, runner, prefix: string.Empty, cancellationToken)
+        return await WalkAsync(graph, nodes, runner, prefix: string.Empty, repeatIndex: null, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -45,6 +45,7 @@ public sealed class GraphExecutor
         IReadOnlyDictionary<string, ExecutableGraphNode> nodes,
         GraphNodeRunner runner,
         string prefix,
+        int? repeatIndex,
         CancellationToken cancellationToken)
     {
         var executed = new List<string>();
@@ -77,7 +78,7 @@ public sealed class GraphExecutor
                 errorContext = null;
             }
 
-            var inputs = Inputs(graph, current, outputs, errorContext);
+            var inputs = Inputs(graph, current, outputs, errorContext, repeatIndex);
             var result = await runner(node.Step, inputs, cancellationToken).ConfigureAwait(false);
 
             foreach (var (key, value) in result.Outputs)
@@ -141,6 +142,7 @@ public sealed class GraphExecutor
                         Index(child),
                         runner,
                         prefix + current + "/",
+                        repeat,
                         cancellationToken).ConfigureAwait(false);
 
                     executed.AddRange(childResult.ExecutedNodeIds);
@@ -183,7 +185,8 @@ public sealed class GraphExecutor
         ExecutableGraph graph,
         string nodeId,
         IReadOnlyDictionary<(string Node, string Port), object?> outputs,
-        ErrorContext? errorContext)
+        ErrorContext? errorContext,
+        int? repeatIndex)
     {
         var inputs = new Dictionary<string, object?>(StringComparer.Ordinal);
         foreach (var edge in graph.Edges)
@@ -199,6 +202,11 @@ public sealed class GraphExecutor
                 : edge.ToPort;
             outputs.TryGetValue((edge.FromNode, edge.FromPort), out var value);
             inputs[name] = value;
+        }
+
+        if (repeatIndex is { } index)
+        {
+            inputs[GraphPorts.RepeatIndex] = index;
         }
 
         if (errorContext is not null)

@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using WhaleGenie.Core.Devices;
 using WhaleGenie.Core.Expressions;
+using WhaleGenie.Core.Variables;
 
 namespace WhaleGenie.Core.Execution;
 
@@ -82,6 +83,11 @@ public sealed partial class MacroRunner
                     }
 
                     ApplyCaught(inputs);
+                    if (inputs.TryGetValue(GraphPorts.RepeatIndex, out var round) && round is int index)
+                    {
+                        Variables.Local.Set(VariableStore.LoopIndexName, Value.FromNumber(index));
+                    }
+
                     _graphBranch = null;
                     _graphRepeat = 1;
                     var signal = await RunStep(patched, 0, cancellationToken).ConfigureAwait(false);
