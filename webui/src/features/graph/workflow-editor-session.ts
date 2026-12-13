@@ -18,6 +18,7 @@ export class WorkflowEditorSession {
   private packagePath = '';
   private edited = false;
   private pending: ReturnType<typeof setTimeout> | null = null;
+  private selectedId: string | null = null;
 
   constructor(initial: GraphDocument, graphs?: GraphBridge,
     host?: (method: BridgeMethod, params?: unknown) => Promise<unknown>) {
@@ -136,6 +137,14 @@ export class WorkflowEditorSession {
 
   get problems(): GraphProblem[] {
     return validateGraph(this.history.document);
+  }
+
+  get selected(): string | null {
+    return this.selectedId;
+  }
+
+  select(flowId: string | null): void {
+    this.selectedId = flowId;
   }
 
   /** An edit that starts a new undo step. */

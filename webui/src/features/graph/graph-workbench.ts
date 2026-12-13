@@ -173,7 +173,6 @@ export class GraphWorkbench {
   private readonly session: WorkflowEditorSession;
   private readonly canvas: WorkbenchCanvas;
   private readonly hooks: GraphWorkbenchHooks;
-  private selectedId: string | null = null;
   private clipboard: { node: GraphNode; path: GraphPathStep[] } | null = null;
   private suppress = false;
   private gesture = false;
@@ -212,7 +211,7 @@ export class GraphWorkbench {
 
   /** The canvas id of the node picked for the page, or null while none is. */
   get selected(): string | null {
-    return this.selectedId;
+    return this.session.selected;
   }
 
   get problems() {
@@ -317,7 +316,7 @@ export class GraphWorkbench {
 
   /** Picks a node by its canvas id; the page follows through `hooks.selected`. */
   select(flowId: string | null): void {
-    this.selectedId = flowId;
+    this.session.select(flowId);
     this.hooks.selected?.(flowId);
   }
 
@@ -357,7 +356,7 @@ export class GraphWorkbench {
 
   /** Removes the selected node; when it was the entry, the step after it takes its place. */
   removeSelected(): boolean {
-    const found = this.locate(this.selectedId);
+    const found = this.locate(this.session.selected);
     if (!found) {
       return false;
     }
@@ -369,7 +368,7 @@ export class GraphWorkbench {
 
   /** Puts a copy of the selected node on the clipboard; its values, child lists and place come along. */
   copySelected(): boolean {
-    const found = this.locate(this.selectedId);
+    const found = this.locate(this.session.selected);
     if (!found) {
       return false;
     }
