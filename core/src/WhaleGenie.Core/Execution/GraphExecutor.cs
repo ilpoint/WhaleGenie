@@ -145,12 +145,13 @@ public sealed class GraphExecutor
 
                     executed.AddRange(childResult.ExecutedNodeIds);
                     failures.AddRange(childResult.Failures);
-                    if (childResult.Failed)
+                    if (childResult.Failed || childResult.Stopped)
                     {
                         return new GraphRunResult
                         {
                             ExecutedNodeIds = executed,
                             Failures = failures,
+                            Stopped = childResult.Stopped,
                         };
                     }
                 }
