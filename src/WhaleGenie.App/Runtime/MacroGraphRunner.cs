@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using WhaleGenie.Core.Execution;
 using WhaleGenie.Core.Expressions;
+using WhaleGenie.Localization;
 using WhaleGenie.Models;
 
 namespace WhaleGenie.Runtime;
@@ -24,6 +25,13 @@ public class MacroGraphRunner
     {
         ArgumentNullException.ThrowIfNull(graph);
         ArgumentNullException.ThrowIfNull(runner);
+
+        var problems = GraphValidator.Validate(graph);
+        if (problems.Count > 0)
+        {
+            throw new InvalidOperationException(Strings.Format("Run.GraphInvalid",
+                problems[0].Code, problems[0].Detail));
+        }
 
         var executable = MacroGraphConverter.ToExecutable(graph);
         var steps = new List<ExecutableStep>();
