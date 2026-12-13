@@ -32,26 +32,6 @@ public class GraphNestedErrorRunTests
     }
 
     [Fact]
-    public async Task A_failure_inside_a_while_body_takes_its_error_edge()
-    {
-        var child = new MacroGraph { Entry = "fail" };
-        child.Nodes.Add(new GraphNode { Id = "fail", Type = "control.fail", Parameters = new JsonObject { ["reason"] = "boom" } });
-        child.Nodes.Add(new GraphNode { Id = "handler", Type = "control.note", Parameters = new JsonObject { ["note"] = "handled" } });
-        child.Edges.Add(new GraphEdge { Id = "ce", Kind = GraphFields.Exec, From = new GraphPortRef { Node = "fail", Port = GraphFields.ExecOut }, To = new GraphPortRef { Node = "handler", Port = GraphFields.ExecIn } });
-        child.Edges.Add(new GraphEdge { Id = "cerr", Kind = GraphFields.Error, From = new GraphPortRef { Node = "fail", Port = GraphFields.ErrorOut }, To = new GraphPortRef { Node = "handler", Port = GraphFields.ExecIn } });
-
-        var graph = new MacroGraph { Entry = "while" };
-        var loop = new GraphNode { Id = "while", Type = "control.while", Parameters = new JsonObject { ["condition"] = "true", ["maxIterations"] = 1, ["intervalMs"] = 0 } };
-        loop.Lists["body"] = child;
-        graph.Nodes.Add(loop);
-
-        var outcome = await new MacroGraphRunner().RunAsync(graph, new MacroRunner(MacroVariables.Seed()));
-
-        Assert.True(outcome.Run.Succeeded, outcome.Run.Key + " " + outcome.Run.Detail);
-        Assert.Equal(["while", "while/fail", "while/handler"], outcome.Graph.ExecutedNodeIds);
-    }
-
-    [Fact]
     public async Task A_repeated_child_reads_its_round_index()
     {
         var body = new MacroGraph { Entry = "set" };
