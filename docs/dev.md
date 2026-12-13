@@ -11,7 +11,7 @@
 | [dev/environment.md](dev/environment.md) | 常用命令、MCP 自检口径、工程结构与主要依赖 |
 | [dev/webui.md](dev/webui.md) | 网页壳的分层、目录、桥边界、拆分 playbook 与规模阈值 |
 | [dev/graph-editor.md](dev/graph-editor.md) | 图编辑前端的现状、模块、约束与验证 |
-| [dev/editing-retirement.md](dev/editing-retirement.md) | WhaleGenie.Editing 退役记录：删除范围、迁入位置与验收 |
+| [dev/editing-retirement.md](dev/editing-retirement.md) | WhaleGenie.Editing 过渡状态：当前事实、目标状态、退出条件与迁移顺序 |
 | [dev/testing-graph.md](dev/testing-graph.md) | 图编辑自动化覆盖与真实桌面验收清单 |
 | [dev/graph-editor-goals.md](dev/graph-editor-goals.md) | 工作流图编辑器迁移的目标、已定决定、能力缺口与切片顺序 |
 | [dev/actions.md](dev/actions.md) | 修改动作的顺序、表单分块与各族的字段顺序 |

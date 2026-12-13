@@ -35,7 +35,8 @@ WhaleGenie（鲸灵）是 Windows 上的通用工作流与自动化工具，游�
 - `WhaleGenie.GraphicsCapture` 只取得屏幕像素：读哪里、用哪种抓法由 Core 的设备契约说明，它实现
   这些契约而不定义它们；不识别工作流、动作或界面概念，Core 也不引用它。
 - 编辑态与运行态分离；MCP 只读前端快照并写入草稿，应用草稿须经用户在界面确认，权限与审计留在应用层。
-- `WhaleGenie.Editing` 已退役：图编辑与 `editor.*` 命令不在 C#，共享值编辑在 `WhaleGenie.ValueEditing`。
+- `WhaleGenie.Editing` 仍是节点动作表单的过渡层：图编辑在 `webui/`，但节点表单一度回到 C# 的
+  `HeadlessEditorSession`；迁移完成前不得删该工程。退出条件与迁移顺序见 [dev/editing-retirement.md](docs/dev/editing-retirement.md)。
 - 具体依赖方向、组合根和例外由架构文档说明，`LayeringTests` 负责检查。
 
 ## 视觉契约
@@ -101,3 +102,17 @@ WhaleGenie（鲸灵）是 Windows 上的通用工作流与自动化工具，游�
 
 值与记录、流程与并发、窗口规则、步骤标识、恢复与持久化等跨子系统契约见架构文档；动作修改流程、
 界面测试注意事项和完整验收命令见开发文档，不在本文件复制细节。
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues for `ilpoint/WhaleGenie`, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain.md`.

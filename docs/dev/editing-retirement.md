@@ -1,40 +1,43 @@
-# WhaleGenie.Editing 退役记录
+# WhaleGenie.Editing 过渡状态
 
 所属：[WhaleGenie 开发说明](../dev.md)。目标与验收见 `.codeartsdoer/specs/macro_graph_editor/tasks.md`
 的 T13/T15。
 
-## 结果
+## 当前事实（2026-12-13）
 
-`WhaleGenie.Editing` 工程已删除，仓库中不再有该程序集、项目引用或代码命名空间。
+`WhaleGenie.Editing` **没有删除，仍是节点动作表单的过渡层**。
 
-| 范围 | 处理 |
-| --- | --- |
-| 工程与构建 | 删除 `src/WhaleGenie.Editing`；从 `WhaleGenie.slnx`、三个 `.csproj`、`tools/stryker.ps1` 与账本中移除引用 |
-| 前端旧编辑器 | 删除 `webui/src/features/editor` 与 `webui/tests/features/editor`；工作台编辑页签换成 `wg-graph-page` |
-| 前端编辑契约 | 删除 `protocol/editor.ts`、`protocol/editor-action.ts` 与 `mock-editor*` 家族；`editor-value.ts` 只保留共享值编辑类型 |
-| 桥与契约 | 删除 `EditorSessionBridge.*`、`EditorSessionContracts` 及其余旧会话契约文件；`BridgeMethods.All` 无 `editor.*`，生成器已重跑 |
-| 文档服务 | 删除 `EditorDocumentService`；`IEditorDocuments` 由 `GraphEditorDocuments` 实现，DI 指向它 |
-| 退出询问 | 删除 `EditorLeavePrompt`/`IEditorLeavePrompt`；工作台关闭只问图的未保存状态，走 web 提示层 |
+- `WhaleGenie.App` 仍引用它；`GraphNodeFormBridge` 仍注册 `editor.action*` / `editor.value`。
+- 网页浮窗 `wg-action-editor` 仍是 C# `HeadlessEditorSession` 的表单壳：页面渲染快照，字段状态仍在 C#。
+- 图编辑的画布、边、布局、撤销与序列化在 `webui/`；节点表单的事实来源尚未迁过去。
+- 工程约 120 个文件、2.2 万行，来源是迁移前编辑层原样恢复；它不是「已退役」的历史残留。
 
-## 迁入位置
+## 迁移完成后的目标状态
 
-- `WhaleGenie.ValueEditing`：`ValuePickerViewModel`、`HeadlessValueSession`、`ValueEditorCommand`、
-  形状树、变量墙、`EditorLook*` 契约与 `ViewModelBase`。命名空间为 `WhaleGenie.ValueEditing`。
-- `WhaleGenie.App`：`JsonTreeNode`、`FramePlace`、`DelayScaleViewModel`、`IrreversiblePrompt`、
-  `NarrowWay` 与 `BreakpointValueSession`。
-- `WhaleGenie.Contracts`：`EditorValueContracts.cs` 与 `EditorValueCommands.cs` 保留共享值编辑载荷；
-  `EditorValueOutcome` 随契约保留。
+1. `WhaleGenie.Editing` 工程不存在，App 不再引用它。
+2. 节点表单由 webui 的 action-editor 契约驱动；C# 只保留：
+   - 拾取器与窗口回归（ValueEditing / 原生覆盖层）
+   - 共享值会话（`HeadlessValueSession`）
+   - 试运行所需的宿主适配
+3. `GraphNodeFormBridge` 不再做 `graph → steps → form → steps → graph` 往返。
+4. `BridgeMethods.All` 不再包含 `editor.action*` / `editor.value`，或只保留 value 一条窄通道。
+5. `node-params-panel` 这类未挂载的旧前端表单路径删除或接入唯一表单。
 
-## 验收
+## 退出的前置条件
 
-2026-12-08 实测：
+- webui 能编辑所有动作参数、行表、返回值、元数据、条件与 Subflow 参数；
+- 共享值拾取、试运行、断点值仍可用；
+- 图纸：`editor.*` 方法、`WhaleGenie.Editing` 程序集、相关 InternalsVisibleTo 与文档引用一并删除；
+- `dotnet test`、`npm run check`、真实 WebView2 冒烟通过。
 
-- `dotnet build WhaleGenie.slnx -c Release -p:WhaleGenieSkipWebUi=true --nologo`：通过，无警告。
-- `dotnet test WhaleGenie.slnx -c Release -p:WhaleGenieSkipWebUi=true --nologo`：通过。
-- `webui` 内 `npm run check`：通过。
-- `git diff --check` 与 Markdown 相对链接检查：通过。
-- `src/WhaleGenie.Editing` 不存在；`rg "WhaleGenie\.Editing" src tests webui tools core` 无代码引用。
+## 迁移顺序（不在一轮里假称完成）
 
-## 范围外
+1. 冻结 `WhaleGenie.Editing` 新增；新功能只进 webui action-editor。
+2. 将表单状态与字段快照迁到 webui（P1/P2）；C# 只留 value/picker 命令。
+3. 切断 `GraphNodeFormBridge` 的 graph→steps 往返，节点表单直接读写 `GraphNode`。
+4. 删除 `editor.*` 桥方法与 `WhaleGenie.Editing` 工程。
+5. 更新 AGENTS、architecture、ADR、开发文档与测试。
 
-本轮不切换 `.wgmacro` 包格式、不实现 `MacroItem` 图字段与引擎图执行接入；这些属于后续工作流包图化迁移，见 `docs/roadmap.md`。图编辑页当前只读写独立 `.graph.json`。
+## 不再成立的历史说法
+
+此前本文件曾写「工程已删除、无项目引用、无命名空间」。这不是当前事实；保留本段只是提醒读者不要按旧版本施工。
