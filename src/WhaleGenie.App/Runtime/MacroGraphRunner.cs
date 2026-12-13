@@ -19,28 +19,29 @@ public sealed record GraphRunOutcome(GraphRunResult Graph, RunResult Run);
 /// </summary>
 public class MacroGraphRunner
 {
-    private readonly MacroGraphExecutor _executor = new();
-
     public virtual async Task<GraphRunOutcome> RunAsync(MacroGraph graph, MacroRunner runner,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(graph);
         ArgumentNullException.ThrowIfNull(runner);
 
+        var executable = MacroGraphConverter.ToExecutable(graph);
         var steps = new List<ExecutableStep>();
-        var order = await _executor.RunAsync(graph,
-            (step, _, _) =>
+        var result = await runner.RunGraphAsync(
+            executable,
+            step =>
             {
-                // A data edge hands a variable reference, not a value read now: the upstream step is
-                // already in this list, so the downstream parameter points at its return name and the
-                // tree runner resolves it at the moment the downstream step runs.
-                steps.Add(Patch(step, graph, steps));
-                return Task.FromResult(new GraphNodeResult());
+                // A data edge hands a variable reference, not a value read now: the upstream step
+                // is already in this list, so the downstream parameter points at its return name
+                // and the tree runner resolves it when the downstream step runs.
+                var patched = Patch(step, graph, steps);
+                steps.Add(patched);
+                return patched;
             },
             cancellationToken).ConfigureAwait(false);
 
-        var run = await runner.RunAsync(steps, cancellationToken).ConfigureAwait(false);
-        return new GraphRunOutcome(order, run);
+        return new GraphRunOutcome(result, result.Outcome ?? new RunResult(
+            RunStatus.Completed, string.Empty, string.Empty, result.ExecutedNodeIds.Count));
     }
 
     /// <summary>
