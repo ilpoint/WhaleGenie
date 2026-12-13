@@ -103,6 +103,9 @@ public sealed class GraphNodeResult
 
     /// <summary>The run itself was stopped while this node was executing; the graph ends here.</summary>
     public bool Stopped { get; init; }
+
+    /// <summary>Child nodes carried out by a container before it returned, already prefixed.</summary>
+    public IReadOnlyList<string> ExecutedNodeIds { get; init; } = [];
 }
 
 /// <summary>One failure a graph run met, and whether an error edge or a failure rule took it.</summary>

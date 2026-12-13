@@ -445,7 +445,9 @@ public sealed partial class MacroRunner
                 return Signal.Normal;
             }
 
-            var signal = await RunBody(step, depth, token);
+            var signal = _graphMode
+                ? await RunGraphChildAsync(step, depth, token)
+                : await RunBody(step, depth, token);
             if (signal is Signal.Return or Signal.Stop or Signal.Failed)
             {
                 return signal;

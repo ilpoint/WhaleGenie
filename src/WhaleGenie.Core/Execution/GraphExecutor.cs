@@ -87,6 +87,7 @@ public sealed class GraphExecutor
             }
 
             executed.Add(prefix + current);
+            executed.AddRange(result.ExecutedNodeIds);
 
             if (result.Stopped)
             {
