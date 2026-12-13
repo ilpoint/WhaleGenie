@@ -90,7 +90,9 @@ export class PopupActionService {
     }
 
     try {
-      const answer = await this.core.request<Omit<GraphNodeFormResult, 'cut' | 'pins'>>('editor.actionConfirm');
+      const fields = this.core.state.textDraft;
+      const answer = await this.core.request<Omit<GraphNodeFormResult, 'cut' | 'pins'>>(
+        'editor.actionConfirm', { fields });
       if (!isAnswer(answer)) {
         return this.fail(new Error('editor.actionConfirm answered nothing'));
       }
@@ -131,6 +133,13 @@ export class PopupActionService {
   }
 
   patchActionField(name: string, field: string, value: string): Promise<boolean> {
+    // Text is the first slice whose state belongs to the page; the host applies the batch when
+    // the draft is confirmed. Other field kinds still edit the host's draft directly.
+    if (field === 'text') {
+      this.core.setTextField(name, value);
+      return Promise.resolve(true);
+    }
+
     return this.core.actionEdit({ kind: 'field', name, field, value });
   }
 
@@ -206,6 +215,10 @@ export class PopupActionService {
 
   async runAction(confirmed = false): Promise<EditorTrialReply | null> {
     try {
+      if (!await this.flushText()) {
+        return null;
+      }
+
       const reply = await this.core.request<EditorTrialReply>('editor.actionRun', { confirmed });
       if (reply?.result) {
         this.core.state.trial = reply.result;
@@ -237,7 +250,11 @@ export class PopupActionService {
   }
 
   /** The look pickers keep a modal open, so their command must not hold the edit queue. */
-  pickAction(name: string, mode: string, index = -1): Promise<boolean> {
+  async pickAction(name: string, mode: string, index = -1): Promise<boolean> {
+    if (!await this.flushText()) {
+      return false;
+    }
+
     if (mode === 'lookOffset' || mode === 'lookColours') {
       return this.core.formCallNow('editor.actionLook', {
         name, mode: mode === 'lookColours' ? 'colours' : 'offset', index,
@@ -245,6 +262,24 @@ export class PopupActionService {
     }
 
     return this.core.formCall('editor.actionPick', { name, mode, index });
+  }
+
+  /** Applies the text draft to the host before a command that is not part of the page's own draft. */
+  private async flushText(): Promise<boolean> {
+    const fields = Object.entries(this.core.state.textDraft);
+    if (fields.length === 0) {
+      return true;
+    }
+
+    for (const [name, value] of fields) {
+      if (!await this.core.actionEdit({ kind: 'field', name, field: 'text', value })) {
+        return false;
+      }
+    }
+
+    this.core.state.textDraft = {};
+    this.core.notify();
+    return true;
   }
 
   async pickWindowForAction(): Promise<{ chosen: boolean; rule: string; title: string } | null> {

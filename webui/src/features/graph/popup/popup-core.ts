@@ -28,11 +28,38 @@ export interface PopupState {
   pins: string[];
   /** The upstream results each parameter could take, by parameter name. */
   sources: Record<string, PopupFeed[]>;
+  /** Simple text fields the page holds until the draft is confirmed. */
+  textDraft: Record<string, string>;
 }
 
 /** A method the host has not registered yet answers nothing; that is a failed command, not a crash. */
 export function isAnswer<T>(answer: T | null | undefined): answer is T {
   return answer !== null && answer !== undefined && typeof answer === 'object';
+}
+
+/** Paints the page's text draft over the snapshot the host just answered with. */
+function withTextDraft(form: EditorActionForm, draft: Record<string, string>): EditorActionForm {
+  if (Object.keys(draft).length === 0) {
+    return form;
+  }
+
+  const next = structuredClone(form);
+  const paint = (rows: EditorActionForm['rows']): void => {
+    for (const row of rows) {
+      for (const cell of row.cells) {
+        const value = draft[cell.name];
+        if (value !== undefined) {
+          cell.value = value;
+          cell.display = value;
+          cell.isDefault = false;
+        }
+      }
+    }
+  };
+
+  paint(next.rows);
+  paint(next.advancedRows);
+  return next;
 }
 
 /**
@@ -56,6 +83,7 @@ export class PopupCore {
     feeds: [],
     pins: [],
     sources: {},
+    textDraft: {},
   };
 
   private readonly listeners = new Set<() => void>();
@@ -80,6 +108,17 @@ export class PopupCore {
     this.state.feeds = [...draft.feeds];
     this.state.pins = [...draft.pins];
     this.state.sources = { ...draft.sources };
+    this.state.textDraft = {};
+  }
+
+  /** Holds one text field in the page until confirm; the host sees it in the confirm batch. */
+  setTextField(name: string, value: string): void {
+    this.state.textDraft = { ...this.state.textDraft, [name]: value };
+    if (this.state.actionForm) {
+      this.state.actionForm = withTextDraft(this.state.actionForm, this.state.textDraft);
+    }
+
+    this.notify();
   }
 
   /** A draft is over, confirmed or dropped: none of its links may colour the next one. */
@@ -88,6 +127,7 @@ export class PopupCore {
     this.state.feeds = [];
     this.state.pins = [];
     this.state.sources = {};
+    this.state.textDraft = {};
   }
 
   /** Appends one bridge request to the queue and returns its answer. */
@@ -158,8 +198,9 @@ export class PopupCore {
       return this.failAction(new Error(`${method} answered nothing`));
     }
 
-    this.state.actionForm = form.open ? form : null;
-    this.state.actionPage = form.page;
+    const shown = withTextDraft(form, this.state.textDraft);
+    this.state.actionForm = shown.open ? shown : null;
+    this.state.actionPage = shown.page;
     this.state.actionError = '';
     this.notify();
     return true;

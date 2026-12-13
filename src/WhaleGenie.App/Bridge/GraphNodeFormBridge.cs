@@ -47,7 +47,7 @@ internal sealed partial class GraphNodeFormBridge(
     {
         server.Register("editor.actionOpen", ActionOpen);
         server.Register("editor.action", ActionCommand);
-        server.Register("editor.actionConfirm", _ => Task.FromResult<object?>(ActionConfirm()));
+        server.Register("editor.actionConfirm", ActionConfirm);
         server.Register("editor.actionCancel", _ => Task.FromResult<object?>(ActionCancel()));
         server.Register("editor.actionPick", ActionPick);
         server.Register("editor.actionLook", ActionLook);
@@ -129,9 +129,19 @@ internal sealed partial class GraphNodeFormBridge(
     /// Confirms the draft and answers with the node fields the page replaces its node with. A form
     /// that cannot be saved is refused with its own words, and stays open.
     /// </summary>
-    private object? ActionConfirm()
+    private Task<object?> ActionConfirm(JsonElement parameters)
     {
         var form = Required().ActionForm;
+        if (parameters.ValueKind == JsonValueKind.Object
+            && parameters.TryGetProperty("fields", out var fields)
+            && fields.ValueKind == JsonValueKind.Object)
+        {
+            form.ApplyTextFields(fields.EnumerateObject().ToDictionary(
+                field => field.Name,
+                field => field.Value.ValueKind == JsonValueKind.String
+                    ? field.Value.GetString() ?? string.Empty
+                    : field.Value.ToString()));
+        }
         if (!form.CanSave)
         {
             var message = form.ValidationMessage;
@@ -143,7 +153,7 @@ internal sealed partial class GraphNodeFormBridge(
         var isNew = !form.IsEditing;
         _session!.ConfirmActionDraft();
         _session = null;
-        return Patch(step, isNew);
+        return Task.FromResult<object?>(Patch(step, isNew));
     }
 
     private object? ActionCancel()

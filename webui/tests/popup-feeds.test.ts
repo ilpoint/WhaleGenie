@@ -28,7 +28,7 @@ bridge.connect({
       return null as T;
     }
 
-    return { open: true, canConfirm, page: 'base', actionKey: 'control.delay' } as unknown as T;
+    return { open: true, canConfirm, page: 'base', actionKey: 'control.delay', rows: [], advancedRows: [] } as unknown as T;
   },
   on: () => () => {},
 } as unknown as BridgeApi);
@@ -109,6 +109,21 @@ describe('the node form and where the values come from', () => {
 
     expect(result?.feeds).toEqual([{ param: 'note', from: other.from }, { param: 'ms', from: choice.from }]);
     expect(result?.cut).toEqual([]);
+  });
+
+  it('holds a text field in the page and sends it with the confirmation', async () => {
+    await open();
+
+    expect(await popup.action.patchActionField('note', 'text', 'hello')).toBe(true);
+    expect(popup.get().textDraft).toEqual({ note: 'hello' });
+    expect(calls.some((call) => call.method === 'editor.action')).toBe(false);
+
+    await popup.action.confirmAction();
+
+    expect(calls.find((call) => call.method === 'editor.actionConfirm')?.params).toEqual({
+      fields: { note: 'hello' },
+    });
+    expect(popup.get().textDraft).toEqual({});
   });
 
   it('does not confirm while the form itself refuses', async () => {

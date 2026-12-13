@@ -168,6 +168,20 @@ public class GraphNodeFormBridgeTests
     }
 
     [Fact]
+    public async Task A_text_field_sent_with_confirm_is_applied_before_the_step_is_built()
+    {
+        var (server, channel) = Host();
+        await Answer(server, channel,
+            $$$"""{"id":1,"method":"editor.actionOpen","params":{"graph":{{{EmptyGraph}}},"type":"control.note"}}""");
+
+        var confirmed = await Answer(server, channel,
+            """{"id":2,"method":"editor.actionConfirm","params":{"fields":{"note":"hello"}}}""");
+
+        var node = confirmed.GetProperty("result").GetProperty("node");
+        Assert.Equal("hello", node.GetProperty("params").GetProperty("note").GetString());
+    }
+
+    [Fact]
     public async Task A_graph_that_is_not_an_object_is_refused()
     {
         var (server, channel) = Host();
