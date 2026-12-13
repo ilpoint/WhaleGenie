@@ -44,6 +44,8 @@ export interface PopupState {
   rowDraft: Record<string, Record<number, Record<string, string>>>;
   /** Branches the page has added to a conditional draft. */
   branchDraft: number;
+  /** Generic row structure changes the page holds until confirm. */
+  rowOps: Array<{ kind: 'add' | 'remove' | 'move'; name: string; index: number; by?: number }>;
 }
 
 /** A method the host has not registered yet answers nothing; that is a failed command, not a crash. */
@@ -272,6 +274,7 @@ export class PopupCore {
     globalDraft: {},
     rowDraft: {},
     branchDraft: 0,
+    rowOps: [],
   };
 
   private readonly listeners = new Set<() => void>();
@@ -304,6 +307,7 @@ export class PopupCore {
     this.state.globalDraft = {};
     this.state.rowDraft = {};
     this.state.branchDraft = 0;
+    this.state.rowOps = [];
   }
 
   /** Holds one simple field in the page until confirm; the host sees it in the confirm batch. */
@@ -324,16 +328,84 @@ export class PopupCore {
 
   /** Whether the field is a generic table whose cells the page can hold. */
   canEditRow(name: string): boolean {
+    return this.cellFor(name)?.columns.length ? true : false;
+  }
+
+  private cellFor(name: string): EditorActionForm['rows'][number]['cells'][number] | undefined {
     const form = this.state.actionForm;
     if (!form) {
-      return false;
+      return undefined;
     }
 
-    return [...form.rows, ...form.advancedRows]
-      .some((row) => row.cells.some((cell) => cell.name === name && (
-        cell.columns.length > 0 || cell.regions.length > 0 || cell.images.length > 0
-        || cell.colours.length > 0 || cell.colourPoints.length > 0 || cell.keys.length > 0
-        || cell.narrowRows.length > 0)));
+    for (const row of [...form.rows, ...form.advancedRows]) {
+      const cell = row.cells.find((candidate) => candidate.name === name);
+      if (cell) {
+        return cell;
+      }
+    }
+
+    return undefined;
+  }
+
+  /** Adds one blank generic row in the page; the host applies the same operation at confirm. */
+  addGenericRow(name: string): void {
+    const cell = this.cellFor(name);
+    if (!cell || cell.columns.length === 0) {
+      return;
+    }
+
+    cell.rows.push({ cells: cell.columns.map(() => '') });
+    this.state.rowOps.push({ kind: 'add', name, index: cell.rows.length - 1 });
+    this.remapRows(name, cell.rows.length);
+    this.notify();
+  }
+
+  removeGenericRow(name: string, index: number): void {
+    const cell = this.cellFor(name);
+    if (!cell || index < 0 || index >= cell.rows.length) {
+      return;
+    }
+
+    cell.rows.splice(index, 1);
+    this.state.rowOps.push({ kind: 'remove', name, index });
+    this.remapRows(name, cell.rows.length);
+    this.notify();
+  }
+
+  moveGenericRow(name: string, index: number, by: number): void {
+    const cell = this.cellFor(name);
+    if (!cell || index < 0 || index >= cell.rows.length) {
+      return;
+    }
+
+    const target = index + by;
+    if (target < 0 || target >= cell.rows.length) {
+      return;
+    }
+
+    const [row] = cell.rows.splice(index, 1);
+    if (!row) {
+      return;
+    }
+
+    cell.rows.splice(target, 0, row);
+    this.state.rowOps.push({ kind: 'move', name, index, by });
+    this.remapRows(name, cell.rows.length);
+    this.notify();
+  }
+
+  private remapRows(name: string, count: number): void {
+    const rows = this.state.rowDraft[name];
+    if (!rows) {
+      return;
+    }
+
+    this.state.rowDraft = {
+      ...this.state.rowDraft,
+      [name]: Object.fromEntries(Object.entries(rows)
+        .filter(([index]) => Number(index) < count)
+        .map(([index, values]) => [index, values])),
+    };
   }
 
   /** Adds one branch to the page's draft; the host applies it at confirm. */
@@ -452,6 +524,7 @@ export class PopupCore {
     this.state.globalDraft = {};
     this.state.rowDraft = {};
     this.state.branchDraft = 0;
+    this.state.rowOps = [];
   }
 
   /** Appends one bridge request to the queue and returns its answer. */

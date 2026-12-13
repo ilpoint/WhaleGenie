@@ -6,6 +6,7 @@ const SIMPLE_FIELDS = new Set(['text', 'name', 'number', 'unit', 'bool', 'choice
 import { isAnswer } from './popup-core.js';
 import type { PopupCore } from './popup-core.js';
 import type {
+  EditorActionCommand,
   EditorConditionCommand,
   EditorKeyPad,
   EditorTrialReply,
@@ -101,9 +102,10 @@ export class PopupActionService {
       const meta = this.core.state.metaDraft;
       const global = this.core.state.globalDraft;
       const rows = this.core.state.rowDraft;
+      const rowOps = this.core.state.rowOps;
       const branches = this.core.state.branchDraft;
       const answer = await this.core.request<Omit<GraphNodeFormResult, 'cut' | 'pins'>>(
-        'editor.actionConfirm', { fields, returns, windows, calls, meta, global, rows, branches });
+        'editor.actionConfirm', { fields, returns, windows, calls, meta, global, rows, rowOps, branches });
       if (!isAnswer(answer)) {
         return this.fail(new Error('editor.actionConfirm answered nothing'));
       }
@@ -155,14 +157,29 @@ export class PopupActionService {
   }
 
   addActionRow(name: string): Promise<boolean> {
+    if (this.core.canEditRow(name)) {
+      this.core.addGenericRow(name);
+      return Promise.resolve(true);
+    }
+
     return this.core.actionEdit({ kind: 'rowAdd', name });
   }
 
   removeActionRow(name: string, index: number): Promise<boolean> {
+    if (this.core.canEditRow(name)) {
+      this.core.removeGenericRow(name, index);
+      return Promise.resolve(true);
+    }
+
     return this.core.actionEdit({ kind: 'rowRemove', name, index });
   }
 
   moveActionRow(name: string, index: number, by: number): Promise<boolean> {
+    if (this.core.canEditRow(name)) {
+      this.core.moveGenericRow(name, index, by);
+      return Promise.resolve(true);
+    }
+
     return this.core.actionEdit({ kind: 'rowMove', name, index, by });
   }
 
@@ -333,6 +350,17 @@ export class PopupActionService {
       }
     }
 
+    for (const op of this.core.state.rowOps) {
+      const command: EditorActionCommand = op.kind === 'add'
+        ? { kind: 'rowAdd', name: op.name }
+        : op.kind === 'remove'
+          ? { kind: 'rowRemove', name: op.name, index: op.index }
+          : { kind: 'rowMove', name: op.name, index: op.index, by: op.by ?? 0 };
+      if (!await this.core.actionEdit(command)) {
+        return false;
+      }
+    }
+
     for (const [name, rows] of Object.entries(this.core.state.rowDraft)) {
       for (const [index, columns] of Object.entries(rows)) {
         for (const [column, value] of Object.entries(columns)) {
@@ -356,6 +384,7 @@ export class PopupActionService {
     this.core.state.metaDraft = {};
     this.core.state.globalDraft = {};
     this.core.state.rowDraft = {};
+    this.core.state.rowOps = [];
     this.core.state.branchDraft = 0;
     this.core.notify();
     return true;

@@ -187,6 +187,20 @@ internal sealed partial class GraphNodeFormBridge(
         }
 
         if (parameters.ValueKind == JsonValueKind.Object
+            && parameters.TryGetProperty("rowOps", out var rowOps)
+            && rowOps.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var operation in rowOps.EnumerateArray())
+            {
+                form.ApplyRowOperation(
+                    operation.TryGetProperty("kind", out var kind) ? kind.GetString() ?? string.Empty : string.Empty,
+                    operation.TryGetProperty("name", out var name) ? name.GetString() ?? string.Empty : string.Empty,
+                    operation.TryGetProperty("index", out var index) && index.TryGetInt32(out var rowIndex) ? rowIndex : 0,
+                    operation.TryGetProperty("by", out var by) && by.TryGetInt32(out var moveBy) ? moveBy : 0);
+            }
+        }
+
+        if (parameters.ValueKind == JsonValueKind.Object
             && parameters.TryGetProperty("branches", out var branches)
             && branches.TryGetInt32(out var branchCount))
         {

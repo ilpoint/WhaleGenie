@@ -130,6 +130,7 @@ describe('the node form and where the values come from', () => {
       meta: {},
       global: {},
       rows: {},
+      rowOps: [],
       branches: 0,
     });
     expect(popup.get().fieldDraft).toEqual({});
@@ -152,6 +153,7 @@ describe('the node form and where the values come from', () => {
       meta: {},
       global: {},
       rows: {},
+      rowOps: [],
       branches: 0,
     });
     expect(popup.get().returnDraft).toEqual({});
@@ -175,6 +177,7 @@ describe('the node form and where the values come from', () => {
       meta: {},
       global: {},
       rows: {},
+      rowOps: [],
       branches: 0,
     });
   });
@@ -195,6 +198,7 @@ describe('the node form and where the values come from', () => {
       meta: { comment: { value: 'hello', unit: '' } },
       global: {},
       rows: {},
+      rowOps: [],
       branches: 0,
     });
   });
@@ -216,6 +220,7 @@ describe('the node form and where the values come from', () => {
       meta: {},
       global: { name: 'count', type: 'Number' },
       rows: {},
+      rowOps: [],
       branches: 0,
     });
   });
@@ -237,6 +242,7 @@ describe('the node form and where the values come from', () => {
       meta: {},
       global: {},
       rows: { note: { 0: { Text: 'hello' } } },
+      rowOps: [],
       branches: 0,
     });
   });
@@ -257,6 +263,7 @@ describe('the node form and where the values come from', () => {
       meta: {},
       global: {},
       rows: {},
+      rowOps: [],
       branches: 1,
     });
   });

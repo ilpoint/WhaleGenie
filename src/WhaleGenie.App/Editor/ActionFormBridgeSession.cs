@@ -151,6 +151,22 @@ internal sealed class ActionFormBridgeDraft(HeadlessActionSession form)
         }
     }
 
+    public void ApplyRowOperation(string kind, string name, int index, int by)
+    {
+        switch (kind)
+        {
+            case "add":
+                form.AddRow(name);
+                break;
+            case "remove":
+                form.RemoveRow(name, index);
+                break;
+            case "move":
+                form.MoveRow(name, index, by);
+                break;
+        }
+    }
+
     public EditorActionFormSnapshot MarkProvided(IReadOnlySet<string> names)
     {
         foreach (var parameter in form.Form.Parameters.Where(parameter => names.Contains(parameter.Definition.Name)))
