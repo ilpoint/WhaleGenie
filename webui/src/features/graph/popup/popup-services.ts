@@ -101,8 +101,9 @@ export class PopupActionService {
       const meta = this.core.state.metaDraft;
       const global = this.core.state.globalDraft;
       const rows = this.core.state.rowDraft;
+      const branches = this.core.state.branchDraft;
       const answer = await this.core.request<Omit<GraphNodeFormResult, 'cut' | 'pins'>>(
-        'editor.actionConfirm', { fields, returns, windows, calls, meta, global, rows });
+        'editor.actionConfirm', { fields, returns, windows, calls, meta, global, rows, branches });
       if (!isAnswer(answer)) {
         return this.fail(new Error('editor.actionConfirm answered nothing'));
       }
@@ -199,7 +200,8 @@ export class PopupActionService {
   }
 
   addActionBranch(): Promise<boolean> {
-    return this.core.actionEdit({ kind: 'branch' });
+    this.core.addBranch();
+    return Promise.resolve(true);
   }
 
   applyActionWindow(name: string, choice: string, value = ''): Promise<boolean> {
@@ -341,6 +343,12 @@ export class PopupActionService {
       }
     }
 
+    for (let index = 0; index < this.core.state.branchDraft; index += 1) {
+      if (!await this.core.actionEdit({ kind: 'branch' })) {
+        return false;
+      }
+    }
+
     this.core.state.fieldDraft = {};
     this.core.state.returnDraft = {};
     this.core.state.windowDraft = {};
@@ -348,6 +356,7 @@ export class PopupActionService {
     this.core.state.metaDraft = {};
     this.core.state.globalDraft = {};
     this.core.state.rowDraft = {};
+    this.core.state.branchDraft = 0;
     this.core.notify();
     return true;
   }

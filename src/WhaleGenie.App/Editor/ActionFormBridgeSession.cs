@@ -143,6 +143,14 @@ internal sealed class ActionFormBridgeDraft(HeadlessActionSession form)
         form.PatchRow(name, index, column, value, null);
     }
 
+    public void ApplyBranches(int count)
+    {
+        for (var index = 0; index < count; index++)
+        {
+            form.AddBranch();
+        }
+    }
+
     public EditorActionFormSnapshot MarkProvided(IReadOnlySet<string> names)
     {
         foreach (var parameter in form.Form.Parameters.Where(parameter => names.Contains(parameter.Definition.Name)))

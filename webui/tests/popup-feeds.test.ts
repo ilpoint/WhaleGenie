@@ -130,6 +130,7 @@ describe('the node form and where the values come from', () => {
       meta: {},
       global: {},
       rows: {},
+      branches: 0,
     });
     expect(popup.get().fieldDraft).toEqual({});
   });
@@ -151,6 +152,7 @@ describe('the node form and where the values come from', () => {
       meta: {},
       global: {},
       rows: {},
+      branches: 0,
     });
     expect(popup.get().returnDraft).toEqual({});
   });
@@ -173,6 +175,7 @@ describe('the node form and where the values come from', () => {
       meta: {},
       global: {},
       rows: {},
+      branches: 0,
     });
   });
 
@@ -192,6 +195,7 @@ describe('the node form and where the values come from', () => {
       meta: { comment: { value: 'hello', unit: '' } },
       global: {},
       rows: {},
+      branches: 0,
     });
   });
 
@@ -212,6 +216,7 @@ describe('the node form and where the values come from', () => {
       meta: {},
       global: { name: 'count', type: 'Number' },
       rows: {},
+      branches: 0,
     });
   });
 
@@ -232,6 +237,27 @@ describe('the node form and where the values come from', () => {
       meta: {},
       global: {},
       rows: { note: { 0: { Text: 'hello' } } },
+      branches: 0,
+    });
+  });
+
+  it('holds an added branch in the page and sends it with the confirmation', async () => {
+    await open();
+
+    expect(await popup.action.addActionBranch()).toBe(true);
+    expect(popup.get().branchDraft).toBe(1);
+
+    await popup.action.confirmAction();
+
+    expect(calls.find((call) => call.method === 'editor.actionConfirm')?.params).toEqual({
+      fields: {},
+      returns: {},
+      windows: {},
+      calls: {},
+      meta: {},
+      global: {},
+      rows: {},
+      branches: 1,
     });
   });
 

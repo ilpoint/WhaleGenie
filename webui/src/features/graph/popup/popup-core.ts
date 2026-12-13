@@ -42,6 +42,8 @@ export interface PopupState {
   globalDraft: Record<string, string>;
   /** Generic row cells the page holds until the draft is confirmed. */
   rowDraft: Record<string, Record<number, Record<string, string>>>;
+  /** Branches the page has added to a conditional draft. */
+  branchDraft: number;
 }
 
 /** A method the host has not registered yet answers nothing; that is a failed command, not a crash. */
@@ -232,6 +234,7 @@ export class PopupCore {
     metaDraft: {},
     globalDraft: {},
     rowDraft: {},
+    branchDraft: 0,
   };
 
   private readonly listeners = new Set<() => void>();
@@ -263,6 +266,7 @@ export class PopupCore {
     this.state.metaDraft = {};
     this.state.globalDraft = {};
     this.state.rowDraft = {};
+    this.state.branchDraft = 0;
   }
 
   /** Holds one simple field in the page until confirm; the host sees it in the confirm batch. */
@@ -290,6 +294,12 @@ export class PopupCore {
 
     return [...form.rows, ...form.advancedRows]
       .some((row) => row.cells.some((cell) => cell.name === name && cell.columns.length > 0));
+  }
+
+  /** Adds one branch to the page's draft; the host applies it at confirm. */
+  addBranch(): void {
+    this.state.branchDraft += 1;
+    this.notify();
   }
 
   /** Holds one generic-row cell in the page until confirm. */
@@ -401,6 +411,7 @@ export class PopupCore {
     this.state.metaDraft = {};
     this.state.globalDraft = {};
     this.state.rowDraft = {};
+    this.state.branchDraft = 0;
   }
 
   /** Appends one bridge request to the queue and returns its answer. */

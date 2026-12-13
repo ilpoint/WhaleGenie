@@ -187,6 +187,13 @@ internal sealed partial class GraphNodeFormBridge(
         }
 
         if (parameters.ValueKind == JsonValueKind.Object
+            && parameters.TryGetProperty("branches", out var branches)
+            && branches.TryGetInt32(out var branchCount))
+        {
+            form.ApplyBranches(branchCount);
+        }
+
+        if (parameters.ValueKind == JsonValueKind.Object
             && parameters.TryGetProperty("rows", out var rows)
             && rows.ValueKind == JsonValueKind.Object)
         {
