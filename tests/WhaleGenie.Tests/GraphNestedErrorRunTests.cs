@@ -32,6 +32,34 @@ public class GraphNestedErrorRunTests
     }
 
     [Fact]
+    public async Task A_repeated_child_reads_its_round_index()
+    {
+        var body = new MacroGraph { Entry = "set" };
+        body.Nodes.Add(new GraphNode
+        {
+            Id = "set",
+            Type = "control.setVariable",
+            Parameters = new JsonObject
+            {
+                ["name"] = "seen",
+                ["scope"] = "local",
+                ["value"] = new JsonObject { ["name"] = "sys.loopIndex" },
+            },
+        });
+
+        var graph = new MacroGraph { Entry = "loop" };
+        var loop = new GraphNode { Id = "loop", Type = "control.repeat", Parameters = new JsonObject { ["times"] = 2, ["intervalMs"] = 0 } };
+        loop.Lists["body"] = body;
+        graph.Nodes.Add(loop);
+
+        var runner = new MacroRunner(MacroVariables.Seed());
+        var outcome = await new MacroGraphRunner().RunAsync(graph, runner);
+
+        Assert.True(outcome.Run.Succeeded, outcome.Run.Key + " " + outcome.Run.Detail);
+        Assert.Equal("1", runner.Variables.Local.Values["seen"].AsText());
+    }
+
+    [Fact]
     public async Task A_failure_inside_a_child_list_takes_its_error_edge()
     {
         var child = new MacroGraph { Entry = "fail" };
