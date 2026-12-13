@@ -137,6 +137,26 @@ public class GraphExecutorTests
     }
 
     [Fact]
+    public async Task A_stopped_child_stops_the_parent_walk()
+    {
+        var body = new ExecutableGraph { EntryId = "b", Nodes = [Node("b")] };
+        var graph = new ExecutableGraph
+        {
+            EntryId = "if1",
+            Nodes = [Container("if1", "then", body), Node("after")],
+            Edges = [Exec("e1", "if1", "after")],
+        };
+
+        var result = await new GraphExecutor().RunAsync(graph, (step, _, _) =>
+            Task.FromResult(step.Id == "if1"
+                ? new GraphNodeResult { Branch = "then" }
+                : step.Id == "b" ? new GraphNodeResult { Stopped = true } : new GraphNodeResult()));
+
+        Assert.True(result.Stopped);
+        Assert.DoesNotContain("after", result.ExecutedNodeIds);
+    }
+
+    [Fact]
     public async Task Child_graphs_are_isolated_from_the_parent_outputs()
     {
         var child = new ExecutableGraph
