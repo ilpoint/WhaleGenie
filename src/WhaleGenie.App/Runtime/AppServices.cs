@@ -98,6 +98,7 @@ internal static class AppServices
         // app replaces this with the host that puts the question to the person.
         services.AddSingleton<IMcpApplyConfirm>(new McpApplyAllowed());
         services.AddSingleton(sp => project(sp));
+        services.AddSingleton<IProjectSession>(sp => new ProjectSessionAdapter(sp.GetRequiredService<ProjectWorkspace>()));
         services.AddSingleton(persisted);
         services.AddSingleton(variables);
 
