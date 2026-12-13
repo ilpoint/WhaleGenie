@@ -102,11 +102,14 @@ internal sealed class ActionFormBridgeDraft(HeadlessActionSession form)
 
     public MacroStep BuildStepForSave() => form.BuildStepForSave();
 
-    public void ApplyTextFields(IReadOnlyDictionary<string, string> fields)
+    public void ApplyFields(IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> fields)
     {
-        foreach (var (name, value) in fields)
+        foreach (var (name, values) in fields)
         {
-            form.PatchField(name, "text", value);
+            foreach (var (field, value) in values)
+            {
+                form.PatchField(name, field, value);
+            }
         }
     }
 

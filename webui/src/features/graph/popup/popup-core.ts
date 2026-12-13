@@ -28,8 +28,8 @@ export interface PopupState {
   pins: string[];
   /** The upstream results each parameter could take, by parameter name. */
   sources: Record<string, PopupFeed[]>;
-  /** Simple text fields the page holds until the draft is confirmed. */
-  textDraft: Record<string, string>;
+  /** Simple fields the page holds until the draft is confirmed: name -> field -> value. */
+  fieldDraft: Record<string, Record<string, string>>;
 }
 
 /** A method the host has not registered yet answers nothing; that is a failed command, not a crash. */
@@ -38,7 +38,8 @@ export function isAnswer<T>(answer: T | null | undefined): answer is T {
 }
 
 /** Paints the page's text draft over the snapshot the host just answered with. */
-function withTextDraft(form: EditorActionForm, draft: Record<string, string>): EditorActionForm {
+function withFieldDraft(form: EditorActionForm,
+  draft: Record<string, Record<string, string>>): EditorActionForm {
   if (Object.keys(draft).length === 0) {
     return form;
   }
@@ -47,11 +48,19 @@ function withTextDraft(form: EditorActionForm, draft: Record<string, string>): E
   const paint = (rows: EditorActionForm['rows']): void => {
     for (const row of rows) {
       for (const cell of row.cells) {
-        const value = draft[cell.name];
-        if (value !== undefined) {
-          cell.value = value;
-          cell.display = value;
-          cell.isDefault = false;
+        const fields = draft[cell.name];
+        if (!fields) {
+          continue;
+        }
+
+        for (const [field, value] of Object.entries(fields)) {
+          if (field === 'unit') {
+            cell.unit = value;
+          } else {
+            cell.value = value;
+            cell.display = value;
+            cell.isDefault = false;
+          }
         }
       }
     }
@@ -83,7 +92,7 @@ export class PopupCore {
     feeds: [],
     pins: [],
     sources: {},
-    textDraft: {},
+    fieldDraft: {},
   };
 
   private readonly listeners = new Set<() => void>();
@@ -108,14 +117,17 @@ export class PopupCore {
     this.state.feeds = [...draft.feeds];
     this.state.pins = [...draft.pins];
     this.state.sources = { ...draft.sources };
-    this.state.textDraft = {};
+    this.state.fieldDraft = {};
   }
 
-  /** Holds one text field in the page until confirm; the host sees it in the confirm batch. */
-  setTextField(name: string, value: string): void {
-    this.state.textDraft = { ...this.state.textDraft, [name]: value };
+  /** Holds one simple field in the page until confirm; the host sees it in the confirm batch. */
+  setField(name: string, field: string, value: string): void {
+    this.state.fieldDraft = {
+      ...this.state.fieldDraft,
+      [name]: { ...this.state.fieldDraft[name], [field]: value },
+    };
     if (this.state.actionForm) {
-      this.state.actionForm = withTextDraft(this.state.actionForm, this.state.textDraft);
+      this.state.actionForm = withFieldDraft(this.state.actionForm, this.state.fieldDraft);
     }
 
     this.notify();
@@ -127,7 +139,7 @@ export class PopupCore {
     this.state.feeds = [];
     this.state.pins = [];
     this.state.sources = {};
-    this.state.textDraft = {};
+    this.state.fieldDraft = {};
   }
 
   /** Appends one bridge request to the queue and returns its answer. */
@@ -198,7 +210,7 @@ export class PopupCore {
       return this.failAction(new Error(`${method} answered nothing`));
     }
 
-    const shown = withTextDraft(form, this.state.textDraft);
+    const shown = withFieldDraft(form, this.state.fieldDraft);
     this.state.actionForm = shown.open ? shown : null;
     this.state.actionPage = shown.page;
     this.state.actionError = '';

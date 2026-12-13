@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -136,11 +137,13 @@ internal sealed partial class GraphNodeFormBridge(
             && parameters.TryGetProperty("fields", out var fields)
             && fields.ValueKind == JsonValueKind.Object)
         {
-            form.ApplyTextFields(fields.EnumerateObject().ToDictionary(
+            form.ApplyFields(fields.EnumerateObject().ToDictionary(
                 field => field.Name,
-                field => field.Value.ValueKind == JsonValueKind.String
-                    ? field.Value.GetString() ?? string.Empty
-                    : field.Value.ToString()));
+                field => (IReadOnlyDictionary<string, string>)field.Value.EnumerateObject().ToDictionary(
+                    entry => entry.Name,
+                    entry => entry.Value.ValueKind == JsonValueKind.String
+                        ? entry.Value.GetString() ?? string.Empty
+                        : entry.Value.ToString())));
         }
         if (!form.CanSave)
         {

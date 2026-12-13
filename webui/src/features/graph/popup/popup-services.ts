@@ -1,4 +1,7 @@
 import { describeError } from '../../../shared/errors.js';
+
+/** Field kinds whose value the page can hold without asking the host on every keystroke. */
+const SIMPLE_FIELDS = new Set(['text', 'name', 'number', 'unit', 'bool', 'choice']);
 import { isAnswer } from './popup-core.js';
 import type { PopupCore } from './popup-core.js';
 import type {
@@ -90,7 +93,7 @@ export class PopupActionService {
     }
 
     try {
-      const fields = this.core.state.textDraft;
+      const fields = this.core.state.fieldDraft;
       const answer = await this.core.request<Omit<GraphNodeFormResult, 'cut' | 'pins'>>(
         'editor.actionConfirm', { fields });
       if (!isAnswer(answer)) {
@@ -133,10 +136,10 @@ export class PopupActionService {
   }
 
   patchActionField(name: string, field: string, value: string): Promise<boolean> {
-    // Text is the first slice whose state belongs to the page; the host applies the batch when
-    // the draft is confirmed. Other field kinds still edit the host's draft directly.
-    if (field === 'text') {
-      this.core.setTextField(name, value);
+    // The simple field kinds belong to the page; the host applies the batch when the draft is
+    // confirmed. Rows, conditions, calls and metadata still edit the host's draft directly.
+    if (SIMPLE_FIELDS.has(field)) {
+      this.core.setField(name, field, value);
       return Promise.resolve(true);
     }
 
@@ -215,7 +218,7 @@ export class PopupActionService {
 
   async runAction(confirmed = false): Promise<EditorTrialReply | null> {
     try {
-      if (!await this.flushText()) {
+      if (!await this.flushSimple()) {
         return null;
       }
 
@@ -251,7 +254,7 @@ export class PopupActionService {
 
   /** The look pickers keep a modal open, so their command must not hold the edit queue. */
   async pickAction(name: string, mode: string, index = -1): Promise<boolean> {
-    if (!await this.flushText()) {
+    if (!await this.flushSimple()) {
       return false;
     }
 
@@ -264,20 +267,22 @@ export class PopupActionService {
     return this.core.formCall('editor.actionPick', { name, mode, index });
   }
 
-  /** Applies the text draft to the host before a command that is not part of the page's own draft. */
-  private async flushText(): Promise<boolean> {
-    const fields = Object.entries(this.core.state.textDraft);
-    if (fields.length === 0) {
+  /** Applies the simple draft to the host before a command that is not part of the page's draft. */
+  private async flushSimple(): Promise<boolean> {
+    const nodes = Object.entries(this.core.state.fieldDraft);
+    if (nodes.length === 0) {
       return true;
     }
 
-    for (const [name, value] of fields) {
-      if (!await this.core.actionEdit({ kind: 'field', name, field: 'text', value })) {
-        return false;
+    for (const [name, fields] of nodes) {
+      for (const [field, value] of Object.entries(fields)) {
+        if (!await this.core.actionEdit({ kind: 'field', name, field, value })) {
+          return false;
+        }
       }
     }
 
-    this.core.state.textDraft = {};
+    this.core.state.fieldDraft = {};
     this.core.notify();
     return true;
   }

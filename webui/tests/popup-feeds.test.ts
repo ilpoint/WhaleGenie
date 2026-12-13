@@ -115,15 +115,15 @@ describe('the node form and where the values come from', () => {
     await open();
 
     expect(await popup.action.patchActionField('note', 'text', 'hello')).toBe(true);
-    expect(popup.get().textDraft).toEqual({ note: 'hello' });
+    expect(popup.get().fieldDraft).toEqual({ note: { text: 'hello' } });
     expect(calls.some((call) => call.method === 'editor.action')).toBe(false);
 
     await popup.action.confirmAction();
 
     expect(calls.find((call) => call.method === 'editor.actionConfirm')?.params).toEqual({
-      fields: { note: 'hello' },
+      fields: { note: { text: 'hello' } },
     });
-    expect(popup.get().textDraft).toEqual({});
+    expect(popup.get().fieldDraft).toEqual({});
   });
 
   it('does not confirm while the form itself refuses', async () => {

@@ -175,7 +175,7 @@ public class GraphNodeFormBridgeTests
             $$$"""{"id":1,"method":"editor.actionOpen","params":{"graph":{{{EmptyGraph}}},"type":"control.note"}}""");
 
         var confirmed = await Answer(server, channel,
-            """{"id":2,"method":"editor.actionConfirm","params":{"fields":{"note":"hello"}}}""");
+            """{"id":2,"method":"editor.actionConfirm","params":{"fields":{"note":{"text":"hello"}}}}""");
 
         var node = confirmed.GetProperty("result").GetProperty("node");
         Assert.Equal("hello", node.GetProperty("params").GetProperty("note").GetString());
