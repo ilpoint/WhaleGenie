@@ -10,6 +10,7 @@ using WhaleGenie.Editing;
 using WhaleGenie.Models;
 using WhaleGenie.Storage;
 using WhaleGenie.ValueEditing;
+using WhaleGenie.ViewModels;
 
 namespace WhaleGenie.Bridge;
 
@@ -20,69 +21,116 @@ namespace WhaleGenie.Bridge;
 /// </summary>
 internal sealed class ActionFormBridgeSession
 {
-    private readonly HeadlessEditorSession _session;
+    private readonly ProjectWorkspace _workspace;
+    private readonly MacroItem _macro;
+    private readonly IDeviceLayer? _devices;
+    private HeadlessActionSession? _action;
     private ActionFormBridgeDraft? _draft;
 
-    private ActionFormBridgeSession(HeadlessEditorSession session) => _session = session;
+    private ActionFormBridgeSession(ProjectWorkspace workspace, MacroItem macro,
+        IDeviceLayer? devices)
+    {
+        _workspace = workspace;
+        _macro = macro;
+        _devices = devices;
+    }
 
     public static ActionFormBridgeSession OpenDraft(ProjectWorkspace workspace, MacroItem draft,
         IDeviceLayer? devices, IEditorSettings? settings)
-        => new(HeadlessEditorSession.OpenDraft(workspace, draft, devices, settings));
+        => new(workspace, draft, devices);
 
     public ActionFormBridgeDraft ActionForm => _draft
         ?? throw new InvalidOperationException("no action is being edited");
 
     public EditorActionFormSnapshot OpenStepDraft(string stepId)
     {
-        var snapshot = _session.OpenStepDraft(stepId);
-        _draft = new ActionFormBridgeDraft(_session.ActionForm);
-        return snapshot;
+        var step = _macro.Steps.FirstOrDefault(candidate =>
+            string.Equals(candidate.Id, stepId, StringComparison.Ordinal))
+            ?? throw new InvalidOperationException("the node is not in the form draft");
+        _action = Create(step.Type, step);
+        _draft = new ActionFormBridgeDraft(_action);
+        return _action.Snapshot();
     }
 
     public EditorActionFormSnapshot OpenActionDraft(string type, string parentId, string listName)
     {
-        var snapshot = _session.OpenActionDraft(type, parentId, listName);
-        _draft = new ActionFormBridgeDraft(_session.ActionForm);
-        return snapshot;
+        _action = Create(type, null);
+        _draft = new ActionFormBridgeDraft(_action);
+        return _action.Snapshot();
     }
 
     public void ConfirmActionDraft()
     {
-        _session.ConfirmActionDraft();
+        _action = null;
         _draft = null;
     }
 
     public void CancelActionDraft()
     {
-        _session.CancelActionDraft();
+        _action = null;
         _draft = null;
     }
 
-    public EditorValueSnapshot OpenCallArgumentValue(string name) => _session.OpenCallArgumentValue(name);
+    public EditorValueSnapshot OpenCallArgumentValue(string name) => Required().OpenCallArgumentValue(name);
 
-    public EditorValueSnapshot OpenDeclarationValue(int index) => _session.OpenDeclarationValue(index);
+    public EditorValueSnapshot OpenDeclarationValue(int index)
+        => throw new InvalidOperationException("macro declarations are edited in the project, not a node form");
 
-    public EditorValueSnapshot OpenGlobalValue() => _session.OpenGlobalValue();
+    public EditorValueSnapshot OpenGlobalValue() => Required().OpenGlobalValue();
 
     public EditorValueSnapshot OpenVariableValue(string family, string name)
-        => _session.OpenVariableValue(family, name);
+        => throw new InvalidOperationException("variables are edited in the project, not a node form");
 
     public EditorValueSnapshot OpenRowValue(string step, string parameter, int row, string column)
-        => _session.OpenRowValue(step, parameter, row, column);
+        => Required().OpenRowValue(parameter, row, column);
 
     public EditorValueSnapshot OpenConditionValue(string step, string parameter, int[] path, string field)
-        => _session.OpenConditionValue(step, parameter, path, field);
+        => Required().OpenConditionValue(parameter, path, field);
 
     public EditorValueSnapshot OpenValue(string step, string parameter)
-        => _session.OpenValue(step, parameter);
+        => Required().OpenValue(parameter);
 
-    public EditorValueSnapshot ValueCommand(ValueEditorCommand command) => _session.ValueCommand(command);
+    public EditorValueSnapshot ValueCommand(ValueEditorCommand command) => Required().ValueCommand(command);
 
-    public EditorValueOutcome ConfirmValue() => _session.ConfirmValue();
+    public EditorValueOutcome ConfirmValue() => Required().ConfirmValue();
 
-    public EditorValueOutcome CancelValue() => _session.CancelValue();
+    public EditorValueOutcome CancelValue() => Required().CancelValue();
 
-    public void CloseValueEditor() => _session.CloseValueEditor();
+    public void CloseValueEditor() => Required().CloseValueEditor();
+
+    private HeadlessActionSession Required() => _action
+        ?? throw new InvalidOperationException("no action is being edited");
+
+    private HeadlessActionSession Create(string type, MacroStep? original)
+    {
+        var actions = ActionCatalog.PlaceableActions;
+        var macros = _workspace.Macros.Select(macro => macro.Callable).ToList();
+        var form = new AddActionViewModel(actions, [], macros, [], original is null
+            ? StepIds.Next(new HashSet<string>())
+            : null, [], false, string.Empty, [])
+        {
+            Variables = _workspace.Variables,
+            Persisted = _workspace.Persisted,
+            Windows = _devices?.Windows,
+            Ui = _devices?.Ui,
+            Clipboard = _devices?.Clipboard,
+            AssetFolder = _workspace.CurrentPath is { Length: > 0 } current
+                ? MacroPackage.AssetFolderFor(current)
+                : ImageAssets.DefaultFolder(),
+            NextStepId = StepIds.Next,
+        };
+
+        if (original is null)
+        {
+            form.SelectAction(type);
+        }
+        else
+        {
+            form.LoadFrom(original);
+        }
+
+        return new HeadlessActionSession(form, original, new TrialHost());
+    }
 }
 
 /// <summary>The command surface of one open action draft; every method returns the next snapshot.</summary>
