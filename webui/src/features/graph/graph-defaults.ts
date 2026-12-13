@@ -50,8 +50,12 @@ export function defaultParams(type: string): Record<string, unknown> {
   return params;
 }
 
-/** The settings a new node of the action starts with: the step timeout the catalogue suggests. */
+/**
+ * The settings a new node of the action starts with: the editor policy of asking the person when
+ * the step fails, plus the timeout the catalogue suggests. The file's bare StepMeta defaults to
+ * Stop, so a node made here must say Ask explicitly or it would silently change that policy.
+ */
 export function defaultMeta(type: string): Record<string, unknown> {
   const timeout = ACTION_SEMANTICS[type]?.stepTimeoutMs ?? 0;
-  return timeout > 0 ? { timeoutMs: timeout } : {};
+  return timeout > 0 ? { onError: 'ask', timeoutMs: timeout } : { onError: 'ask' };
 }

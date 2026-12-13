@@ -9,12 +9,12 @@ import { defaultMeta, defaultParams } from '../src/features/graph/graph-defaults
 describe('the defaults of a new node', () => {
   it('start a delay at the length the catalogue gives it', () => {
     expect(defaultParams('control.delay')).toEqual({ ms: 1000 });
-    expect(defaultMeta('control.delay')).toEqual({});
+    expect(defaultMeta('control.delay')).toEqual({ onError: 'ask' });
   });
 
   it('give a waiting action its interval and the step timeout the catalogue suggests', () => {
     expect(defaultParams('control.waitUntil')).toEqual({ intervalMs: 200 });
-    expect(defaultMeta('control.waitUntil')).toEqual({ timeoutMs: 600000 });
+    expect(defaultMeta('control.waitUntil')).toEqual({ onError: 'ask', timeoutMs: 600000 });
   });
 
   it('write a flag as a flag and a choice as an option the action offers', () => {
@@ -30,7 +30,7 @@ describe('the defaults of a new node', () => {
 
   it('start an action the catalogue does not have with nothing', () => {
     expect(defaultParams('does.not.exist')).toEqual({});
-    expect(defaultMeta('does.not.exist')).toEqual({});
+    expect(defaultMeta('does.not.exist')).toEqual({ onError: 'ask' });
   });
 
   it('write only parameters the action declares, each as the kind it is', () => {
@@ -48,7 +48,9 @@ describe('the defaults of a new node', () => {
         }
       }
 
-      expect(defaultMeta(key), key).toEqual(action.stepTimeoutMs > 0 ? { timeoutMs: action.stepTimeoutMs } : {});
+      expect(defaultMeta(key), key).toEqual(action.stepTimeoutMs > 0
+        ? { onError: 'ask', timeoutMs: action.stepTimeoutMs }
+        : { onError: 'ask' });
     }
   });
 });

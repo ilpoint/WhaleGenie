@@ -807,7 +807,7 @@ describe('locate', () => {
 
     expect(workbench.locate(waiting)?.node).toMatchObject({ params: { intervalMs: 200 }, meta: { timeoutMs: 600000 } });
     expect(workbench.document.nodes[1]?.params).toEqual({ ms: 5 });
-    expect(workbench.document.nodes[1]?.meta).toEqual({});
+    expect(workbench.document.nodes[1]?.meta).toEqual({ onError: 'ask' });
   });
 
   it('puts a new node after the step the list ends at, as one undo step with its edge', () => {
