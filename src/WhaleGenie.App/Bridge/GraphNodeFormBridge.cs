@@ -74,7 +74,16 @@ internal sealed partial class GraphNodeFormBridge(
         var graph = ReadGraph(parameters);
         var name = OptionalString(parameters, "macro") ?? "graph";
         var draft = new MacroItem { Name = name };
-        draft.Steps.AddRange(MacroGraphSteps.ToSteps(graph));
+        var stepId = OptionalString(parameters, "nodeId");
+        if (stepId is { Length: > 0 })
+        {
+            var node = graph.Nodes.FirstOrDefault(candidate =>
+                string.Equals(candidate.Id, stepId, StringComparison.Ordinal));
+            if (node is not null)
+            {
+                draft.Steps.Add(MacroGraphSteps.ToStep(node));
+            }
+        }
         var project = workspace.Macros.FirstOrDefault(candidate =>
             string.Equals(candidate.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
         if (project is not null)
@@ -85,7 +94,6 @@ internal sealed partial class GraphNodeFormBridge(
         }
 
         var session = ActionFormBridgeSession.OpenDraft(workspace, draft, devices, settings);
-        var stepId = OptionalString(parameters, "nodeId");
         var type = OptionalString(parameters, "type");
         try
         {

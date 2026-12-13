@@ -26,7 +26,8 @@ public static class MacroGraphSteps
         return [.. Order(graph, byId).Select(node => ToStep(node))];
     }
 
-    private static MacroStep ToStep(GraphNode node)
+    /// <summary>Turns one graph node into the step shape the editor form edits.</summary>
+    public static MacroStep ToStep(GraphNode node)
     {
         var definition = ActionCatalog.Find(node.Type);
         var step = new MacroStep
