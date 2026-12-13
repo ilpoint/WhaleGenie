@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -18,6 +19,21 @@ public static class GraphPorts
     public const string ParamPrefix = "param:";
 
     public const string ResultPrefix = "result:";
+
+    /// <summary>The edge kind a failure takes instead of the normal execution edge.</summary>
+    public const string Error = "error";
+
+    /// <summary>The source port of an error edge.</summary>
+    public const string ErrorOut = "error-out";
+
+    /// <summary>The inputs an error edge hands the node it points at, alongside its data inputs.</summary>
+    public const string CaughtKey = "caught.key";
+
+    public const string CaughtDetail = "caught.detail";
+
+    public const string CaughtNode = "caught.node";
+
+    public const string CaughtAttempts = "caught.attempts";
 }
 
 /// <summary>
@@ -69,7 +85,27 @@ public sealed class GraphNodeResult
 
     /// <summary>How many times to run the chosen branch; zero skips it.</summary>
     public int Repeat { get; init; } = 1;
+
+    /// <summary>True when this attempt did not work; the graph then takes the node's error edge.</summary>
+    public bool Failed { get; init; }
+
+    /// <summary>The failure key of <see cref="Failed"/>; empty means <see cref="RunKeys.Failed"/>.</summary>
+    public string FailureKey { get; init; } = string.Empty;
+
+    /// <summary>What the run knows about this particular failure, beside its key.</summary>
+    public string FailureDetail { get; init; } = string.Empty;
+
+    /// <summary>How many tries this node made before it failed; one for a single attempt.</summary>
+    public int Attempts { get; init; } = 1;
 }
+
+/// <summary>One failure a graph run met, and whether an error edge or a failure rule took it.</summary>
+public sealed record GraphNodeFailure(
+    string NodeId,
+    string Key,
+    string Detail,
+    int Attempts,
+    bool Handled);
 
 /// <summary>Runs one step; the application binds this to the action runner.</summary>
 public delegate Task<GraphNodeResult> GraphNodeRunner(
@@ -81,4 +117,10 @@ public delegate Task<GraphNodeResult> GraphNodeRunner(
 public sealed class GraphRunResult
 {
     public IReadOnlyList<string> ExecutedNodeIds { get; init; } = [];
+
+    /// <summary>Every failure the run met, including ones an error edge handled.</summary>
+    public IReadOnlyList<GraphNodeFailure> Failures { get; init; } = [];
+
+    /// <summary>True when a failure was left without an error edge or a rule that handled it.</summary>
+    public bool Failed => Failures.Any(failure => !failure.Handled);
 }

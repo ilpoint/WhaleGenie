@@ -7,9 +7,9 @@ using System.Threading.Tasks;
 namespace WhaleGenie.Core.Execution;
 
 /// <summary>
-/// Runs a graph serially: execution edges decide the order, data edges only carry values. A
-/// container node hands back the branch it chose and how many times to run it, so the executor
-/// stays independent of any one action family.
+/// Runs a graph as a single token: each node decides whether the token leaves through its normal
+/// execution edge or, when it fails, through its error edge. The runner still carries out the
+/// action; this type owns only the walk, the data values and the failure record.
 /// </summary>
 public sealed class GraphExecutor
 {
@@ -21,15 +21,7 @@ public sealed class GraphExecutor
         ArgumentNullException.ThrowIfNull(graph);
         ArgumentNullException.ThrowIfNull(runner);
 
-        var nodes = new Dictionary<string, ExecutableGraphNode>(StringComparer.Ordinal);
-        foreach (var node in graph.Nodes)
-        {
-            if (!nodes.TryAdd(node.Step.Id, node))
-            {
-                throw new InvalidOperationException($"duplicate node id: {node.Step.Id}");
-            }
-        }
-
+        var nodes = Index(graph);
         if (string.IsNullOrWhiteSpace(graph.EntryId))
         {
             throw new InvalidOperationException("graph has no entry");
@@ -40,45 +32,153 @@ public sealed class GraphExecutor
             throw new InvalidOperationException($"entry node is missing: {graph.EntryId}");
         }
 
-        var order = Order(graph, nodes);
-        var outputs = new Dictionary<(string Node, string Port), object?>();
-        var executed = new List<string>();
+        return await WalkAsync(graph, nodes, runner, prefix: string.Empty, cancellationToken)
+            .ConfigureAwait(false);
+    }
 
-        foreach (var id in order)
+    /// <summary>
+    /// Walks one graph from its entry. A child list is walked by the same method, with the
+    /// container's node id as the prefix; its own outputs stay inside that child.
+    /// </summary>
+    private static async Task<GraphRunResult> WalkAsync(
+        ExecutableGraph graph,
+        IReadOnlyDictionary<string, ExecutableGraphNode> nodes,
+        GraphNodeRunner runner,
+        string prefix,
+        CancellationToken cancellationToken)
+    {
+        var executed = new List<string>();
+        var failures = new List<GraphNodeFailure>();
+        var outputs = new Dictionary<(string Node, string Port), object?>();
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        ErrorContext? errorContext = null;
+        string? errorTarget = null;
+        string? current = graph.EntryId;
+
+        while (current is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var node = nodes[id];
-            var inputs = Inputs(id, graph, outputs);
-            var result = await runner(node.Step, inputs, cancellationToken);
-            foreach (var (key, value) in result.Outputs)
+            if (!visited.Add(current))
             {
-                outputs[(id, GraphPorts.ResultPrefix + key)] = value;
+                throw new InvalidOperationException($"graph has a cycle at {current}");
             }
 
-            executed.Add(id);
+            if (!nodes.TryGetValue(current, out var node))
+            {
+                throw new InvalidOperationException($"edge target is missing: {current}");
+            }
+
+            // An error handler may itself sit on a normal incoming edge; the join that follows it
+            // is where the error context stops travelling.
+            if (errorContext is not null
+                && !string.Equals(current, errorTarget, StringComparison.Ordinal)
+                && HasNormalIncoming(graph, current))
+            {
+                errorContext = null;
+            }
+
+            var inputs = Inputs(graph, current, outputs, errorContext);
+            var result = await runner(node.Step, inputs, cancellationToken).ConfigureAwait(false);
+
+            foreach (var (key, value) in result.Outputs)
+            {
+                outputs[(current, GraphPorts.ResultPrefix + key)] = value;
+            }
+
+            executed.Add(prefix + current);
+
+            if (result.Failed)
+            {
+                var failure = new GraphNodeFailure(
+                    prefix + current,
+                    FailureKey(result),
+                    result.FailureDetail,
+                    Attempts(result),
+                    Handled: false);
+                var errorEdge = Outgoing(graph, current, GraphPorts.Error);
+                if (errorEdge is not null)
+                {
+                    failures.Add(failure with { Handled = true });
+                    errorContext = new ErrorContext(
+                        failure.Key,
+                        failure.Detail,
+                        failure.NodeId,
+                        failure.Attempts);
+                    errorTarget = errorEdge.ToNode;
+                    current = errorEdge.ToNode;
+                    continue;
+                }
+
+                // No error edge: the node's own rule decides. An ask has nobody to ask in the
+                // engine, so it ends the run the way SilentRunHost does.
+                if (node.Step.Meta.OnError is StepErrorAction.Continue or StepErrorAction.NextIteration)
+                {
+                    failures.Add(failure with { Handled = true });
+                    current = Next(graph, current);
+                    continue;
+                }
+
+                failures.Add(failure);
+                return new GraphRunResult { ExecutedNodeIds = executed, Failures = failures };
+            }
 
             if (!string.IsNullOrEmpty(result.Branch) && node.Lists.TryGetValue(result.Branch, out var child))
             {
                 for (var repeat = 0; repeat < result.Repeat; repeat++)
                 {
-                    var childRun = await RunAsync(child, runner, cancellationToken);
-                    executed.AddRange(childRun.ExecutedNodeIds.Select(childId => id + "/" + childId));
+                    var childResult = await WalkAsync(
+                        child,
+                        Index(child),
+                        runner,
+                        prefix + current + "/",
+                        cancellationToken).ConfigureAwait(false);
+
+                    executed.AddRange(childResult.ExecutedNodeIds);
+                    failures.AddRange(childResult.Failures);
+                    if (childResult.Failed)
+                    {
+                        return new GraphRunResult
+                        {
+                            ExecutedNodeIds = executed,
+                            Failures = failures,
+                        };
+                    }
                 }
+            }
+
+            current = Next(graph, current);
+        }
+
+        return new GraphRunResult { ExecutedNodeIds = executed, Failures = failures };
+    }
+
+    /// <summary>The node table, with the duplicate-id guard the old scheduler had.</summary>
+    private static Dictionary<string, ExecutableGraphNode> Index(ExecutableGraph graph)
+    {
+        var nodes = new Dictionary<string, ExecutableGraphNode>(StringComparer.Ordinal);
+        foreach (var node in graph.Nodes)
+        {
+            if (!nodes.TryAdd(node.Step.Id, node))
+            {
+                throw new InvalidOperationException($"duplicate node id: {node.Step.Id}");
             }
         }
 
-        return new GraphRunResult { ExecutedNodeIds = executed };
+        return nodes;
     }
 
-    private static IReadOnlyDictionary<string, object?> Inputs(
-        string nodeId,
+    /// <summary>What a node receives from its data edges, plus the error context on an error path.</summary>
+    private static Dictionary<string, object?> Inputs(
         ExecutableGraph graph,
-        Dictionary<(string Node, string Port), object?> outputs)
+        string nodeId,
+        IReadOnlyDictionary<(string Node, string Port), object?> outputs,
+        ErrorContext? errorContext)
     {
         var inputs = new Dictionary<string, object?>(StringComparer.Ordinal);
         foreach (var edge in graph.Edges)
         {
-            if (edge.Kind != GraphPorts.Data || edge.ToNode != nodeId)
+            if (!string.Equals(edge.Kind, GraphPorts.Data, StringComparison.Ordinal)
+                || !string.Equals(edge.ToNode, nodeId, StringComparison.Ordinal))
             {
                 continue;
             }
@@ -90,57 +190,44 @@ public sealed class GraphExecutor
             inputs[name] = value;
         }
 
+        if (errorContext is not null)
+        {
+            inputs[GraphPorts.CaughtKey] = errorContext.Key;
+            inputs[GraphPorts.CaughtDetail] = errorContext.Detail;
+            inputs[GraphPorts.CaughtNode] = errorContext.Node;
+            inputs[GraphPorts.CaughtAttempts] = errorContext.Attempts;
+        }
+
         return inputs;
     }
 
-    private static List<string> Order(
-        ExecutableGraph graph,
-        Dictionary<string, ExecutableGraphNode> nodes)
+    /// <summary>The one outgoing edge of a kind, or null when the token stops here.</summary>
+    private static ExecutableGraphEdge? Outgoing(ExecutableGraph graph, string nodeId, string kind)
     {
-        var ids = graph.Nodes.Select(node => node.Step.Id).ToList();
-        var position = ids.Select((id, index) => (id, index))
-            .ToDictionary(pair => pair.id, pair => pair.index, StringComparer.Ordinal);
-        var incoming = ids.ToDictionary(id => id, _ => new HashSet<string>(StringComparer.Ordinal), StringComparer.Ordinal);
-        var outgoing = ids.ToDictionary(id => id, _ => new List<string>(), StringComparer.Ordinal);
-
-        foreach (var edge in graph.Edges)
+        var edges = graph.Edges.Where(edge =>
+            string.Equals(edge.Kind, kind, StringComparison.Ordinal)
+            && string.Equals(edge.FromNode, nodeId, StringComparison.Ordinal)).ToList();
+        if (edges.Count > 1)
         {
-            if (!nodes.ContainsKey(edge.FromNode) || !nodes.ContainsKey(edge.ToNode))
-            {
-                continue;
-            }
-
-            if (incoming[edge.ToNode].Add(edge.FromNode))
-            {
-                outgoing[edge.FromNode].Add(edge.ToNode);
-            }
+            throw new InvalidOperationException($"node {nodeId} has more than one {kind} edge");
         }
 
-        var ready = ids.Where(id => incoming[id].Count == 0)
-            .OrderBy(id => position[id])
-            .ToList();
-        var order = new List<string>();
-
-        while (ready.Count > 0)
-        {
-            var id = ready[0];
-            ready.RemoveAt(0);
-            order.Add(id);
-            foreach (var next in outgoing[id])
-            {
-                if (incoming[next].Remove(id) && incoming[next].Count == 0)
-                {
-                    ready.Add(next);
-                    ready.Sort((left, right) => position[left].CompareTo(position[right]));
-                }
-            }
-        }
-
-        if (order.Count != ids.Count)
-        {
-            throw new InvalidOperationException("graph has a cycle");
-        }
-
-        return order;
+        return edges.Count == 0 ? null : edges[0];
     }
+
+    private static string? Next(ExecutableGraph graph, string nodeId)
+        => Outgoing(graph, nodeId, GraphPorts.Exec)?.ToNode;
+
+    private static bool HasNormalIncoming(ExecutableGraph graph, string nodeId)
+        => graph.Edges.Any(edge =>
+            string.Equals(edge.Kind, GraphPorts.Exec, StringComparison.Ordinal)
+            && string.Equals(edge.ToNode, nodeId, StringComparison.Ordinal));
+
+    private static string FailureKey(GraphNodeResult result)
+        => string.IsNullOrEmpty(result.FailureKey) ? RunKeys.Failed : result.FailureKey;
+
+    private static int Attempts(GraphNodeResult result) => Math.Max(1, result.Attempts);
+
+    /// <summary>What an error edge hands the handler; it lives for the error branch only.</summary>
+    private sealed record ErrorContext(string Key, string Detail, string Node, int Attempts);
 }
