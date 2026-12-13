@@ -14,6 +14,7 @@ public sealed partial class MacroRunner
     private bool _graphCaught;
     private bool _graphMode;
     private string? _graphBranch;
+    private int _graphRepeat = 1;
 
     /// <summary>
     /// Runs a graph through the same runner a tree macro uses. The graph executor chooses the
@@ -82,11 +83,14 @@ public sealed partial class MacroRunner
 
                     ApplyCaught(inputs);
                     _graphBranch = null;
+                    _graphRepeat = 1;
                     var signal = await RunStep(patched, 0, cancellationToken).ConfigureAwait(false);
                     if (_graphBranch is { } branch)
                     {
+                        var repeat = _graphRepeat;
                         _graphBranch = null;
-                        return new GraphNodeResult { Branch = branch };
+                        _graphRepeat = 1;
+                        return new GraphNodeResult { Branch = branch, Repeat = repeat };
                     }
 
                     return signal switch
@@ -144,6 +148,7 @@ public sealed partial class MacroRunner
         {
             _graphMode = false;
             _graphBranch = null;
+            _graphRepeat = 1;
             ClearCaught();
             LetGoOfHeldInput();
             _run.Cleanup?.Dispose();
