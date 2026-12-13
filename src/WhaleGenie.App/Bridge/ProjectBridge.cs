@@ -71,7 +71,7 @@ public sealed partial class ProjectBridge : IBridgeHandler, IDisposable
 
     private int _pushQueued;
 
-    private BridgeServer? _server;
+    private IBridgeDispatcher? _server;
 
     internal ProjectBridge(ProjectWorkspace workspace, TriggerRuntime runtime, SystemState system,
         IFileDialogs files, ProjectFileService projectFiles, PackageTransferService transfer,
@@ -95,7 +95,7 @@ public sealed partial class ProjectBridge : IBridgeHandler, IDisposable
         _rememberProject = rememberProject ?? _settings.StoreLastProject;
     }
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         _server = server;
         server.Register("project.state", _ =>

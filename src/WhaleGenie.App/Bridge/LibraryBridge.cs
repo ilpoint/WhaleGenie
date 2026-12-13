@@ -26,9 +26,9 @@ internal sealed class LibraryBridge(ProjectWorkspace project, DialogBridge? dial
     private readonly IPublicLibraryStore _store =
         store ?? new FilePublicLibraryStore(libraryPath);
     private readonly IPackageStore _packages = packages ?? new FilePackageStore();
-    private BridgeServer? _server;
+    private IBridgeDispatcher? _server;
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         _server = server;
         server.Register("library.state", _ => Task.FromResult<object?>(State()));

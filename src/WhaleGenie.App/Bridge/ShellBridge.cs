@@ -16,9 +16,9 @@ namespace WhaleGenie.Bridge;
 internal sealed class ShellBridge(ProjectWorkspace workspace, IShellCommands shell,
     Func<IWorkbenchHost?>? workbench = null) : IBridgeHandler
 {
-    private BridgeServer? _server;
+    private IBridgeDispatcher? _server;
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         _server = server;
         server.Register("app.openRun", OpenRun);

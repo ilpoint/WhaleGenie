@@ -18,7 +18,7 @@ public sealed class DialogBridge : IBridgeHandler, IDisposable
 {
     private readonly Dictionary<int, TaskCompletionSource<bool>> _waiting = [];
 
-    private BridgeServer? _server;
+    private IBridgeDispatcher? _server;
 
     private int _nextRequestId;
 
@@ -28,7 +28,7 @@ public sealed class DialogBridge : IBridgeHandler, IDisposable
     /// </summary>
     internal TimeSpan AnswerTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         _server = server;
         server.Register("dialog.respond", Respond);

@@ -31,7 +31,7 @@ internal sealed partial class GraphSessionBridge(
     IEditorSettings? settings = null,
     IPublicLibraryStore? publicLibrary = null) : IBridgeHandler
 {
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         server.Register("graph.snapshot", _ => Task.FromResult<object?>(Snapshot()));
         server.Register("graph.triggers", _ => Task.FromResult<object?>(Triggers()));

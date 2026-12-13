@@ -15,7 +15,7 @@ public sealed class SystemBridge : IBridgeHandler, IDisposable
 {
     private readonly SystemState _system;
     private readonly AppSettings _settings;
-    private BridgeServer? _server;
+    private IBridgeDispatcher? _server;
 
     public SystemBridge(SystemState system, AppSettings settings)
     {
@@ -23,7 +23,7 @@ public sealed class SystemBridge : IBridgeHandler, IDisposable
         _settings = settings;
     }
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         _server = server;
         server.Register("system.state", _ => Task.FromResult<object?>(State()));

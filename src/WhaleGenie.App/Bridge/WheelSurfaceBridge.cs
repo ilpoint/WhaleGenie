@@ -12,14 +12,14 @@ namespace WhaleGenie.Bridge;
 /// </summary>
 internal sealed class WheelSurfaceBridge(WheelSurface wheel) : IBridgeHandler
 {
-    private BridgeServer? _server;
+    private IBridgeDispatcher? _server;
     private double _centerX = -1;
     private double _centerY = -1;
 
     /// <summary>The page has painted the frame it was last sent and can be revealed.</summary>
     internal event Action? Ready;
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         _server = server;
         server.Register("surface.wheel.state", _ => Task.FromResult<object?>(State()));

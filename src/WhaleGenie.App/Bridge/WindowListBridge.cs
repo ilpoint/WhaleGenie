@@ -24,7 +24,7 @@ internal sealed class WindowListBridge : IBridgeHandler
         _picks = picks;
     }
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         server.Register("window.list", _ => Task.FromResult<object?>(List()));
         server.Register("window.pick", _ => Pick());

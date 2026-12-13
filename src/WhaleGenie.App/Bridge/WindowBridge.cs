@@ -12,7 +12,7 @@ namespace WhaleGenie.Bridge;
 public sealed class WindowBridge(Func<IWindowCommands?> window,
     Func<IWindowCommands?>? workbench = null) : IBridgeHandler
 {
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         server.Register("window.minimize", _ => Act(window, static target => target.Minimize()));
         server.Register("window.maximize", _ => Act(window, static target => target.ToggleMaximize()));

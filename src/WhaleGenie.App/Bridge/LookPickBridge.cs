@@ -24,7 +24,7 @@ internal sealed class LookPickBridge : IBridgeHandler, IEditorLookHost, IDisposa
 
     private readonly Dictionary<int, TaskCompletionSource<EditorLookResult>> _waiting = [];
 
-    private BridgeServer? _server;
+    private IBridgeDispatcher? _server;
 
     private int _nextRequestId;
 
@@ -36,7 +36,7 @@ internal sealed class LookPickBridge : IBridgeHandler, IEditorLookHost, IDisposa
 
     internal TimeSpan AnswerTimeout { get; set; } = TimeSpan.FromMinutes(5);
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         _server = server;
         server.Register("lookpick.confirm", Confirm);

@@ -18,7 +18,7 @@ internal sealed partial class RunBridge : IBridgeHandler, IDisposable
     private readonly ProjectWorkspace _workspace;
     private readonly RunSession _session;
     private readonly IFileDialogs? _files;
-    private BridgeServer? _server;
+    private IBridgeDispatcher? _server;
 
     private static readonly JsonSerializerOptions ValueOptions = new()
     {
@@ -34,7 +34,7 @@ internal sealed partial class RunBridge : IBridgeHandler, IDisposable
         Watch();
     }
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         _server = server;
         server.Register("run.state", _ => Task.FromResult<object?>(Snapshot()));

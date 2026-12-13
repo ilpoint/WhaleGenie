@@ -44,7 +44,7 @@ internal sealed partial class GraphNodeFormBridge(
 
     private ActionFormBridgeSession? _session;
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         server.Register("editor.actionOpen", ActionOpen);
         server.Register("editor.action", ActionCommand);

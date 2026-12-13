@@ -33,9 +33,9 @@ public sealed class McpBridge(Func<IClipboardDevice> clipboard, AppSettings? set
     /// <summary>The block's shape, made once rather than every time the text is read.</summary>
     private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
-    private BridgeServer? _server;
+    private IBridgeDispatcher? _server;
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         _server = server;
         server.Register("mcp.state", _ =>

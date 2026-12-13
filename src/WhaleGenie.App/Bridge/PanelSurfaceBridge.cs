@@ -7,12 +7,12 @@ namespace WhaleGenie.Bridge;
 /// <summary>One interface panel's frame; the page asks again when its group or members change.</summary>
 internal sealed class PanelSurfaceBridge(PanelSurface panel) : IBridgeHandler
 {
-    private BridgeServer? _server;
+    private IBridgeDispatcher? _server;
 
     /// <summary>The projection itself, for callers that need a frame before a page asks.</summary>
     internal PanelSurface Surface => panel;
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         _server = server;
         server.Register("surface.panel.drag", parameters =>
