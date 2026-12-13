@@ -28,7 +28,9 @@ bridge.connect({
       return null as T;
     }
 
-    return { open: true, canConfirm, page: 'base', actionKey: 'control.delay', rows: [], advancedRows: [], returns: [], callArguments: [], meta: {} } as unknown as T;
+    return { open: true, canConfirm, page: 'base', actionKey: 'control.delay',
+      rows: [{ cells: [{ name: 'note', columns: [{ name: 'Text' }], rows: [{ cells: [''] }] }] }],
+      advancedRows: [], returns: [], callArguments: [], meta: {} } as unknown as T;
   },
   on: () => () => {},
 } as unknown as BridgeApi);
@@ -127,6 +129,7 @@ describe('the node form and where the values come from', () => {
       calls: {},
       meta: {},
       global: {},
+      rows: {},
     });
     expect(popup.get().fieldDraft).toEqual({});
   });
@@ -147,6 +150,7 @@ describe('the node form and where the values come from', () => {
       calls: {},
       meta: {},
       global: {},
+      rows: {},
     });
     expect(popup.get().returnDraft).toEqual({});
   });
@@ -168,6 +172,7 @@ describe('the node form and where the values come from', () => {
       calls: { target: { given: true, value: 'n1' } },
       meta: {},
       global: {},
+      rows: {},
     });
   });
 
@@ -186,6 +191,7 @@ describe('the node form and where the values come from', () => {
       calls: {},
       meta: { comment: { value: 'hello', unit: '' } },
       global: {},
+      rows: {},
     });
   });
 
@@ -205,6 +211,27 @@ describe('the node form and where the values come from', () => {
       calls: {},
       meta: {},
       global: { name: 'count', type: 'Number' },
+      rows: {},
+    });
+  });
+
+  it('holds a generic row cell in the page and sends it with the confirmation', async () => {
+    await open();
+
+    expect(popup.get().actionForm).not.toBeNull();
+    expect(await popup.action.patchActionRow('note', 0, 'Text', 'hello')).toBe(true);
+    expect(popup.get().rowDraft).toEqual({ note: { 0: { Text: 'hello' } } });
+
+    await popup.action.confirmAction();
+
+    expect(calls.find((call) => call.method === 'editor.actionConfirm')?.params).toEqual({
+      fields: {},
+      returns: {},
+      windows: {},
+      calls: {},
+      meta: {},
+      global: {},
+      rows: { note: { 0: { Text: 'hello' } } },
     });
   });
 

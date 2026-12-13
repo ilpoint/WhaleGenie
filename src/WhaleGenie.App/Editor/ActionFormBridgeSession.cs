@@ -138,6 +138,11 @@ internal sealed class ActionFormBridgeDraft(HeadlessActionSession form)
         form.PatchGlobal(field, value, null);
     }
 
+    public void ApplyRow(string name, int index, string column, string value)
+    {
+        form.PatchRow(name, index, column, value, null);
+    }
+
     public EditorActionFormSnapshot MarkProvided(IReadOnlySet<string> names)
     {
         foreach (var parameter in form.Form.Parameters.Where(parameter => names.Contains(parameter.Definition.Name)))

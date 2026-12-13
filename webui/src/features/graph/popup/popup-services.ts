@@ -100,8 +100,9 @@ export class PopupActionService {
       const calls = this.core.state.callDraft;
       const meta = this.core.state.metaDraft;
       const global = this.core.state.globalDraft;
+      const rows = this.core.state.rowDraft;
       const answer = await this.core.request<Omit<GraphNodeFormResult, 'cut' | 'pins'>>(
-        'editor.actionConfirm', { fields, returns, windows, calls, meta, global });
+        'editor.actionConfirm', { fields, returns, windows, calls, meta, global, rows });
       if (!isAnswer(answer)) {
         return this.fail(new Error('editor.actionConfirm answered nothing'));
       }
@@ -165,6 +166,11 @@ export class PopupActionService {
   }
 
   patchActionRow(name: string, index: number, column: string, value: string): Promise<boolean> {
+    if (this.core.canEditRow(name)) {
+      this.core.setRow(name, index, column, value);
+      return Promise.resolve(true);
+    }
+
     return this.core.actionEdit({ kind: 'rowCell', name, index, column, value });
   }
 
@@ -325,12 +331,23 @@ export class PopupActionService {
       }
     }
 
+    for (const [name, rows] of Object.entries(this.core.state.rowDraft)) {
+      for (const [index, columns] of Object.entries(rows)) {
+        for (const [column, value] of Object.entries(columns)) {
+          if (!await this.core.actionEdit({ kind: 'rowCell', name, index: Number(index), column, value })) {
+            return false;
+          }
+        }
+      }
+    }
+
     this.core.state.fieldDraft = {};
     this.core.state.returnDraft = {};
     this.core.state.windowDraft = {};
     this.core.state.callDraft = {};
     this.core.state.metaDraft = {};
     this.core.state.globalDraft = {};
+    this.core.state.rowDraft = {};
     this.core.notify();
     return true;
   }

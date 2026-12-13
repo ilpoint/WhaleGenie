@@ -40,6 +40,8 @@ export interface PopupState {
   metaDraft: Record<string, { value: string; unit: string }>;
   /** Global declaration fields the page holds until the draft is confirmed. */
   globalDraft: Record<string, string>;
+  /** Generic row cells the page holds until the draft is confirmed. */
+  rowDraft: Record<string, Record<number, Record<string, string>>>;
 }
 
 /** A method the host has not registered yet answers nothing; that is a failed command, not a crash. */
@@ -89,10 +91,12 @@ function withFieldDraft(form: EditorActionForm,
   windows: Record<string, { choice?: string; value?: string; rule?: string }>,
   calls: Record<string, { given?: boolean; value?: string }>,
   meta: Record<string, { value: string; unit: string }>,
-  global: Record<string, string>): EditorActionForm {
+  global: Record<string, string>,
+  rows: Record<string, Record<number, Record<string, string>>>): EditorActionForm {
   if (Object.keys(draft).length === 0 && Object.keys(returns).length === 0
       && Object.keys(windows).length === 0 && Object.keys(calls).length === 0
-      && Object.keys(meta).length === 0 && Object.keys(global).length === 0) {
+      && Object.keys(meta).length === 0 && Object.keys(global).length === 0
+      && Object.keys(rows).length === 0) {
     return form;
   }
 
@@ -119,6 +123,23 @@ function withFieldDraft(form: EditorActionForm,
 
     if (window?.rule !== undefined) {
       cell.windowRuleSummary = window.rule;
+    }
+
+    const rowValues = rows[cell.name];
+    if (rowValues && cell.columns.length > 0) {
+      for (const [index, values] of Object.entries(rowValues)) {
+        const row = cell.rows[Number(index)];
+        if (!row) {
+          continue;
+        }
+
+        for (const [column, value] of Object.entries(values)) {
+          const columnIndex = cell.columns.findIndex((candidate) => candidate.name === column);
+          if (columnIndex >= 0) {
+            row.cells[columnIndex] = value;
+          }
+        }
+      }
     }
   };
   const paint = (rows: EditorActionForm['rows']): void => {
@@ -210,6 +231,7 @@ export class PopupCore {
     callDraft: {},
     metaDraft: {},
     globalDraft: {},
+    rowDraft: {},
   };
 
   private readonly listeners = new Set<() => void>();
@@ -240,6 +262,7 @@ export class PopupCore {
     this.state.callDraft = {};
     this.state.metaDraft = {};
     this.state.globalDraft = {};
+    this.state.rowDraft = {};
   }
 
   /** Holds one simple field in the page until confirm; the host sees it in the confirm batch. */
@@ -251,7 +274,38 @@ export class PopupCore {
     if (this.state.actionForm) {
       this.state.actionForm = withFieldDraft(
         this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
-        this.state.windowDraft, this.state.callDraft, this.state.metaDraft, this.state.globalDraft);
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft,
+        this.state.globalDraft, this.state.rowDraft);
+    }
+
+    this.notify();
+  }
+
+  /** Whether the field is a generic table whose cells the page can hold. */
+  canEditRow(name: string): boolean {
+    const form = this.state.actionForm;
+    if (!form) {
+      return false;
+    }
+
+    return [...form.rows, ...form.advancedRows]
+      .some((row) => row.cells.some((cell) => cell.name === name && cell.columns.length > 0));
+  }
+
+  /** Holds one generic-row cell in the page until confirm. */
+  setRow(name: string, index: number, column: string, value: string): void {
+    this.state.rowDraft = {
+      ...this.state.rowDraft,
+      [name]: {
+        ...this.state.rowDraft[name],
+        [index]: { ...this.state.rowDraft[name]?.[index], [column]: value },
+      },
+    };
+    if (this.state.actionForm) {
+      this.state.actionForm = withFieldDraft(
+        this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft,
+        this.state.globalDraft, this.state.rowDraft);
     }
 
     this.notify();
@@ -263,7 +317,8 @@ export class PopupCore {
     if (this.state.actionForm) {
       this.state.actionForm = withFieldDraft(
         this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
-        this.state.windowDraft, this.state.callDraft, this.state.metaDraft, this.state.globalDraft);
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft,
+        this.state.globalDraft, this.state.rowDraft);
     }
 
     this.notify();
@@ -278,7 +333,8 @@ export class PopupCore {
     if (this.state.actionForm) {
       this.state.actionForm = withFieldDraft(
         this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
-        this.state.windowDraft, this.state.callDraft, this.state.metaDraft, this.state.globalDraft);
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft,
+        this.state.globalDraft, this.state.rowDraft);
     }
 
     this.notify();
@@ -293,7 +349,8 @@ export class PopupCore {
     if (this.state.actionForm) {
       this.state.actionForm = withFieldDraft(
         this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
-        this.state.windowDraft, this.state.callDraft, this.state.metaDraft, this.state.globalDraft);
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft,
+        this.state.globalDraft, this.state.rowDraft);
     }
 
     this.notify();
@@ -308,7 +365,8 @@ export class PopupCore {
     if (this.state.actionForm) {
       this.state.actionForm = withFieldDraft(
         this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
-        this.state.windowDraft, this.state.callDraft, this.state.metaDraft, this.state.globalDraft);
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft,
+        this.state.globalDraft, this.state.rowDraft);
     }
 
     this.notify();
@@ -323,7 +381,8 @@ export class PopupCore {
     if (this.state.actionForm) {
       this.state.actionForm = withFieldDraft(
         this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
-        this.state.windowDraft, this.state.callDraft, this.state.metaDraft, this.state.globalDraft);
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft,
+        this.state.globalDraft, this.state.rowDraft);
     }
 
     this.notify();
@@ -341,6 +400,7 @@ export class PopupCore {
     this.state.callDraft = {};
     this.state.metaDraft = {};
     this.state.globalDraft = {};
+    this.state.rowDraft = {};
   }
 
   /** Appends one bridge request to the queue and returns its answer. */
@@ -412,7 +472,8 @@ export class PopupCore {
     }
 
     const shown = withFieldDraft(form, this.state.fieldDraft, this.state.returnDraft,
-      this.state.windowDraft, this.state.callDraft, this.state.metaDraft, this.state.globalDraft);
+      this.state.windowDraft, this.state.callDraft, this.state.metaDraft,
+      this.state.globalDraft, this.state.rowDraft);
     this.state.actionForm = shown.open ? shown : null;
     this.state.actionPage = shown.page;
     this.state.actionError = '';
