@@ -37,6 +37,9 @@ public static class GraphProblemCode
     public const string HiddenAction = nameof(HiddenAction);
     public const string EdgeEndpointMissing = nameof(EdgeEndpointMissing);
     public const string ExecPort = nameof(ExecPort);
+    public const string ErrorPort = nameof(ErrorPort);
+    public const string ExecOutMultiple = nameof(ExecOutMultiple);
+    public const string ErrorEdgeMultiple = nameof(ErrorEdgeMultiple);
     public const string DataPort = nameof(DataPort);
     public const string DataSourceOrder = nameof(DataSourceOrder);
     public const string DataSourceUnnamed = nameof(DataSourceUnnamed);
@@ -95,6 +98,8 @@ public static class GraphValidator
 
         var edgeIds = new HashSet<string>(StringComparer.Ordinal);
         var fedParameters = new HashSet<string>(StringComparer.Ordinal);
+        var execSources = new HashSet<string>(StringComparer.Ordinal);
+        var errorSources = new HashSet<string>(StringComparer.Ordinal);
         foreach (var edge in graph.Edges)
         {
             if (!edgeIds.Add(edge.Id))
@@ -119,11 +124,33 @@ public static class GraphValidator
                 });
             }
 
+            // The run has one token: a second normal edge or a second error edge would leave the
+            // token with a choice the engine cannot make.
+            if (edge.Kind == GraphFields.Exec && !execSources.Add(edge.From.Node))
+            {
+                problems.Add(new GraphProblem
+                {
+                    Code = GraphProblemCode.ExecOutMultiple,
+                    EdgeId = edge.Id,
+                    Detail = edge.From.Node,
+                });
+            }
+
+            if (edge.Kind == GraphFields.Error && !errorSources.Add(edge.From.Node))
+            {
+                problems.Add(new GraphProblem
+                {
+                    Code = GraphProblemCode.ErrorEdgeMultiple,
+                    EdgeId = edge.Id,
+                    Detail = edge.From.Node,
+                });
+            }
+
             CheckEdge(edge, byId, graph, problems);
         }
 
         var hasIncoming = graph.Edges
-            .Where(edge => edge.Kind == GraphFields.Exec)
+            .Where(edge => edge.Kind is GraphFields.Exec or GraphFields.Error)
             .Select(edge => edge.To.Node)
             .ToHashSet(StringComparer.Ordinal);
 
@@ -309,6 +336,18 @@ public static class GraphValidator
                 }
 
                 break;
+            case GraphFields.Error:
+                if (edge.From.Port != GraphFields.ErrorOut || edge.To.Port != GraphFields.ExecIn)
+                {
+                    problems.Add(new GraphProblem
+                    {
+                        Code = GraphProblemCode.ErrorPort,
+                        EdgeId = edge.Id,
+                        Detail = edge.From.Port + " -> " + edge.To.Port,
+                    });
+                }
+
+                break;
             case GraphFields.Data:
                 CheckDataEdge(edge, byId, graph, problems);
                 break;
@@ -407,7 +446,8 @@ public static class GraphValidator
             var current = queue.Dequeue();
             foreach (var edge in graph.Edges)
             {
-                if (edge.Kind != GraphFields.Exec || edge.From.Node != current || !seen.Add(edge.To.Node))
+                if (edge.Kind is not (GraphFields.Exec or GraphFields.Error)
+                    || edge.From.Node != current || !seen.Add(edge.To.Node))
                 {
                     continue;
                 }
@@ -464,8 +504,9 @@ public static class GraphValidator
             id => id,
             _ => new List<string>(),
             StringComparer.Ordinal);
-        // Only execution edges order the run, so only they can make an order impossible.
-        foreach (var edge in graph.Edges.Where(edge => edge.Kind == GraphFields.Exec))
+        // Normal and error edges both move the one token, so either kind can make an order
+        // impossible.
+        foreach (var edge in graph.Edges.Where(edge => edge.Kind is GraphFields.Exec or GraphFields.Error))
         {
             if (adjacency.TryGetValue(edge.From.Node, out var targets)
                 && byId.ContainsKey(edge.To.Node))

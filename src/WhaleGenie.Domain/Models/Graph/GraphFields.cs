@@ -62,7 +62,13 @@ public static class GraphFields
 
     public const string Data = "data";
 
+    /// <summary>The control edge a failed node takes instead of its normal execution edge.</summary>
+    public const string Error = "error";
+
     public const string ExecIn = "exec-in";
 
     public const string ExecOut = "exec-out";
+
+    /// <summary>The source port of an error edge.</summary>
+    public const string ErrorOut = "error-out";
 }

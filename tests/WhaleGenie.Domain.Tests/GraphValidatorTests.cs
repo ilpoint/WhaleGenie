@@ -253,6 +253,75 @@ public class GraphValidatorTests
         Assert.DoesNotContain(GraphProblemCode.HiddenAction, Codes(graph));
     }
 
+    [Fact]
+    public void An_error_edge_routes_a_failure_to_a_handler()
+    {
+        var graph = Graph("a");
+        graph.Nodes.Add(Sequence("a"));
+        graph.Nodes.Add(Sequence("b"));
+        graph.Nodes.Add(Sequence("handler"));
+        graph.Edges.Add(Exec("e1", "a", "b"));
+        graph.Edges.Add(Error("err", "a", "handler"));
+        graph.Edges.Add(Exec("e2", "handler", "b"));
+
+        Assert.Empty(GraphValidator.Validate(graph));
+    }
+
+    [Fact]
+    public void An_error_edge_with_a_normal_port_is_reported()
+    {
+        var graph = Graph("a");
+        graph.Nodes.Add(Sequence("a"));
+        graph.Nodes.Add(Sequence("handler"));
+        graph.Edges.Add(new GraphEdge
+        {
+            Id = "err",
+            Kind = GraphFields.Error,
+            From = new GraphPortRef { Node = "a", Port = GraphFields.ExecOut },
+            To = new GraphPortRef { Node = "handler", Port = GraphFields.ExecIn },
+        });
+
+        Assert.Contains(GraphProblemCode.ErrorPort, Codes(graph));
+    }
+
+    [Fact]
+    public void A_second_error_edge_from_one_node_is_reported()
+    {
+        var graph = Graph("a");
+        graph.Nodes.Add(Sequence("a"));
+        graph.Nodes.Add(Sequence("one"));
+        graph.Nodes.Add(Sequence("two"));
+        graph.Edges.Add(Error("e1", "a", "one"));
+        graph.Edges.Add(Error("e2", "a", "two"));
+
+        Assert.Contains(GraphProblemCode.ErrorEdgeMultiple, Codes(graph));
+    }
+
+    [Fact]
+    public void A_second_normal_execution_edge_from_one_node_is_reported()
+    {
+        var graph = Graph("a");
+        graph.Nodes.Add(Sequence("a"));
+        graph.Nodes.Add(Sequence("b"));
+        graph.Nodes.Add(Sequence("c"));
+        graph.Edges.Add(Exec("e1", "a", "b"));
+        graph.Edges.Add(Exec("e2", "a", "c"));
+
+        Assert.Contains(GraphProblemCode.ExecOutMultiple, Codes(graph));
+    }
+
+    [Fact]
+    public void A_cycle_through_an_error_edge_is_reported()
+    {
+        var graph = Graph("a");
+        graph.Nodes.Add(Sequence("a"));
+        graph.Nodes.Add(Sequence("b"));
+        graph.Edges.Add(Exec("e1", "a", "b"));
+        graph.Edges.Add(Error("err", "b", "a"));
+
+        Assert.Contains(GraphProblemCode.Cycle, Codes(graph));
+    }
+
     private static MacroGraph Graph(string entry) => new() { Entry = entry };
 
     private static GraphNode Sequence(string id)
@@ -566,6 +635,15 @@ public class GraphValidatorTests
 
         return node;
     }
+
+    private static GraphEdge Error(string id, string from, string to)
+        => new()
+        {
+            Id = id,
+            Kind = GraphFields.Error,
+            From = new GraphPortRef { Node = from, Port = GraphFields.ErrorOut },
+            To = new GraphPortRef { Node = to, Port = GraphFields.ExecIn },
+        };
 
     private static GraphEdge Data(string id, string from, string fromPort, string to, string toPort)
         => new()
