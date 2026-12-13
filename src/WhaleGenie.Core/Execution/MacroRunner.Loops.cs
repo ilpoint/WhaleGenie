@@ -300,6 +300,12 @@ public sealed partial class MacroRunner
     {
         StepChecks.RequireCondition(step, "condition");
         var matched = Check(step, "condition", token);
+        if (_graphMode)
+        {
+            _graphBranch = matched ? "then" : "else";
+            return Signal.Normal;
+        }
+
         return await RunSteps(step.Children(matched ? "then" : "else"), depth + 1, token);
     }
 }

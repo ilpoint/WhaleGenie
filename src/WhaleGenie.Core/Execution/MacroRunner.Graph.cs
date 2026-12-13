@@ -12,6 +12,8 @@ namespace WhaleGenie.Core.Execution;
 public sealed partial class MacroRunner
 {
     private bool _graphCaught;
+    private bool _graphMode;
+    private string? _graphBranch;
 
     /// <summary>
     /// Runs a graph through the same runner a tree macro uses. The graph executor chooses the
@@ -47,6 +49,8 @@ public sealed partial class MacroRunner
         _run.Begin(token, steps, InitialCallDepth);
         _here.Failure = null;
         _graphCaught = false;
+        _graphMode = true;
+        _graphBranch = null;
         Variables.Local.ResetDeclarations();
         Variables.Local.Capacity = ValueActions.LocalNameLimit;
         using var limit = InputRate is { } rate ? InputLimit.Scope(rate) : null;
@@ -62,10 +66,7 @@ public sealed partial class MacroRunner
             Log(LogLevel.Info, 0, string.Empty, LogKeys.Speed, DelayScale);
         }
 
-        var errorSources = graph.Edges
-            .Where(edge => edge.Kind == GraphPorts.Error)
-            .Select(edge => edge.FromNode)
-            .ToHashSet(StringComparer.Ordinal);
+        var errorSources = ErrorSources(graph);
 
         try
         {
@@ -80,7 +81,14 @@ public sealed partial class MacroRunner
                     }
 
                     ApplyCaught(inputs);
+                    _graphBranch = null;
                     var signal = await RunStep(patched, 0, cancellationToken).ConfigureAwait(false);
+                    if (_graphBranch is { } branch)
+                    {
+                        _graphBranch = null;
+                        return new GraphNodeResult { Branch = branch };
+                    }
+
                     return signal switch
                     {
                         Signal.Failed => new GraphNodeResult
@@ -134,11 +142,36 @@ public sealed partial class MacroRunner
         }
         finally
         {
+            _graphMode = false;
+            _graphBranch = null;
             ClearCaught();
             LetGoOfHeldInput();
             _run.Cleanup?.Dispose();
             _run.Cleanup = null;
         }
+    }
+
+    private static HashSet<string> ErrorSources(ExecutableGraph graph)
+    {
+        var sources = new HashSet<string>(StringComparer.Ordinal);
+        void Collect(ExecutableGraph current)
+        {
+            foreach (var edge in current.Edges.Where(edge => edge.Kind == GraphPorts.Error))
+            {
+                sources.Add(edge.FromNode);
+            }
+
+            foreach (var node in current.Nodes)
+            {
+                foreach (var child in node.Lists.Values)
+                {
+                    Collect(child);
+                }
+            }
+        }
+
+        Collect(graph);
+        return sources;
     }
 
     private void ApplyCaught(IReadOnlyDictionary<string, object?> inputs)
