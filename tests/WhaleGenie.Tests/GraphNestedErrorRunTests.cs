@@ -105,6 +105,26 @@ public class GraphNestedErrorRunTests
     }
 
     [Fact]
+    public async Task A_failure_inside_a_try_body_runs_the_catch_graph()
+    {
+        var body = new MacroGraph { Entry = "fail" };
+        body.Nodes.Add(new GraphNode { Id = "fail", Type = "control.fail", Parameters = new JsonObject { ["reason"] = "boom" } });
+        var caught = new MacroGraph { Entry = "caught" };
+        caught.Nodes.Add(new GraphNode { Id = "caught", Type = "control.note", Parameters = new JsonObject { ["note"] = "caught" } });
+
+        var graph = new MacroGraph { Entry = "try" };
+        var tryNode = new GraphNode { Id = "try", Type = "control.try" };
+        tryNode.Lists["body"] = body;
+        tryNode.Lists["catch"] = caught;
+        graph.Nodes.Add(tryNode);
+
+        var outcome = await new MacroGraphRunner().RunAsync(graph, new MacroRunner(MacroVariables.Seed()));
+
+        Assert.True(outcome.Run.Succeeded, outcome.Run.Key + " " + outcome.Run.Detail);
+        Assert.Equal(["try", "try/fail", "try/caught"], outcome.Graph.ExecutedNodeIds);
+    }
+
+    [Fact]
     public async Task A_failure_inside_a_child_list_takes_its_error_edge()
     {
         var child = new MacroGraph { Entry = "fail" };
