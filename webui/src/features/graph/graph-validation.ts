@@ -1,56 +1,22 @@
 import { ACTION_SEMANTICS, type GeneratedActionSemantics, type GeneratedParameterSemantics } from './action-semantics.generated.js';
 import { appliesTo } from './graph-applicability.js';
-import type { GraphDocument, GraphEdge, GraphNode, GraphPathStep } from './graph-model.js';
-import { takesAReturn, typesFit } from './graph-pins.js';
+import type { GraphDocument, GraphNode, GraphPathStep } from './graph-model.js';
+import { takesAReturn } from './graph-pins.js';
+import { checkEdges, hasCycle, namesResult, runsBefore } from './graph-validation-edges.js';
+import {
+  GraphProblemCode,
+  problem,
+  where,
+  type GraphProblem,
+  type GraphProblemCodeValue,
+} from './graph-validation-types.js';
 
-/**
- * The browser-side counterpart of GraphValidator: same rules, same names. It is a UX gate; the
- * C# validator remains the authority before a save or a run.
- */
-
-export const GraphProblemCode = {
-  EntryMissing: 'EntryMissing',
-  EntryNotInGraph: 'EntryNotInGraph',
-  EntryHasIncoming: 'EntryHasIncoming',
-  DuplicateNodeId: 'DuplicateNodeId',
-  DuplicateEdgeId: 'DuplicateEdgeId',
-  UnknownAction: 'UnknownAction',
-  MissingParameter: 'MissingParameter',
-  UnknownChildList: 'UnknownChildList',
-  ChildActionNotAllowed: 'ChildActionNotAllowed',
-  HiddenAction: 'HiddenAction',
-  EdgeEndpointMissing: 'EdgeEndpointMissing',
-  ExecPort: 'ExecPort',
-  DataPort: 'DataPort',
-  UnknownEdgeKind: 'UnknownEdgeKind',
-  NoIncomingExec: 'NoIncomingExec',
-  Cycle: 'Cycle',
-  BadOption: 'BadOption',
-  BadNumber: 'BadNumber',
-  DataSourceOrder: 'DataSourceOrder',
-  DataSourceUnnamed: 'DataSourceUnnamed',
-  DataTypeMismatch: 'DataTypeMismatch',
-  DataPortMultiple: 'DataPortMultiple',
-  PinNotLinkable: 'PinNotLinkable',
-} as const;
-
-export type GraphProblemCodeValue = typeof GraphProblemCode[keyof typeof GraphProblemCode];
-
-export interface GraphProblem {
-  code: GraphProblemCodeValue;
-  nodeId: string;
-  edgeId: string;
-  detail: string;
-  /** The child lists to walk into before the node or edge is on the canvas; empty at the top level. */
-  path: GraphPathStep[];
-}
+export { GraphProblemCode, type GraphProblem, type GraphProblemCodeValue, namesResult, runsBefore };
 
 const EXEC = 'exec';
 const DATA = 'data';
-const EXEC_IN = 'exec-in';
-const EXEC_OUT = 'exec-out';
+const ERROR = 'error';
 const PARAM = 'param:';
-const RESULT = 'result:';
 const SEQUENCE = 'control.sequence';
 
 /** The range a number field gets from its unit when the catalogue gives no narrower one. */
@@ -81,15 +47,6 @@ export function validateGraph(graph: GraphDocument): GraphProblem[] {
   return problems;
 }
 
-function problem(code: GraphProblemCodeValue, values: Partial<GraphProblem> = {}): GraphProblem {
-  return { code, nodeId: '', edgeId: '', detail: '', path: [], ...values };
-}
-
-/** Where a graph sits, as the words a problem carries: `graph/n1/then`. */
-function where(path: readonly GraphPathStep[]): string {
-  return ['graph', ...path.flatMap((step) => [step.nodeId, step.list])].join('/');
-}
-
 function walk(
   graph: GraphDocument,
   path: GraphPathStep[],
@@ -113,33 +70,10 @@ function walk(
     }));
   }
 
-  const edgeIds = new Set<string>();
-  const fedParameters = new Set<string>();
-  for (const edge of graph.edges) {
-    if (edgeIds.has(edge.id)) {
-      problems.push(problem(GraphProblemCode.DuplicateEdgeId, { edgeId: edge.id, detail: where(path), path }));
-    }
-
-    edgeIds.add(edge.id);
-    // A parameter has one source: a second link into it would leave which value arrives to chance.
-    if (edge.kind === DATA) {
-      const target = `${edge.to.node}\0${edge.to.port}`;
-      if (fedParameters.has(target)) {
-        problems.push(problem(GraphProblemCode.DataPortMultiple, {
-          edgeId: edge.id,
-          detail: `${edge.to.node} -> ${edge.to.port}`,
-          path,
-        }));
-      }
-
-      fedParameters.add(target);
-    }
-
-    checkEdge(edge, byId, graph, problems, path);
-  }
+  checkEdges(graph, byId, problems, path);
 
   const hasIncoming = new Set(
-    graph.edges.filter((edge) => edge.kind === EXEC).map((edge) => edge.to.node),
+    graph.edges.filter((edge) => edge.kind === EXEC || edge.kind === ERROR).map((edge) => edge.to.node),
   );
   if (graph.entry.length > 0 && hasIncoming.has(graph.entry)) {
     problems.push(problem(GraphProblemCode.EntryHasIncoming, {
@@ -300,186 +234,4 @@ function checkParameterValues(
       }
     }
   }
-}
-
-function checkEdge(
-  edge: GraphEdge,
-  byId: Map<string, GraphNode>,
-  graph: GraphDocument,
-  problems: GraphProblem[],
-  path: GraphPathStep[],
-): void {
-  if (!byId.has(edge.from.node) || !byId.has(edge.to.node)) {
-    problems.push(problem(GraphProblemCode.EdgeEndpointMissing, {
-      edgeId: edge.id,
-      detail: `${edge.from.node} -> ${edge.to.node}`,
-      path,
-    }));
-    return;
-  }
-
-  if (edge.kind === EXEC) {
-    checkExecEdge(edge, problems, path);
-    return;
-  }
-
-  if (edge.kind === DATA) {
-    checkDataEdge(edge, byId, graph, problems, path);
-    return;
-  }
-
-  problems.push(problem(GraphProblemCode.UnknownEdgeKind, { edgeId: edge.id, detail: edge.kind, path }));
-}
-
-function checkExecEdge(edge: GraphEdge, problems: GraphProblem[], path: GraphPathStep[]): void {
-  if (edge.from.port !== EXEC_OUT || edge.to.port !== EXEC_IN) {
-    problems.push(problem(GraphProblemCode.ExecPort, {
-      edgeId: edge.id,
-      detail: `${edge.from.port} -> ${edge.to.port}`,
-      path,
-    }));
-  }
-}
-
-function checkDataEdge(
-  edge: GraphEdge,
-  byId: Map<string, GraphNode>,
-  graph: GraphDocument,
-  problems: GraphProblem[],
-  path: GraphPathStep[],
-): void {
-  if (!edge.from.port.startsWith(RESULT) || !edge.to.port.startsWith(PARAM)) {
-    problems.push(problem(GraphProblemCode.DataPort, {
-      edgeId: edge.id,
-      detail: `${edge.from.port} -> ${edge.to.port}`,
-      path,
-    }));
-    return;
-  }
-
-  const sourceNode = byId.get(edge.from.node);
-  const sourceAction = ACTION_SEMANTICS[sourceNode?.type ?? ''];
-  const targetAction = ACTION_SEMANTICS[byId.get(edge.to.node)?.type ?? ''];
-  const resultKey = edge.from.port.slice(RESULT.length);
-  const parameterName = edge.to.port.slice(PARAM.length);
-  const sourceReturn = sourceAction?.returns.find((result) =>
-    result.key.toLowerCase() === resultKey.toLowerCase());
-  const targetParameter = targetAction?.parameters.find((parameter) =>
-    parameter.name === parameterName);
-  if (sourceReturn === undefined || targetParameter === undefined) {
-    problems.push(problem(GraphProblemCode.DataPort, {
-      edgeId: edge.id,
-      detail: `${edge.from.port} -> ${edge.to.port}`,
-      path,
-    }));
-    return;
-  }
-
-  // A data edge does not order anything, so the upstream has to be reached by execution edges
-  // first; otherwise the downstream reads a value nothing has written yet.
-  if (!runsBefore(graph, edge.from.node, edge.to.node)) {
-    problems.push(problem(GraphProblemCode.DataSourceOrder, {
-      edgeId: edge.id,
-      detail: `${edge.from.node} -> ${edge.to.node}`,
-      path,
-    }));
-  }
-
-  // The upstream has to say where the result goes: without a name there is nothing to read.
-  if (sourceNode !== undefined && !namesResult(sourceNode, resultKey)) {
-    problems.push(problem(GraphProblemCode.DataSourceUnnamed, {
-      nodeId: sourceNode.id,
-      edgeId: edge.id,
-      detail: resultKey,
-      path,
-    }));
-  }
-
-  if (!typesFit(sourceReturn.type, targetParameter)) {
-    problems.push(problem(GraphProblemCode.DataTypeMismatch, {
-      edgeId: edge.id,
-      detail: `${sourceReturn.type} -> ${targetParameter.shape}`,
-      path,
-    }));
-  }
-}
-
-/** Whether execution edges lead from one node to the other. The node form offers the same. */
-export function runsBefore(graph: GraphDocument, from: string, to: string): boolean {
-  const seen = new Set<string>([from]);
-  const queue = [from];
-  while (queue.length > 0) {
-    const current = queue.shift() as string;
-    for (const edge of graph.edges) {
-      if (edge.kind !== EXEC || edge.from.node !== current || seen.has(edge.to.node)) {
-        continue;
-      }
-
-      if (edge.to.node === to) {
-        return true;
-      }
-
-      seen.add(edge.to.node);
-      queue.push(edge.to.node);
-    }
-  }
-
-  return false;
-}
-
-/** Whether the node's own return rows name where that result goes. The node form offers the same. */
-export function namesResult(node: GraphNode, key: string): boolean {
-  const rows = node.params['returns'];
-  if (!Array.isArray(rows)) {
-    return false;
-  }
-
-  return rows.some((row) => {
-    const record = row as { key?: unknown; name?: unknown };
-    return typeof record.name === 'string' && record.name.length > 0
-      && typeof record.key === 'string'
-      && record.key.toLowerCase() === key.toLowerCase();
-  });
-}
-
-function hasCycle(graph: GraphDocument, byId: Map<string, GraphNode>): boolean {
-  const outgoing = new Map<string, string[]>();
-  for (const id of byId.keys()) {
-    outgoing.set(id, []);
-  }
-
-  // Only execution edges order the run, so only they can make an order impossible.
-  for (const edge of graph.edges) {
-    if (edge.kind !== EXEC) {
-      continue;
-    }
-
-    if (outgoing.has(edge.from.node) && byId.has(edge.to.node)) {
-      outgoing.get(edge.from.node)?.push(edge.to.node);
-    }
-  }
-
-  const state = new Map<string, number>();
-  const visit = (id: string): boolean => {
-    const current = state.get(id) ?? 0;
-    if (current === 1) {
-      return true;
-    }
-
-    if (current === 2) {
-      return false;
-    }
-
-    state.set(id, 1);
-    for (const next of outgoing.get(id) ?? []) {
-      if (visit(next)) {
-        return true;
-      }
-    }
-
-    state.set(id, 2);
-    return false;
-  };
-
-  return [...byId.keys()].some(visit);
 }

@@ -4,6 +4,7 @@ import { pressIsNotADrag } from './graph-flow-press.js';
 import { listNames } from './graph-card-size.js';
 import { listArea } from './graph-flow-nest.js';
 import {
+  ERROR_OUT,
   EXEC_IN,
   EXEC_OUT,
   inputPorts,
@@ -55,6 +56,7 @@ export function ActionNode({ id, data, selected }: NodeProps<ActionFlowNode>) {
         </div>
       ))}
       <Handle type="source" id={EXEC_OUT} position={Position.Right} className="flow-handle exec" />
+      <Handle type="source" id={ERROR_OUT} position={Position.Bottom} className="flow-handle error" />
     </div>
   );
 }

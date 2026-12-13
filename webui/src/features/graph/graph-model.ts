@@ -25,7 +25,7 @@ export interface GraphPortRef {
 
 export interface GraphEdge {
   id: string;
-  kind: 'exec' | 'data';
+  kind: 'exec' | 'data' | 'error';
   from: GraphPortRef;
   to: GraphPortRef;
 }
@@ -66,6 +66,7 @@ export class GraphFormatError extends Error {
 
 const EXEC = 'exec';
 const DATA = 'data';
+const ERROR = 'error';
 
 function object(value: unknown, what: string): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -160,8 +161,8 @@ function parseNode(value: unknown): GraphNode {
 function parseEdge(value: unknown): GraphEdge {
   const edge = object(value, 'edge');
   const kind = string(edge['kind'] ?? EXEC, 'edge.kind');
-  if (kind !== EXEC && kind !== DATA) {
-    throw new GraphFormatError(`edge.kind must be ${EXEC} or ${DATA}`);
+  if (kind !== EXEC && kind !== DATA && kind !== ERROR) {
+    throw new GraphFormatError(`edge.kind must be ${EXEC}, ${ERROR} or ${DATA}`);
   }
 
   return {

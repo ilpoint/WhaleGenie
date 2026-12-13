@@ -25,6 +25,7 @@ export const flowCss = `
 .flow-row.result { justify-content: flex-end; }
 .flow-handle { width: 9px; height: 9px; border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); background: var(--colorNeutralBackground1); }
 .flow-handle.exec { width: 11px; height: 11px; border-color: var(--colorBrandStroke1); }
+.flow-handle.error { width: 9px; height: 9px; border-color: var(--colorPaletteRedBorder2); background: var(--colorPaletteRedBackground3); }
 /* The parameters a wire let go over a card may be joined to. */
 .flow-choose { position: fixed; z-index: 20; display: grid; gap: 2px; min-width: 120px; padding: 4px; border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusMedium); background: var(--colorNeutralBackground1); box-shadow: var(--shadow8); font-family: var(--fontFamilyBase); font-size: 12px; }
 .flow-choose button { height: 26px; padding: 0 8px; border: 0; border-radius: var(--borderRadiusSmall); background: transparent; color: var(--colorNeutralForeground1); font: inherit; text-align: left; cursor: pointer; }
@@ -46,6 +47,7 @@ export const flowCss = `
 .react-flow__edge-path { stroke: var(--colorNeutralStroke1); stroke-width: 1.5; }
 .react-flow__edge.selected .react-flow__edge-path, .react-flow__edge:hover .react-flow__edge-path { stroke: var(--colorBrandStroke1); stroke-width: 2.5; }
 .react-flow__edge.data .react-flow__edge-path { stroke-dasharray: 5 4; }
+.react-flow__edge.error .react-flow__edge-path { stroke: var(--colorPaletteRedBorder2); stroke-dasharray: 6 4; }
 .react-flow__controls button { border-color: var(--colorNeutralStroke1); background: var(--colorNeutralBackground1); fill: var(--colorNeutralForeground1); }
 .react-flow__minimap { border: var(--strokeWidthThin) solid var(--colorNeutralStroke2); background: var(--colorNeutralBackground2); }
 .flow-node-start { flex: none; padding: 0 6px; border: var(--strokeWidthThin) solid var(--colorBrandStroke1); border-radius: var(--borderRadiusSmall, 2px); background: var(--colorBrandBackground2); color: var(--colorNeutralForeground2); font-size: 11px; font-weight: 400; }

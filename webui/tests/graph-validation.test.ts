@@ -22,6 +22,15 @@ function exec(id: string, from: string, to: string): GraphEdge {
   };
 }
 
+function error(id: string, from: string, to: string): GraphEdge {
+  return {
+    id,
+    kind: 'error',
+    from: { node: from, port: 'error-out' },
+    to: { node: to, port: 'exec-in' },
+  };
+}
+
 function codes(graph: GraphDocument): string[] {
   return validateGraph(graph).map((item) => item.code);
 }
@@ -39,6 +48,38 @@ describe('graph validation', () => {
     graph.nodes = [node('a'), node('b')];
     graph.edges = [exec('e1', 'a', 'b')];
     expect(validateGraph(graph)).toEqual([]);
+  });
+
+  it('accepts an error edge and reports duplicate error or normal outputs', () => {
+    const routed = empty('a');
+    routed.nodes = [node('a'), node('b'), node('handler')];
+    routed.edges = [exec('e1', 'a', 'b'), error('err', 'a', 'handler'), exec('e2', 'handler', 'b')];
+    expect(validateGraph(routed)).toEqual([]);
+
+    const twoErrors = empty('a');
+    twoErrors.nodes = [node('a'), node('one'), node('two')];
+    twoErrors.edges = [error('e1', 'a', 'one'), error('e2', 'a', 'two')];
+    expect(codes(twoErrors)).toContain(GraphProblemCode.ErrorEdgeMultiple);
+
+    const twoNormal = empty('a');
+    twoNormal.nodes = [node('a'), node('b'), node('c')];
+    twoNormal.edges = [exec('e1', 'a', 'b'), exec('e2', 'a', 'c')];
+    expect(codes(twoNormal)).toContain(GraphProblemCode.ExecOutMultiple);
+  });
+
+  it('reports an error edge with a normal port and a cycle through an error edge', () => {
+    const badPort = empty('a');
+    badPort.nodes = [node('a'), node('handler')];
+    badPort.edges = [{
+      id: 'err', kind: 'error',
+      from: { node: 'a', port: 'exec-out' }, to: { node: 'handler', port: 'exec-in' },
+    }];
+    expect(codes(badPort)).toContain(GraphProblemCode.ErrorPort);
+
+    const cycle = empty('a');
+    cycle.nodes = [node('a'), node('b')];
+    cycle.edges = [exec('e1', 'a', 'b'), error('err', 'b', 'a')];
+    expect(codes(cycle)).toContain(GraphProblemCode.Cycle);
   });
 
   it('reports a missing entry and an unknown action', () => {

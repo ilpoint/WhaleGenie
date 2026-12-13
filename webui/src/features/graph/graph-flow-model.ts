@@ -17,6 +17,7 @@ import type { GraphTriggerSnapshot } from '../../shared/bridge/generated/types.j
  */
 export const EXEC_IN = 'exec-in';
 export const EXEC_OUT = 'exec-out';
+export const ERROR_OUT = 'error-out';
 
 /** A child list or a row declaration is not a value: nothing arrives on a connector for it. */
 const STRUCTURED = new Set(['Steps', 'Rows']);
@@ -56,7 +57,7 @@ export type TriggerFlowNode = Node<TriggerNodeData, 'trigger'>;
 export type FlowNode = ActionFlowNode | TriggerFlowNode;
 
 export interface ActionEdgeData extends Record<string, unknown> {
-  kind: 'exec' | 'data';
+  kind: 'exec' | 'data' | 'error';
 }
 
 export type ActionFlowEdge = Edge<ActionEdgeData>;
@@ -193,8 +194,9 @@ function drawEdges(graph: GraphDocument, path: readonly GraphPathStep[], out: Dr
       target: flowIdOf(path, edge.to.node),
       sourceHandle: edge.from.port,
       targetHandle: edge.to.port,
-      type: edge.kind === 'exec' ? 'smoothstep' : 'default',
-      className: edge.kind === 'exec' ? 'flow-edge exec' : 'flow-edge data',
+      type: edge.kind === 'data' ? 'default' : 'smoothstep',
+      className: edge.kind === 'exec' ? 'flow-edge exec'
+        : edge.kind === 'error' ? 'flow-edge error' : 'flow-edge data',
       data: { kind: edge.kind },
     });
   }
@@ -271,7 +273,8 @@ function bareId(flowId: string): string {
 function fileEdge(flow: ActionFlowEdge): GraphEdge {
   return {
     id: bareId(flow.id),
-    kind: flow.data?.kind ?? (flow.sourceHandle === EXEC_OUT && flow.targetHandle === EXEC_IN ? 'exec' : 'data'),
+    kind: flow.data?.kind
+      ?? (flow.sourceHandle === ERROR_OUT ? 'error' : flow.sourceHandle === EXEC_OUT && flow.targetHandle === EXEC_IN ? 'exec' : 'data'),
     from: { node: bareId(flow.source), port: flow.sourceHandle ?? EXEC_OUT },
     to: { node: bareId(flow.target), port: flow.targetHandle ?? EXEC_IN },
   };
@@ -382,6 +385,10 @@ export function fromFlow(document: GraphDocument, nodes: readonly FlowNode[],
 export function edgeKind(source: string | null | undefined, target: string | null | undefined): string {
   if (source === EXEC_OUT && target === EXEC_IN) {
     return 'exec';
+  }
+
+  if (source === ERROR_OUT && target === EXEC_IN) {
+    return 'error';
   }
 
   return source?.startsWith('result:') === true && target?.startsWith('param:') === true ? 'data' : '';

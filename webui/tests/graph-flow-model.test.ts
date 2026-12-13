@@ -88,6 +88,18 @@ describe('graph flow model', () => {
     });
   });
 
+  it('draws an error edge as a red edge from the error port to the execution input', () => {
+    const graph = document();
+    graph.edges = [{ id: 'err', kind: 'error', from: { node: 'a', port: 'error-out' }, to: { node: 'b', port: 'exec-in' } }];
+
+    const flow = toFlow(graph);
+
+    expect(flow.edges[0]).toMatchObject({
+      sourceHandle: 'error-out', targetHandle: 'exec-in', className: 'flow-edge error', data: { kind: 'error' },
+    });
+    expect(edgeKind('error-out', 'exec-in')).toBe('error');
+  });
+
   it('marks the node the graph starts at, and only that one', () => {
     const nodes = actions(toFlow(document()).nodes);
 

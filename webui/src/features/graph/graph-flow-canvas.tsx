@@ -302,9 +302,10 @@ export class FlowCanvas implements WorkbenchCanvas {
       target: connection.target,
       sourceHandle: connection.sourceHandle,
       targetHandle: connection.targetHandle,
-      type: kind === 'exec' ? 'smoothstep' : 'default',
-      className: kind === 'exec' ? 'flow-edge exec' : 'flow-edge data',
-      data: { kind: kind === 'exec' ? 'exec' : 'data' },
+      type: kind === 'data' ? 'default' : 'smoothstep',
+      className: kind === 'exec' ? 'flow-edge exec'
+        : kind === 'error' ? 'flow-edge error' : 'flow-edge data',
+      data: { kind: kind === 'exec' ? 'exec' : kind === 'error' ? 'error' : 'data' },
     };
     this.emit(fromFlow(this.document, this.nodes, [...this.edges, edge]), true);
   }
