@@ -1,0 +1,2072 @@
+{
+  "control.sequence": {
+    "ports": [
+      "label"
+    ],
+    "outputs": [],
+    "summary": [
+      "label"
+    ]
+  },
+  "control.holdInput": {
+    "ports": [
+      "label"
+    ],
+    "outputs": [],
+    "summary": [
+      "label"
+    ]
+  },
+  "control.holdBrowser": {
+    "ports": [
+      "label"
+    ],
+    "outputs": [],
+    "summary": [
+      "label"
+    ]
+  },
+  "control.delay": {
+    "ports": [],
+    "outputs": [],
+    "summary": [
+      "ms"
+    ]
+  },
+  "control.waitUntil": {
+    "ports": [
+      "condition"
+    ],
+    "outputs": [
+      "elapsed"
+    ],
+    "summary": [
+      "condition",
+      "intervalMs"
+    ]
+  },
+  "control.repeat": {
+    "ports": [],
+    "outputs": [
+      "ended"
+    ],
+    "summary": [
+      "times",
+      "intervalMs"
+    ]
+  },
+  "control.while": {
+    "ports": [
+      "condition"
+    ],
+    "outputs": [
+      "ended"
+    ],
+    "summary": [
+      "condition",
+      "maxIterations",
+      "intervalMs"
+    ]
+  },
+  "control.forEach": {
+    "ports": [
+      "items",
+      "itemVariable",
+      "indexVariable"
+    ],
+    "outputs": [
+      "ended"
+    ],
+    "summary": [
+      "items",
+      "reverse",
+      "itemVariable"
+    ]
+  },
+  "control.for": {
+    "ports": [
+      "name"
+    ],
+    "outputs": [
+      "ended"
+    ],
+    "summary": [
+      "rangeFrom",
+      "rangeTo",
+      "stepSize"
+    ]
+  },
+  "control.if": {
+    "ports": [
+      "condition"
+    ],
+    "outputs": [],
+    "summary": [
+      "condition"
+    ]
+  },
+  "control.switch": {
+    "ports": [
+      "switchValue",
+      "switchMode"
+    ],
+    "outputs": [],
+    "summary": [
+      "switchValue",
+      "switchMode"
+    ]
+  },
+  "control.case": {
+    "ports": [
+      "values"
+    ],
+    "outputs": [],
+    "summary": [
+      "values"
+    ]
+  },
+  "control.try": {
+    "ports": [
+      "catchWhen"
+    ],
+    "outputs": [
+      "error"
+    ],
+    "summary": [
+      "catchWhen"
+    ]
+  },
+  "control.break": {
+    "ports": [],
+    "outputs": [],
+    "summary": []
+  },
+  "control.continue": {
+    "ports": [],
+    "outputs": [],
+    "summary": []
+  },
+  "control.return": {
+    "ports": [],
+    "outputs": [],
+    "summary": []
+  },
+  "control.rethrow": {
+    "ports": [],
+    "outputs": [],
+    "summary": []
+  },
+  "control.stop": {
+    "ports": [
+      "reason"
+    ],
+    "outputs": [],
+    "summary": [
+      "reason"
+    ]
+  },
+  "control.fail": {
+    "ports": [
+      "reason",
+      "failureKey"
+    ],
+    "outputs": [],
+    "summary": [
+      "reason",
+      "failureKey"
+    ]
+  },
+  "control.note": {
+    "ports": [
+      "note"
+    ],
+    "outputs": [],
+    "summary": [
+      "note"
+    ]
+  },
+  "control.setVariable": {
+    "ports": [
+      "name",
+      "scope",
+      "value"
+    ],
+    "outputs": [],
+    "summary": [
+      "name",
+      "scope",
+      "value"
+    ]
+  },
+  "control.clearVariable": {
+    "ports": [
+      "name",
+      "scope"
+    ],
+    "outputs": [],
+    "summary": [
+      "name",
+      "scope"
+    ]
+  },
+  "control.incrementGlobal": {
+    "ports": [
+      "name"
+    ],
+    "outputs": [
+      "value"
+    ],
+    "summary": [
+      "name",
+      "amount"
+    ]
+  },
+  "control.listAdd": {
+    "ports": [
+      "name",
+      "value"
+    ],
+    "outputs": [],
+    "summary": [
+      "name",
+      "value"
+    ]
+  },
+  "control.listInsert": {
+    "ports": [
+      "name",
+      "listIndex",
+      "value"
+    ],
+    "outputs": [],
+    "summary": [
+      "name",
+      "listIndex",
+      "value"
+    ]
+  },
+  "control.listRemoveAt": {
+    "ports": [
+      "name",
+      "listIndex"
+    ],
+    "outputs": [],
+    "summary": [
+      "name",
+      "listIndex"
+    ]
+  },
+  "control.listSet": {
+    "ports": [
+      "name",
+      "listIndex",
+      "value"
+    ],
+    "outputs": [],
+    "summary": [
+      "name",
+      "listIndex",
+      "value"
+    ]
+  },
+  "control.listClear": {
+    "ports": [
+      "name"
+    ],
+    "outputs": [],
+    "summary": [
+      "name"
+    ]
+  },
+  "control.log": {
+    "ports": [
+      "message",
+      "level"
+    ],
+    "outputs": [],
+    "summary": [
+      "message",
+      "level"
+    ]
+  },
+  "control.ask": {
+    "ports": [
+      "message",
+      "detail"
+    ],
+    "outputs": [
+      "confirmed"
+    ],
+    "summary": [
+      "message",
+      "detail"
+    ]
+  },
+  "control.input": {
+    "ports": [
+      "message",
+      "default"
+    ],
+    "outputs": [
+      "text"
+    ],
+    "summary": [
+      "message",
+      "default"
+    ]
+  },
+  "control.runMacro": {
+    "ports": [
+      "macro"
+    ],
+    "outputs": [],
+    "summary": [
+      "macro"
+    ]
+  },
+  "file.readText": {
+    "ports": [
+      "path"
+    ],
+    "outputs": [
+      "text"
+    ],
+    "summary": [
+      "path"
+    ]
+  },
+  "file.writeText": {
+    "ports": [
+      "path",
+      "fileContent",
+      "writeMode"
+    ],
+    "outputs": [],
+    "summary": [
+      "path",
+      "fileContent",
+      "writeMode"
+    ]
+  },
+  "file.appendLog": {
+    "ports": [
+      "path",
+      "logLine"
+    ],
+    "outputs": [],
+    "summary": [
+      "path",
+      "logLine",
+      "timestamp"
+    ]
+  },
+  "file.exists": {
+    "ports": [
+      "path"
+    ],
+    "outputs": [
+      "exists"
+    ],
+    "summary": [
+      "path"
+    ]
+  },
+  "file.delete": {
+    "ports": [
+      "path"
+    ],
+    "outputs": [],
+    "summary": [
+      "path",
+      "toRecycleBin"
+    ]
+  },
+  "file.copy": {
+    "ports": [
+      "from",
+      "to",
+      "ifExists"
+    ],
+    "outputs": [],
+    "summary": [
+      "from",
+      "to",
+      "ifExists"
+    ]
+  },
+  "file.move": {
+    "ports": [
+      "from",
+      "to",
+      "ifExists"
+    ],
+    "outputs": [],
+    "summary": [
+      "from",
+      "to",
+      "ifExists"
+    ]
+  },
+  "file.createFolder": {
+    "ports": [
+      "path"
+    ],
+    "outputs": [],
+    "summary": [
+      "path"
+    ]
+  },
+  "file.path": {
+    "ports": [
+      "operation",
+      "path",
+      "fileName"
+    ],
+    "outputs": [
+      "path"
+    ],
+    "summary": [
+      "operation",
+      "path",
+      "fileName"
+    ]
+  },
+  "file.unzip": {
+    "ports": [
+      "from",
+      "folder",
+      "ifExists"
+    ],
+    "outputs": [],
+    "summary": [
+      "from",
+      "folder",
+      "ifExists"
+    ]
+  },
+  "file.zip": {
+    "ports": [
+      "folder",
+      "to"
+    ],
+    "outputs": [],
+    "summary": [
+      "folder",
+      "includeTopFolder",
+      "to"
+    ]
+  },
+  "file.deleteFolder": {
+    "ports": [
+      "path"
+    ],
+    "outputs": [],
+    "summary": [
+      "path",
+      "recurse"
+    ]
+  },
+  "file.listFiles": {
+    "ports": [
+      "folder",
+      "pattern",
+      "kind"
+    ],
+    "outputs": [
+      "files"
+    ],
+    "summary": [
+      "folder",
+      "pattern",
+      "kind"
+    ]
+  },
+  "file.readJson": {
+    "ports": [
+      "path",
+      "query"
+    ],
+    "outputs": [
+      "value"
+    ],
+    "summary": [
+      "path",
+      "query"
+    ]
+  },
+  "file.writeJson": {
+    "ports": [
+      "path",
+      "query",
+      "writeValue"
+    ],
+    "outputs": [],
+    "summary": [
+      "path",
+      "query",
+      "writeValue"
+    ]
+  },
+  "file.readCsv": {
+    "ports": [
+      "path"
+    ],
+    "outputs": [
+      "rows"
+    ],
+    "summary": [
+      "path",
+      "hasHeader"
+    ]
+  },
+  "file.writeCsv": {
+    "ports": [
+      "path",
+      "rows",
+      "header",
+      "writeMode"
+    ],
+    "outputs": [],
+    "summary": [
+      "path",
+      "rows",
+      "header"
+    ]
+  },
+  "file.saveVariables": {
+    "ports": [
+      "path",
+      "names"
+    ],
+    "outputs": [],
+    "summary": [
+      "path",
+      "names"
+    ]
+  },
+  "file.loadVariables": {
+    "ports": [
+      "path"
+    ],
+    "outputs": [],
+    "summary": [
+      "path"
+    ]
+  },
+  "data.base64Encode": {
+    "ports": [
+      "dataText"
+    ],
+    "outputs": [
+      "encoded"
+    ],
+    "summary": [
+      "dataText"
+    ]
+  },
+  "data.base64Decode": {
+    "ports": [
+      "dataText"
+    ],
+    "outputs": [
+      "decoded"
+    ],
+    "summary": [
+      "dataText"
+    ]
+  },
+  "data.hash": {
+    "ports": [
+      "hashAlgorithm",
+      "hashSource",
+      "dataText",
+      "path"
+    ],
+    "outputs": [
+      "digest"
+    ],
+    "summary": [
+      "hashAlgorithm",
+      "hashSource",
+      "dataText"
+    ]
+  },
+  "clipboard.writeText": {
+    "ports": [
+      "clipboardText"
+    ],
+    "outputs": [],
+    "summary": [
+      "clipboardText"
+    ]
+  },
+  "clipboard.readText": {
+    "ports": [],
+    "outputs": [
+      "text"
+    ],
+    "summary": []
+  },
+  "clipboard.readImage": {
+    "ports": [],
+    "outputs": [
+      "image"
+    ],
+    "summary": []
+  },
+  "clipboard.writeImage": {
+    "ports": [],
+    "outputs": [],
+    "summary": [
+      "imageSource"
+    ]
+  },
+  "clipboard.readFiles": {
+    "ports": [],
+    "outputs": [
+      "files"
+    ],
+    "summary": []
+  },
+  "clipboard.writeFiles": {
+    "ports": [
+      "files"
+    ],
+    "outputs": [],
+    "summary": [
+      "files"
+    ]
+  },
+  "clipboard.clear": {
+    "ports": [],
+    "outputs": [],
+    "summary": []
+  },
+  "clipboard.waitChange": {
+    "ports": [],
+    "outputs": [
+      "text"
+    ],
+    "summary": []
+  },
+  "clipboard.copy": {
+    "ports": [
+      "shortcut"
+    ],
+    "outputs": [
+      "text"
+    ],
+    "summary": [
+      "shortcut"
+    ]
+  },
+  "clipboard.paste": {
+    "ports": [
+      "pasteText"
+    ],
+    "outputs": [],
+    "summary": [
+      "pasteText"
+    ]
+  },
+  "process.start": {
+    "ports": [
+      "programFile",
+      "commandArguments",
+      "workingDirectory"
+    ],
+    "outputs": [
+      "program"
+    ],
+    "summary": [
+      "programFile",
+      "commandArguments",
+      "workingDirectory"
+    ]
+  },
+  "process.waitFor": {
+    "ports": [
+      "window"
+    ],
+    "outputs": [
+      "process"
+    ],
+    "summary": [
+      "window"
+    ]
+  },
+  "process.waitExit": {
+    "ports": [
+      "window"
+    ],
+    "outputs": [
+      "exitCode"
+    ],
+    "summary": [
+      "window"
+    ]
+  },
+  "process.exists": {
+    "ports": [
+      "window"
+    ],
+    "outputs": [
+      "running"
+    ],
+    "summary": [
+      "window"
+    ]
+  },
+  "process.list": {
+    "ports": [],
+    "outputs": [
+      "processes"
+    ],
+    "summary": []
+  },
+  "process.info": {
+    "ports": [
+      "window"
+    ],
+    "outputs": [
+      "program"
+    ],
+    "summary": [
+      "window"
+    ]
+  },
+  "process.kill": {
+    "ports": [
+      "window"
+    ],
+    "outputs": [
+      "stopped"
+    ],
+    "summary": [
+      "window",
+      "force"
+    ]
+  },
+  "command.run": {
+    "ports": [
+      "commandFile",
+      "commandArguments",
+      "workingDirectory"
+    ],
+    "outputs": [
+      "output"
+    ],
+    "summary": [
+      "commandFile",
+      "commandArguments",
+      "workingDirectory"
+    ]
+  },
+  "system.info": {
+    "ports": [
+      "field"
+    ],
+    "outputs": [
+      "value"
+    ],
+    "summary": [
+      "field"
+    ]
+  },
+  "screen.list": {
+    "ports": [],
+    "outputs": [
+      "displays"
+    ],
+    "summary": []
+  },
+  "system.environment": {
+    "ports": [
+      "environmentName"
+    ],
+    "outputs": [
+      "value"
+    ],
+    "summary": [
+      "environmentName"
+    ]
+  },
+  "system.setEnvironment": {
+    "ports": [
+      "environmentScope",
+      "environmentName",
+      "environmentValue"
+    ],
+    "outputs": [
+      "value"
+    ],
+    "summary": [
+      "environmentScope",
+      "environmentName",
+      "environmentValue"
+    ]
+  },
+  "system.readRegistry": {
+    "ports": [
+      "hive",
+      "registryPath",
+      "valueName"
+    ],
+    "outputs": [
+      "value"
+    ],
+    "summary": [
+      "hive",
+      "registryPath",
+      "valueName"
+    ]
+  },
+  "system.writeRegistry": {
+    "ports": [
+      "hive",
+      "registryPath",
+      "valueName",
+      "registryType",
+      "registryData"
+    ],
+    "outputs": [
+      "value"
+    ],
+    "summary": [
+      "hive",
+      "registryPath",
+      "valueName"
+    ]
+  },
+  "system.deleteRegistry": {
+    "ports": [
+      "hive",
+      "registryPath",
+      "valueName"
+    ],
+    "outputs": [],
+    "summary": [
+      "hive",
+      "registryPath",
+      "valueName"
+    ]
+  },
+  "system.power": {
+    "ports": [
+      "powerAction"
+    ],
+    "outputs": [],
+    "summary": [
+      "powerAction",
+      "graceSeconds"
+    ]
+  },
+  "system.showDesktop": {
+    "ports": [
+      "desktopAction"
+    ],
+    "outputs": [],
+    "summary": [
+      "desktopAction"
+    ]
+  },
+  "system.volume": {
+    "ports": [
+      "volumeAction"
+    ],
+    "outputs": [
+      "volume"
+    ],
+    "summary": [
+      "volumeAction",
+      "levelPercent",
+      "stepPercent"
+    ]
+  },
+  "system.sound": {
+    "ports": [
+      "soundSource",
+      "sound",
+      "soundFile"
+    ],
+    "outputs": [],
+    "summary": [
+      "soundSource",
+      "sound",
+      "soundFile"
+    ]
+  },
+  "system.notify": {
+    "ports": [
+      "heading",
+      "notificationText",
+      "notificationKind"
+    ],
+    "outputs": [],
+    "summary": [
+      "heading",
+      "notificationText",
+      "notificationKind"
+    ]
+  },
+  "system.ime": {
+    "ports": [
+      "imeAction",
+      "layout"
+    ],
+    "outputs": [
+      "ime"
+    ],
+    "summary": [
+      "imeAction",
+      "layout"
+    ]
+  },
+  "system.brightness": {
+    "ports": [
+      "brightnessAction"
+    ],
+    "outputs": [
+      "brightness"
+    ],
+    "summary": [
+      "brightnessAction",
+      "levelPercent",
+      "stepPercent"
+    ]
+  },
+  "window.exists": {
+    "ports": [
+      "window"
+    ],
+    "outputs": [
+      "found"
+    ],
+    "summary": [
+      "window"
+    ]
+  },
+  "window.waitFor": {
+    "ports": [
+      "window"
+    ],
+    "outputs": [
+      "title"
+    ],
+    "summary": [
+      "window"
+    ]
+  },
+  "window.activate": {
+    "ports": [
+      "window"
+    ],
+    "outputs": [],
+    "summary": [
+      "window"
+    ]
+  },
+  "window.minimize": {
+    "ports": [
+      "window"
+    ],
+    "outputs": [],
+    "summary": [
+      "window"
+    ]
+  },
+  "window.maximize": {
+    "ports": [
+      "window"
+    ],
+    "outputs": [],
+    "summary": [
+      "window"
+    ]
+  },
+  "window.restore": {
+    "ports": [
+      "window"
+    ],
+    "outputs": [],
+    "summary": [
+      "window"
+    ]
+  },
+  "window.move": {
+    "ports": [
+      "window",
+      "rect"
+    ],
+    "outputs": [],
+    "summary": [
+      "window",
+      "x",
+      "y"
+    ]
+  },
+  "window.close": {
+    "ports": [
+      "window"
+    ],
+    "outputs": [],
+    "summary": [
+      "window"
+    ]
+  },
+  "window.list": {
+    "ports": [
+      "window"
+    ],
+    "outputs": [
+      "windows"
+    ],
+    "summary": [
+      "window"
+    ]
+  },
+  "window.info": {
+    "ports": [
+      "window"
+    ],
+    "outputs": [
+      "window"
+    ],
+    "summary": [
+      "window"
+    ]
+  },
+  "input.keyPress": {
+    "ports": [
+      "inputMode",
+      "window",
+      "key"
+    ],
+    "outputs": [],
+    "summary": [
+      "inputMode",
+      "window",
+      "key"
+    ]
+  },
+  "input.waitKey": {
+    "ports": [
+      "key",
+      "event"
+    ],
+    "outputs": [
+      "key"
+    ],
+    "summary": [
+      "key",
+      "event",
+      "swallow"
+    ]
+  },
+  "input.keyDown": {
+    "ports": [
+      "inputMode",
+      "window",
+      "key"
+    ],
+    "outputs": [],
+    "summary": [
+      "inputMode",
+      "window",
+      "key"
+    ]
+  },
+  "input.keyUp": {
+    "ports": [
+      "inputMode",
+      "window",
+      "key"
+    ],
+    "outputs": [],
+    "summary": [
+      "inputMode",
+      "window",
+      "key"
+    ]
+  },
+  "input.hotkey": {
+    "ports": [
+      "inputMode",
+      "window",
+      "keys"
+    ],
+    "outputs": [],
+    "summary": [
+      "inputMode",
+      "window",
+      "keys"
+    ]
+  },
+  "input.keySequence": {
+    "ports": [
+      "inputMode",
+      "window"
+    ],
+    "outputs": [],
+    "summary": [
+      "inputMode",
+      "window",
+      "holdMs"
+    ]
+  },
+  "input.typeText": {
+    "ports": [
+      "inputMode",
+      "window",
+      "typedText"
+    ],
+    "outputs": [],
+    "summary": [
+      "inputMode",
+      "window",
+      "typedText"
+    ]
+  },
+  "input.mouseMove": {
+    "ports": [
+      "inputMode",
+      "window",
+      "place"
+    ],
+    "outputs": [],
+    "summary": [
+      "inputMode",
+      "window",
+      "x"
+    ]
+  },
+  "input.mouseMoveRelative": {
+    "ports": [
+      "inputMode"
+    ],
+    "outputs": [],
+    "summary": [
+      "inputMode",
+      "dx",
+      "dy"
+    ]
+  },
+  "input.mouseClick": {
+    "ports": [
+      "inputMode",
+      "window",
+      "place",
+      "button"
+    ],
+    "outputs": [],
+    "summary": [
+      "inputMode",
+      "window",
+      "x"
+    ]
+  },
+  "input.mouseDoubleClick": {
+    "ports": [
+      "inputMode",
+      "window",
+      "place",
+      "button"
+    ],
+    "outputs": [],
+    "summary": [
+      "inputMode",
+      "window",
+      "x"
+    ]
+  },
+  "input.mouseDown": {
+    "ports": [
+      "inputMode",
+      "window",
+      "place",
+      "button"
+    ],
+    "outputs": [],
+    "summary": [
+      "inputMode",
+      "window",
+      "x"
+    ]
+  },
+  "input.mouseUp": {
+    "ports": [
+      "inputMode",
+      "window",
+      "place",
+      "button"
+    ],
+    "outputs": [],
+    "summary": [
+      "inputMode",
+      "window",
+      "x"
+    ]
+  },
+  "input.mouseScroll": {
+    "ports": [
+      "inputMode",
+      "window",
+      "place",
+      "direction",
+      "unit"
+    ],
+    "outputs": [],
+    "summary": [
+      "inputMode",
+      "window",
+      "x"
+    ]
+  },
+  "input.mouseDrag": {
+    "ports": [
+      "inputMode",
+      "window",
+      "startPlace",
+      "endPlace",
+      "button"
+    ],
+    "outputs": [],
+    "summary": [
+      "inputMode",
+      "window",
+      "startX"
+    ]
+  },
+  "gamepad.connect": {
+    "ports": [],
+    "outputs": [],
+    "summary": []
+  },
+  "gamepad.button": {
+    "ports": [
+      "button",
+      "buttonMode"
+    ],
+    "outputs": [],
+    "summary": [
+      "button",
+      "buttonMode",
+      "holdMs"
+    ]
+  },
+  "gamepad.stick": {
+    "ports": [
+      "stick"
+    ],
+    "outputs": [],
+    "summary": [
+      "stick",
+      "x",
+      "y"
+    ]
+  },
+  "gamepad.trigger": {
+    "ports": [
+      "trigger"
+    ],
+    "outputs": [],
+    "summary": [
+      "trigger",
+      "amount"
+    ]
+  },
+  "gamepad.release": {
+    "ports": [],
+    "outputs": [],
+    "summary": []
+  },
+  "vision.capture": {
+    "ports": [
+      "anchorMode",
+      "window",
+      "rect",
+      "path"
+    ],
+    "outputs": [
+      "image"
+    ],
+    "summary": [
+      "anchorMode",
+      "window",
+      "x"
+    ]
+  },
+  "vision.captureWindow": {
+    "ports": [
+      "window",
+      "path"
+    ],
+    "outputs": [
+      "image"
+    ],
+    "summary": [
+      "window",
+      "path"
+    ]
+  },
+  "vision.findImage": {
+    "ports": [
+      "anchorMode",
+      "window",
+      "region"
+    ],
+    "outputs": [
+      "found",
+      "match"
+    ],
+    "summary": [
+      "anchorMode",
+      "window",
+      "confidence"
+    ]
+  },
+  "vision.waitImage": {
+    "ports": [
+      "anchorMode",
+      "window",
+      "region"
+    ],
+    "outputs": [
+      "match"
+    ],
+    "summary": [
+      "anchorMode",
+      "window",
+      "confidence"
+    ]
+  },
+  "vision.clickImage": {
+    "ports": [
+      "anchorMode",
+      "window",
+      "region",
+      "button"
+    ],
+    "outputs": [
+      "match"
+    ],
+    "summary": [
+      "anchorMode",
+      "window",
+      "confidence"
+    ]
+  },
+  "vision.getPixel": {
+    "ports": [
+      "anchorMode",
+      "window",
+      "place"
+    ],
+    "outputs": [
+      "color"
+    ],
+    "summary": [
+      "anchorMode",
+      "window",
+      "x"
+    ]
+  },
+  "vision.waitColor": {
+    "ports": [
+      "anchorMode",
+      "window",
+      "place",
+      "color"
+    ],
+    "outputs": [],
+    "summary": [
+      "anchorMode",
+      "window",
+      "x"
+    ]
+  },
+  "vision.matchColor": {
+    "ports": [
+      "anchorMode",
+      "window",
+      "place",
+      "color"
+    ],
+    "outputs": [
+      "matches"
+    ],
+    "summary": [
+      "anchorMode",
+      "window",
+      "x"
+    ]
+  },
+  "vision.findColor": {
+    "ports": [
+      "anchorMode",
+      "window",
+      "region",
+      "color"
+    ],
+    "outputs": [
+      "found",
+      "match"
+    ],
+    "summary": [
+      "anchorMode",
+      "window",
+      "color"
+    ]
+  },
+  "vision.waitStable": {
+    "ports": [
+      "anchorMode",
+      "window",
+      "region"
+    ],
+    "outputs": [],
+    "summary": [
+      "anchorMode",
+      "window",
+      "quietMs"
+    ]
+  },
+  "vision.findColors": {
+    "ports": [
+      "anchorMode",
+      "window",
+      "region",
+      "color"
+    ],
+    "outputs": [
+      "found",
+      "match"
+    ],
+    "summary": [
+      "anchorMode",
+      "window",
+      "color"
+    ]
+  },
+  "vision.clickColor": {
+    "ports": [
+      "anchorMode",
+      "window",
+      "region",
+      "color",
+      "button"
+    ],
+    "outputs": [
+      "match"
+    ],
+    "summary": [
+      "anchorMode",
+      "window",
+      "color"
+    ]
+  },
+  "vision.detect": {
+    "ports": [
+      "anchorMode",
+      "window",
+      "region",
+      "model",
+      "labelFile",
+      "labels"
+    ],
+    "outputs": [
+      "found",
+      "match"
+    ],
+    "summary": [
+      "anchorMode",
+      "window",
+      "model"
+    ]
+  },
+  "vision.waitDetect": {
+    "ports": [
+      "anchorMode",
+      "window",
+      "region",
+      "model",
+      "labelFile",
+      "labels"
+    ],
+    "outputs": [
+      "match"
+    ],
+    "summary": [
+      "anchorMode",
+      "window",
+      "model"
+    ]
+  },
+  "vision.clickDetect": {
+    "ports": [
+      "anchorMode",
+      "window",
+      "region",
+      "model",
+      "labelFile",
+      "labels",
+      "button"
+    ],
+    "outputs": [
+      "match"
+    ],
+    "summary": [
+      "anchorMode",
+      "window",
+      "model"
+    ]
+  },
+  "ocr.recognize": {
+    "ports": [
+      "anchorMode",
+      "window",
+      "region",
+      "content"
+    ],
+    "outputs": [
+      "text"
+    ],
+    "summary": [
+      "anchorMode",
+      "window",
+      "content"
+    ]
+  },
+  "ocr.findText": {
+    "ports": [
+      "anchorMode",
+      "window",
+      "region",
+      "queryText",
+      "matchMode",
+      "content"
+    ],
+    "outputs": [
+      "found",
+      "match"
+    ],
+    "summary": [
+      "anchorMode",
+      "window",
+      "queryText"
+    ]
+  },
+  "ocr.clickText": {
+    "ports": [
+      "anchorMode",
+      "window",
+      "region",
+      "queryText",
+      "matchMode",
+      "content",
+      "button"
+    ],
+    "outputs": [
+      "match"
+    ],
+    "summary": [
+      "anchorMode",
+      "window",
+      "queryText"
+    ]
+  },
+  "uia.exists": {
+    "ports": [
+      "window",
+      "uiSelector"
+    ],
+    "outputs": [
+      "exists"
+    ],
+    "summary": [
+      "window",
+      "uiSelector"
+    ]
+  },
+  "uia.find": {
+    "ports": [
+      "window",
+      "uiSelector"
+    ],
+    "outputs": [
+      "found",
+      "match"
+    ],
+    "summary": [
+      "window",
+      "uiSelector"
+    ]
+  },
+  "uia.waitElement": {
+    "ports": [
+      "window",
+      "uiSelector"
+    ],
+    "outputs": [
+      "element"
+    ],
+    "summary": [
+      "window",
+      "uiSelector"
+    ]
+  },
+  "uia.click": {
+    "ports": [
+      "window",
+      "uiSelector",
+      "button"
+    ],
+    "outputs": [],
+    "summary": [
+      "window",
+      "uiSelector",
+      "button"
+    ]
+  },
+  "uia.invoke": {
+    "ports": [
+      "window",
+      "uiSelector"
+    ],
+    "outputs": [],
+    "summary": [
+      "window",
+      "uiSelector"
+    ]
+  },
+  "uia.setText": {
+    "ports": [
+      "window",
+      "uiSelector",
+      "valueText"
+    ],
+    "outputs": [],
+    "summary": [
+      "window",
+      "uiSelector",
+      "valueText"
+    ]
+  },
+  "uia.read": {
+    "ports": [
+      "window",
+      "uiSelector"
+    ],
+    "outputs": [
+      "element"
+    ],
+    "summary": [
+      "window",
+      "uiSelector"
+    ]
+  },
+  "uia.select": {
+    "ports": [
+      "window",
+      "uiSelector",
+      "item"
+    ],
+    "outputs": [],
+    "summary": [
+      "window",
+      "uiSelector",
+      "item"
+    ]
+  },
+  "uia.check": {
+    "ports": [
+      "window",
+      "uiSelector",
+      "checkState"
+    ],
+    "outputs": [],
+    "summary": [
+      "window",
+      "uiSelector",
+      "checkState"
+    ]
+  },
+  "uia.expand": {
+    "ports": [
+      "window",
+      "uiSelector",
+      "expandState"
+    ],
+    "outputs": [],
+    "summary": [
+      "window",
+      "uiSelector",
+      "expandState"
+    ]
+  },
+  "uia.scrollIntoView": {
+    "ports": [
+      "window",
+      "uiSelector"
+    ],
+    "outputs": [],
+    "summary": [
+      "window",
+      "uiSelector"
+    ]
+  },
+  "uia.readTable": {
+    "ports": [
+      "window",
+      "uiSelector"
+    ],
+    "outputs": [
+      "table"
+    ],
+    "summary": [
+      "window",
+      "uiSelector"
+    ]
+  },
+  "uia.focusWindow": {
+    "ports": [
+      "window"
+    ],
+    "outputs": [],
+    "summary": [
+      "window"
+    ]
+  },
+  "browser.open": {
+    "ports": [
+      "url",
+      "browser"
+    ],
+    "outputs": [],
+    "summary": [
+      "url",
+      "browser"
+    ]
+  },
+  "browser.goTo": {
+    "ports": [
+      "url"
+    ],
+    "outputs": [],
+    "summary": [
+      "url"
+    ]
+  },
+  "browser.click": {
+    "ports": [
+      "pageSelector",
+      "clickHow"
+    ],
+    "outputs": [],
+    "summary": [
+      "pageSelector",
+      "clickHow"
+    ]
+  },
+  "browser.fill": {
+    "ports": [
+      "pageSelector",
+      "fillText",
+      "fillHow"
+    ],
+    "outputs": [],
+    "summary": [
+      "pageSelector",
+      "fillText",
+      "fillHow"
+    ]
+  },
+  "browser.readText": {
+    "ports": [
+      "pageSelector",
+      "readWhat",
+      "attribute"
+    ],
+    "outputs": [
+      "text"
+    ],
+    "summary": [
+      "pageSelector",
+      "readWhat",
+      "attribute"
+    ]
+  },
+  "browser.readAll": {
+    "ports": [
+      "pageSelector",
+      "readWhat",
+      "attribute"
+    ],
+    "outputs": [
+      "items"
+    ],
+    "summary": [
+      "pageSelector",
+      "readWhat",
+      "attribute"
+    ]
+  },
+  "browser.readTable": {
+    "ports": [
+      "pageSelector"
+    ],
+    "outputs": [
+      "table"
+    ],
+    "summary": [
+      "pageSelector"
+    ]
+  },
+  "browser.readPage": {
+    "ports": [],
+    "outputs": [
+      "url"
+    ],
+    "summary": []
+  },
+  "browser.select": {
+    "ports": [
+      "pageSelector",
+      "optionValue",
+      "by"
+    ],
+    "outputs": [],
+    "summary": [
+      "pageSelector",
+      "optionValue",
+      "by"
+    ]
+  },
+  "browser.check": {
+    "ports": [
+      "pageSelector"
+    ],
+    "outputs": [],
+    "summary": [
+      "pageSelector",
+      "checked"
+    ]
+  },
+  "browser.hover": {
+    "ports": [
+      "pageSelector"
+    ],
+    "outputs": [],
+    "summary": [
+      "pageSelector"
+    ]
+  },
+  "browser.press": {
+    "ports": [
+      "pageSelector",
+      "keyChord"
+    ],
+    "outputs": [],
+    "summary": [
+      "pageSelector",
+      "keyChord"
+    ]
+  },
+  "browser.waitFor": {
+    "ports": [
+      "pageSelector",
+      "elementState"
+    ],
+    "outputs": [],
+    "summary": [
+      "pageSelector",
+      "elementState"
+    ]
+  },
+  "browser.waitForUrl": {
+    "ports": [
+      "urlMatch",
+      "urlHow"
+    ],
+    "outputs": [],
+    "summary": [
+      "urlMatch",
+      "urlHow"
+    ]
+  },
+  "browser.waitForLoad": {
+    "ports": [
+      "loadState"
+    ],
+    "outputs": [],
+    "summary": [
+      "loadState"
+    ]
+  },
+  "browser.scroll": {
+    "ports": [
+      "pageSelector",
+      "scrollHow"
+    ],
+    "outputs": [],
+    "summary": [
+      "pageSelector",
+      "scrollHow"
+    ]
+  },
+  "browser.download": {
+    "ports": [
+      "pageSelector",
+      "folder"
+    ],
+    "outputs": [
+      "path"
+    ],
+    "summary": [
+      "pageSelector",
+      "folder"
+    ]
+  },
+  "browser.dialog": {
+    "ports": [
+      "dialogHow",
+      "dialogText"
+    ],
+    "outputs": [
+      "message"
+    ],
+    "summary": [
+      "dialogHow",
+      "dialogText"
+    ]
+  },
+  "browser.evaluate": {
+    "ports": [
+      "script"
+    ],
+    "outputs": [
+      "result"
+    ],
+    "summary": [
+      "script"
+    ]
+  },
+  "browser.upload": {
+    "ports": [
+      "pageSelector",
+      "uploadFiles"
+    ],
+    "outputs": [],
+    "summary": [
+      "pageSelector",
+      "uploadFiles"
+    ]
+  },
+  "browser.switchTab": {
+    "ports": [
+      "tabHow",
+      "tabMatch"
+    ],
+    "outputs": [],
+    "summary": [
+      "tabHow",
+      "tabIndex",
+      "tabMatch"
+    ]
+  },
+  "browser.closeTab": {
+    "ports": [],
+    "outputs": [],
+    "summary": []
+  },
+  "browser.close": {
+    "ports": [],
+    "outputs": [],
+    "summary": []
+  },
+  "script.run": {
+    "ports": [
+      "kind",
+      "scriptSource",
+      "script",
+      "scriptFile",
+      "encoding"
+    ],
+    "outputs": [
+      "output"
+    ],
+    "summary": [
+      "kind",
+      "scriptSource",
+      "script"
+    ]
+  },
+  "script.python": {
+    "ports": [
+      "script"
+    ],
+    "outputs": [
+      "value"
+    ],
+    "summary": [
+      "script"
+    ]
+  },
+  "script.pip": {
+    "ports": [
+      "packages"
+    ],
+    "outputs": [
+      "packages"
+    ],
+    "summary": [
+      "packages"
+    ]
+  },
+  "script.csharp": {
+    "ports": [
+      "script"
+    ],
+    "outputs": [
+      "value"
+    ],
+    "summary": [
+      "script"
+    ]
+  },
+  "script.ahk": {
+    "ports": [
+      "script"
+    ],
+    "outputs": [
+      "value"
+    ],
+    "summary": [
+      "script"
+    ]
+  },
+  "script.nuget": {
+    "ports": [
+      "packages"
+    ],
+    "outputs": [
+      "packages"
+    ],
+    "summary": [
+      "packages"
+    ]
+  },
+  "browser.exists": {
+    "ports": [
+      "pageSelector",
+      "elementState"
+    ],
+    "outputs": [
+      "found"
+    ],
+    "summary": [
+      "pageSelector",
+      "elementState"
+    ]
+  }
+}

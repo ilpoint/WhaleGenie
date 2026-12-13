@@ -168,7 +168,7 @@
 398	tests/WhaleGenie.Tests/GraphRecordEdgeTests.cs	keep: 结构值接到点位、矩形、窗口规则参数时运行期的通过与拒绝用例，同属一个入口
 35489	webui/tests/graph-workbench.test.ts	keep: 图页控制器的用例按行为分节，同属一个入口
 470	tests/WhaleGenie.Tests/GraphInspectorBridgeTests.cs	keep: 检视器三个桥方法的读取、写入、改名与拒绝用例，同属一个入口
-21050	webui/tests/graph-inspector.test.ts	keep: 检视器各模块的用例按模块分节，同属一个入口
+21100	webui/tests/graph-inspector.test.ts	keep: 检视器各模块的用例按模块分节，同属一个入口
 420	src/WhaleGenie.App/Bridge/GraphSessionBridge.cs	keep: 图会话桥的注册与读写入口，各功能分在同名的分片文件里
 37793	webui/e2e/graph-editing.spec.ts	keep: 图页真实行为的 e2e，用例按场景排列，同属一个入口
 42152	webui/src/shared/bridge/generated/types.ts	exempt: 契约生成器的产物，按契约类型逐条列出
