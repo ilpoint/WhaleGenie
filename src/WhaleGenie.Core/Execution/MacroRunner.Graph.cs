@@ -206,10 +206,11 @@ public sealed partial class MacroRunner
     /// failure context. Used by loops whose branch cannot be expressed as one GraphExecutor
     /// branch (condition and item lists are decided here, round by round).
     /// </summary>
-    private async Task<Signal> RunGraphChildAsync(ExecutableStep parent, int depth, CancellationToken token)
+    private async Task<Signal> RunGraphChildAsync(ExecutableStep parent, int depth, CancellationToken token,
+        string list = "body")
     {
         if (!_graphLists.TryGetValue(parent.Id, out var lists)
-            || !lists.TryGetValue("body", out var child))
+            || !lists.TryGetValue(list, out var child))
         {
             return Signal.Normal;
         }
