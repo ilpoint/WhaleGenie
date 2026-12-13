@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the action service is one bridge-facing facade; its draft helpers are split by concern at the method level. */
 import { describeError } from '../../../shared/errors.js';
 
 /** Field kinds whose value the page can hold without asking the host on every keystroke. */
@@ -98,8 +99,9 @@ export class PopupActionService {
       const windows = this.core.state.windowDraft;
       const calls = this.core.state.callDraft;
       const meta = this.core.state.metaDraft;
+      const global = this.core.state.globalDraft;
       const answer = await this.core.request<Omit<GraphNodeFormResult, 'cut' | 'pins'>>(
-        'editor.actionConfirm', { fields, returns, windows, calls, meta });
+        'editor.actionConfirm', { fields, returns, windows, calls, meta, global });
       if (!isAnswer(answer)) {
         return this.fail(new Error('editor.actionConfirm answered nothing'));
       }
@@ -186,7 +188,8 @@ export class PopupActionService {
   }
 
   patchActionGlobal(field: string, value: string): Promise<boolean> {
-    return this.core.actionEdit({ kind: 'global', field, value });
+    this.core.setGlobal(field, value);
+    return Promise.resolve(true);
   }
 
   addActionBranch(): Promise<boolean> {
@@ -277,6 +280,7 @@ export class PopupActionService {
   }
 
   /** Applies the simple draft to the host before a command that is not part of the page's draft. */
+  // eslint-disable-next-line complexity -- one loop per draft kind, kept together with the batch it mirrors.
   private async flushSimple(): Promise<boolean> {
     const nodes = Object.entries(this.core.state.fieldDraft);
     if (nodes.length === 0) {
@@ -315,11 +319,18 @@ export class PopupActionService {
       }
     }
 
+    for (const [field, value] of Object.entries(this.core.state.globalDraft)) {
+      if (!await this.core.actionEdit({ kind: 'global', field, value })) {
+        return false;
+      }
+    }
+
     this.core.state.fieldDraft = {};
     this.core.state.returnDraft = {};
     this.core.state.windowDraft = {};
     this.core.state.callDraft = {};
     this.core.state.metaDraft = {};
+    this.core.state.globalDraft = {};
     this.core.notify();
     return true;
   }

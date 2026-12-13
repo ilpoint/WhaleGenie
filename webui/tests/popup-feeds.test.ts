@@ -126,6 +126,7 @@ describe('the node form and where the values come from', () => {
       windows: {},
       calls: {},
       meta: {},
+      global: {},
     });
     expect(popup.get().fieldDraft).toEqual({});
   });
@@ -145,6 +146,7 @@ describe('the node form and where the values come from', () => {
       windows: {},
       calls: {},
       meta: {},
+      global: {},
     });
     expect(popup.get().returnDraft).toEqual({});
   });
@@ -165,6 +167,7 @@ describe('the node form and where the values come from', () => {
       windows: { window: { choice: 'name', value: 'Notepad' } },
       calls: { target: { given: true, value: 'n1' } },
       meta: {},
+      global: {},
     });
   });
 
@@ -182,6 +185,26 @@ describe('the node form and where the values come from', () => {
       windows: {},
       calls: {},
       meta: { comment: { value: 'hello', unit: '' } },
+      global: {},
+    });
+  });
+
+  it('holds global declaration fields in the page and sends them with the confirmation', async () => {
+    await open();
+
+    expect(await popup.action.patchActionGlobal('name', 'count')).toBe(true);
+    expect(await popup.action.patchActionGlobal('type', 'Number')).toBe(true);
+    expect(popup.get().globalDraft).toEqual({ name: 'count', type: 'Number' });
+
+    await popup.action.confirmAction();
+
+    expect(calls.find((call) => call.method === 'editor.actionConfirm')?.params).toEqual({
+      fields: {},
+      returns: {},
+      windows: {},
+      calls: {},
+      meta: {},
+      global: { name: 'count', type: 'Number' },
     });
   });
 

@@ -38,6 +38,8 @@ export interface PopupState {
   callDraft: Record<string, { given?: boolean; value?: string }>;
   /** Step execution settings the page holds until the draft is confirmed. */
   metaDraft: Record<string, { value: string; unit: string }>;
+  /** Global declaration fields the page holds until the draft is confirmed. */
+  globalDraft: Record<string, string>;
 }
 
 /** A method the host has not registered yet answers nothing; that is a failed command, not a crash. */
@@ -79,16 +81,18 @@ function applyMeta(form: EditorActionForm, field: string, value: string, unit: s
   }
 }
 
+/* eslint-disable max-lines-per-function, complexity -- the snapshot overlay is one switchboard; splitting it would spread field-name knowledge. */
 /** Paints the page's text draft over the snapshot the host just answered with. */
 function withFieldDraft(form: EditorActionForm,
   draft: Record<string, Record<string, string>>,
   returns: Record<string, { ticked?: boolean; name?: string }>,
   windows: Record<string, { choice?: string; value?: string; rule?: string }>,
   calls: Record<string, { given?: boolean; value?: string }>,
-  meta: Record<string, { value: string; unit: string }>): EditorActionForm {
+  meta: Record<string, { value: string; unit: string }>,
+  global: Record<string, string>): EditorActionForm {
   if (Object.keys(draft).length === 0 && Object.keys(returns).length === 0
       && Object.keys(windows).length === 0 && Object.keys(calls).length === 0
-      && Object.keys(meta).length === 0) {
+      && Object.keys(meta).length === 0 && Object.keys(global).length === 0) {
     return form;
   }
 
@@ -161,8 +165,23 @@ function withFieldDraft(form: EditorActionForm,
     applyMeta(next, field, change.value, change.unit);
   }
 
+  if (next.globalDraft) {
+    for (const [field, value] of Object.entries(global)) {
+      if (field === 'persist') {
+        next.globalDraft.persistValue = value === 'true';
+      } else if (field === 'name') {
+        next.globalDraft.name = value;
+      } else if (field === 'type') {
+        next.globalDraft.type = value;
+      } else if (field === 'description') {
+        next.globalDraft.description = value;
+      }
+    }
+  }
+
   return next;
 }
+/* eslint-enable max-lines-per-function, complexity */
 
 /**
  * The popup's one mutable state box plus the bridge helpers every command family shares.
@@ -190,6 +209,7 @@ export class PopupCore {
     windowDraft: {},
     callDraft: {},
     metaDraft: {},
+    globalDraft: {},
   };
 
   private readonly listeners = new Set<() => void>();
@@ -219,6 +239,7 @@ export class PopupCore {
     this.state.windowDraft = {};
     this.state.callDraft = {};
     this.state.metaDraft = {};
+    this.state.globalDraft = {};
   }
 
   /** Holds one simple field in the page until confirm; the host sees it in the confirm batch. */
@@ -230,7 +251,19 @@ export class PopupCore {
     if (this.state.actionForm) {
       this.state.actionForm = withFieldDraft(
         this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
-        this.state.windowDraft, this.state.callDraft, this.state.metaDraft);
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft, this.state.globalDraft);
+    }
+
+    this.notify();
+  }
+
+  /** Holds one global declaration field in the page until confirm. */
+  setGlobal(field: string, value: string): void {
+    this.state.globalDraft = { ...this.state.globalDraft, [field]: value };
+    if (this.state.actionForm) {
+      this.state.actionForm = withFieldDraft(
+        this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft, this.state.globalDraft);
     }
 
     this.notify();
@@ -245,7 +278,7 @@ export class PopupCore {
     if (this.state.actionForm) {
       this.state.actionForm = withFieldDraft(
         this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
-        this.state.windowDraft, this.state.callDraft, this.state.metaDraft);
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft, this.state.globalDraft);
     }
 
     this.notify();
@@ -260,7 +293,7 @@ export class PopupCore {
     if (this.state.actionForm) {
       this.state.actionForm = withFieldDraft(
         this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
-        this.state.windowDraft, this.state.callDraft, this.state.metaDraft);
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft, this.state.globalDraft);
     }
 
     this.notify();
@@ -275,7 +308,7 @@ export class PopupCore {
     if (this.state.actionForm) {
       this.state.actionForm = withFieldDraft(
         this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
-        this.state.windowDraft, this.state.callDraft, this.state.metaDraft);
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft, this.state.globalDraft);
     }
 
     this.notify();
@@ -290,7 +323,7 @@ export class PopupCore {
     if (this.state.actionForm) {
       this.state.actionForm = withFieldDraft(
         this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
-        this.state.windowDraft, this.state.callDraft, this.state.metaDraft);
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft, this.state.globalDraft);
     }
 
     this.notify();
@@ -307,6 +340,7 @@ export class PopupCore {
     this.state.windowDraft = {};
     this.state.callDraft = {};
     this.state.metaDraft = {};
+    this.state.globalDraft = {};
   }
 
   /** Appends one bridge request to the queue and returns its answer. */
@@ -378,7 +412,7 @@ export class PopupCore {
     }
 
     const shown = withFieldDraft(form, this.state.fieldDraft, this.state.returnDraft,
-      this.state.windowDraft, this.state.callDraft, this.state.metaDraft);
+      this.state.windowDraft, this.state.callDraft, this.state.metaDraft, this.state.globalDraft);
     this.state.actionForm = shown.open ? shown : null;
     this.state.actionPage = shown.page;
     this.state.actionError = '';
