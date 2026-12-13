@@ -27,6 +27,7 @@ export const GraphProblemCode = {
   DataSourceUnnamed: 'DataSourceUnnamed',
   DataTypeMismatch: 'DataTypeMismatch',
   DataPortMultiple: 'DataPortMultiple',
+  DataEdgeIntoNonPort: 'DataEdgeIntoNonPort',
   PinNotLinkable: 'PinNotLinkable',
 } as const;
 

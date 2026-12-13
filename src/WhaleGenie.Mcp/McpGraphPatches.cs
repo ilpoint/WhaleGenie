@@ -216,12 +216,13 @@ internal static class McpGraphPatches
             return null;
         }
 
-        var action = ActionSemanticsCatalog.Find(node.Type);
+        var action = ActionCatalog.Find(node.Type);
         var pins = new List<string>();
         foreach (var item in names)
         {
             var name = Text(item).Trim();
-            if (action?.Parameter(name) is not { } parameter || !GraphPins.TakesAReturn(parameter))
+            if (action?.Parameters.FirstOrDefault(parameter => parameter.Name == name) is not { } parameter
+                || !action.Ports.Contains(name, StringComparer.Ordinal))
             {
                 return null;
             }
@@ -307,7 +308,8 @@ internal static class McpGraphPatches
         var source = graph.Nodes.Find(node => node.Id == from.Node)!;
         var target = graph.Nodes.Find(node => node.Id == to.Node)!;
         var result = ActionSemanticsCatalog.Find(source.Type)?.Return(from.Port[Result.Length..]);
-        var parameter = ActionSemanticsCatalog.Find(target.Type)?.Parameter(to.Port[Param.Length..]);
+        var targetAction = ActionCatalog.Find(target.Type);
+        var parameter = targetAction?.Parameters.FirstOrDefault(candidate => candidate.Name == to.Port[Param.Length..]);
         if (result is null || parameter is null)
         {
             return Refusal(McpErrors.BadPatch,
@@ -317,14 +319,22 @@ internal static class McpGraphPatches
                 new { index, from = from.Port, to = to.Port });
         }
 
-        if (!GraphPins.TypesFit(result.Type, parameter))
+        if (targetAction is null || !targetAction.Ports.Contains(parameter.Name, StringComparer.Ordinal))
         {
             return Refusal(McpErrors.BadPatch,
-                $"Operation {index} carries a {result.Type} to a parameter that takes {parameter.Shape}: "
+                $"Operation {index} feeds {to.Port} of \"{to.Node}\", which the action does not declare as a port.",
+                "A data edge must point at one of the target action's declared ports; whalegenie_get_action lists them.",
+                new { index, from = from.Port, to = to.Port });
+        }
+
+        if (!GraphPins.TypesFit(result.Type, parameter.Semantics))
+        {
+            return Refusal(McpErrors.BadPatch,
+                $"Operation {index} carries a {result.Type} to a parameter that takes {parameter.Semantics.Shape}: "
                 + $"{from.Port} -> {to.Port}.",
                 "A value fits a parameter of its own shape, a text fits a choice and the other way round, and "
                 + "a record fits a point, a rectangle, a window rule or a region.",
-                new { index, result = result.Type.ToString(), parameter = parameter.Shape.ToString() });
+                new { index, result = result.Type.ToString(), parameter = parameter.Semantics.Shape.ToString() });
         }
 
         if (graph.Edges.Any(edge => edge.Kind == GraphFields.Data && Same(edge.To, to)))

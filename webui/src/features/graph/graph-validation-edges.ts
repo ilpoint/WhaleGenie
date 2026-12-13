@@ -117,6 +117,7 @@ function checkErrorEdge(edge: GraphEdge, problems: GraphProblem[], path: GraphPa
   }
 }
 
+// eslint-disable-next-line complexity -- one branch per data-edge rule, kept together for reading.
 function checkDataEdge(
   edge: GraphEdge,
   byId: Map<string, GraphNode>,
@@ -167,6 +168,14 @@ function checkDataEdge(
       nodeId: sourceNode.id,
       edgeId: edge.id,
       detail: resultKey,
+      path,
+    }));
+  }
+
+  if (!targetAction?.ports.includes(parameterName)) {
+    problems.push(problem(GraphProblemCode.DataEdgeIntoNonPort, {
+      edgeId: edge.id,
+      detail: parameterName,
       path,
     }));
   }

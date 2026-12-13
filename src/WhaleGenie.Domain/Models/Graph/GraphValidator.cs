@@ -45,6 +45,7 @@ public static class GraphProblemCode
     public const string DataSourceUnnamed = nameof(DataSourceUnnamed);
     public const string DataTypeMismatch = nameof(DataTypeMismatch);
     public const string DataPortMultiple = nameof(DataPortMultiple);
+    public const string DataEdgeIntoNonPort = nameof(DataEdgeIntoNonPort);
     public const string PinNotLinkable = nameof(PinNotLinkable);
     public const string UnknownEdgeKind = nameof(UnknownEdgeKind);
     public const string NoIncomingExec = nameof(NoIncomingExec);
@@ -195,6 +196,7 @@ public static class GraphValidator
         IReadOnlyList<string> named)
     {
         var action = ActionSemanticsCatalog.Find(node.Type);
+        var definition = ActionCatalog.Find(node.Type);
         if (action is null)
         {
             problems.Add(new GraphProblem
@@ -223,7 +225,8 @@ public static class GraphValidator
         foreach (var name in node.Pins)
         {
             var parameter = action.Parameter(name);
-            if (parameter is null || !GraphPins.TakesAReturn(parameter))
+            if (parameter is null || definition is null
+                || !definition.Ports.Contains(name, StringComparer.Ordinal))
             {
                 problems.Add(new GraphProblem
                 {
@@ -421,6 +424,17 @@ public static class GraphValidator
                 NodeId = sourceNode.Id,
                 EdgeId = edge.Id,
                 Detail = resultKey,
+            });
+        }
+
+        var targetAction = ActionCatalog.Find(byId[edge.To.Node].Type);
+        if (targetAction is null || !targetAction.Ports.Contains(parameterName, StringComparer.Ordinal))
+        {
+            problems.Add(new GraphProblem
+            {
+                Code = GraphProblemCode.DataEdgeIntoNonPort,
+                EdgeId = edge.Id,
+                Detail = parameterName,
             });
         }
 

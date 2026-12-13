@@ -22,11 +22,6 @@ export function isRegionRow(parameter: PinParameter): boolean {
   return parameter.shape === 'Rows' && parameter.picker === 'Region';
 }
 
-/** Whether the parameter carries an input pin without the node asking for one. */
-export function hasDefaultPin(parameter: PinParameter): boolean {
-  return RECORD_SHAPES.has(parameter.shape) || isRegionRow(parameter);
-}
-
 /**
  * Whether a value of this result type may flow into the parameter. Shapes agree, a text and a
  * choice stand in for each other, and a record may flow into the shapes that are themselves
@@ -38,16 +33,6 @@ export function typesFit(returnType: string, parameter: PinParameter): boolean {
     || (returnType === 'Text' && parameter.shape === 'Choice')
     || (returnType === 'Choice' && parameter.shape === 'Text')
     || (returnType === 'Record' && (RECORD_SHAPES.has(parameter.shape) || isRegionRow(parameter)));
-}
-
-/** Every type a result in the catalogue hands back, whichever action declares it. */
-const RETURN_TYPES = [...new Set(
-  Object.values(ACTION_SEMANTICS).flatMap((action) => action.returns.map((result) => result.type)),
-)];
-
-/** Whether any result of the catalogue could feed the parameter: what a pin may be turned on for. */
-export function takesAReturn(parameter: PinParameter): boolean {
-  return RETURN_TYPES.some((type) => typesFit(type, parameter));
 }
 
 /**

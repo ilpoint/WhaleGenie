@@ -1,26 +1,37 @@
 {
   "defaultPins": {
     "control.delay": [],
-    "control.if": [],
+    "control.if": [
+      "condition"
+    ],
     "control.repeat": [],
-    "data.base64Encode": [],
+    "data.base64Encode": [
+      "dataText"
+    ],
     "input.mouseClick": [
+      "inputMode",
       "window",
-      "place"
+      "place",
+      "button"
     ],
     "input.mouseDrag": [
+      "inputMode",
       "window",
       "startPlace",
-      "endPlace"
+      "endPlace",
+      "button"
     ],
     "process.exists": [
       "window"
     ],
     "vision.capture": [
+      "anchorMode",
       "window",
-      "rect"
+      "rect",
+      "path"
     ],
     "vision.findImage": [
+      "anchorMode",
       "window",
       "region"
     ],
@@ -85,5 +96,5 @@
       "fits": true
     }
   ],
-  "defaultPinCount": 85
+  "defaultPinCount": 352
 }

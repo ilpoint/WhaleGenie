@@ -23,15 +23,11 @@ public class GraphPinsTests
     {
         foreach (var action in Fixture().GetProperty("defaultPins").EnumerateObject())
         {
-            var semantics = ActionSemanticsCatalog.Find(action.Name);
-            Assert.NotNull(semantics);
+            var definition = ActionCatalog.Find(action.Name);
+            Assert.NotNull(definition);
 
             var expected = action.Value.EnumerateArray().Select(name => name.GetString()!).ToList();
-            var actual = semantics!.Parameters
-                .Where(GraphPins.HasDefaultPin)
-                .Select(parameter => parameter.Name)
-                .ToList();
-            Assert.Equal(expected, actual);
+            Assert.Equal(expected, definition!.Ports);
         }
     }
 
@@ -52,20 +48,16 @@ public class GraphPinsTests
     [Fact]
     public void The_catalogue_gives_a_default_pin_to_the_number_the_fixture_counts()
     {
-        var count = ActionSemanticsCatalog.All
-            .Where(action => !action.Hidden)
-            .SelectMany(action => action.Parameters)
-            .Count(GraphPins.HasDefaultPin);
+        var count = ActionCatalog.RunnableActions.SelectMany(action => action.Ports).Count();
 
         Assert.Equal(Fixture().GetProperty("defaultPinCount").GetInt32(), count);
     }
 
     [Fact]
-    public void A_parameter_takes_a_return_when_any_result_of_the_catalogue_fits_it()
+    public void The_port_catalogue_names_the_parameters_a_result_may_feed()
     {
-        Assert.True(GraphPins.TakesAReturn(ActionSemanticsCatalog.Find("control.delay")!.Parameter("ms")!));
-        Assert.False(GraphPins.TakesAReturn(ActionSemanticsCatalog.Find("control.repeat")!.Parameter("body")!));
-        Assert.False(GraphPins.TakesAReturn(ActionSemanticsCatalog.Find("vision.findImage")!.Parameter("images")!));
-        Assert.True(GraphPins.TakesAReturn(ActionSemanticsCatalog.Find("vision.findImage")!.Parameter("region")!));
+        Assert.DoesNotContain("ms", ActionCatalog.Find("control.delay")!.Ports);
+        Assert.Contains("region", ActionCatalog.Find("vision.findImage")!.Ports);
+        Assert.DoesNotContain("images", ActionCatalog.Find("vision.findImage")!.Ports);
     }
 }

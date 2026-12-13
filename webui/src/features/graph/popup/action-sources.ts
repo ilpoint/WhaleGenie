@@ -4,7 +4,7 @@ import { t } from '../../../shared/strings/strings.js';
 import { StoreController } from '../../../shared/lit/store-controller.js';
 import { editorBase } from '../../../shared/styles/editor-base.js';
 import { ACTION_SEMANTICS } from '../action-semantics.generated.js';
-import { hasDefaultPin, takesAReturn } from '../graph-pins.js';
+
 import { popup as editor } from './popup-store.js';
 import type { EditorActionRow, PopupFeed } from './popup-types.js';
 
@@ -82,9 +82,10 @@ export class WgActionSources extends LitElement {
 
     const labels = new Map(this.rows.flatMap((row) => row.cells.map((cell) => [cell.name, cell.label] as const)));
     const lines: SourceLine[] = [];
+    const ports = new Set(action.ports);
     for (const parameter of action.parameters) {
       const label = labels.get(parameter.name);
-      if (!label || !takesAReturn(parameter)) {
+      if (!label || !ports.has(parameter.name)) {
         continue;
       }
 
@@ -96,7 +97,7 @@ export class WgActionSources extends LitElement {
         options.push(feed);
       }
 
-      const byDefault = hasDefaultPin(parameter);
+      const byDefault = ports.has(parameter.name);
       lines.push({
         name: parameter.name,
         label,

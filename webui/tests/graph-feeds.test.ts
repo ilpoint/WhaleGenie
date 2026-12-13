@@ -65,10 +65,10 @@ describe('the results a parameter could take', () => {
     expect(place.map((candidate) => candidate.from.port)).toEqual(['result:match']);
   });
 
-  it('are listed for every parameter of a node some result could feed', () => {
+  it('are listed for every declared port of a node some result could feed', () => {
     const graph = list();
-    const delay = graph.nodes.find((node) => node.id === 'd') as GraphNode;
+    const click = graph.nodes.find((node) => node.id === 'e') as GraphNode;
 
-    expect(Object.keys(sourcesOf(graph, delay, nameOf))).toEqual(['ms']);
+    expect(Object.keys(sourcesOf(graph, click, nameOf))).toEqual(['inputMode', 'window', 'place', 'button']);
   });
 });

@@ -1,6 +1,6 @@
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
 import type { GraphDocument, GraphNode } from './graph-model.js';
-import { takesAReturn, typesFit, type PinParameter } from './graph-pins.js';
+import { typesFit, type PinParameter } from './graph-pins.js';
 import { namesResult, runsBefore } from './graph-validation.js';
 
 /**
@@ -50,8 +50,9 @@ export function feedCandidates(list: GraphDocument, nodeId: string, parameter: P
 export function sourcesOf(list: GraphDocument, node: GraphNode,
   nameOf: (type: string) => string): Record<string, FeedCandidate[]> {
   const sources: Record<string, FeedCandidate[]> = {};
+  const ports = new Set(ACTION_SEMANTICS[node.type]?.ports ?? []);
   for (const parameter of ACTION_SEMANTICS[node.type]?.parameters ?? []) {
-    if (takesAReturn(parameter)) {
+    if (ports.has(parameter.name)) {
       sources[parameter.name] = feedCandidates(list, node.id, parameter, nameOf);
     }
   }

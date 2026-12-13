@@ -1,7 +1,7 @@
 import { ACTION_SEMANTICS, type GeneratedActionSemantics, type GeneratedParameterSemantics } from './action-semantics.generated.js';
 import { appliesTo } from './graph-applicability.js';
 import type { GraphDocument, GraphNode, GraphPathStep } from './graph-model.js';
-import { takesAReturn } from './graph-pins.js';
+
 import { checkEdges, hasCycle, namesResult, runsBefore } from './graph-validation-edges.js';
 import {
   GraphProblemCode,
@@ -179,7 +179,7 @@ function checkPins(
 ): void {
   for (const name of node.pins) {
     const parameter = action.parameters.find((candidate) => candidate.name === name);
-    if (!parameter || !takesAReturn(parameter)) {
+    if (!parameter || !action.ports.includes(name)) {
       problems.push(problem(GraphProblemCode.PinNotLinkable, { nodeId: node.id, detail: name, path }));
     }
   }

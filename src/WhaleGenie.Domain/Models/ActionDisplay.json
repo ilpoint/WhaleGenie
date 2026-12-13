@@ -3,17 +3,26 @@
     "Key": "control.sequence",
     "Summary": [
       "label"
+    ],
+    "Ports": [
+      "label"
     ]
   },
   {
     "Key": "control.holdInput",
     "Summary": [
       "label"
+    ],
+    "Ports": [
+      "label"
     ]
   },
   {
     "Key": "control.holdBrowser",
     "Summary": [
+      "label"
+    ],
+    "Ports": [
       "label"
     ]
   },
@@ -40,6 +49,9 @@
     "Summary": [
       "condition",
       "intervalMs"
+    ],
+    "Ports": [
+      "condition"
     ]
   },
   {
@@ -75,6 +87,9 @@
       "condition",
       "maxIterations",
       "intervalMs"
+    ],
+    "Ports": [
+      "condition"
     ]
   },
   {
@@ -101,6 +116,11 @@
       "items",
       "reverse",
       "itemVariable"
+    ],
+    "Ports": [
+      "items",
+      "itemVariable",
+      "indexVariable"
     ]
   },
   {
@@ -120,6 +140,9 @@
       "rangeFrom",
       "rangeTo",
       "stepSize"
+    ],
+    "Ports": [
+      "name"
     ]
   },
   {
@@ -131,6 +154,9 @@
       }
     },
     "Summary": [
+      "condition"
+    ],
+    "Ports": [
       "condition"
     ]
   },
@@ -163,6 +189,10 @@
     "Summary": [
       "switchValue",
       "switchMode"
+    ],
+    "Ports": [
+      "switchValue",
+      "switchMode"
     ]
   },
   {
@@ -174,6 +204,9 @@
       }
     },
     "Summary": [
+      "values"
+    ],
+    "Ports": [
       "values"
     ]
   },
@@ -193,6 +226,9 @@
     ],
     "Summary": [
       "catchWhen"
+    ],
+    "Ports": [
+      "catchWhen"
     ]
   },
   {
@@ -211,6 +247,9 @@
     "Key": "control.stop",
     "Summary": [
       "reason"
+    ],
+    "Ports": [
+      "reason"
     ]
   },
   {
@@ -221,6 +260,10 @@
       }
     },
     "Summary": [
+      "reason",
+      "failureKey"
+    ],
+    "Ports": [
       "reason",
       "failureKey"
     ]
@@ -234,6 +277,9 @@
       }
     },
     "Summary": [
+      "note"
+    ],
+    "Ports": [
       "note"
     ]
   },
@@ -259,6 +305,11 @@
       "name",
       "scope",
       "value"
+    ],
+    "Ports": [
+      "name",
+      "scope",
+      "value"
     ]
   },
   {
@@ -276,6 +327,10 @@
       }
     },
     "Summary": [
+      "name",
+      "scope"
+    ],
+    "Ports": [
       "name",
       "scope"
     ]
@@ -300,6 +355,9 @@
     "Summary": [
       "name",
       "amount"
+    ],
+    "Ports": [
+      "name"
     ]
   },
   {
@@ -315,6 +373,10 @@
       }
     },
     "Summary": [
+      "name",
+      "value"
+    ],
+    "Ports": [
       "name",
       "value"
     ]
@@ -339,6 +401,11 @@
       "name",
       "listIndex",
       "value"
+    ],
+    "Ports": [
+      "name",
+      "listIndex",
+      "value"
     ]
   },
   {
@@ -354,6 +421,10 @@
       }
     },
     "Summary": [
+      "name",
+      "listIndex"
+    ],
+    "Ports": [
       "name",
       "listIndex"
     ]
@@ -378,6 +449,11 @@
       "name",
       "listIndex",
       "value"
+    ],
+    "Ports": [
+      "name",
+      "listIndex",
+      "value"
     ]
   },
   {
@@ -390,6 +466,9 @@
     },
     "Summary": [
       "name"
+    ],
+    "Ports": [
+      "name"
     ]
   },
   {
@@ -401,6 +480,10 @@
       }
     },
     "Summary": [
+      "message",
+      "level"
+    ],
+    "Ports": [
       "message",
       "level"
     ]
@@ -425,6 +508,10 @@
     "Summary": [
       "message",
       "detail"
+    ],
+    "Ports": [
+      "message",
+      "detail"
     ]
   },
   {
@@ -447,6 +534,10 @@
     "Summary": [
       "message",
       "default"
+    ],
+    "Ports": [
+      "message",
+      "default"
     ]
   },
   {
@@ -463,6 +554,9 @@
       }
     },
     "Summary": [
+      "macro"
+    ],
+    "Ports": [
       "macro"
     ]
   },
@@ -501,6 +595,9 @@
       "text"
     ],
     "Summary": [
+      "path"
+    ],
+    "Ports": [
       "path"
     ]
   },
@@ -544,6 +641,11 @@
       "path",
       "fileContent",
       "writeMode"
+    ],
+    "Ports": [
+      "path",
+      "fileContent",
+      "writeMode"
     ]
   },
   {
@@ -572,6 +674,10 @@
       "path",
       "logLine",
       "timestamp"
+    ],
+    "Ports": [
+      "path",
+      "logLine"
     ]
   },
   {
@@ -592,6 +698,9 @@
     ],
     "Summary": [
       "path"
+    ],
+    "Ports": [
+      "path"
     ]
   },
   {
@@ -607,6 +716,9 @@
     "Summary": [
       "path",
       "toRecycleBin"
+    ],
+    "Ports": [
+      "path"
     ]
   },
   {
@@ -635,6 +747,11 @@
       }
     },
     "Summary": [
+      "from",
+      "to",
+      "ifExists"
+    ],
+    "Ports": [
       "from",
       "to",
       "ifExists"
@@ -669,6 +786,11 @@
       "from",
       "to",
       "ifExists"
+    ],
+    "Ports": [
+      "from",
+      "to",
+      "ifExists"
     ]
   },
   {
@@ -682,6 +804,9 @@
       }
     },
     "Summary": [
+      "path"
+    ],
+    "Ports": [
       "path"
     ]
   },
@@ -733,6 +858,11 @@
       "operation",
       "path",
       "fileName"
+    ],
+    "Ports": [
+      "operation",
+      "path",
+      "fileName"
     ]
   },
   {
@@ -751,6 +881,11 @@
       }
     },
     "Summary": [
+      "from",
+      "folder",
+      "ifExists"
+    ],
+    "Ports": [
       "from",
       "folder",
       "ifExists"
@@ -775,6 +910,10 @@
       "folder",
       "includeTopFolder",
       "to"
+    ],
+    "Ports": [
+      "folder",
+      "to"
     ]
   },
   {
@@ -790,6 +929,9 @@
     "Summary": [
       "path",
       "recurse"
+    ],
+    "Ports": [
+      "path"
     ]
   },
   {
@@ -861,6 +1003,11 @@
       "folder",
       "pattern",
       "kind"
+    ],
+    "Ports": [
+      "folder",
+      "pattern",
+      "kind"
     ]
   },
   {
@@ -886,6 +1033,10 @@
     "Summary": [
       "path",
       "query"
+    ],
+    "Ports": [
+      "path",
+      "query"
     ]
   },
   {
@@ -903,6 +1054,11 @@
       }
     },
     "Summary": [
+      "path",
+      "query",
+      "writeValue"
+    ],
+    "Ports": [
       "path",
       "query",
       "writeValue"
@@ -1001,6 +1157,9 @@
     "Summary": [
       "path",
       "hasHeader"
+    ],
+    "Ports": [
+      "path"
     ]
   },
   {
@@ -1078,6 +1237,12 @@
       "path",
       "rows",
       "header"
+    ],
+    "Ports": [
+      "path",
+      "rows",
+      "header",
+      "writeMode"
     ]
   },
   {
@@ -1094,6 +1259,10 @@
     "Summary": [
       "path",
       "names"
+    ],
+    "Ports": [
+      "path",
+      "names"
     ]
   },
   {
@@ -1108,6 +1277,9 @@
       }
     },
     "Summary": [
+      "path"
+    ],
+    "Ports": [
       "path"
     ]
   },
@@ -1127,6 +1299,9 @@
     ],
     "Summary": [
       "dataText"
+    ],
+    "Ports": [
+      "dataText"
     ]
   },
   {
@@ -1144,6 +1319,9 @@
       "decoded"
     ],
     "Summary": [
+      "dataText"
+    ],
+    "Ports": [
       "dataText"
     ]
   },
@@ -1192,6 +1370,12 @@
       "hashAlgorithm",
       "hashSource",
       "dataText"
+    ],
+    "Ports": [
+      "hashAlgorithm",
+      "hashSource",
+      "dataText",
+      "path"
     ]
   },
   {
@@ -1203,6 +1387,9 @@
       }
     },
     "Summary": [
+      "clipboardText"
+    ],
+    "Ports": [
       "clipboardText"
     ]
   },
@@ -1267,6 +1454,9 @@
     },
     "Summary": [
       "files"
+    ],
+    "Ports": [
+      "files"
     ]
   },
   {
@@ -1302,6 +1492,9 @@
     ],
     "Summary": [
       "shortcut"
+    ],
+    "Ports": [
+      "shortcut"
     ]
   },
   {
@@ -1318,6 +1511,9 @@
       }
     },
     "Summary": [
+      "pasteText"
+    ],
+    "Ports": [
       "pasteText"
     ]
   },
@@ -1353,6 +1549,11 @@
       "program"
     ],
     "Summary": [
+      "programFile",
+      "commandArguments",
+      "workingDirectory"
+    ],
+    "Ports": [
       "programFile",
       "commandArguments",
       "workingDirectory"
@@ -1523,6 +1724,11 @@
       "commandFile",
       "commandArguments",
       "workingDirectory"
+    ],
+    "Ports": [
+      "commandFile",
+      "commandArguments",
+      "workingDirectory"
     ]
   },
   {
@@ -1569,6 +1775,9 @@
     ],
     "Summary": [
       "field"
+    ],
+    "Ports": [
+      "field"
     ]
   },
   {
@@ -1599,6 +1808,9 @@
     ],
     "Summary": [
       "environmentName"
+    ],
+    "Ports": [
+      "environmentName"
     ]
   },
   {
@@ -1628,6 +1840,11 @@
       "environmentScope",
       "environmentName",
       "environmentValue"
+    ],
+    "Ports": [
+      "environmentScope",
+      "environmentName",
+      "environmentValue"
     ]
   },
   {
@@ -1654,6 +1871,11 @@
       "value"
     ],
     "Summary": [
+      "hive",
+      "registryPath",
+      "valueName"
+    ],
+    "Ports": [
       "hive",
       "registryPath",
       "valueName"
@@ -1696,6 +1918,13 @@
       "hive",
       "registryPath",
       "valueName"
+    ],
+    "Ports": [
+      "hive",
+      "registryPath",
+      "valueName",
+      "registryType",
+      "registryData"
     ]
   },
   {
@@ -1716,6 +1945,11 @@
       }
     },
     "Summary": [
+      "hive",
+      "registryPath",
+      "valueName"
+    ],
+    "Ports": [
       "hive",
       "registryPath",
       "valueName"
@@ -1748,6 +1982,9 @@
     "Summary": [
       "powerAction",
       "graceSeconds"
+    ],
+    "Ports": [
+      "powerAction"
     ]
   },
   {
@@ -1762,6 +1999,9 @@
       }
     },
     "Summary": [
+      "desktopAction"
+    ],
+    "Ports": [
       "desktopAction"
     ]
   },
@@ -1804,6 +2044,9 @@
       "volumeAction",
       "levelPercent",
       "stepPercent"
+    ],
+    "Ports": [
+      "volumeAction"
     ]
   },
   {
@@ -1844,6 +2087,11 @@
       "soundSource",
       "sound",
       "soundFile"
+    ],
+    "Ports": [
+      "soundSource",
+      "sound",
+      "soundFile"
     ]
   },
   {
@@ -1865,6 +2113,11 @@
       }
     },
     "Summary": [
+      "heading",
+      "notificationText",
+      "notificationKind"
+    ],
+    "Ports": [
       "heading",
       "notificationText",
       "notificationKind"
@@ -1896,6 +2149,10 @@
       "ime"
     ],
     "Summary": [
+      "imeAction",
+      "layout"
+    ],
+    "Ports": [
       "imeAction",
       "layout"
     ]
@@ -1936,6 +2193,9 @@
       "brightnessAction",
       "levelPercent",
       "stepPercent"
+    ],
+    "Ports": [
+      "brightnessAction"
     ]
   },
   {
@@ -2142,7 +2402,9 @@
       }
     },
     "Ports": [
-      "window"
+      "inputMode",
+      "window",
+      "key"
     ],
     "Summary": [
       "inputMode",
@@ -2169,6 +2431,10 @@
       "key",
       "event",
       "swallow"
+    ],
+    "Ports": [
+      "key",
+      "event"
     ]
   },
   {
@@ -2195,7 +2461,9 @@
       }
     },
     "Ports": [
-      "window"
+      "inputMode",
+      "window",
+      "key"
     ],
     "Summary": [
       "inputMode",
@@ -2227,7 +2495,9 @@
       }
     },
     "Ports": [
-      "window"
+      "inputMode",
+      "window",
+      "key"
     ],
     "Summary": [
       "inputMode",
@@ -2259,7 +2529,9 @@
       }
     },
     "Ports": [
-      "window"
+      "inputMode",
+      "window",
+      "keys"
     ],
     "Summary": [
       "inputMode",
@@ -2293,6 +2565,7 @@
       }
     },
     "Ports": [
+      "inputMode",
       "window"
     ],
     "Summary": [
@@ -2325,7 +2598,9 @@
       }
     },
     "Ports": [
-      "window"
+      "inputMode",
+      "window",
+      "typedText"
     ],
     "Summary": [
       "inputMode",
@@ -2364,6 +2639,7 @@
       }
     },
     "Ports": [
+      "inputMode",
       "window",
       "place"
     ],
@@ -2399,6 +2675,9 @@
       "inputMode",
       "dx",
       "dy"
+    ],
+    "Ports": [
+      "inputMode"
     ]
   },
   {
@@ -2457,8 +2736,10 @@
       }
     },
     "Ports": [
+      "inputMode",
       "window",
-      "place"
+      "place",
+      "button"
     ],
     "Summary": [
       "inputMode",
@@ -2522,8 +2803,10 @@
       }
     },
     "Ports": [
+      "inputMode",
       "window",
-      "place"
+      "place",
+      "button"
     ],
     "Summary": [
       "inputMode",
@@ -2580,8 +2863,10 @@
       }
     },
     "Ports": [
+      "inputMode",
       "window",
-      "place"
+      "place",
+      "button"
     ],
     "Summary": [
       "inputMode",
@@ -2638,8 +2923,10 @@
       }
     },
     "Ports": [
+      "inputMode",
       "window",
-      "place"
+      "place",
+      "button"
     ],
     "Summary": [
       "inputMode",
@@ -2699,8 +2986,11 @@
       }
     },
     "Ports": [
+      "inputMode",
       "window",
-      "place"
+      "place",
+      "direction",
+      "unit"
     ],
     "Summary": [
       "inputMode",
@@ -2742,9 +3032,11 @@
       }
     },
     "Ports": [
+      "inputMode",
       "window",
       "startPlace",
-      "endPlace"
+      "endPlace",
+      "button"
     ],
     "Summary": [
       "inputMode",
@@ -2793,6 +3085,10 @@
       "button",
       "buttonMode",
       "holdMs"
+    ],
+    "Ports": [
+      "button",
+      "buttonMode"
     ]
   },
   {
@@ -2810,6 +3106,9 @@
       "stick",
       "x",
       "y"
+    ],
+    "Ports": [
+      "stick"
     ]
   },
   {
@@ -2826,6 +3125,9 @@
     "Summary": [
       "trigger",
       "amount"
+    ],
+    "Ports": [
+      "trigger"
     ]
   },
   {
@@ -2860,8 +3162,10 @@
       }
     },
     "Ports": [
+      "anchorMode",
       "window",
-      "rect"
+      "rect",
+      "path"
     ],
     "Outputs": [
       "image"
@@ -2890,7 +3194,8 @@
       }
     },
     "Ports": [
-      "window"
+      "window",
+      "path"
     ],
     "Outputs": [
       "image"
@@ -3013,6 +3318,7 @@
       }
     },
     "Ports": [
+      "anchorMode",
       "window",
       "region"
     ],
@@ -3139,6 +3445,7 @@
       }
     },
     "Ports": [
+      "anchorMode",
       "window",
       "region"
     ],
@@ -3264,8 +3571,10 @@
       }
     },
     "Ports": [
+      "anchorMode",
       "window",
-      "region"
+      "region",
+      "button"
     ],
     "Outputs": [
       "match"
@@ -3298,6 +3607,7 @@
       }
     },
     "Ports": [
+      "anchorMode",
       "window",
       "place"
     ],
@@ -3335,8 +3645,10 @@
       }
     },
     "Ports": [
+      "anchorMode",
       "window",
-      "place"
+      "place",
+      "color"
     ],
     "Summary": [
       "anchorMode",
@@ -3369,8 +3681,10 @@
       }
     },
     "Ports": [
+      "anchorMode",
       "window",
-      "place"
+      "place",
+      "color"
     ],
     "Outputs": [
       "matches"
@@ -3418,8 +3732,10 @@
       }
     },
     "Ports": [
+      "anchorMode",
       "window",
-      "region"
+      "region",
+      "color"
     ],
     "Outputs": [
       "found",
@@ -3460,6 +3776,7 @@
       }
     },
     "Ports": [
+      "anchorMode",
       "window",
       "region"
     ],
@@ -3510,8 +3827,10 @@
       }
     },
     "Ports": [
+      "anchorMode",
       "window",
-      "region"
+      "region",
+      "color"
     ],
     "Outputs": [
       "found",
@@ -3560,8 +3879,11 @@
       }
     },
     "Ports": [
+      "anchorMode",
       "window",
-      "region"
+      "region",
+      "color",
+      "button"
     ],
     "Outputs": [
       "match"
@@ -3653,8 +3975,12 @@
       }
     },
     "Ports": [
+      "anchorMode",
       "window",
-      "region"
+      "region",
+      "model",
+      "labelFile",
+      "labels"
     ],
     "Outputs": [
       "found",
@@ -3747,8 +4073,12 @@
       }
     },
     "Ports": [
+      "anchorMode",
       "window",
-      "region"
+      "region",
+      "model",
+      "labelFile",
+      "labels"
     ],
     "Outputs": [
       "match"
@@ -3840,8 +4170,13 @@
       }
     },
     "Ports": [
+      "anchorMode",
       "window",
-      "region"
+      "region",
+      "model",
+      "labelFile",
+      "labels",
+      "button"
     ],
     "Outputs": [
       "match"
@@ -3906,8 +4241,10 @@
       }
     },
     "Ports": [
+      "anchorMode",
       "window",
-      "region"
+      "region",
+      "content"
     ],
     "Outputs": [
       "text"
@@ -4017,8 +4354,12 @@
       }
     },
     "Ports": [
+      "anchorMode",
       "window",
-      "region"
+      "region",
+      "queryText",
+      "matchMode",
+      "content"
     ],
     "Outputs": [
       "found",
@@ -4129,8 +4470,13 @@
       }
     },
     "Ports": [
+      "anchorMode",
       "window",
-      "region"
+      "region",
+      "queryText",
+      "matchMode",
+      "content",
+      "button"
     ],
     "Outputs": [
       "match"
@@ -4178,7 +4524,8 @@
       }
     },
     "Ports": [
-      "window"
+      "window",
+      "uiSelector"
     ],
     "Outputs": [
       "exists"
@@ -4225,7 +4572,8 @@
       }
     },
     "Ports": [
-      "window"
+      "window",
+      "uiSelector"
     ],
     "Outputs": [
       "found",
@@ -4276,7 +4624,8 @@
       }
     },
     "Ports": [
-      "window"
+      "window",
+      "uiSelector"
     ],
     "Outputs": [
       "element"
@@ -4320,7 +4669,9 @@
       }
     },
     "Ports": [
-      "window"
+      "window",
+      "uiSelector",
+      "button"
     ],
     "Summary": [
       "window",
@@ -4362,7 +4713,8 @@
       }
     },
     "Ports": [
-      "window"
+      "window",
+      "uiSelector"
     ],
     "Summary": [
       "window",
@@ -4406,7 +4758,9 @@
       }
     },
     "Ports": [
-      "window"
+      "window",
+      "uiSelector",
+      "valueText"
     ],
     "Summary": [
       "window",
@@ -4451,7 +4805,8 @@
       }
     },
     "Ports": [
-      "window"
+      "window",
+      "uiSelector"
     ],
     "Outputs": [
       "element"
@@ -4509,7 +4864,9 @@
       }
     },
     "Ports": [
-      "window"
+      "window",
+      "uiSelector",
+      "item"
     ],
     "Summary": [
       "window",
@@ -4558,7 +4915,9 @@
       }
     },
     "Ports": [
-      "window"
+      "window",
+      "uiSelector",
+      "checkState"
     ],
     "Summary": [
       "window",
@@ -4607,7 +4966,9 @@
       }
     },
     "Ports": [
-      "window"
+      "window",
+      "uiSelector",
+      "expandState"
     ],
     "Summary": [
       "window",
@@ -4649,7 +5010,8 @@
       }
     },
     "Ports": [
-      "window"
+      "window",
+      "uiSelector"
     ],
     "Summary": [
       "window",
@@ -4696,7 +5058,8 @@
       }
     },
     "Ports": [
-      "window"
+      "window",
+      "uiSelector"
     ],
     "Outputs": [
       "table"
@@ -4747,6 +5110,10 @@
     "Summary": [
       "url",
       "browser"
+    ],
+    "Ports": [
+      "url",
+      "browser"
     ]
   },
   {
@@ -4758,6 +5125,9 @@
       }
     },
     "Summary": [
+      "url"
+    ],
+    "Ports": [
       "url"
     ]
   },
@@ -4786,6 +5156,10 @@
       }
     },
     "Summary": [
+      "pageSelector",
+      "clickHow"
+    ],
+    "Ports": [
       "pageSelector",
       "clickHow"
     ]
@@ -4820,6 +5194,11 @@
       }
     },
     "Summary": [
+      "pageSelector",
+      "fillText",
+      "fillHow"
+    ],
+    "Ports": [
       "pageSelector",
       "fillText",
       "fillHow"
@@ -4868,6 +5247,11 @@
       "pageSelector",
       "readWhat",
       "attribute"
+    ],
+    "Ports": [
+      "pageSelector",
+      "readWhat",
+      "attribute"
     ]
   },
   {
@@ -4911,6 +5295,11 @@
       "pageSelector",
       "readWhat",
       "attribute"
+    ],
+    "Ports": [
+      "pageSelector",
+      "readWhat",
+      "attribute"
     ]
   },
   {
@@ -4937,6 +5326,9 @@
       "table"
     ],
     "Summary": [
+      "pageSelector"
+    ],
+    "Ports": [
       "pageSelector"
     ]
   },
@@ -4979,6 +5371,11 @@
       "pageSelector",
       "optionValue",
       "by"
+    ],
+    "Ports": [
+      "pageSelector",
+      "optionValue",
+      "by"
     ]
   },
   {
@@ -4998,6 +5395,9 @@
     "Summary": [
       "pageSelector",
       "checked"
+    ],
+    "Ports": [
+      "pageSelector"
     ]
   },
   {
@@ -5015,6 +5415,9 @@
       }
     },
     "Summary": [
+      "pageSelector"
+    ],
+    "Ports": [
       "pageSelector"
     ]
   },
@@ -5044,6 +5447,10 @@
     "Summary": [
       "pageSelector",
       "keyChord"
+    ],
+    "Ports": [
+      "pageSelector",
+      "keyChord"
     ]
   },
   {
@@ -5069,6 +5476,10 @@
       }
     },
     "Summary": [
+      "pageSelector",
+      "elementState"
+    ],
+    "Ports": [
       "pageSelector",
       "elementState"
     ]
@@ -5110,6 +5521,10 @@
     "Summary": [
       "urlMatch",
       "urlHow"
+    ],
+    "Ports": [
+      "urlMatch",
+      "urlHow"
     ]
   },
   {
@@ -5125,6 +5540,9 @@
       }
     },
     "Summary": [
+      "loadState"
+    ],
+    "Ports": [
       "loadState"
     ]
   },
@@ -5160,6 +5578,10 @@
       }
     },
     "Summary": [
+      "pageSelector",
+      "scrollHow"
+    ],
+    "Ports": [
       "pageSelector",
       "scrollHow"
     ]
@@ -5199,6 +5621,10 @@
     "Summary": [
       "pageSelector",
       "folder"
+    ],
+    "Ports": [
+      "pageSelector",
+      "folder"
     ]
   },
   {
@@ -5225,6 +5651,10 @@
     "Summary": [
       "dialogHow",
       "dialogText"
+    ],
+    "Ports": [
+      "dialogHow",
+      "dialogText"
     ]
   },
   {
@@ -5243,6 +5673,9 @@
       "result"
     ],
     "Summary": [
+      "script"
+    ],
+    "Ports": [
       "script"
     ]
   },
@@ -5266,6 +5699,10 @@
       }
     },
     "Summary": [
+      "pageSelector",
+      "uploadFiles"
+    ],
+    "Ports": [
       "pageSelector",
       "uploadFiles"
     ]
@@ -5299,6 +5736,10 @@
     "Summary": [
       "tabHow",
       "tabIndex",
+      "tabMatch"
+    ],
+    "Ports": [
+      "tabHow",
       "tabMatch"
     ]
   },
@@ -5407,6 +5848,13 @@
       "kind",
       "scriptSource",
       "script"
+    ],
+    "Ports": [
+      "kind",
+      "scriptSource",
+      "script",
+      "scriptFile",
+      "encoding"
     ]
   },
   {
@@ -5445,6 +5893,9 @@
     ],
     "Summary": [
       "script"
+    ],
+    "Ports": [
+      "script"
     ]
   },
   {
@@ -5470,6 +5921,9 @@
       "packages"
     ],
     "Summary": [
+      "packages"
+    ],
+    "Ports": [
       "packages"
     ]
   },
@@ -5501,6 +5955,9 @@
       "value"
     ],
     "Summary": [
+      "script"
+    ],
+    "Ports": [
       "script"
     ]
   },
@@ -5540,6 +5997,9 @@
     ],
     "Summary": [
       "script"
+    ],
+    "Ports": [
+      "script"
     ]
   },
   {
@@ -5558,6 +6018,9 @@
       "packages"
     ],
     "Summary": [
+      "packages"
+    ],
+    "Ports": [
       "packages"
     ]
   },
@@ -5590,6 +6053,10 @@
       "found"
     ],
     "Summary": [
+      "pageSelector",
+      "elementState"
+    ],
+    "Ports": [
       "pageSelector",
       "elementState"
     ]

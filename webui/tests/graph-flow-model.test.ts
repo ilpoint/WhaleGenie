@@ -13,7 +13,6 @@ import {
   type FlowNode,
 } from '../src/features/graph/graph-flow-model.js';
 import type { GraphDocument, GraphEdge, GraphNode } from '../src/features/graph/graph-model.js';
-import { takesAReturn } from '../src/features/graph/graph-pins.js';
 import type { GraphTriggerSnapshot } from '../src/shared/bridge/generated/types.js';
 
 function node(id: string, type: string, params: Record<string, unknown> = {}): GraphNode {
@@ -261,16 +260,11 @@ describe('graph flow model', () => {
     expect([...pinnedPorts(node('d', 'control.delay', { ms: 100 }), [])]).toEqual([]);
     const repeat = node('r', 'control.repeat', { times: 2, intervalMs: 10 });
     expect([...pinnedPorts(repeat, [])]).toEqual([]);
-    expect(takesAReturn({ name: 'ms', shape: 'Number', picker: null })).toBe(true);
-    expect(takesAReturn({ name: 'steps', shape: 'Steps', picker: null })).toBe(false);
-    expect(takesAReturn({ name: 'images', shape: 'Rows', picker: 'Image' })).toBe(false);
-    expect(takesAReturn({ name: 'date', shape: 'Date', picker: null })).toBe(false);
-
     // A place, a rectangle, a window rule and a region are where a return value usually goes.
-    expect([...pinnedPorts(node('m', 'input.mouseMove'), [])]).toEqual(['window', 'place']);
+    expect([...pinnedPorts(node('m', 'input.mouseMove'), [])]).toEqual(['inputMode', 'window', 'place']);
     expect([...pinnedPorts(node('w', 'window.move'), [])]).toEqual(['window', 'rect']);
     expect([...pinnedPorts(node('p', 'process.waitFor'), [])]).toEqual(['window']);
-    expect([...pinnedPorts(node('f', 'vision.findImage'), [])]).toEqual(['window', 'region']);
+    expect([...pinnedPorts(node('f', 'vision.findImage'), [])]).toEqual(['anchorMode', 'window', 'region']);
 
     // The region is drawn like a value; the other row tables are not.
     expect(inputPorts(node('f', 'vision.findImage'), [])).toContain('region');

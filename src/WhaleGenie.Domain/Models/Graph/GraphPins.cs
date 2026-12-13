@@ -13,11 +13,6 @@ namespace WhaleGenie.Models;
 /// </summary>
 public static class GraphPins
 {
-    /// <summary>Whether the parameter carries an input pin without the node asking for one.</summary>
-    public static bool HasDefaultPin(ActionParameterSemantics parameter)
-        => parameter.Shape is ActionValueShape.Point or ActionValueShape.Rect or ActionValueShape.WindowRule
-            || IsRegion(parameter);
-
     /// <summary>
     /// Whether a value of this result type may flow into the parameter. Shapes agree, a text and a
     /// choice stand in for each other, and a record may flow into the shapes that are themselves
@@ -38,15 +33,6 @@ public static class GraphPins
                         or ActionValueShape.WindowRule
                     || IsRegion(parameter)));
     }
-
-    /// <summary>
-    /// Whether any result of the catalogue could feed the parameter: what a pin may be turned on
-    /// for.
-    /// </summary>
-    public static bool TakesAReturn(ActionParameterSemantics parameter)
-        => ActionSemanticsCatalog.All
-            .SelectMany(action => action.Returns)
-            .Any(result => TypesFit(result.Type, parameter));
 
     /// <summary>A region is a row table the region picker fills; it reads a record the way a rectangle does.</summary>
     private static bool IsRegion(ActionParameterSemantics parameter)

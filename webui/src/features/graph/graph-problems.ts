@@ -38,6 +38,7 @@ const SHAPES: Record<GraphProblemCodeValue, Shape> = {
   [GraphProblemCode.DataSourceUnnamed]: 'nodeDetail',
   [GraphProblemCode.DataTypeMismatch]: 'edgeDetail',
   [GraphProblemCode.DataPortMultiple]: 'edgeDetail',
+  [GraphProblemCode.DataEdgeIntoNonPort]: 'edgeDetail',
   [GraphProblemCode.PinNotLinkable]: 'nodeDetail',
   [GraphProblemCode.UnknownEdgeKind]: 'edgeDetail',
 };

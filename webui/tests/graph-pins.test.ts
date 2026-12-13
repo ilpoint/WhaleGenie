@@ -6,7 +6,6 @@ import {
   linkableParameters,
   pinnedNames,
   resultKeyOf,
-  takesAReturn,
   typesFit,
 } from '../src/features/graph/graph-pins.js';
 
@@ -55,12 +54,6 @@ describe('the pin rules', () => {
     expect(count).toBe(fixture.defaultPinCount);
   });
 
-  it('take a return for a parameter any result could feed, and none for the others', () => {
-    expect(takesAReturn(parameter('control.delay', 'ms'))).toBe(true);
-    expect(takesAReturn(parameter('control.repeat', 'body'))).toBe(false);
-    expect(takesAReturn(parameter('vision.findImage', 'images'))).toBe(false);
-    expect(takesAReturn(parameter('vision.findImage', 'region'))).toBe(true);
-  });
 });
 
 function node(type: string, pins: string[] = []): GraphNode {
@@ -69,7 +62,7 @@ function node(type: string, pins: string[] = []): GraphNode {
 
 describe('the pins of a node', () => {
   it('are the default ones, the ones the node turned on and the ones an edge feeds', () => {
-    expect([...pinnedNames(node('input.mouseClick'), [])]).toEqual(['window', 'place']);
+    expect([...pinnedNames(node('input.mouseClick'), [])]).toEqual(['inputMode', 'window', 'place', 'button']);
     expect([...pinnedNames(node('control.delay'), [])]).toEqual([]);
     expect([...pinnedNames(node('control.delay', ['ms']), [])]).toEqual(['ms']);
 
