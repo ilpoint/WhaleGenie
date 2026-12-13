@@ -85,6 +85,10 @@ export function pinnedPorts(node: GraphNode, edges: readonly GraphEdge[]): Set<s
  * even when the catalogue does not name it, so a file the validator refuses still opens with its
  * shape intact.
  */
+export function summaryPorts(node: GraphNode): string[] {
+  return [...(ACTION_SEMANTICS[node.type]?.summary ?? [])];
+}
+
 export function inputPorts(node: GraphNode, edges: readonly GraphEdge[]): string[] {
   const action = ACTION_SEMANTICS[node.type];
   const ports = new Set<string>(action

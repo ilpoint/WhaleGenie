@@ -26,6 +26,7 @@ export const flowCss = `
 .flow-handle { width: 9px; height: 9px; border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); background: var(--colorNeutralBackground1); }
 .flow-handle.exec { width: 11px; height: 11px; border-color: var(--colorBrandStroke1); }
 .flow-handle.error { width: 9px; height: 9px; border-color: var(--colorPaletteRedBorder2); background: var(--colorPaletteRedBackground3); }
+.flow-handle.hidden { opacity: 0; pointer-events: none; }
 /* The parameters a wire let go over a card may be joined to. */
 .flow-choose { position: fixed; z-index: 20; display: grid; gap: 2px; min-width: 120px; padding: 4px; border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusMedium); background: var(--colorNeutralBackground1); box-shadow: var(--shadow8); font-family: var(--fontFamilyBase); font-size: 12px; }
 .flow-choose button { height: 26px; padding: 0 8px; border: 0; border-radius: var(--borderRadiusSmall); background: transparent; color: var(--colorNeutralForeground1); font: inherit; text-align: left; cursor: pointer; }

@@ -1,5 +1,6 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { t } from '../../shared/strings/strings.js';
+import { ACTION_SEMANTICS } from './action-semantics.generated.js';
 import { pressIsNotADrag } from './graph-flow-press.js';
 import { listNames } from './graph-card-size.js';
 import { listArea } from './graph-flow-nest.js';
@@ -7,9 +8,9 @@ import {
   ERROR_OUT,
   EXEC_IN,
   EXEC_OUT,
-  inputPorts,
   outputPorts,
   pinnedPorts,
+  summaryPorts,
   type ActionFlowNode,
   type TriggerFlowNode,
 } from './graph-flow-model.js';
@@ -25,6 +26,9 @@ import { ListTitle, ParamRow, ResultRow } from './graph-flow-row.js';
 export function ActionNode({ id, data, selected }: NodeProps<ActionFlowNode>) {
   const node = data.node;
   const pins = pinnedPorts(node, data.edges);
+  const summary = summaryPorts(node);
+  const shown = new Set(summary);
+  const hiddenPorts = (ACTION_SEMANTICS[node.type]?.ports ?? []).filter((name) => !shown.has(name));
   const lists = listNames(node).map((name) => ({ name, area: listArea(node, name) }));
   const classes = ['flow-node', lists.length > 0 ? 'container' : '', selected ? 'selected' : '',
     data.highlight ? `run-${data.highlight}` : ''].filter((part) => part.length > 0).join(' ');
@@ -42,8 +46,12 @@ export function ActionNode({ id, data, selected }: NodeProps<ActionFlowNode>) {
           onClick={() => data.onBreakpoint(id)}></button>
       </header>
       <div className="flow-node-rows">
-        {inputPorts(node, data.edges).map((name) => (
+        {summary.map((name) => (
           <ParamRow key={name} node={node} name={name} data={data} pinned={pins.has(name)} />
+        ))}
+        {hiddenPorts.map((name) => (
+          <Handle key={name} type="target" id={`param:${name}`} position={Position.Left}
+            className="flow-handle data hidden" />
         ))}
         {outputPorts(node, data.edges).map((key) => (
           <ResultRow key={key} node={node} resultKey={key} />
