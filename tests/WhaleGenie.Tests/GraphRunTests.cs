@@ -134,7 +134,7 @@ public class GraphRunTests
         var outcome = await new MacroGraphRunner().RunAsync(graph, runner);
 
         Assert.True(outcome.Run.Succeeded, outcome.Run.Key);
-        Assert.Equal(["loop"], outcome.Graph.ExecutedNodeIds);
+        Assert.Equal(["loop", "loop/encode", "loop/keep"], outcome.Graph.ExecutedNodeIds);
         Assert.Equal("5L2g5aW9", runner.Variables.Local.Values["handed"].AsText());
     }
 

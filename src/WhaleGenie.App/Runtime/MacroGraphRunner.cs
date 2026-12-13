@@ -33,23 +33,38 @@ public class MacroGraphRunner
                 problems[0].Code, problems[0].Detail));
         }
 
-        var executable = MacroGraphConverter.ToExecutable(graph);
-        var steps = new List<ExecutableStep>();
-        var result = await runner.RunGraphAsync(
-            executable,
-            step =>
-            {
-                // A data edge hands a variable reference, not a value read now: the upstream step
-                // is already in this list, so the downstream parameter points at its return name
-                // and the tree runner resolves it when the downstream step runs.
-                var patched = Patch(step, graph, steps);
-                steps.Add(patched);
-                return patched;
-            },
-            cancellationToken).ConfigureAwait(false);
+        var executable = PatchGraph(MacroGraphConverter.ToExecutable(graph), graph);
+        var result = await runner.RunGraphAsync(executable, null, cancellationToken).ConfigureAwait(false);
 
         return new GraphRunOutcome(result, result.Outcome ?? new RunResult(
             RunStatus.Completed, string.Empty, string.Empty, result.ExecutedNodeIds.Count));
+    }
+
+    /// <summary>
+    /// Patches every node and every child graph before the walk. A child list is a graph of its own,
+    /// so its data edges are resolved against its own steps rather than the parent's executed list.
+    /// </summary>
+    private static ExecutableGraph PatchGraph(ExecutableGraph executable, MacroGraph source)
+    {
+        var executed = new List<ExecutableStep>();
+        var nodes = new List<ExecutableGraphNode>();
+        foreach (var node in executable.Nodes)
+        {
+            var original = source.Nodes.FirstOrDefault(candidate => candidate.Id == node.Step.Id);
+            var step = original is null ? node.Step : Patch(node.Step, source, executed);
+            executed.Add(step);
+
+            var lists = new Dictionary<string, ExecutableGraph>(StringComparer.Ordinal);
+            foreach (var (name, child) in node.Lists)
+            {
+                var originalChild = original?.Lists.TryGetValue(name, out var found) == true ? found : null;
+                lists[name] = originalChild is null ? child : PatchGraph(child, originalChild);
+            }
+
+            nodes.Add(new ExecutableGraphNode { Step = step, Lists = lists });
+        }
+
+        return new ExecutableGraph { EntryId = executable.EntryId, Nodes = nodes, Edges = executable.Edges };
     }
 
     /// <summary>
