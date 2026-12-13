@@ -16,6 +16,8 @@ public sealed partial class MacroRunner
     private bool _graphMode;
     private string? _graphBranch;
     private int _graphRepeat = 1;
+    private Dictionary<string, IReadOnlyDictionary<string, ExecutableGraph>> _graphLists = [];
+    private HashSet<string> _graphErrorSources = [];
 
     /// <summary>
     /// Runs a graph through the same runner a tree macro uses. The graph executor chooses the
@@ -48,6 +50,8 @@ public sealed partial class MacroRunner
         Func<ExecutableStep, ExecutableStep>? prepare, CancellationToken token)
     {
         var steps = graph.Nodes.Select(node => node.Step).ToList();
+        _graphLists = graph.Nodes.ToDictionary(node => node.Step.Id, node => node.Lists, StringComparer.Ordinal);
+        _graphErrorSources = ErrorSources(graph);
         _run.Begin(token, steps, InitialCallDepth);
         _here.Failure = null;
         _graphCaught = false;
@@ -68,7 +72,7 @@ public sealed partial class MacroRunner
             Log(LogLevel.Info, 0, string.Empty, LogKeys.Speed, DelayScale);
         }
 
-        var errorSources = ErrorSources(graph);
+        var errorSources = _graphErrorSources;
 
         try
         {
@@ -155,11 +159,66 @@ public sealed partial class MacroRunner
             _graphMode = false;
             _graphBranch = null;
             _graphRepeat = 1;
+            _graphLists = [];
+            _graphErrorSources = [];
             ClearCaught();
             LetGoOfHeldInput();
             _run.Cleanup?.Dispose();
             _run.Cleanup = null;
         }
+    }
+
+    /// <summary>
+    /// Runs one child list of a container through the same graph walker, with the runner's own
+    /// variables and failure context. Used by loops whose branch cannot be expressed as one
+    /// GraphExecutor branch (condition and item lists are decided here, round by round).
+    /// </summary>
+    private async Task<Signal> RunGraphChildAsync(ExecutableStep parent, int depth, CancellationToken token)
+    {
+        if (!_graphLists.TryGetValue(parent.Id, out var lists)
+            || !lists.TryGetValue("body", out var child))
+        {
+            return Signal.Normal;
+        }
+
+        PrepareOutcomes(child.Nodes.Select(node => node.Step).ToList());
+        var result = await new GraphExecutor().RunAsync(
+            child,
+            async (step, inputs, cancellationToken) =>
+            {
+                var patched = _graphErrorSources.Contains(step.Id) ? WithStopRule(step) : step;
+                ApplyCaught(inputs);
+                var signal = await RunStep(patched, depth + 1, cancellationToken).ConfigureAwait(false);
+                return signal switch
+                {
+                    Signal.Failed => new GraphNodeResult
+                    {
+                        Failed = true,
+                        FailureKey = _here.Failure?.Key ?? RunKeys.Failed,
+                        FailureDetail = _here.Failure?.Detail ?? string.Empty,
+                    },
+                    Signal.Stop or Signal.Return => new GraphNodeResult { Stopped = true },
+                    Signal.Break or Signal.Continue => new GraphNodeResult
+                    {
+                        Failed = true,
+                        FailureKey = LoopControlKey(signal),
+                    },
+                    _ => new GraphNodeResult(),
+                };
+            },
+            token).ConfigureAwait(false);
+
+        if (result.Stopped)
+        {
+            return Signal.Stop;
+        }
+
+        if (result.Failed)
+        {
+            return Signal.Failed;
+        }
+
+        return Signal.Normal;
     }
 
     private static HashSet<string> ErrorSources(ExecutableGraph graph)
