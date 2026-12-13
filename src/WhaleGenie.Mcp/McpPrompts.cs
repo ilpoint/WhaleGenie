@@ -56,6 +56,9 @@ public sealed class McpPrompts
         - reading it: list_macros, get_macro, get_node, get_macro_signature, get_globals, validate.
         - writing it: put_macro, patch_macro, delete_macro, set_globals.
         - the catalogue: list_actions, get_actions, get_action, macro_template, instructions.
+        - the file contracts: schema names action-semantics, action-display, graph and protocol;
+          whalegenie_schema returns the machine-readable JSON, and whalegenie://schemas/{name}
+          returns the same resource. Read whalegenie://protocol first when writing by hand.
         - run logs: list_runs, get_run_log, get_last_failure_log.
         - reading without a call: the project index and any one macro's outline are resources —
           whalegenie://project (revision, macros, globals, triggers) and whalegenie://macros/{name}
@@ -84,7 +87,9 @@ public sealed class McpPrompts
            parameter names, record fields and number ranges. One list page carries total and
            hasMore, so page through it rather than guessing at queries; one get_actions call
            describes several keys at once. Call whalegenie_macro_template or whalegenie_get_macro
-           to get the JSON shape. Action keys and field names must come from the catalogue; never
+           to get the JSON shape. For a hand-written document, whalegenie_schema graph (or
+           whalegenie://schemas/graph) states the graph shape; whalegenie://protocol names all
+           three file contracts. Action keys and field names must come from the catalogue; never
            guess them. A parameter with non-empty childKeys only accepts the action keys listed
            there. A hidden action is only valid where the catalogue says it may appear:
            control.case belongs only in a child graph whose childKeys names it, while
