@@ -3,7 +3,7 @@ using WhaleGenie.Contracts;
 using WhaleGenie.Core.Expressions;
 using WhaleGenie.ViewModels;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 // The keyboard drawn on the page writes through here; the keys themselves are the engine's names.
 internal sealed partial class HeadlessActionSession

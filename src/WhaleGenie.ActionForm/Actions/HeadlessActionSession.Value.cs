@@ -8,7 +8,7 @@ using WhaleGenie.Models;
 using WhaleGenie.ValueEditing;
 using WhaleGenie.ViewModels;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 // Conditions, values and the row cells of one action draft. Everything writes the same
 // StepParameterViewModel the dialog draws, so the window and the form never hold two copies.

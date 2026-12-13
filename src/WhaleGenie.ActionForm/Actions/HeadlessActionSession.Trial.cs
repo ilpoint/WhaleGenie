@@ -10,7 +10,7 @@ using WhaleGenie.Core.Variables;
 using WhaleGenie.Models;
 using WhaleGenie.ViewModels;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 // Running the step as it is written, once, and handing back what it did and what it saw.
 internal sealed partial class HeadlessActionSession

@@ -8,7 +8,7 @@ using WhaleGenie.Localization;
 using WhaleGenie.Models;
 using WhaleGenie.ValueEditing;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 // Looking at the screen once for a picker that aims at what the step found. The picture is the
 // whole thing the step reads, not only the searched rectangle, because an offset often lands just

@@ -6,7 +6,7 @@ using WhaleGenie.Core.Devices;
 using WhaleGenie.Localization;
 using WhaleGenie.Storage;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 /// <summary>
 /// Turns a picture a step names into something the page can show. The file itself is read once

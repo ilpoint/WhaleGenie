@@ -1,9 +1,9 @@
 using System.Threading.Tasks;
 using WhaleGenie.Core.Devices;
-using WhaleGenie.Editing;
+using WhaleGenie.ActionForm;
 using WhaleGenie.Views;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 /// <summary>The native page highlight behind the editor bridge's browser test port.</summary>
 internal sealed class EditorBrowserTestHost : IEditorBrowserTestHost

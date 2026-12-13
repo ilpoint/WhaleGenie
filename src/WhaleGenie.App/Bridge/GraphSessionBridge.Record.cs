@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using WhaleGenie.Contracts;
 using WhaleGenie.Core.Devices;
 using WhaleGenie.Core.Recording;
-using WhaleGenie.Editing;
+using WhaleGenie.ActionForm;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
 using WhaleGenie.ViewModels;
@@ -159,7 +159,7 @@ internal sealed partial class GraphSessionBridge
             macro.RecordDelays,
             macro.IgnoreDelaysBelowMs,
             macro.DelayScale,
-            MacroEditorViewModel.FormatScale(macro.DelayScale),
+            "×" + macro.DelayScale.ToString("0.##", CultureInfo.InvariantCulture),
             Math.Abs(macro.DelayScale - 1) > 0.001);
     }
 

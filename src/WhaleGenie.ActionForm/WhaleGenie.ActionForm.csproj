@@ -1,13 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The action form and the old step-tree model in one transitional project. The action form is
-    being extracted from the tree editor; the bridge depends on this project while the remaining
-    graph-to-form adapter is retired.
+    The action form without the old tree editor: one action's parameters, rows, conditions,
+    returns, pickers and trial run, plus the recording adapter. The bridge depends on this narrow
+    project; the tree model has been deleted.
   -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows10.0.19041</TargetFramework>
-    <RootNamespace>WhaleGenie.Editing</RootNamespace>
+    <RootNamespace>WhaleGenie.ActionForm</RootNamespace>
     <AssemblyName>WhaleGenie.ActionForm</AssemblyName>
   </PropertyGroup>
 

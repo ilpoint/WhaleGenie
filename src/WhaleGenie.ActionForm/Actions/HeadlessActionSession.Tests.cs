@@ -6,7 +6,7 @@ using WhaleGenie.Contracts;
 using WhaleGenie.Core.Devices;
 using WhaleGenie.Core.Execution;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 // The read-only probes beside an element field: what the step means, and what the page or the
 // desktop answers for that selector without running the step.

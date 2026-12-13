@@ -2,10 +2,10 @@ using System;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using WhaleGenie.Core.Devices;
-using WhaleGenie.Editing;
+using WhaleGenie.ActionForm;
 using WhaleGenie.Views;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 /// <summary>The native element flash behind the editor bridge's test port.</summary>
 internal sealed class EditorElementTestHost(Func<Window?> owner) : IEditorElementTestHost

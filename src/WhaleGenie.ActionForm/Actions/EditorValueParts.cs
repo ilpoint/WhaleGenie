@@ -3,7 +3,7 @@ using System.Linq;
 using WhaleGenie.Contracts;
 using WhaleGenie.Core.Expressions;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 /// <summary>
 /// The two directions of one row cell: the parts the page draws, and the shape those parts stand

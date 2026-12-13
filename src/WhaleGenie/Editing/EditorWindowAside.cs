@@ -2,10 +2,10 @@ using System;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using WhaleGenie.Core.Devices;
-using WhaleGenie.Editing;
+using WhaleGenie.ActionForm;
 using WhaleGenie.Views;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 /// <summary>The shell window's aside/restore behavior behind the editor's port.</summary>
 internal sealed class EditorWindowAside(Func<Window?> owner) : IEditorWindowAside

@@ -6,7 +6,9 @@ using System.Threading.Tasks;
 using WhaleGenie.Contracts;
 using WhaleGenie.Core.Devices;
 using WhaleGenie.Core.Execution;
-using WhaleGenie.Editing;
+using WhaleGenie.Core.Expressions;
+using WhaleGenie.ActionForm;
+using WhaleGenie.Localization;
 using WhaleGenie.Models;
 using WhaleGenie.Storage;
 using WhaleGenie.ValueEditing;
@@ -336,18 +338,90 @@ internal sealed class ActionFormBridgeDraft(HeadlessActionSession form)
 /// <summary>The catalogue the page and the form share; kept off the editing session class.</summary>
 internal static class ActionFormCatalogue
 {
-    public static IReadOnlyList<EditorActionSnapshot> Actions() => HeadlessEditorSession.Actions();
+    public static IReadOnlyList<EditorActionSnapshot> Actions()
+        => [.. ActionCatalog.RunnableActions.Select(ActionSnapshot)];
 
     public static IReadOnlyList<EditorActionCategorySnapshot> ActionCategories()
-        => HeadlessEditorSession.ActionCategories();
+        => [.. ActionCategoryPresentation.BasicCategories().Select(choice =>
+            new EditorActionCategorySnapshot(choice.Value?.ToString(), choice.Label, choice.Short))];
 
-    public static IReadOnlyList<EditorValueFunctionSnapshot> ValueFunctions => HeadlessEditorSession.ValueFunctions;
+    public static IReadOnlyList<EditorValueFunctionSnapshot> ValueFunctions
+        => [.. Expression.Functions.Select(function => new EditorValueFunctionSnapshot(
+            function.Name,
+            function.Signature,
+            function.Description,
+            Strings.Get("Expr.Group." + function.Group, function.Group)))];
 
-    public static IReadOnlyList<EditorVariableTypeSnapshot> VariableTypes => HeadlessEditorSession.VariableTypes;
+    public static IReadOnlyList<EditorVariableTypeSnapshot> VariableTypes
+        => [.. WhaleGenie.Models.VariableTypes.Declarable.Select(kind => new EditorVariableTypeSnapshot(
+            WhaleGenie.Models.VariableTypes.Name(kind),
+            Strings.Get($"Variable.Type.{WhaleGenie.Models.VariableTypes.Name(kind)}",
+                WhaleGenie.Models.VariableTypes.Name(kind))))];
 
-    public static IReadOnlyList<EditorConditionCompareSnapshot> ConditionCompares => HeadlessEditorSession.ConditionCompares;
+    public static IReadOnlyList<EditorConditionCompareSnapshot> ConditionCompares
+        => [.. Condition.CompareChoices.Select(choice => new EditorConditionCompareSnapshot(
+            choice.Compare.ToString(), choice.Label))];
 
-    public static IReadOnlyList<EditorTriggerKindSnapshot> TriggerKindOptions => HeadlessEditorSession.TriggerKindOptions;
+    public static IReadOnlyList<EditorTriggerKindSnapshot> TriggerKindOptions
+        => [.. TriggerKinds.Editable.Select(kind => new EditorTriggerKindSnapshot(
+            kind.ToString(), TriggerKinds.Text(kind)))];
 
-    public static IReadOnlyList<EditorValueChoiceSnapshot> SystemValueChoices => HeadlessEditorSession.SystemValueChoices;
+    public static IReadOnlyList<EditorValueChoiceSnapshot> SystemValueChoices
+        => [.. VariableChoices.For([], []).Select(ChoiceSnapshot)];
+
+    private static EditorActionSnapshot ActionSnapshot(ActionDefinition action)
+    {
+        var category = ActionCategoryPresentation.PickerCategory(action.Category);
+        var categoryLabel = Strings.Get($"Add.Category.{category}", category.ToString());
+        var categoryShort = Strings.Get($"Add.Category.{category}.short", categoryLabel);
+        string group;
+        string groupLabel;
+        int groupRank;
+        if (category == ActionCategory.Control)
+        {
+            group = ActionCategoryPresentation.FlowGroup(action.Key);
+            groupLabel = Strings.Get($"Palette.Flow.{group}", group);
+            groupRank = ActionCategoryPresentation.FlowGroupRank(group);
+        }
+        else
+        {
+            group = action.Group;
+            groupLabel = group.Length == 0
+                ? Strings.Get("Palette.Group.Other")
+                : Strings.Get($"Palette.Group.{group}", group);
+            groupRank = int.MaxValue;
+            var order = ActionCategoryPresentation.BasicGroups(category);
+            for (var index = 0; index < order.Count; index++)
+            {
+                if (string.Equals(order[index], group, StringComparison.Ordinal))
+                {
+                    groupRank = index;
+                    break;
+                }
+            }
+        }
+
+        return new EditorActionSnapshot(action.Key, action.LocalName, category.ToString(),
+            categoryLabel, categoryShort, group, groupLabel, groupRank, action.LocalDescription,
+            [.. action.Parameters
+                .Where(parameter => parameter.Kind != ActionParameterKind.Steps)
+                .Select(parameter => new EditorActionParameterSnapshot(
+                    parameter.Name,
+                    parameter.LocalLabel,
+                    parameter.Kind.ToString(),
+                    parameter.Required,
+                    parameter.Placeholder,
+                    [.. parameter.OptionChoices.Select(choice => new EditorChoiceSnapshot(
+                        choice.Value, choice.Display))]))]);
+    }
+
+    private static EditorValueChoiceSnapshot ChoiceSnapshot(VariableChoice choice)
+        => new(choice.Name,
+            choice.Type is { } type ? WhaleGenie.Models.VariableTypes.Name(type) : "text",
+            choice.Origin.ToString(),
+            choice.Source,
+            choice.Description,
+            choice.Group.ToString(),
+            choice.Display,
+            choice.IsPersistent);
 }

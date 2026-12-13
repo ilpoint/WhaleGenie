@@ -1,4 +1,4 @@
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 /// <summary>The machine settings the editor model reads; the app layer owns the settings file.</summary>
 public interface IEditorSettings

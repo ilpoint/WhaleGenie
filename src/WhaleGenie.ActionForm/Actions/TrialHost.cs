@@ -3,7 +3,7 @@ using WhaleGenie.Core.Variables;
 using WhaleGenie.Models;
 using WhaleGenie.Runtime;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 /// <summary>The app layer's machine services behind the editor's trial port.</summary>
 internal sealed class TrialHost : ITrialHost

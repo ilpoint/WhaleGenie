@@ -2,7 +2,7 @@ using WhaleGenie.Core.Devices;
 using WhaleGenie.Core.Variables;
 using WhaleGenie.Models;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 /// <summary>
 /// The machine services a trial run needs: the built-in variables seeded from live devices, and a

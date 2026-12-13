@@ -5,7 +5,7 @@ using System.Linq;
 using WhaleGenie.Contracts;
 using WhaleGenie.Core.Devices;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 internal static class EditorKeyPad
 {

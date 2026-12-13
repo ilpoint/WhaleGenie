@@ -1,6 +1,6 @@
 using WhaleGenie.Contracts;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 /// <summary>What one document's save came to, before the document set adds its id and name.</summary>
 internal readonly record struct DocumentSaveOutcome(string Outcome, string? Problem)

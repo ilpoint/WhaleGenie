@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using WhaleGenie.Contracts;
 using WhaleGenie.Models;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 internal static class EditorCharacterPad
 {

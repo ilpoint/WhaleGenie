@@ -1,6 +1,6 @@
 using WhaleGenie.Core.Devices;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 /// <summary>The values a model built on its own — a check or a page that only reads — starts with.</summary>
 public sealed class DefaultEditorSettings : IEditorSettings

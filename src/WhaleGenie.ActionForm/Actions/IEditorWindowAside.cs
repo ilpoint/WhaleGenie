@@ -2,7 +2,7 @@ using System;
 using System.Threading.Tasks;
 using WhaleGenie.Core.Devices;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 /// <summary>The shell window stepping out of the way while a native overlay is up.</summary>
 public interface IEditorWindowAside

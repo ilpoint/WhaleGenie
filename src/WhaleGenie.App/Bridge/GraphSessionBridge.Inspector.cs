@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using WhaleGenie.Contracts;
 using WhaleGenie.Core.Execution;
 using WhaleGenie.Core.Expressions;
-using WhaleGenie.Editing;
+using WhaleGenie.ActionForm;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
 
@@ -101,7 +101,7 @@ internal sealed partial class GraphSessionBridge
 
     /// <summary>
     /// One declared parameter as the editor's declaration page draws it: the same projection
-    /// <c>HeadlessEditorSession.CallableParameters</c> builds, read straight from the macro so that
+    /// The callable parameters are read straight from the macro so that
     /// nothing here opens a session or writes into a draft.
     /// </summary>
     private static EditorMacroParameterSnapshot Parameter(MacroParameter parameter) => new(

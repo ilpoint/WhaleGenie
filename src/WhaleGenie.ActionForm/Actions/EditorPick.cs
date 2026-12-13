@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using WhaleGenie.Core.Devices;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 /// <summary>Which desktop picker an action field asks for.</summary>
 internal enum EditorPickKind

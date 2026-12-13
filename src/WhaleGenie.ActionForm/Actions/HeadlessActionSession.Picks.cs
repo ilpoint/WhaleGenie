@@ -7,7 +7,7 @@ using WhaleGenie.Core.Expressions;
 using WhaleGenie.Models;
 using WhaleGenie.ViewModels;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 // Preparing a desktop pick from what the field already says, and writing its answer back into the
 // same StepParameterViewModel the form draws. No window type is named here.

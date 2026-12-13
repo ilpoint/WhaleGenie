@@ -11,7 +11,7 @@ using WhaleGenie.Localization;
 using WhaleGenie.Models;
 using WhaleGenie.ViewModels;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 /// <summary>
 /// One action being written, on top of the same AddActionViewModel the native dialog used. The page

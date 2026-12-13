@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
 using WhaleGenie.Core.Devices;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 /// <summary>The native flash that shows where a test found an element; false means it was not found.</summary>
 public interface IEditorElementTestHost

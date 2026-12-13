@@ -9,7 +9,7 @@ using WhaleGenie.Localization;
 using WhaleGenie.Models;
 using WhaleGenie.ViewModels;
 
-namespace WhaleGenie.Editing;
+namespace WhaleGenie.ActionForm;
 
 // What the page needs to draw one action being written or edited. The facts are read off the same
 // AddActionViewModel and StepParameterViewModel the native dialog used, so a field's kind, the page
