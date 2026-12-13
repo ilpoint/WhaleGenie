@@ -50,6 +50,20 @@ export interface PopupState {
 export function isAnswer<T>(answer: T | null | undefined): answer is T {
   return answer !== null && answer !== undefined && typeof answer === 'object';
 }
+/* eslint-disable max-lines -- the popup state and its draft overlay are one module; the overlay helpers are kept beside the state they project. */
+
+/** Writes one specialized-row cell, including region cells stored as { text }. */
+function applyRowCell(row: unknown, column: string, value: string): void {
+  const target = row as Record<string, unknown>;
+  const current = target[column];
+  if (current && typeof current === 'object' && 'text' in current) {
+    (current as { text: string }).text = value;
+  } else if (typeof current === 'boolean') {
+    target[column] = value === 'true';
+  } else {
+    target[column] = value;
+  }
+}
 
 /** Paints one execution setting into the form snapshot. */
 function applyMeta(form: EditorActionForm, field: string, value: string, unit: string): void {
@@ -103,6 +117,7 @@ function withFieldDraft(form: EditorActionForm,
   }
 
   const next = structuredClone(form);
+  /* eslint-disable max-depth -- a row cell may carry a generic table and six specialized row shapes. */
   const paintCell = (cell: EditorActionForm['rows'][number]['cells'][number]): void => {
     const fields = draft[cell.name];
     if (fields) {
@@ -128,22 +143,44 @@ function withFieldDraft(form: EditorActionForm,
     }
 
     const rowValues = rows[cell.name];
-    if (rowValues && cell.columns.length > 0) {
-      for (const [index, values] of Object.entries(rowValues)) {
-        const row = cell.rows[Number(index)];
-        if (!row) {
+    if (rowValues) {
+      if (cell.columns.length > 0) {
+        for (const [index, values] of Object.entries(rowValues)) {
+          const row = cell.rows[Number(index)];
+          if (!row) {
+            continue;
+          }
+
+          for (const [column, value] of Object.entries(values)) {
+            const columnIndex = cell.columns.findIndex((candidate) => candidate.name === column);
+            if (columnIndex >= 0) {
+              row.cells[columnIndex] = value;
+            }
+          }
+        }
+      }
+
+      const specialized = cell as unknown as Record<string, unknown[]>;
+      for (const key of ['regions', 'images', 'colours', 'colourPoints', 'keys', 'narrowRows']) {
+        const list = specialized[key];
+        if (!Array.isArray(list)) {
           continue;
         }
 
-        for (const [column, value] of Object.entries(values)) {
-          const columnIndex = cell.columns.findIndex((candidate) => candidate.name === column);
-          if (columnIndex >= 0) {
-            row.cells[columnIndex] = value;
+        for (const [index, values] of Object.entries(rowValues)) {
+          const row = list[Number(index)];
+          if (!row) {
+            continue;
+          }
+
+          for (const [column, value] of Object.entries(values)) {
+            applyRowCell(row, column, value);
           }
         }
       }
     }
   };
+  /* eslint-enable max-depth */
   const paint = (rows: EditorActionForm['rows']): void => {
     for (const row of rows) {
       for (const cell of row.cells) {
@@ -293,7 +330,10 @@ export class PopupCore {
     }
 
     return [...form.rows, ...form.advancedRows]
-      .some((row) => row.cells.some((cell) => cell.name === name && cell.columns.length > 0));
+      .some((row) => row.cells.some((cell) => cell.name === name && (
+        cell.columns.length > 0 || cell.regions.length > 0 || cell.images.length > 0
+        || cell.colours.length > 0 || cell.colourPoints.length > 0 || cell.keys.length > 0
+        || cell.narrowRows.length > 0)));
   }
 
   /** Adds one branch to the page's draft; the host applies it at confirm. */
