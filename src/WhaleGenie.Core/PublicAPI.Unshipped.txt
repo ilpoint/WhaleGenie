@@ -145,3 +145,40 @@ const WhaleGenie.Core.Execution.GraphPorts.ExecIn = "exec-in" -> string!
 const WhaleGenie.Core.Execution.GraphPorts.ExecOut = "exec-out" -> string!
 const WhaleGenie.Core.Execution.GraphPorts.ParamPrefix = "param:" -> string!
 const WhaleGenie.Core.Execution.GraphPorts.ResultPrefix = "result:" -> string!
+const WhaleGenie.Core.Execution.GraphPorts.Error = "error" -> string!
+const WhaleGenie.Core.Execution.GraphPorts.ErrorOut = "error-out" -> string!
+const WhaleGenie.Core.Execution.GraphPorts.CaughtKey = "caught.key" -> string!
+const WhaleGenie.Core.Execution.GraphPorts.CaughtDetail = "caught.detail" -> string!
+const WhaleGenie.Core.Execution.GraphPorts.CaughtNode = "caught.node" -> string!
+const WhaleGenie.Core.Execution.GraphPorts.CaughtAttempts = "caught.attempts" -> string!
+WhaleGenie.Core.Execution.GraphNodeResult.Failed.get -> bool
+WhaleGenie.Core.Execution.GraphNodeResult.Failed.init -> void
+WhaleGenie.Core.Execution.GraphNodeResult.FailureKey.get -> string!
+WhaleGenie.Core.Execution.GraphNodeResult.FailureKey.init -> void
+WhaleGenie.Core.Execution.GraphNodeResult.FailureDetail.get -> string!
+WhaleGenie.Core.Execution.GraphNodeResult.FailureDetail.init -> void
+WhaleGenie.Core.Execution.GraphNodeResult.Attempts.get -> int
+WhaleGenie.Core.Execution.GraphNodeResult.Attempts.init -> void
+WhaleGenie.Core.Execution.GraphNodeFailure
+WhaleGenie.Core.Execution.GraphNodeFailure.GraphNodeFailure(string! NodeId, string! Key, string! Detail, int Attempts, bool Handled) -> void
+WhaleGenie.Core.Execution.GraphNodeFailure.Attempts.get -> int
+WhaleGenie.Core.Execution.GraphNodeFailure.Detail.get -> string!
+WhaleGenie.Core.Execution.GraphNodeFailure.Handled.get -> bool
+WhaleGenie.Core.Execution.GraphNodeFailure.Key.get -> string!
+WhaleGenie.Core.Execution.GraphNodeFailure.NodeId.get -> string!
+WhaleGenie.Core.Execution.GraphNodeFailure.NodeId.init -> void
+WhaleGenie.Core.Execution.GraphNodeFailure.Key.init -> void
+WhaleGenie.Core.Execution.GraphNodeFailure.Detail.init -> void
+WhaleGenie.Core.Execution.GraphNodeFailure.Attempts.init -> void
+WhaleGenie.Core.Execution.GraphNodeFailure.Handled.init -> void
+WhaleGenie.Core.Execution.GraphNodeFailure.Deconstruct(out string! NodeId, out string! Key, out string! Detail, out int Attempts, out bool Handled) -> void
+WhaleGenie.Core.Execution.GraphNodeFailure.Equals(WhaleGenie.Core.Execution.GraphNodeFailure? other) -> bool
+override WhaleGenie.Core.Execution.GraphNodeFailure.Equals(object? obj) -> bool
+override WhaleGenie.Core.Execution.GraphNodeFailure.GetHashCode() -> int
+override WhaleGenie.Core.Execution.GraphNodeFailure.ToString() -> string!
+static WhaleGenie.Core.Execution.GraphNodeFailure.operator !=(WhaleGenie.Core.Execution.GraphNodeFailure? left, WhaleGenie.Core.Execution.GraphNodeFailure? right) -> bool
+static WhaleGenie.Core.Execution.GraphNodeFailure.operator ==(WhaleGenie.Core.Execution.GraphNodeFailure? left, WhaleGenie.Core.Execution.GraphNodeFailure? right) -> bool
+WhaleGenie.Core.Execution.GraphNodeFailure.<Clone>$() -> WhaleGenie.Core.Execution.GraphNodeFailure!
+WhaleGenie.Core.Execution.GraphRunResult.Failures.get -> System.Collections.Generic.IReadOnlyList<WhaleGenie.Core.Execution.GraphNodeFailure!>!
+WhaleGenie.Core.Execution.GraphRunResult.Failures.init -> void
+WhaleGenie.Core.Execution.GraphRunResult.Failed.get -> bool
