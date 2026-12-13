@@ -86,7 +86,9 @@ public sealed partial class MacroRunner
                 nameScope.Set(indexName, Value.FromNumber(index));
             }
 
-            var signal = await RunBody(step, depth, token);
+            var signal = _graphMode
+                ? await RunGraphChildAsync(step, depth, token)
+                : await RunBody(step, depth, token);
             if (signal is Signal.Return or Signal.Stop or Signal.Failed)
             {
                 return signal;
@@ -137,7 +139,9 @@ public sealed partial class MacroRunner
             indexScope.Set(VariableStore.LoopIndexName, Value.FromNumber(round));
             nameScope.Set(counter, Value.FromNumber(value));
 
-            var signal = await RunBody(step, depth, token);
+            var signal = _graphMode
+                ? await RunGraphChildAsync(step, depth, token)
+                : await RunBody(step, depth, token);
             if (signal is Signal.Return or Signal.Stop or Signal.Failed)
             {
                 return signal;
