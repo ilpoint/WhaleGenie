@@ -147,6 +147,46 @@ internal sealed partial class GraphNodeFormBridge(
         }
 
         if (parameters.ValueKind == JsonValueKind.Object
+            && parameters.TryGetProperty("windows", out var windows)
+            && windows.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var window in windows.EnumerateObject())
+            {
+                var rule = window.Value.TryGetProperty("rule", out var writtenRule)
+                    && writtenRule.ValueKind == JsonValueKind.String
+                        ? writtenRule.GetString()
+                        : null;
+                if (rule is not null)
+                {
+                    form.ApplyWindowRule(window.Name, rule);
+                    continue;
+                }
+
+                form.ApplyWindow(window.Name,
+                    window.Value.TryGetProperty("choice", out var choice) ? choice.ToString() : string.Empty,
+                    window.Value.TryGetProperty("value", out var value) ? value.ToString() : string.Empty);
+            }
+        }
+
+        if (parameters.ValueKind == JsonValueKind.Object
+            && parameters.TryGetProperty("calls", out var calls)
+            && calls.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var call in calls.EnumerateObject())
+            {
+                bool? given = call.Value.TryGetProperty("given", out var isGiven)
+                    && isGiven.ValueKind is JsonValueKind.True or JsonValueKind.False
+                        ? isGiven.GetBoolean()
+                        : null;
+                string? value = call.Value.TryGetProperty("value", out var written)
+                    && written.ValueKind == JsonValueKind.String
+                        ? written.GetString()
+                        : null;
+                form.ApplyCallArgument(call.Name, given, value);
+            }
+        }
+
+        if (parameters.ValueKind == JsonValueKind.Object
             && parameters.TryGetProperty("returns", out var returns)
             && returns.ValueKind == JsonValueKind.Object)
         {

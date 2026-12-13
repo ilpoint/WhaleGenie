@@ -28,7 +28,7 @@ bridge.connect({
       return null as T;
     }
 
-    return { open: true, canConfirm, page: 'base', actionKey: 'control.delay', rows: [], advancedRows: [], returns: [] } as unknown as T;
+    return { open: true, canConfirm, page: 'base', actionKey: 'control.delay', rows: [], advancedRows: [], returns: [], callArguments: [] } as unknown as T;
   },
   on: () => () => {},
 } as unknown as BridgeApi);
@@ -123,6 +123,8 @@ describe('the node form and where the values come from', () => {
     expect(calls.find((call) => call.method === 'editor.actionConfirm')?.params).toEqual({
       fields: { note: { text: 'hello' } },
       returns: {},
+      windows: {},
+      calls: {},
     });
     expect(popup.get().fieldDraft).toEqual({});
   });
@@ -139,8 +141,28 @@ describe('the node form and where the values come from', () => {
     expect(calls.find((call) => call.method === 'editor.actionConfirm')?.params).toEqual({
       fields: {},
       returns: { note: { ticked: true, name: 'given' } },
+      windows: {},
+      calls: {},
     });
     expect(popup.get().returnDraft).toEqual({});
+  });
+
+  it('holds window and call changes in the page and sends them with the confirmation', async () => {
+    await open();
+
+    expect(await popup.action.applyActionWindow('window', 'name', 'Notepad')).toBe(true);
+    expect(await popup.action.patchActionCallArgument('target', { given: true, value: 'n1' })).toBe(true);
+    expect(popup.get().windowDraft).toEqual({ window: { choice: 'name', value: 'Notepad' } });
+    expect(popup.get().callDraft).toEqual({ target: { given: true, value: 'n1' } });
+
+    await popup.action.confirmAction();
+
+    expect(calls.find((call) => call.method === 'editor.actionConfirm')?.params).toEqual({
+      fields: {},
+      returns: {},
+      windows: { window: { choice: 'name', value: 'Notepad' } },
+      calls: { target: { given: true, value: 'n1' } },
+    });
   });
 
   it('does not confirm while the form itself refuses', async () => {

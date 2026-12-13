@@ -118,6 +118,16 @@ internal sealed class ActionFormBridgeDraft(HeadlessActionSession form)
         form.PatchReturn(key, ticked, name);
     }
 
+    public void ApplyWindow(string name, string choice, string value)
+    {
+        form.PatchWindow(name, choice, value);
+    }
+
+    public void ApplyCallArgument(string name, bool? given, string? value)
+    {
+        form.PatchCallArgument(name, given, value, null);
+    }
+
     public EditorActionFormSnapshot MarkProvided(IReadOnlySet<string> names)
     {
         foreach (var parameter in form.Form.Parameters.Where(parameter => names.Contains(parameter.Definition.Name)))

@@ -32,6 +32,10 @@ export interface PopupState {
   fieldDraft: Record<string, Record<string, string>>;
   /** Return rows the page holds until the draft is confirmed. */
   returnDraft: Record<string, { ticked?: boolean; name?: string }>;
+  /** Window choices and rules the page holds until the draft is confirmed. */
+  windowDraft: Record<string, { choice?: string; value?: string; rule?: string }>;
+  /** Macro call arguments the page holds until the draft is confirmed. */
+  callDraft: Record<string, { given?: boolean; value?: string }>;
 }
 
 /** A method the host has not registered yet answers nothing; that is a failed command, not a crash. */
@@ -42,29 +46,43 @@ export function isAnswer<T>(answer: T | null | undefined): answer is T {
 /** Paints the page's text draft over the snapshot the host just answered with. */
 function withFieldDraft(form: EditorActionForm,
   draft: Record<string, Record<string, string>>,
-  returns: Record<string, { ticked?: boolean; name?: string }>): EditorActionForm {
-  if (Object.keys(draft).length === 0 && Object.keys(returns).length === 0) {
+  returns: Record<string, { ticked?: boolean; name?: string }>,
+  windows: Record<string, { choice?: string; value?: string; rule?: string }>,
+  calls: Record<string, { given?: boolean; value?: string }>): EditorActionForm {
+  if (Object.keys(draft).length === 0 && Object.keys(returns).length === 0
+      && Object.keys(windows).length === 0 && Object.keys(calls).length === 0) {
     return form;
   }
 
   const next = structuredClone(form);
+  const paintCell = (cell: EditorActionForm['rows'][number]['cells'][number]): void => {
+    const fields = draft[cell.name];
+    if (fields) {
+      for (const [field, value] of Object.entries(fields)) {
+        if (field === 'unit') {
+          cell.unit = value;
+        } else {
+          cell.value = value;
+          cell.display = value;
+          cell.isDefault = false;
+        }
+      }
+    }
+
+    const window = windows[cell.name];
+    if (window?.choice !== undefined) {
+      cell.value = window.choice;
+      cell.display = window.value ?? window.choice;
+    }
+
+    if (window?.rule !== undefined) {
+      cell.windowRuleSummary = window.rule;
+    }
+  };
   const paint = (rows: EditorActionForm['rows']): void => {
     for (const row of rows) {
       for (const cell of row.cells) {
-        const fields = draft[cell.name];
-        if (!fields) {
-          continue;
-        }
-
-        for (const [field, value] of Object.entries(fields)) {
-          if (field === 'unit') {
-            cell.unit = value;
-          } else {
-            cell.value = value;
-            cell.display = value;
-            cell.isDefault = false;
-          }
-        }
+        paintCell(cell);
       }
     }
   };
@@ -83,6 +101,21 @@ function withFieldDraft(form: EditorActionForm,
 
     if (change.name !== undefined) {
       row.name = change.name;
+    }
+  }
+
+  for (const argument of next.callArguments) {
+    const change = calls[argument.name];
+    if (!change) {
+      continue;
+    }
+
+    if (change.given !== undefined) {
+      argument.given = change.given;
+    }
+
+    if (change.value !== undefined) {
+      argument.value = change.value;
     }
   }
 
@@ -112,6 +145,8 @@ export class PopupCore {
     sources: {},
     fieldDraft: {},
     returnDraft: {},
+    windowDraft: {},
+    callDraft: {},
   };
 
   private readonly listeners = new Set<() => void>();
@@ -138,6 +173,8 @@ export class PopupCore {
     this.state.sources = { ...draft.sources };
     this.state.fieldDraft = {};
     this.state.returnDraft = {};
+    this.state.windowDraft = {};
+    this.state.callDraft = {};
   }
 
   /** Holds one simple field in the page until confirm; the host sees it in the confirm batch. */
@@ -148,7 +185,38 @@ export class PopupCore {
     };
     if (this.state.actionForm) {
       this.state.actionForm = withFieldDraft(
-        this.state.actionForm, this.state.fieldDraft, this.state.returnDraft);
+        this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
+        this.state.windowDraft, this.state.callDraft);
+    }
+
+    this.notify();
+  }
+
+  /** Holds one window choice or rule in the page until confirm. */
+  setWindow(name: string, change: { choice?: string; value?: string; rule?: string }): void {
+    this.state.windowDraft = {
+      ...this.state.windowDraft,
+      [name]: { ...this.state.windowDraft[name], ...change },
+    };
+    if (this.state.actionForm) {
+      this.state.actionForm = withFieldDraft(
+        this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
+        this.state.windowDraft, this.state.callDraft);
+    }
+
+    this.notify();
+  }
+
+  /** Holds one macro call argument in the page until confirm. */
+  setCall(name: string, change: { given?: boolean; value?: string }): void {
+    this.state.callDraft = {
+      ...this.state.callDraft,
+      [name]: { ...this.state.callDraft[name], ...change },
+    };
+    if (this.state.actionForm) {
+      this.state.actionForm = withFieldDraft(
+        this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
+        this.state.windowDraft, this.state.callDraft);
     }
 
     this.notify();
@@ -162,7 +230,8 @@ export class PopupCore {
     };
     if (this.state.actionForm) {
       this.state.actionForm = withFieldDraft(
-        this.state.actionForm, this.state.fieldDraft, this.state.returnDraft);
+        this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
+        this.state.windowDraft, this.state.callDraft);
     }
 
     this.notify();
@@ -176,6 +245,8 @@ export class PopupCore {
     this.state.sources = {};
     this.state.fieldDraft = {};
     this.state.returnDraft = {};
+    this.state.windowDraft = {};
+    this.state.callDraft = {};
   }
 
   /** Appends one bridge request to the queue and returns its answer. */
@@ -246,7 +317,8 @@ export class PopupCore {
       return this.failAction(new Error(`${method} answered nothing`));
     }
 
-    const shown = withFieldDraft(form, this.state.fieldDraft, this.state.returnDraft);
+    const shown = withFieldDraft(form, this.state.fieldDraft, this.state.returnDraft,
+      this.state.windowDraft, this.state.callDraft);
     this.state.actionForm = shown.open ? shown : null;
     this.state.actionPage = shown.page;
     this.state.actionError = '';

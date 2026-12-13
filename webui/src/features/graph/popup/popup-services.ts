@@ -95,8 +95,10 @@ export class PopupActionService {
     try {
       const fields = this.core.state.fieldDraft;
       const returns = this.core.state.returnDraft;
+      const windows = this.core.state.windowDraft;
+      const calls = this.core.state.callDraft;
       const answer = await this.core.request<Omit<GraphNodeFormResult, 'cut' | 'pins'>>(
-        'editor.actionConfirm', { fields, returns });
+        'editor.actionConfirm', { fields, returns, windows, calls });
       if (!isAnswer(answer)) {
         return this.fail(new Error('editor.actionConfirm answered nothing'));
       }
@@ -173,7 +175,8 @@ export class PopupActionService {
   }
 
   patchActionCallArgument(name: string, change: { given?: boolean; value?: string }): Promise<boolean> {
-    return this.core.actionEdit({ kind: 'callArgument', name, ...change });
+    this.core.setCall(name, change);
+    return Promise.resolve(true);
   }
 
   patchActionMeta(field: string, value: string, unit = ''): Promise<boolean> {
@@ -189,11 +192,13 @@ export class PopupActionService {
   }
 
   applyActionWindow(name: string, choice: string, value = ''): Promise<boolean> {
-    return this.core.actionEdit({ kind: 'window', name, choice, value });
+    this.core.setWindow(name, { choice, value });
+    return Promise.resolve(true);
   }
 
   applyActionWindowRule(name: string, rule: string): Promise<boolean> {
-    return this.core.actionEdit({ kind: 'windowRule', name, rule });
+    this.core.setWindow(name, { rule });
+    return Promise.resolve(true);
   }
 
   testActionBrowser(name: string): Promise<boolean> {
@@ -290,8 +295,22 @@ export class PopupActionService {
       }
     }
 
+    for (const [name, change] of Object.entries(this.core.state.windowDraft)) {
+      if (!await this.core.actionEdit({ kind: 'window', name, choice: change.choice ?? '', value: change.value ?? '' })) {
+        return false;
+      }
+    }
+
+    for (const [name, change] of Object.entries(this.core.state.callDraft)) {
+      if (!await this.core.actionEdit({ kind: 'callArgument', name, ...change })) {
+        return false;
+      }
+    }
+
     this.core.state.fieldDraft = {};
     this.core.state.returnDraft = {};
+    this.core.state.windowDraft = {};
+    this.core.state.callDraft = {};
     this.core.notify();
     return true;
   }
