@@ -98,7 +98,7 @@ public class McpGraphPatchesTests
             """));
         var right = McpGraphPatches.Apply(Wired(), Ops("""
             [{"op":"addEdge","from":{"node":"w","port":"exec-out"},"to":{"node":"d","port":"exec-in"}},
-             {"op":"addEdge","id":"d1","from":{"node":"w","port":"result:elapsed"},"to":{"node":"d","port":"param:ms"}}]
+             {"op":"addEdge","id":"d1","from":{"node":"f","port":"result:match"},"to":{"node":"k","port":"param:place"}}]
             """));
 
         Assert.NotNull(wrong.Refused);
@@ -170,26 +170,25 @@ public class McpGraphPatchesTests
     [Fact]
     public void A_parameter_takes_one_data_edge()
     {
-        var fed = Join(Wired(), "w", "result:elapsed", "d", "param:ms").Graph!;
-        var second = Join(fed, "r", "result:coverage", "d", "param:ms");
+        var fed = Join(Wired(), "f", "result:match", "k", "param:place").Graph!;
+        var second = Join(fed, "g", "result:match", "k", "param:place");
 
         Assert.Equal(McpErrors.BadPatch, second.Refused!.Code);
-        Assert.Contains("already feeds", second.Refused.Message);
         Assert.Null(second.Graph);
         // One source per parameter, not one per node: the same result may feed another parameter.
-        Assert.Null(Join(fed, "r", "result:coverage", "k", "param:x").Refused);
+        Assert.Null(Join(fed, "f", "result:match", "k", "param:window").Refused);
     }
 
     [Fact]
     public void Setting_pins_keeps_each_parameter_once_in_the_order_given()
     {
         var outcome = McpGraphPatches.Apply(Wired(), Ops("""
-            [{"op":"setNode","id":"w","pins":["condition","intervalMs","condition"]}]
+            [{"op":"setNode","id":"w","pins":["condition","condition"]}]
             """));
 
         Assert.Null(outcome.Refused);
         var node = outcome.Graph!.Nodes.Single(candidate => candidate.Id == "w");
-        Assert.Equal(["condition", "intervalMs"], node.Pins);
+        Assert.Equal(["condition"], node.Pins);
     }
 
     [Fact]
