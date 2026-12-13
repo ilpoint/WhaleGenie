@@ -28,7 +28,7 @@ bridge.connect({
       return null as T;
     }
 
-    return { open: true, canConfirm, page: 'base', actionKey: 'control.delay', rows: [], advancedRows: [] } as unknown as T;
+    return { open: true, canConfirm, page: 'base', actionKey: 'control.delay', rows: [], advancedRows: [], returns: [] } as unknown as T;
   },
   on: () => () => {},
 } as unknown as BridgeApi);
@@ -122,8 +122,25 @@ describe('the node form and where the values come from', () => {
 
     expect(calls.find((call) => call.method === 'editor.actionConfirm')?.params).toEqual({
       fields: { note: { text: 'hello' } },
+      returns: {},
     });
     expect(popup.get().fieldDraft).toEqual({});
+  });
+
+  it('holds a return row in the page and sends it with the confirmation', async () => {
+    await open();
+
+    expect(await popup.action.patchActionReturn('note', { ticked: true, name: 'given' })).toBe(true);
+    expect(popup.get().returnDraft).toEqual({ note: { ticked: true, name: 'given' } });
+    expect(calls.some((call) => call.method === 'editor.action')).toBe(false);
+
+    await popup.action.confirmAction();
+
+    expect(calls.find((call) => call.method === 'editor.actionConfirm')?.params).toEqual({
+      fields: {},
+      returns: { note: { ticked: true, name: 'given' } },
+    });
+    expect(popup.get().returnDraft).toEqual({});
   });
 
   it('does not confirm while the form itself refuses', async () => {

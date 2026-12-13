@@ -145,6 +145,24 @@ internal sealed partial class GraphNodeFormBridge(
                         ? entry.Value.GetString() ?? string.Empty
                         : entry.Value.ToString())));
         }
+
+        if (parameters.ValueKind == JsonValueKind.Object
+            && parameters.TryGetProperty("returns", out var returns)
+            && returns.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var row in returns.EnumerateObject())
+            {
+                bool? ticked = row.Value.TryGetProperty("ticked", out var tick)
+                    && tick.ValueKind is JsonValueKind.True or JsonValueKind.False
+                        ? tick.GetBoolean()
+                        : null;
+                string? name = row.Value.TryGetProperty("name", out var written)
+                    && written.ValueKind == JsonValueKind.String
+                        ? written.GetString()
+                        : null;
+                form.ApplyReturn(row.Name, ticked, name);
+            }
+        }
         if (!form.CanSave)
         {
             var message = form.ValidationMessage;

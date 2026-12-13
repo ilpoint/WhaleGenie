@@ -94,8 +94,9 @@ export class PopupActionService {
 
     try {
       const fields = this.core.state.fieldDraft;
+      const returns = this.core.state.returnDraft;
       const answer = await this.core.request<Omit<GraphNodeFormResult, 'cut' | 'pins'>>(
-        'editor.actionConfirm', { fields });
+        'editor.actionConfirm', { fields, returns });
       if (!isAnswer(answer)) {
         return this.fail(new Error('editor.actionConfirm answered nothing'));
       }
@@ -163,7 +164,8 @@ export class PopupActionService {
   }
 
   patchActionReturn(key: string, change: { ticked?: boolean; name?: string }): Promise<boolean> {
-    return this.core.actionEdit({ kind: 'returns', key, ...change });
+    this.core.setReturn(key, change);
+    return Promise.resolve(true);
   }
 
   fixActionReturnName(key: string): Promise<boolean> {
@@ -282,7 +284,14 @@ export class PopupActionService {
       }
     }
 
+    for (const [key, change] of Object.entries(this.core.state.returnDraft)) {
+      if (!await this.core.actionEdit({ kind: 'returns', key, ...change })) {
+        return false;
+      }
+    }
+
     this.core.state.fieldDraft = {};
+    this.core.state.returnDraft = {};
     this.core.notify();
     return true;
   }

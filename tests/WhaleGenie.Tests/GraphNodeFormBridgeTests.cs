@@ -182,6 +182,22 @@ public class GraphNodeFormBridgeTests
     }
 
     [Fact]
+    public async Task A_return_sent_with_confirm_is_applied_before_the_step_is_built()
+    {
+        var (server, channel) = Host();
+        await Answer(server, channel,
+            $$$"""{"id":1,"method":"editor.actionOpen","params":{"graph":{{{EmptyGraph}}},"type":"data.base64Encode"}}""");
+
+        var confirmed = await Answer(server, channel,
+            """{"id":2,"method":"editor.actionConfirm","params":{"returns":{"encoded":{"ticked":true,"name":"given"}}}}""");
+
+        var returns = confirmed.GetProperty("result").GetProperty("node").GetProperty("params").GetProperty("returns");
+        var row = returns.EnumerateArray().Single();
+        Assert.Equal("encoded", row.GetProperty("key").GetString());
+        Assert.Equal("given", row.GetProperty("name").GetString());
+    }
+
+    [Fact]
     public async Task A_graph_that_is_not_an_object_is_refused()
     {
         var (server, channel) = Host();

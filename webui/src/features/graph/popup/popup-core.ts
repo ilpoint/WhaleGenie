@@ -30,6 +30,8 @@ export interface PopupState {
   sources: Record<string, PopupFeed[]>;
   /** Simple fields the page holds until the draft is confirmed: name -> field -> value. */
   fieldDraft: Record<string, Record<string, string>>;
+  /** Return rows the page holds until the draft is confirmed. */
+  returnDraft: Record<string, { ticked?: boolean; name?: string }>;
 }
 
 /** A method the host has not registered yet answers nothing; that is a failed command, not a crash. */
@@ -39,8 +41,9 @@ export function isAnswer<T>(answer: T | null | undefined): answer is T {
 
 /** Paints the page's text draft over the snapshot the host just answered with. */
 function withFieldDraft(form: EditorActionForm,
-  draft: Record<string, Record<string, string>>): EditorActionForm {
-  if (Object.keys(draft).length === 0) {
+  draft: Record<string, Record<string, string>>,
+  returns: Record<string, { ticked?: boolean; name?: string }>): EditorActionForm {
+  if (Object.keys(draft).length === 0 && Object.keys(returns).length === 0) {
     return form;
   }
 
@@ -68,6 +71,21 @@ function withFieldDraft(form: EditorActionForm,
 
   paint(next.rows);
   paint(next.advancedRows);
+  for (const row of next.returns) {
+    const change = returns[row.key];
+    if (!change) {
+      continue;
+    }
+
+    if (change.ticked !== undefined) {
+      row.ticked = change.ticked;
+    }
+
+    if (change.name !== undefined) {
+      row.name = change.name;
+    }
+  }
+
   return next;
 }
 
@@ -93,6 +111,7 @@ export class PopupCore {
     pins: [],
     sources: {},
     fieldDraft: {},
+    returnDraft: {},
   };
 
   private readonly listeners = new Set<() => void>();
@@ -118,6 +137,7 @@ export class PopupCore {
     this.state.pins = [...draft.pins];
     this.state.sources = { ...draft.sources };
     this.state.fieldDraft = {};
+    this.state.returnDraft = {};
   }
 
   /** Holds one simple field in the page until confirm; the host sees it in the confirm batch. */
@@ -127,7 +147,22 @@ export class PopupCore {
       [name]: { ...this.state.fieldDraft[name], [field]: value },
     };
     if (this.state.actionForm) {
-      this.state.actionForm = withFieldDraft(this.state.actionForm, this.state.fieldDraft);
+      this.state.actionForm = withFieldDraft(
+        this.state.actionForm, this.state.fieldDraft, this.state.returnDraft);
+    }
+
+    this.notify();
+  }
+
+  /** Holds one return row in the page until confirm. */
+  setReturn(key: string, change: { ticked?: boolean; name?: string }): void {
+    this.state.returnDraft = {
+      ...this.state.returnDraft,
+      [key]: { ...this.state.returnDraft[key], ...change },
+    };
+    if (this.state.actionForm) {
+      this.state.actionForm = withFieldDraft(
+        this.state.actionForm, this.state.fieldDraft, this.state.returnDraft);
     }
 
     this.notify();
@@ -140,6 +175,7 @@ export class PopupCore {
     this.state.pins = [];
     this.state.sources = {};
     this.state.fieldDraft = {};
+    this.state.returnDraft = {};
   }
 
   /** Appends one bridge request to the queue and returns its answer. */
@@ -210,7 +246,7 @@ export class PopupCore {
       return this.failAction(new Error(`${method} answered nothing`));
     }
 
-    const shown = withFieldDraft(form, this.state.fieldDraft);
+    const shown = withFieldDraft(form, this.state.fieldDraft, this.state.returnDraft);
     this.state.actionForm = shown.open ? shown : null;
     this.state.actionPage = shown.page;
     this.state.actionError = '';

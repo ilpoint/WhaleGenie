@@ -178,4 +178,4 @@
 303	tests/WhaleGenie.Tests/GraphRecordBridgeTests.cs	keep: 录制桥的启动、状态、停止、选项与拒绝用例，同属一个入口
 27865	docs/dev/testing-graph.md	keep: 图编辑的自动化覆盖与真机验收记录，按片追加，同属一个入口
 20491	webui/src/features/graph/popup/action-editor.ts	keep: 动作浮窗的单一对话框：页签、页内容、取值窗口与试运行浮层同属一个草稿表单
-412	tests/WhaleGenie.Tests/GraphNodeFormBridgeTests.cs	keep: 节点表单桥的一条路线：打开、确认、取消、发布值、条件、拾取、试运行与拒绝，共用同一套夹具
+428	tests/WhaleGenie.Tests/GraphNodeFormBridgeTests.cs	keep: 节点表单桥的一条路线：打开、确认、取消、发布值、条件、拾取、试运行与拒绝，共用同一套夹具
