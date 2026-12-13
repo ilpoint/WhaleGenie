@@ -87,6 +87,16 @@ public sealed class GraphExecutor
 
             executed.Add(prefix + current);
 
+            if (result.Stopped)
+            {
+                return new GraphRunResult
+                {
+                    ExecutedNodeIds = executed,
+                    Failures = failures,
+                    Stopped = true,
+                };
+            }
+
             if (result.Failed)
             {
                 var failure = new GraphNodeFailure(
