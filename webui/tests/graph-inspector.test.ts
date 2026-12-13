@@ -13,7 +13,7 @@ import { GraphBridge, GraphBridgeMethods, type GraphSnapshot } from '../src/feat
 import { parseGraph, type GraphDocument } from '../src/features/graph/graph-model.js';
 import { WgGraphPage } from '../src/features/graph/graph-page.js';
 import { emptyGraph } from '../src/features/graph/graph-page-text.js';
-import { GraphSession } from '../src/features/graph/graph-session.js';
+import { WorkflowEditorSession } from '../src/features/graph/workflow-editor-session.js';
 import { bridge } from '../src/shared/bridge/bridge.js';
 import { strings } from '../src/shared/strings/strings.js';
 import { FakeBridge } from './fakes/bridge.js';
@@ -397,7 +397,7 @@ describe('the page', () => {
     document: GraphDocument;
     variables: GraphVariablesSnapshot | null;
     settings: GraphSettingsSnapshot | null;
-    session: GraphSession;
+    session: WorkflowEditorSession;
     onSetting: (event: CustomEvent<GraphSettingCommand>) => void;
     onChanged: (event: CustomEvent<GraphDocument>) => void;
     loadSnapshot: () => Promise<void>;
@@ -507,7 +507,7 @@ describe('the page', () => {
 describe('the session and the bridge', () => {
   it('is unsaved after a setting change without pushing a document', () => {
     const calls: string[] = [];
-    const session = new GraphSession(
+    const session = new WorkflowEditorSession(emptyGraph(),
       new GraphBridge(async (method) => {
         calls.push(method);
         return {};

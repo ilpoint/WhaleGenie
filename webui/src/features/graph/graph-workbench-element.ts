@@ -4,6 +4,7 @@ import { bridge } from '../../shared/bridge/bridge.js';
 import { FlowCanvas } from './graph-flow-canvas.js';
 import { flowIdOf, parseFlowId } from './graph-flow-ids.js';
 import { GraphWorkbench, type NodePlace } from './graph-workbench.js';
+import type { WorkflowEditorSession } from './workflow-editor-session.js';
 import { RunFollower } from './graph-run-follow.js';
 import type { ActionNames } from './graph-actions.js';
 import type { GraphDocument, GraphPathStep } from './graph-model.js';
@@ -23,6 +24,8 @@ import './trigger-window.js';
 @customElement('wg-graph-workbench')
 export class WgGraphWorkbench extends LitElement {
   @property({ attribute: false }) initial: GraphDocument | null = null;
+
+  @property({ attribute: false }) session: WorkflowEditorSession | null = null;
 
   @property({ attribute: false }) names: ActionNames | null = null;
 
@@ -137,6 +140,7 @@ export class WgGraphWorkbench extends LitElement {
    * so nothing of the previous document is left in the view.
    */
   load(document: GraphDocument): void {
+    this.session?.load(document);
     this.runFollow.stop();
     this.workbench?.dispose();
     this.workbench = null;
@@ -203,7 +207,7 @@ export class WgGraphWorkbench extends LitElement {
     const editor = new FlowCanvas(host);
     editor.setDisplayName((type) => this.names?.nameOf(type) ?? type);
     this.editor = editor;
-    this.workbench = new GraphWorkbench(editor, initial, {
+    this.workbench = new GraphWorkbench(editor, this.session ?? initial, {
       changed: (document) => {
         this.dropStaleTarget();
         this.announce();

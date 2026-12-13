@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GraphBridge, GraphBridgeMethods, type GraphSnapshot } from '../src/features/graph/graph-bridge.js';
-import { GraphSession } from '../src/features/graph/graph-session.js';
+import { WorkflowEditorSession } from '../src/features/graph/workflow-editor-session.js';
 import { parseGraph } from '../src/features/graph/graph-model.js';
 
 function graph() {
@@ -34,7 +34,7 @@ describe('graph session', () => {
       sent.push({ method, params });
       return { revision: 2, macro: '演示宏', path: 'C:/macros/demo.wgmacro' };
     });
-    const session = new GraphSession(graphs, host(null).call);
+    const session = new WorkflowEditorSession(graph(), graphs, host(null).call);
     session.adopt(snapshot('演示宏', 'C:/macros/demo.wgmacro'));
 
     await session.saveMacro(graph());
@@ -53,7 +53,7 @@ describe('graph session', () => {
       return { revision: 1, macro: 'fresh', path: 'C:/macros/fresh.wgmacro' };
     });
     const dialog = host('C:/macros/fresh.wgmacro');
-    const session = new GraphSession(graphs, dialog.call);
+    const session = new WorkflowEditorSession(graph(), graphs, dialog.call);
     session.adopt(snapshot('', ''));
 
     await session.saveMacro(graph());
@@ -72,7 +72,7 @@ describe('graph session', () => {
       sent.push(method);
       return { revision: 1 };
     });
-    const session = new GraphSession(graphs, host(null).call);
+    const session = new WorkflowEditorSession(graph(), graphs, host(null).call);
     session.adopt(snapshot('', ''));
 
     await session.saveMacro(graph());
@@ -92,7 +92,7 @@ describe('graph session', () => {
       return { revision: 3, macro: '演示宏', path: 'C:/macros/demo.wgmacro' };
     });
     const dialog = host('C:/macros/demo.wgmacro');
-    const session = new GraphSession(graphs, dialog.call);
+    const session = new WorkflowEditorSession(graph(), graphs, dialog.call);
     session.adopt(snapshot('演示宏', ''));
 
     await session.saveMacro(graph());
@@ -106,7 +106,7 @@ describe('graph session', () => {
     const graphs = new GraphBridge(async () => {
       throw { code: 'PackageSaveFailed', message: 'Could not save.' };
     });
-    const session = new GraphSession(graphs, host(null).call);
+    const session = new WorkflowEditorSession(graph(), graphs, host(null).call);
     session.adopt(snapshot('演示宏', 'C:/macros/demo.wgmacro'));
 
     await expect(session.saveMacro(graph())).rejects.toMatchObject({ code: 'PackageSaveFailed' });
@@ -120,11 +120,11 @@ describe('graph session', () => {
         sent.push({ method, params });
         return { revision: 1 };
       });
-      const session = new GraphSession(graphs, host(null).call);
+      const session = new WorkflowEditorSession(graph(), graphs, host(null).call);
       session.adopt(snapshot('', ''));
 
-      session.push(graph());
-      session.push(graph());
+      session.pushHost(graph());
+      session.pushHost(graph());
       await vi.advanceTimersByTimeAsync(399);
       expect(sent).toEqual([]);
 
@@ -138,11 +138,11 @@ describe('graph session', () => {
 
   it('counts the page as holding unsaved work from the first change until it is written', async () => {
     const graphs = new GraphBridge(async () => ({ revision: 1, macro: '演示宏', path: 'C:/macros/demo.wgmacro' }));
-    const session = new GraphSession(graphs, host(null).call);
+    const session = new WorkflowEditorSession(graph(), graphs, host(null).call);
     session.adopt(snapshot('演示宏', 'C:/macros/demo.wgmacro'));
     expect(session.dirty).toBe(false);
 
-    session.push(graph());
+    session.pushHost(graph());
     expect(session.dirty).toBe(true);
 
     await session.saveMacro(graph());
@@ -151,9 +151,9 @@ describe('graph session', () => {
 
   it('forgets the unsaved work when another document is opened', () => {
     const graphs = new GraphBridge(async () => ({ revision: 1 }));
-    const session = new GraphSession(graphs, host(null).call);
+    const session = new WorkflowEditorSession(graph(), graphs, host(null).call);
     session.adopt(snapshot('', ''));
-    session.push(graph());
+    session.pushHost(graph());
     expect(session.dirty).toBe(true);
 
     session.adopt(snapshot('别的宏', ''));

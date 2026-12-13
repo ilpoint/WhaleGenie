@@ -4,7 +4,7 @@ import { bridge } from '../../shared/bridge/bridge.js';
 import { strings, t } from '../../shared/strings/strings.js';
 import { go } from '../../shared/navigation/router.js';
 import { GraphBridge } from './graph-bridge.js';
-import { GraphSession } from './graph-session.js';
+import { WorkflowEditorSession } from './workflow-editor-session.js';
 import { ActionNames } from './graph-actions.js';
 import { validateGraph, type GraphProblem } from './graph-validation.js';
 import type { GraphDocument, GraphPathStep } from './graph-model.js';
@@ -59,7 +59,7 @@ export class WgGraphPage extends LitElement {
 
   private readonly graphs = new GraphBridge((method, params) => bridge.value.call(method, params));
 
-  private readonly session = new GraphSession(this.graphs,
+  private readonly session = new WorkflowEditorSession(emptyGraph(), this.graphs,
     (method, params) => bridge.value.call(method, params));
 
   /** The recording panel and the Subflow dock: they talk to the host and tell the page when to redraw. */
@@ -176,7 +176,7 @@ export class WgGraphPage extends LitElement {
         </div>
         <div class="center">
           <div class="canvas">
-            <wg-graph-workbench .initial=${this.document} .names=${this.names}
+            <wg-graph-workbench .initial=${this.document} .session=${this.session} .names=${this.names}
               .macro=${this.session.macroName} @graph-change=${this.onChanged}
               @history-change=${this.onHistory} @graph-notice=${this.onNotice}
               @node-selected=${this.onSelected} @triggers-change=${this.onTriggersChange}
@@ -236,7 +236,7 @@ export class WgGraphPage extends LitElement {
     // document event may replace the page document.
     if (detail && Array.isArray(detail.nodes)) {
       this.adopt(detail);
-      this.session.push(detail);
+      this.session.pushHost(detail);
       this.queueVariables();
     }
   }

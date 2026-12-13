@@ -179,9 +179,10 @@ export class GraphWorkbench {
   private gesture = false;
   private stepped = false;
 
-  constructor(canvas: WorkbenchCanvas, initial: GraphDocument, hooks: GraphWorkbenchHooks = {}) {
+  constructor(canvas: WorkbenchCanvas, initial: GraphDocument | WorkflowEditorSession,
+    hooks: GraphWorkbenchHooks = {}) {
     this.canvas = canvas;
-    this.session = new WorkflowEditorSession(initial);
+    this.session = initial instanceof WorkflowEditorSession ? initial : new WorkflowEditorSession(initial);
     this.hooks = hooks;
     this.canvas.onChange((document) => this.accept(document));
     this.canvas.onSelect((nodeId) => {
@@ -193,7 +194,7 @@ export class GraphWorkbench {
         this.stepped = false;
       }
     });
-    this.reload(initial);
+    this.reload(this.session.document);
   }
 
   /** The whole macro, as the canvas draws it. */
