@@ -48,8 +48,8 @@ WhaleGenie
 `webui/src/shared/bridge/generated/types.ts` 与 `generated/methods.ts`，页面不手写线缆类型，
 `client.call` 的方法名由编译器检查；`ContractGenerationTests` 在没有重新生成时失败。图化改造按
 [ADR 0004](adr/0004-frontend-graph-editor.md) 已落地：图模型、编辑校验与工作流图序列化由 `webui/` 承担，
-C# 保留图执行、文件 I/O 与运行时防御校验；`WhaleGenie.Editing` 仍是节点动作表单的过渡层，
-尚未删除，共享值编辑在 `WhaleGenie.ValueEditing`。退出条件见
+C# 保留图执行、文件 I/O 与运行时防御校验；`WhaleGenie.ActionForm` 是节点动作表单与旧编辑模型的
+过渡层，共享值编辑在 `WhaleGenie.ValueEditing`。退出条件见
 [dev/editing-retirement.md](dev/editing-retirement.md)。
 
 `WhaleGenie.App` 引用 Mcp、Domain、Localization、Contracts、ValueEditing、GraphicsCapture、Core 与

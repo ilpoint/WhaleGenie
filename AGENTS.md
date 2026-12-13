@@ -35,8 +35,9 @@ WhaleGenie（鲸灵）是 Windows 上的通用工作流与自动化工具，游�
 - `WhaleGenie.GraphicsCapture` 只取得屏幕像素：读哪里、用哪种抓法由 Core 的设备契约说明，它实现
   这些契约而不定义它们；不识别工作流、动作或界面概念，Core 也不引用它。
 - 编辑态与运行态分离；MCP 只读前端快照并写入草稿，应用草稿须经用户在界面确认，权限与审计留在应用层。
-- `WhaleGenie.Editing` 仍是节点动作表单的过渡层：图编辑在 `webui/`，但节点表单一度回到 C# 的
-  `HeadlessEditorSession`；迁移完成前不得删该工程。退出条件与迁移顺序见 [dev/editing-retirement.md](docs/dev/editing-retirement.md)。
+- `WhaleGenie.ActionForm`（由原 `WhaleGenie.Editing` 工程迁移）仍是节点动作表单与旧编辑模型的过渡层：
+  图编辑在 `webui/`，但节点表单仍依赖 C# 的 `HeadlessEditorSession`；迁移完成前不得删该工程。
+  退出条件与迁移顺序见 [dev/editing-retirement.md](docs/dev/editing-retirement.md)。
 - 具体依赖方向、组合根和例外由架构文档说明，`LayeringTests` 负责检查。
 
 ## 视觉契约

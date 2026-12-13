@@ -5,9 +5,10 @@
 
 ## 当前事实（2026-12-13）
 
-`WhaleGenie.Editing` **没有删除，仍是节点动作表单的过渡层**。
+`WhaleGenie.Editing` 工程已并入 `WhaleGenie.ActionForm`；后者仍是节点动作表单与旧编辑模型的
+过渡层，不是已退役代码。
 
-- `WhaleGenie.App` 仍引用它；`GraphNodeFormBridge` 仍注册 `editor.action*` / `editor.value`。
+- `WhaleGenie.App` 仍引用 `WhaleGenie.ActionForm`；`GraphNodeFormBridge` 仍注册 `editor.action*` / `editor.value`。
 - 网页浮窗 `wg-action-editor` 仍是 C# `HeadlessEditorSession` 的表单壳：页面渲染快照，字段状态仍在 C#。
 - 图编辑的画布、边、布局、撤销与序列化在 `webui/`；节点表单的事实来源尚未迁过去。
 - 工程约 120 个文件、2.2 万行，来源是迁移前编辑层原样恢复；它不是「已退役」的历史残留。
