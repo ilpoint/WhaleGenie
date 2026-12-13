@@ -29,7 +29,7 @@ bridge.connect({
     }
 
     return { open: true, canConfirm, page: 'base', actionKey: 'control.delay',
-      rows: [{ cells: [{ name: 'note', columns: [{ name: 'Text' }], rows: [{ cells: [''] }] }] }],
+      rows: [{ cells: [{ name: 'note', columns: [{ name: 'Text' }], rows: [{ cells: [''] }], condition: { join: 'All', nodes: [], editable: true } }] }],
       advancedRows: [], returns: [], callArguments: [], meta: {} } as unknown as T;
   },
   on: () => () => {},
@@ -132,6 +132,7 @@ describe('the node form and where the values come from', () => {
       rows: {},
       rowOps: [],
       branches: 0,
+      conditions: [],
     });
     expect(popup.get().fieldDraft).toEqual({});
   });
@@ -155,6 +156,7 @@ describe('the node form and where the values come from', () => {
       rows: {},
       rowOps: [],
       branches: 0,
+      conditions: [],
     });
     expect(popup.get().returnDraft).toEqual({});
   });
@@ -179,6 +181,7 @@ describe('the node form and where the values come from', () => {
       rows: {},
       rowOps: [],
       branches: 0,
+      conditions: [],
     });
   });
 
@@ -200,6 +203,7 @@ describe('the node form and where the values come from', () => {
       rows: {},
       rowOps: [],
       branches: 0,
+      conditions: [],
     });
   });
 
@@ -222,6 +226,7 @@ describe('the node form and where the values come from', () => {
       rows: {},
       rowOps: [],
       branches: 0,
+      conditions: [],
     });
   });
 
@@ -244,6 +249,7 @@ describe('the node form and where the values come from', () => {
       rows: { note: { 0: { Text: 'hello' } } },
       rowOps: [],
       branches: 0,
+      conditions: [],
     });
   });
 
@@ -265,6 +271,29 @@ describe('the node form and where the values come from', () => {
       rows: {},
       rowOps: [],
       branches: 1,
+      conditions: [],
+    });
+  });
+
+  it('holds condition tree edits in the page and sends them with the confirmation', async () => {
+    await open();
+
+    expect(await popup.steps.addConditionRow('n2', 'note')).toBe(true);
+    expect(popup.get().conditionOps).toHaveLength(1);
+
+    await popup.action.confirmAction();
+
+    expect(calls.find((call) => call.method === 'editor.actionConfirm')?.params).toEqual({
+      fields: {},
+      returns: {},
+      windows: {},
+      calls: {},
+      meta: {},
+      global: {},
+      rows: {},
+      rowOps: [],
+      branches: 0,
+      conditions: [{ kind: 'rowAdd', stepId: 'n2', name: 'note', path: [] }],
     });
   });
 

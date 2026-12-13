@@ -167,6 +167,28 @@ internal sealed class ActionFormBridgeDraft(HeadlessActionSession form)
         }
     }
 
+    public void ApplyCondition(string kind, string name, int[] path, string field, string value, string join)
+    {
+        switch (kind)
+        {
+            case "rowAdd":
+                form.AddConditionRow(name, path);
+                break;
+            case "groupAdd":
+                form.AddConditionGroup(name, path);
+                break;
+            case "rowRemove":
+                form.RemoveConditionNode(name, path);
+                break;
+            case "row":
+                form.SetConditionRow(name, path, field, value);
+                break;
+            case "join":
+                form.SetConditionJoin(name, path, join);
+                break;
+        }
+    }
+
     public EditorActionFormSnapshot MarkProvided(IReadOnlySet<string> names)
     {
         foreach (var parameter in form.Form.Parameters.Where(parameter => names.Contains(parameter.Definition.Name)))

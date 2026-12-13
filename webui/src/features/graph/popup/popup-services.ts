@@ -7,7 +7,6 @@ import { isAnswer } from './popup-core.js';
 import type { PopupCore } from './popup-core.js';
 import type {
   EditorActionCommand,
-  EditorConditionCommand,
   EditorKeyPad,
   EditorTrialReply,
   EditorValueCommand,
@@ -104,8 +103,9 @@ export class PopupActionService {
       const rows = this.core.state.rowDraft;
       const rowOps = this.core.state.rowOps;
       const branches = this.core.state.branchDraft;
+      const conditions = this.core.state.conditionOps;
       const answer = await this.core.request<Omit<GraphNodeFormResult, 'cut' | 'pins'>>(
-        'editor.actionConfirm', { fields, returns, windows, calls, meta, global, rows, rowOps, branches });
+        'editor.actionConfirm', { fields, returns, windows, calls, meta, global, rows, rowOps, branches, conditions });
       if (!isAnswer(answer)) {
         return this.fail(new Error('editor.actionConfirm answered nothing'));
       }
@@ -157,7 +157,7 @@ export class PopupActionService {
   }
 
   addActionRow(name: string): Promise<boolean> {
-    if (this.core.canEditRow(name)) {
+    if (this.core.canEditStructure(name)) {
       this.core.addGenericRow(name);
       return Promise.resolve(true);
     }
@@ -166,7 +166,7 @@ export class PopupActionService {
   }
 
   removeActionRow(name: string, index: number): Promise<boolean> {
-    if (this.core.canEditRow(name)) {
+    if (this.core.canEditStructure(name)) {
       this.core.removeGenericRow(name, index);
       return Promise.resolve(true);
     }
@@ -175,7 +175,7 @@ export class PopupActionService {
   }
 
   moveActionRow(name: string, index: number, by: number): Promise<boolean> {
-    if (this.core.canEditRow(name)) {
+    if (this.core.canEditStructure(name)) {
       this.core.moveGenericRow(name, index, by);
       return Promise.resolve(true);
     }
@@ -377,6 +377,12 @@ export class PopupActionService {
       }
     }
 
+    for (const condition of this.core.state.conditionOps) {
+      if (!await this.core.plainCall('editor.condition', condition)) {
+        return false;
+      }
+    }
+
     this.core.state.fieldDraft = {};
     this.core.state.returnDraft = {};
     this.core.state.windowDraft = {};
@@ -386,6 +392,7 @@ export class PopupActionService {
     this.core.state.rowDraft = {};
     this.core.state.rowOps = [];
     this.core.state.branchDraft = 0;
+    this.core.state.conditionOps = [];
     this.core.notify();
     return true;
   }
@@ -537,24 +544,29 @@ export class PopupStepService {
   constructor(private readonly core: PopupCore, private readonly action: PopupActionService) {}
 
   addConditionRow(stepId: string, name: string, path: number[] = []): Promise<boolean> {
-    return this.condition({ kind: 'rowAdd', stepId, name, path });
+    this.core.addCondition('row', stepId, name, path);
+    return Promise.resolve(true);
   }
 
   addConditionGroup(stepId: string, name: string, path: number[] = []): Promise<boolean> {
-    return this.condition({ kind: 'groupAdd', stepId, name, path });
+    this.core.addCondition('group', stepId, name, path);
+    return Promise.resolve(true);
   }
 
   removeConditionNode(stepId: string, name: string, path: number[]): Promise<boolean> {
-    return this.condition({ kind: 'rowRemove', stepId, name, path });
+    this.core.removeCondition(stepId, name, path);
+    return Promise.resolve(true);
   }
 
   setConditionRow(stepId: string, name: string, path: number[], field: string,
     value: string): Promise<boolean> {
-    return this.condition({ kind: 'row', stepId, name, path, field, value });
+    this.core.setConditionRow(stepId, name, path, field, value);
+    return Promise.resolve(true);
   }
 
   setConditionJoin(stepId: string, name: string, path: number[], join: string): Promise<boolean> {
-    return this.condition({ kind: 'join', stepId, name, path, join });
+    this.core.setConditionJoin(stepId, name, path, join);
+    return Promise.resolve(true);
   }
 
   /** The image picker is a host dialog; a chosen path becomes the field's own text. */
@@ -569,7 +581,4 @@ export class PopupStepService {
     }
   }
 
-  private condition(command: EditorConditionCommand): Promise<boolean> {
-    return this.core.plainCall('editor.condition', command);
-  }
 }

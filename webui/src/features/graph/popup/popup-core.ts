@@ -4,6 +4,7 @@ import { describeError } from '../../../shared/errors.js';
 import type {
   EditorActionCommand,
   EditorActionForm,
+  EditorConditionCommand,
   EditorCatalogue,
   EditorTrialResult,
   EditorValueSnapshot,
@@ -46,6 +47,8 @@ export interface PopupState {
   branchDraft: number;
   /** Generic row structure changes the page holds until confirm. */
   rowOps: Array<{ kind: 'add' | 'remove' | 'move'; name: string; index: number; by?: number }>;
+  /** Condition-tree changes the page holds until confirm. */
+  conditionOps: EditorConditionCommand[];
 }
 
 /** A method the host has not registered yet answers nothing; that is a failed command, not a crash. */
@@ -275,6 +278,7 @@ export class PopupCore {
     rowDraft: {},
     branchDraft: 0,
     rowOps: [],
+    conditionOps: [],
   };
 
   private readonly listeners = new Set<() => void>();
@@ -308,6 +312,7 @@ export class PopupCore {
     this.state.rowDraft = {};
     this.state.branchDraft = 0;
     this.state.rowOps = [];
+    this.state.conditionOps = [];
   }
 
   /** Holds one simple field in the page until confirm; the host sees it in the confirm batch. */
@@ -338,6 +343,101 @@ export class PopupCore {
   /** Whether the field's row structure can be changed entirely in the page. */
   canEditStructure(name: string): boolean {
     return this.rowListFor(name) !== undefined;
+  }
+
+  private conditionField(name: string): EditorActionForm['rows'][number]['cells'][number] | undefined {
+    const form = this.state.actionForm;
+    if (!form) {
+      return undefined;
+    }
+
+    for (const row of [...form.rows, ...form.advancedRows]) {
+      const cell = row.cells.find((candidate) => candidate.name === name);
+      if (cell?.condition) {
+        return cell;
+      }
+    }
+
+    return undefined;
+  }
+
+  addCondition(kind: 'row' | 'group', stepId: string, name: string, path: number[]): void {
+    const field = this.conditionField(name);
+    if (!field?.condition) {
+      return;
+    }
+
+    const node = { kind, join: 'All', left: '', compare: '', right: '', children: [] };
+    const parent = path.length === 0
+      ? field.condition
+      : this.nodeAt(field.condition.nodes, path) as { children: unknown[] };
+    if (parent && 'children' in parent) {
+      (parent.children as unknown[]).push(node);
+    } else {
+      field.condition.nodes.push(node as never);
+    }
+
+    this.state.conditionOps.push({ kind: kind === 'row' ? 'rowAdd' : 'groupAdd', stepId, name, path });
+    this.notify();
+  }
+
+  removeCondition(stepId: string, name: string, path: number[]): void {
+    const field = this.conditionField(name);
+    if (!field?.condition || path.length === 0) {
+      return;
+    }
+
+    const parentPath = path.slice(0, -1);
+    const index = path[path.length - 1]!;
+    const parent = parentPath.length === 0
+      ? { children: field.condition.nodes }
+      : this.nodeAt(field.condition.nodes, parentPath) as { children: unknown[] };
+    parent.children.splice(index, 1);
+    this.state.conditionOps.push({ kind: 'rowRemove', stepId, name, path });
+    this.notify();
+  }
+
+  setConditionRow(stepId: string, name: string, path: number[], field: string, value: string): void {
+    const target = this.nodeAt(this.conditionField(name)?.condition?.nodes ?? [], path);
+    if (!target) {
+      return;
+    }
+
+    target[field] = value;
+    this.state.conditionOps.push({ kind: 'row', stepId, name, path, field, value });
+    this.notify();
+  }
+
+  setConditionJoin(stepId: string, name: string, path: number[], join: string): void {
+    const condition = this.conditionField(name)?.condition;
+    if (!condition) {
+      return;
+    }
+
+    if (path.length === 0) {
+      condition.join = join;
+    } else {
+      const target = this.nodeAt(condition.nodes, path);
+      if (target) {
+        target['join'] = join;
+      }
+    }
+
+    this.state.conditionOps.push({ kind: 'join', stepId, name, path, join });
+    this.notify();
+  }
+
+  private nodeAt(nodes: unknown[], path: number[]): Record<string, unknown> | undefined {
+    let current: unknown = { children: nodes };
+    for (const index of path) {
+      const children = (current as { children?: unknown[] }).children;
+      current = children?.[index];
+      if (!current) {
+        return undefined;
+      }
+    }
+
+    return current as Record<string, unknown>;
   }
 
   private rowListFor(name: string): unknown[] | undefined {
@@ -585,6 +685,7 @@ export class PopupCore {
     this.state.rowDraft = {};
     this.state.branchDraft = 0;
     this.state.rowOps = [];
+    this.state.conditionOps = [];
   }
 
   /** Appends one bridge request to the queue and returns its answer. */
