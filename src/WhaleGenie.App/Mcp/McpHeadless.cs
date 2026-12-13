@@ -80,7 +80,7 @@ internal static class McpHeadless
     /// Waits for the client to close the pipe, or for Ctrl+C to ask for a stop. Both are ordinary
     /// endings; a stop asked for here is carried out before the answer comes back.
     /// </summary>
-    private static async Task<int> Wait(McpServerHost host)
+    private static async Task<int> Wait(IMcpHost host)
     {
         var stop = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Console.CancelKeyPress += (_, keys) =>

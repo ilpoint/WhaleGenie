@@ -65,11 +65,11 @@ internal static class AppServices
     /// because the composition root is what knows both halves; the tools themselves are not, so a
     /// new one is a method with a declaration rather than an entry in a second list.
     /// </summary>
-    internal static McpServerHost Host(IServiceProvider services)
-        => new(services, ToolAssemblies);
+    internal static IMcpHost Host(IServiceProvider services)
+        => new McpServerHost(services, ToolAssemblies);
 
     /// <summary>The same graph a check builds when it has a project and no window.</summary>
-    internal static McpServerHost HostFor(ProjectWorkspace project, IMcpApplyConfirm? confirm = null)
+    internal static IMcpHost HostFor(ProjectWorkspace project, IMcpApplyConfirm? confirm = null)
     {
         var services = Minimal(project, confirm);
         return new McpServerHost(services, ToolAssemblies, ownsServices: true);
@@ -132,7 +132,8 @@ internal static class AppServices
             sp.GetRequiredService<IDeviceLayer>(), sp.GetRequiredService<VariableSession>()));
 
         services.AddSingleton<McpResources>();
-        services.AddSingleton(sp => Host(sp));
+        services.AddSingleton(sp => new McpServerHost(sp, ToolAssemblies));
+        services.AddSingleton<IMcpHost>(sp => sp.GetRequiredService<McpServerHost>());
 
         return services;
     }
