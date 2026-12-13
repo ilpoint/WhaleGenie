@@ -128,6 +128,11 @@ internal sealed class ActionFormBridgeDraft(HeadlessActionSession form)
         form.PatchCallArgument(name, given, value, null);
     }
 
+    public void ApplyMeta(string field, string value, string unit)
+    {
+        form.PatchMeta(field, value, unit);
+    }
+
     public EditorActionFormSnapshot MarkProvided(IReadOnlySet<string> names)
     {
         foreach (var parameter in form.Form.Parameters.Where(parameter => names.Contains(parameter.Definition.Name)))

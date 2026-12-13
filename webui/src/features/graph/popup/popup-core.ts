@@ -36,6 +36,8 @@ export interface PopupState {
   windowDraft: Record<string, { choice?: string; value?: string; rule?: string }>;
   /** Macro call arguments the page holds until the draft is confirmed. */
   callDraft: Record<string, { given?: boolean; value?: string }>;
+  /** Step execution settings the page holds until the draft is confirmed. */
+  metaDraft: Record<string, { value: string; unit: string }>;
 }
 
 /** A method the host has not registered yet answers nothing; that is a failed command, not a crash. */
@@ -43,14 +45,50 @@ export function isAnswer<T>(answer: T | null | undefined): answer is T {
   return answer !== null && answer !== undefined && typeof answer === 'object';
 }
 
+/** Paints one execution setting into the form snapshot. */
+function applyMeta(form: EditorActionForm, field: string, value: string, unit: string): void {
+  const meta = form.meta;
+  switch (field) {
+    case 'comment':
+      meta.comment = value;
+      break;
+    case 'enabled':
+      meta.enabled = value === 'true';
+      break;
+    case 'onError':
+      meta.onError = value;
+      break;
+    case 'retryBackoff':
+      meta.retryBackoff = value;
+      break;
+    case 'retryCount':
+      meta.retryCount = value.trim() === '' ? null : Number(value);
+      break;
+    case 'delayBeforeMs':
+      meta.delayBefore = { ...meta.delayBefore, written: value, unit: unit || meta.delayBefore.unit };
+      break;
+    case 'delayAfterMs':
+      meta.delayAfter = { ...meta.delayAfter, written: value, unit: unit || meta.delayAfter.unit };
+      break;
+    case 'timeoutMs':
+      meta.timeout = { ...meta.timeout, written: value, unit: unit || meta.timeout.unit };
+      break;
+    case 'retryDelayMs':
+      meta.retryDelay = { ...meta.retryDelay, written: value, unit: unit || meta.retryDelay.unit };
+      break;
+  }
+}
+
 /** Paints the page's text draft over the snapshot the host just answered with. */
 function withFieldDraft(form: EditorActionForm,
   draft: Record<string, Record<string, string>>,
   returns: Record<string, { ticked?: boolean; name?: string }>,
   windows: Record<string, { choice?: string; value?: string; rule?: string }>,
-  calls: Record<string, { given?: boolean; value?: string }>): EditorActionForm {
+  calls: Record<string, { given?: boolean; value?: string }>,
+  meta: Record<string, { value: string; unit: string }>): EditorActionForm {
   if (Object.keys(draft).length === 0 && Object.keys(returns).length === 0
-      && Object.keys(windows).length === 0 && Object.keys(calls).length === 0) {
+      && Object.keys(windows).length === 0 && Object.keys(calls).length === 0
+      && Object.keys(meta).length === 0) {
     return form;
   }
 
@@ -119,6 +157,10 @@ function withFieldDraft(form: EditorActionForm,
     }
   }
 
+  for (const [field, change] of Object.entries(meta)) {
+    applyMeta(next, field, change.value, change.unit);
+  }
+
   return next;
 }
 
@@ -147,6 +189,7 @@ export class PopupCore {
     returnDraft: {},
     windowDraft: {},
     callDraft: {},
+    metaDraft: {},
   };
 
   private readonly listeners = new Set<() => void>();
@@ -175,6 +218,7 @@ export class PopupCore {
     this.state.returnDraft = {};
     this.state.windowDraft = {};
     this.state.callDraft = {};
+    this.state.metaDraft = {};
   }
 
   /** Holds one simple field in the page until confirm; the host sees it in the confirm batch. */
@@ -186,7 +230,22 @@ export class PopupCore {
     if (this.state.actionForm) {
       this.state.actionForm = withFieldDraft(
         this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
-        this.state.windowDraft, this.state.callDraft);
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft);
+    }
+
+    this.notify();
+  }
+
+  /** Holds one execution setting in the page until confirm. */
+  setMeta(field: string, value: string, unit = ''): void {
+    this.state.metaDraft = {
+      ...this.state.metaDraft,
+      [field]: { value, unit },
+    };
+    if (this.state.actionForm) {
+      this.state.actionForm = withFieldDraft(
+        this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft);
     }
 
     this.notify();
@@ -201,7 +260,7 @@ export class PopupCore {
     if (this.state.actionForm) {
       this.state.actionForm = withFieldDraft(
         this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
-        this.state.windowDraft, this.state.callDraft);
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft);
     }
 
     this.notify();
@@ -216,7 +275,7 @@ export class PopupCore {
     if (this.state.actionForm) {
       this.state.actionForm = withFieldDraft(
         this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
-        this.state.windowDraft, this.state.callDraft);
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft);
     }
 
     this.notify();
@@ -231,7 +290,7 @@ export class PopupCore {
     if (this.state.actionForm) {
       this.state.actionForm = withFieldDraft(
         this.state.actionForm, this.state.fieldDraft, this.state.returnDraft,
-        this.state.windowDraft, this.state.callDraft);
+        this.state.windowDraft, this.state.callDraft, this.state.metaDraft);
     }
 
     this.notify();
@@ -247,6 +306,7 @@ export class PopupCore {
     this.state.returnDraft = {};
     this.state.windowDraft = {};
     this.state.callDraft = {};
+    this.state.metaDraft = {};
   }
 
   /** Appends one bridge request to the queue and returns its answer. */
@@ -318,7 +378,7 @@ export class PopupCore {
     }
 
     const shown = withFieldDraft(form, this.state.fieldDraft, this.state.returnDraft,
-      this.state.windowDraft, this.state.callDraft);
+      this.state.windowDraft, this.state.callDraft, this.state.metaDraft);
     this.state.actionForm = shown.open ? shown : null;
     this.state.actionPage = shown.page;
     this.state.actionError = '';

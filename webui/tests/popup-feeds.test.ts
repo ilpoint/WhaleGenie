@@ -28,7 +28,7 @@ bridge.connect({
       return null as T;
     }
 
-    return { open: true, canConfirm, page: 'base', actionKey: 'control.delay', rows: [], advancedRows: [], returns: [], callArguments: [] } as unknown as T;
+    return { open: true, canConfirm, page: 'base', actionKey: 'control.delay', rows: [], advancedRows: [], returns: [], callArguments: [], meta: {} } as unknown as T;
   },
   on: () => () => {},
 } as unknown as BridgeApi);
@@ -125,6 +125,7 @@ describe('the node form and where the values come from', () => {
       returns: {},
       windows: {},
       calls: {},
+      meta: {},
     });
     expect(popup.get().fieldDraft).toEqual({});
   });
@@ -143,6 +144,7 @@ describe('the node form and where the values come from', () => {
       returns: { note: { ticked: true, name: 'given' } },
       windows: {},
       calls: {},
+      meta: {},
     });
     expect(popup.get().returnDraft).toEqual({});
   });
@@ -162,6 +164,24 @@ describe('the node form and where the values come from', () => {
       returns: {},
       windows: { window: { choice: 'name', value: 'Notepad' } },
       calls: { target: { given: true, value: 'n1' } },
+      meta: {},
+    });
+  });
+
+  it('holds execution settings in the page and sends them with the confirmation', async () => {
+    await open();
+
+    expect(await popup.action.patchActionMeta('comment', 'hello')).toBe(true);
+    expect(popup.get().metaDraft).toEqual({ comment: { value: 'hello', unit: '' } });
+
+    await popup.action.confirmAction();
+
+    expect(calls.find((call) => call.method === 'editor.actionConfirm')?.params).toEqual({
+      fields: {},
+      returns: {},
+      windows: {},
+      calls: {},
+      meta: { comment: { value: 'hello', unit: '' } },
     });
   });
 

@@ -97,8 +97,9 @@ export class PopupActionService {
       const returns = this.core.state.returnDraft;
       const windows = this.core.state.windowDraft;
       const calls = this.core.state.callDraft;
+      const meta = this.core.state.metaDraft;
       const answer = await this.core.request<Omit<GraphNodeFormResult, 'cut' | 'pins'>>(
-        'editor.actionConfirm', { fields, returns, windows, calls });
+        'editor.actionConfirm', { fields, returns, windows, calls, meta });
       if (!isAnswer(answer)) {
         return this.fail(new Error('editor.actionConfirm answered nothing'));
       }
@@ -180,7 +181,8 @@ export class PopupActionService {
   }
 
   patchActionMeta(field: string, value: string, unit = ''): Promise<boolean> {
-    return this.core.actionEdit({ kind: 'meta', field, value, unit });
+    this.core.setMeta(field, value, unit);
+    return Promise.resolve(true);
   }
 
   patchActionGlobal(field: string, value: string): Promise<boolean> {
@@ -307,10 +309,17 @@ export class PopupActionService {
       }
     }
 
+    for (const [field, change] of Object.entries(this.core.state.metaDraft)) {
+      if (!await this.core.actionEdit({ kind: 'meta', field, value: change.value, unit: change.unit })) {
+        return false;
+      }
+    }
+
     this.core.state.fieldDraft = {};
     this.core.state.returnDraft = {};
     this.core.state.windowDraft = {};
     this.core.state.callDraft = {};
+    this.core.state.metaDraft = {};
     this.core.notify();
     return true;
   }
