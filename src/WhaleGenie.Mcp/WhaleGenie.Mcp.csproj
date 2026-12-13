@@ -18,6 +18,17 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="..\..\docs\schema\action-semantics.schema.json"
+      LogicalName="WhaleGenie.Mcp.Schemas.action-semantics.schema.json" />
+    <EmbeddedResource Include="..\..\docs\schema\action-display.schema.json"
+      LogicalName="WhaleGenie.Mcp.Schemas.action-display.schema.json" />
+    <EmbeddedResource Include="..\..\docs\schema\graph.schema.json"
+      LogicalName="WhaleGenie.Mcp.Schemas.graph.schema.json" />
+    <EmbeddedResource Include="..\..\docs\schema\protocol.json"
+      LogicalName="WhaleGenie.Mcp.Schemas.protocol.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="WhaleGenie" />
     <InternalsVisibleTo Include="WhaleGenie.App" />
     <InternalsVisibleTo Include="WhaleGenie.Tests" />

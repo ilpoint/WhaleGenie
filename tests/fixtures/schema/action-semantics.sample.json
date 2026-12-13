@@ -1,0 +1,14 @@
+[
+  {
+    "Key": "control.delay",
+    "Category": "Control",
+    "Parameters": [
+      {
+        "Name": "ms",
+        "Shape": "Number",
+        "DefaultValue": "1000"
+      }
+    ],
+    "Returns": []
+  }
+]

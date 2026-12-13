@@ -29,6 +29,18 @@ public sealed partial class McpTools
             topic == InstructionTopic.Debug ? McpPrompts.DebugMacro() : McpPrompts.WriteMacro()));
 
     [McpReadOnly]
+    [McpServerTool(Name = "whalegenie_schema", ReadOnly = true,
+            Title = "Read a file schema"),
+     Description("Returns the machine-readable schema or protocol page for a WhaleGenie file: action-semantics, action-display, graph or protocol. Read it before writing a file by hand; the same documents are exposed as whalegenie://schemas/{name}.")]
+    public Task<CallToolResult> Schema(
+        [Description("action-semantics, action-display, graph or protocol.")] string name = "action-semantics")
+        => Task.FromResult(McpFileSchemas.Read(name.Trim()) is { } text
+            ? McpErrors.Plain(text)
+            : McpErrors.Fail(McpErrors.BadArgument, $"There is no schema named \"{name}\".",
+                "Use action-semantics, action-display, graph or protocol.", retryable: true,
+                details: new { name, candidates = McpFileSchemas.Names }));
+
+    [McpReadOnly]
     [McpServerTool(Name = "whalegenie_macro_template", ReadOnly = true,
             Title = "Empty macro"),
      Description("Returns an empty macro in the exact JSON shape whalegenie_put_macro accepts.")]

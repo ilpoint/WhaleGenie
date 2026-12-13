@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://whalegenie.dev/schema/action-display.json",
+  "title": "WhaleGenie ActionDisplay",
+  "description": "The editing catalogue layered over ActionSemantics: labels, fields, groups, ports, outputs and card summary.",
+  "type": "array",
+  "items": {
+    "$ref": "#/$defs/display"
+  },
+  "$defs": {
+    "display": {
+      "type": "object",
+      "required": [
+        "Key"
+      ],
+      "properties": {
+        "Key": {
+          "type": "string"
+        },
+        "Group": {
+          "type": "string"
+        },
+        "Fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "Ports": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "Outputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "Summary": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 4,
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "field": {
+      "type": "object",
+      "properties": {
+        "Label": {
+          "type": "string"
+        },
+        "Hint": {
+          "type": "string"
+        },
+        "Placeholder": {
+          "type": "string"
+        },
+        "Kind": {
+          "type": "string"
+        },
+        "Advanced": {
+          "type": "boolean"
+        },
+        "AppliesWhen": {
+          "type": "string"
+        },
+        "AppliesWhenValues": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "OptionLabels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}
