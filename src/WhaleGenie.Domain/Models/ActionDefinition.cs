@@ -580,6 +580,15 @@ public class ActionDefinition
     /// </summary>
     public IReadOnlyList<ActionReturn> Returns { get; init; } = [];
 
+    /// <summary>The parameters a data edge may feed, named by the action's display contract.</summary>
+    public IReadOnlyList<string> Ports { get; init; } = [];
+
+    /// <summary>The results a card shows on its right edge, named by the display contract.</summary>
+    public IReadOnlyList<string> Outputs { get; init; } = [];
+
+    /// <summary>The parameters a card may show in its short summary.</summary>
+    public IReadOnlyList<string> Summary { get; init; } = [];
+
     /// <summary>
     /// True for an action that only makes sense inside a particular container, such as a switch
     /// case. It stays out of the step picker and is reached through its parent instead.

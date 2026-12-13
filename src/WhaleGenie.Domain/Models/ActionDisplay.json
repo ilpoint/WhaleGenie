@@ -1,15 +1,27 @@
 [
   {
-    "Key": "control.sequence"
+    "Key": "control.sequence",
+    "Summary": [
+      "label"
+    ]
   },
   {
-    "Key": "control.holdInput"
+    "Key": "control.holdInput",
+    "Summary": [
+      "label"
+    ]
   },
   {
-    "Key": "control.holdBrowser"
+    "Key": "control.holdBrowser",
+    "Summary": [
+      "label"
+    ]
   },
   {
-    "Key": "control.delay"
+    "Key": "control.delay",
+    "Summary": [
+      "ms"
+    ]
   },
   {
     "Key": "control.waitUntil",
@@ -21,7 +33,14 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "elapsed"
+    ],
+    "Summary": [
+      "condition",
+      "intervalMs"
+    ]
   },
   {
     "Key": "control.repeat",
@@ -29,7 +48,14 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "ended"
+    ],
+    "Summary": [
+      "times",
+      "intervalMs"
+    ]
   },
   {
     "Key": "control.while",
@@ -41,7 +67,15 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "ended"
+    ],
+    "Summary": [
+      "condition",
+      "maxIterations",
+      "intervalMs"
+    ]
   },
   {
     "Key": "control.forEach",
@@ -59,7 +93,15 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "ended"
+    ],
+    "Summary": [
+      "items",
+      "reverse",
+      "itemVariable"
+    ]
   },
   {
     "Key": "control.for",
@@ -70,7 +112,15 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "ended"
+    ],
+    "Summary": [
+      "rangeFrom",
+      "rangeTo",
+      "stepSize"
+    ]
   },
   {
     "Key": "control.if",
@@ -79,7 +129,10 @@
         "Placeholder": "$found",
         "Kind": "Condition"
       }
-    }
+    },
+    "Summary": [
+      "condition"
+    ]
   },
   {
     "Key": "control.switch",
@@ -106,7 +159,11 @@
       "cases": {
         "AddLabelKey": "Add.Case"
       }
-    }
+    },
+    "Summary": [
+      "switchValue",
+      "switchMode"
+    ]
   },
   {
     "Key": "control.case",
@@ -115,7 +172,10 @@
         "Placeholder": "a; b; c",
         "Kind": "Variable"
       }
-    }
+    },
+    "Summary": [
+      "values"
+    ]
   },
   {
     "Key": "control.try",
@@ -127,7 +187,13 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "error"
+    ],
+    "Summary": [
+      "catchWhen"
+    ]
   },
   {
     "Key": "control.break"
@@ -142,7 +208,10 @@
     "Key": "control.rethrow"
   },
   {
-    "Key": "control.stop"
+    "Key": "control.stop",
+    "Summary": [
+      "reason"
+    ]
   },
   {
     "Key": "control.fail",
@@ -150,7 +219,11 @@
       "failureKey": {
         "Placeholder": "User.InvalidScreen"
       }
-    }
+    },
+    "Summary": [
+      "reason",
+      "failureKey"
+    ]
   },
   {
     "Key": "control.note",
@@ -159,7 +232,10 @@
         "Placeholder": "Set the export window up first.",
         "Kind": "MultilineText"
       }
-    }
+    },
+    "Summary": [
+      "note"
+    ]
   },
   {
     "Key": "control.setVariable",
@@ -178,7 +254,12 @@
         "Placeholder": "3",
         "Kind": "Expression"
       }
-    }
+    },
+    "Summary": [
+      "name",
+      "scope",
+      "value"
+    ]
   },
   {
     "Key": "control.clearVariable",
@@ -193,7 +274,11 @@
           "Global (shared)"
         ]
       }
-    }
+    },
+    "Summary": [
+      "name",
+      "scope"
+    ]
   },
   {
     "Key": "control.incrementGlobal",
@@ -208,7 +293,14 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "value"
+    ],
+    "Summary": [
+      "name",
+      "amount"
+    ]
   },
   {
     "Key": "control.listAdd",
@@ -221,7 +313,11 @@
         "Placeholder": "$item",
         "Kind": "Expression"
       }
-    }
+    },
+    "Summary": [
+      "name",
+      "value"
+    ]
   },
   {
     "Key": "control.listInsert",
@@ -238,7 +334,12 @@
         "Placeholder": "$item",
         "Kind": "Expression"
       }
-    }
+    },
+    "Summary": [
+      "name",
+      "listIndex",
+      "value"
+    ]
   },
   {
     "Key": "control.listRemoveAt",
@@ -251,7 +352,11 @@
         "Placeholder": "0",
         "Kind": "Expression"
       }
-    }
+    },
+    "Summary": [
+      "name",
+      "listIndex"
+    ]
   },
   {
     "Key": "control.listSet",
@@ -268,7 +373,12 @@
         "Placeholder": "$item",
         "Kind": "Expression"
       }
-    }
+    },
+    "Summary": [
+      "name",
+      "listIndex",
+      "value"
+    ]
   },
   {
     "Key": "control.listClear",
@@ -277,7 +387,10 @@
       "name": {
         "Placeholder": "names"
       }
-    }
+    },
+    "Summary": [
+      "name"
+    ]
   },
   {
     "Key": "control.log",
@@ -286,7 +399,11 @@
         "Placeholder": "Loop finished",
         "Kind": "MultilineText"
       }
-    }
+    },
+    "Summary": [
+      "message",
+      "level"
+    ]
   },
   {
     "Key": "control.ask",
@@ -301,7 +418,14 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "confirmed"
+    ],
+    "Summary": [
+      "message",
+      "detail"
+    ]
   },
   {
     "Key": "control.input",
@@ -316,7 +440,14 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "text"
+    ],
+    "Summary": [
+      "message",
+      "default"
+    ]
   },
   {
     "Key": "control.runMacro",
@@ -330,7 +461,10 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Summary": [
+      "macro"
+    ]
   },
   {
     "Key": "file.readText",
@@ -362,7 +496,13 @@
         ],
         "Advanced": true
       }
-    }
+    },
+    "Outputs": [
+      "text"
+    ],
+    "Summary": [
+      "path"
+    ]
   },
   {
     "Key": "file.writeText",
@@ -399,7 +539,12 @@
         ],
         "Advanced": true
       }
-    }
+    },
+    "Summary": [
+      "path",
+      "fileContent",
+      "writeMode"
+    ]
   },
   {
     "Key": "file.appendLog",
@@ -422,7 +567,12 @@
         ],
         "Advanced": true
       }
-    }
+    },
+    "Summary": [
+      "path",
+      "logLine",
+      "timestamp"
+    ]
   },
   {
     "Key": "file.exists",
@@ -436,7 +586,13 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "exists"
+    ],
+    "Summary": [
+      "path"
+    ]
   },
   {
     "Key": "file.delete",
@@ -447,7 +603,11 @@
         "PathIntent": 1,
         "Kind": "Variable"
       }
-    }
+    },
+    "Summary": [
+      "path",
+      "toRecycleBin"
+    ]
   },
   {
     "Key": "file.copy",
@@ -473,7 +633,12 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Summary": [
+      "from",
+      "to",
+      "ifExists"
+    ]
   },
   {
     "Key": "file.move",
@@ -499,7 +664,12 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Summary": [
+      "from",
+      "to",
+      "ifExists"
+    ]
   },
   {
     "Key": "file.createFolder",
@@ -510,7 +680,10 @@
         "PathIntent": 3,
         "Kind": "Variable"
       }
-    }
+    },
+    "Summary": [
+      "path"
+    ]
   },
   {
     "Key": "file.path",
@@ -552,7 +725,15 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "path"
+    ],
+    "Summary": [
+      "operation",
+      "path",
+      "fileName"
+    ]
   },
   {
     "Key": "file.unzip",
@@ -568,7 +749,12 @@
         "Placeholder": "unpacked",
         "PathIntent": 3
       }
-    }
+    },
+    "Summary": [
+      "from",
+      "folder",
+      "ifExists"
+    ]
   },
   {
     "Key": "file.zip",
@@ -584,7 +770,12 @@
         "PathFilter": "*.zip",
         "Kind": "Variable"
       }
-    }
+    },
+    "Summary": [
+      "folder",
+      "includeTopFolder",
+      "to"
+    ]
   },
   {
     "Key": "file.deleteFolder",
@@ -595,7 +786,11 @@
         "PathIntent": 3,
         "Kind": "Variable"
       }
-    }
+    },
+    "Summary": [
+      "path",
+      "recurse"
+    ]
   },
   {
     "Key": "file.listFiles",
@@ -658,7 +853,15 @@
       "relative": {
         "Advanced": true
       }
-    }
+    },
+    "Outputs": [
+      "files"
+    ],
+    "Summary": [
+      "folder",
+      "pattern",
+      "kind"
+    ]
   },
   {
     "Key": "file.readJson",
@@ -676,7 +879,14 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "value"
+    ],
+    "Summary": [
+      "path",
+      "query"
+    ]
   },
   {
     "Key": "file.writeJson",
@@ -691,7 +901,12 @@
       "query": {
         "Placeholder": "server.name"
       }
-    }
+    },
+    "Summary": [
+      "path",
+      "query",
+      "writeValue"
+    ]
   },
   {
     "Key": "file.readCsv",
@@ -779,7 +994,14 @@
         ],
         "Advanced": true
       }
-    }
+    },
+    "Outputs": [
+      "rows"
+    ],
+    "Summary": [
+      "path",
+      "hasHeader"
+    ]
   },
   {
     "Key": "file.writeCsv",
@@ -851,7 +1073,12 @@
         ],
         "Advanced": true
       }
-    }
+    },
+    "Summary": [
+      "path",
+      "rows",
+      "header"
+    ]
   },
   {
     "Key": "file.saveVariables",
@@ -863,7 +1090,11 @@
         "PathFilter": "*.json",
         "Kind": "Variable"
       }
-    }
+    },
+    "Summary": [
+      "path",
+      "names"
+    ]
   },
   {
     "Key": "file.loadVariables",
@@ -875,7 +1106,10 @@
         "PathFilter": "*.json",
         "Kind": "Variable"
       }
-    }
+    },
+    "Summary": [
+      "path"
+    ]
   },
   {
     "Key": "data.base64Encode",
@@ -887,7 +1121,13 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "encoded"
+    ],
+    "Summary": [
+      "dataText"
+    ]
   },
   {
     "Key": "data.base64Decode",
@@ -899,7 +1139,13 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "decoded"
+    ],
+    "Summary": [
+      "dataText"
+    ]
   },
   {
     "Key": "data.hash",
@@ -938,7 +1184,15 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "digest"
+    ],
+    "Summary": [
+      "hashAlgorithm",
+      "hashSource",
+      "dataText"
+    ]
   },
   {
     "Key": "clipboard.writeText",
@@ -947,7 +1201,10 @@
       "clipboardText": {
         "Kind": "MultilineText"
       }
-    }
+    },
+    "Summary": [
+      "clipboardText"
+    ]
   },
   {
     "Key": "clipboard.readText",
@@ -956,7 +1213,10 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "text"
+    ]
   },
   {
     "Key": "clipboard.readImage",
@@ -966,7 +1226,10 @@
         "Kind": "Returns"
       }
     },
-    "Preview": "ClipboardImage"
+    "Preview": "ClipboardImage",
+    "Outputs": [
+      "image"
+    ]
   },
   {
     "Key": "clipboard.writeImage",
@@ -975,7 +1238,10 @@
       "imageSource": {
         "Placeholder": "C:\\images\\ok.png"
       }
-    }
+    },
+    "Summary": [
+      "imageSource"
+    ]
   },
   {
     "Key": "clipboard.readFiles",
@@ -984,7 +1250,10 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "files"
+    ]
   },
   {
     "Key": "clipboard.writeFiles",
@@ -995,7 +1264,10 @@
         "PathIntent": 4,
         "Kind": "Variable"
       }
-    }
+    },
+    "Summary": [
+      "files"
+    ]
   },
   {
     "Key": "clipboard.clear",
@@ -1008,7 +1280,10 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "text"
+    ]
   },
   {
     "Key": "clipboard.copy",
@@ -1021,7 +1296,13 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "text"
+    ],
+    "Summary": [
+      "shortcut"
+    ]
   },
   {
     "Key": "clipboard.paste",
@@ -1035,7 +1316,10 @@
         "Advanced": true,
         "Kind": "Keys"
       }
-    }
+    },
+    "Summary": [
+      "pasteText"
+    ]
   },
   {
     "Key": "process.start",
@@ -1064,7 +1348,15 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "program"
+    ],
+    "Summary": [
+      "programFile",
+      "commandArguments",
+      "workingDirectory"
+    ]
   },
   {
     "Key": "process.waitFor",
@@ -1076,7 +1368,16 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Outputs": [
+      "process"
+    ],
+    "Summary": [
+      "window"
+    ]
   },
   {
     "Key": "process.waitExit",
@@ -1088,7 +1389,16 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Outputs": [
+      "exitCode"
+    ],
+    "Summary": [
+      "window"
+    ]
   },
   {
     "Key": "process.exists",
@@ -1100,7 +1410,16 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Outputs": [
+      "running"
+    ],
+    "Summary": [
+      "window"
+    ]
   },
   {
     "Key": "process.list",
@@ -1109,7 +1428,10 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "processes"
+    ]
   },
   {
     "Key": "process.info",
@@ -1121,7 +1443,16 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Outputs": [
+      "program"
+    ],
+    "Summary": [
+      "window"
+    ]
   },
   {
     "Key": "process.kill",
@@ -1133,7 +1464,17 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Outputs": [
+      "stopped"
+    ],
+    "Summary": [
+      "window",
+      "force"
+    ]
   },
   {
     "Key": "command.run",
@@ -1174,7 +1515,15 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "output"
+    ],
+    "Summary": [
+      "commandFile",
+      "commandArguments",
+      "workingDirectory"
+    ]
   },
   {
     "Key": "system.info",
@@ -1214,7 +1563,13 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "value"
+    ],
+    "Summary": [
+      "field"
+    ]
   },
   {
     "Key": "screen.list",
@@ -1223,7 +1578,10 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "displays"
+    ]
   },
   {
     "Key": "system.environment",
@@ -1235,7 +1593,13 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "value"
+    ],
+    "Summary": [
+      "environmentName"
+    ]
   },
   {
     "Key": "system.setEnvironment",
@@ -1256,7 +1620,15 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "value"
+    ],
+    "Summary": [
+      "environmentScope",
+      "environmentName",
+      "environmentValue"
+    ]
   },
   {
     "Key": "system.readRegistry",
@@ -1277,7 +1649,15 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "value"
+    ],
+    "Summary": [
+      "hive",
+      "registryPath",
+      "valueName"
+    ]
   },
   {
     "Key": "system.writeRegistry",
@@ -1308,7 +1688,15 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "value"
+    ],
+    "Summary": [
+      "hive",
+      "registryPath",
+      "valueName"
+    ]
   },
   {
     "Key": "system.deleteRegistry",
@@ -1326,7 +1714,12 @@
       "valueName": {
         "Placeholder": "Setting"
       }
-    }
+    },
+    "Summary": [
+      "hive",
+      "registryPath",
+      "valueName"
+    ]
   },
   {
     "Key": "system.power",
@@ -1351,7 +1744,11 @@
           "shutDown"
         ]
       }
-    }
+    },
+    "Summary": [
+      "powerAction",
+      "graceSeconds"
+    ]
   },
   {
     "Key": "system.showDesktop",
@@ -1363,7 +1760,10 @@
           "Bring them back"
         ]
       }
-    }
+    },
+    "Summary": [
+      "desktopAction"
+    ]
   },
   {
     "Key": "system.volume",
@@ -1396,7 +1796,15 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "volume"
+    ],
+    "Summary": [
+      "volumeAction",
+      "levelPercent",
+      "stepPercent"
+    ]
   },
   {
     "Key": "system.sound",
@@ -1431,7 +1839,12 @@
         ],
         "Kind": "Variable"
       }
-    }
+    },
+    "Summary": [
+      "soundSource",
+      "sound",
+      "soundFile"
+    ]
   },
   {
     "Key": "system.notify",
@@ -1450,7 +1863,12 @@
           "Error"
         ]
       }
-    }
+    },
+    "Summary": [
+      "heading",
+      "notificationText",
+      "notificationKind"
+    ]
   },
   {
     "Key": "system.ime",
@@ -1473,7 +1891,14 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "ime"
+    ],
+    "Summary": [
+      "imeAction",
+      "layout"
+    ]
   },
   {
     "Key": "system.brightness",
@@ -1503,7 +1928,15 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "brightness"
+    ],
+    "Summary": [
+      "brightnessAction",
+      "levelPercent",
+      "stepPercent"
+    ]
   },
   {
     "Key": "window.exists",
@@ -1515,7 +1948,16 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Outputs": [
+      "found"
+    ],
+    "Summary": [
+      "window"
+    ]
   },
   {
     "Key": "window.waitFor",
@@ -1527,7 +1969,16 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Outputs": [
+      "title"
+    ],
+    "Summary": [
+      "window"
+    ]
   },
   {
     "Key": "window.activate",
@@ -1536,7 +1987,13 @@
       "window": {
         "Placeholder": "Click the target window, then press F1"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "window"
+    ]
   },
   {
     "Key": "window.minimize",
@@ -1545,7 +2002,13 @@
       "window": {
         "Placeholder": "Click the target window, then press F1"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "window"
+    ]
   },
   {
     "Key": "window.maximize",
@@ -1554,7 +2017,13 @@
       "window": {
         "Placeholder": "Click the target window, then press F1"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "window"
+    ]
   },
   {
     "Key": "window.restore",
@@ -1563,7 +2032,13 @@
       "window": {
         "Placeholder": "Click the target window, then press F1"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "window"
+    ]
   },
   {
     "Key": "window.move",
@@ -1572,7 +2047,16 @@
       "window": {
         "Placeholder": "Click the target window, then press F1"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "rect"
+    ],
+    "Summary": [
+      "window",
+      "x",
+      "y"
+    ]
   },
   {
     "Key": "window.close",
@@ -1581,7 +2065,13 @@
       "window": {
         "Placeholder": "Click the target window, then press F1"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "window"
+    ]
   },
   {
     "Key": "window.list",
@@ -1596,7 +2086,16 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Outputs": [
+      "windows"
+    ],
+    "Summary": [
+      "window"
+    ]
   },
   {
     "Key": "window.info",
@@ -1608,7 +2107,16 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Outputs": [
+      "window"
+    ],
+    "Summary": [
+      "window"
+    ]
   },
   {
     "Key": "input.keyPress",
@@ -1632,7 +2140,15 @@
         "Placeholder": "e.g. F5",
         "Kind": "Key"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "inputMode",
+      "window",
+      "key"
+    ]
   },
   {
     "Key": "input.waitKey",
@@ -1645,7 +2161,15 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "key"
+    ],
+    "Summary": [
+      "key",
+      "event",
+      "swallow"
+    ]
   },
   {
     "Key": "input.keyDown",
@@ -1669,7 +2193,15 @@
         "Placeholder": "e.g. F5",
         "Kind": "Key"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "inputMode",
+      "window",
+      "key"
+    ]
   },
   {
     "Key": "input.keyUp",
@@ -1693,7 +2225,15 @@
         "Placeholder": "e.g. F5",
         "Kind": "Key"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "inputMode",
+      "window",
+      "key"
+    ]
   },
   {
     "Key": "input.hotkey",
@@ -1717,7 +2257,15 @@
         "Placeholder": "Ctrl+Shift+S",
         "Kind": "Keys"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "inputMode",
+      "window",
+      "keys"
+    ]
   },
   {
     "Key": "input.keySequence",
@@ -1743,7 +2291,15 @@
       "afterMs": {
         "Advanced": true
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "inputMode",
+      "window",
+      "holdMs"
+    ]
   },
   {
     "Key": "input.typeText",
@@ -1767,7 +2323,15 @@
         "Placeholder": "Hello world",
         "Kind": "MultilineText"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "inputMode",
+      "window",
+      "typedText"
+    ]
   },
   {
     "Key": "input.mouseMove",
@@ -1798,7 +2362,16 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "place"
+    ],
+    "Summary": [
+      "inputMode",
+      "window",
+      "x"
+    ]
   },
   {
     "Key": "input.mouseMoveRelative",
@@ -1821,7 +2394,12 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Summary": [
+      "inputMode",
+      "dx",
+      "dy"
+    ]
   },
   {
     "Key": "input.mouseClick",
@@ -1877,7 +2455,16 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "place"
+    ],
+    "Summary": [
+      "inputMode",
+      "window",
+      "x"
+    ]
   },
   {
     "Key": "input.mouseDoubleClick",
@@ -1933,7 +2520,16 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "place"
+    ],
+    "Summary": [
+      "inputMode",
+      "window",
+      "x"
+    ]
   },
   {
     "Key": "input.mouseDown",
@@ -1982,7 +2578,16 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "place"
+    ],
+    "Summary": [
+      "inputMode",
+      "window",
+      "x"
+    ]
   },
   {
     "Key": "input.mouseUp",
@@ -2031,7 +2636,16 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "place"
+    ],
+    "Summary": [
+      "inputMode",
+      "window",
+      "x"
+    ]
   },
   {
     "Key": "input.mouseScroll",
@@ -2083,7 +2697,16 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "place"
+    ],
+    "Summary": [
+      "inputMode",
+      "window",
+      "x"
+    ]
   },
   {
     "Key": "input.mouseDrag",
@@ -2117,7 +2740,17 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "startPlace",
+      "endPlace"
+    ],
+    "Summary": [
+      "inputMode",
+      "window",
+      "startX"
+    ]
   },
   {
     "Key": "gamepad.connect",
@@ -2155,7 +2788,12 @@
           "Let up"
         ]
       }
-    }
+    },
+    "Summary": [
+      "button",
+      "buttonMode",
+      "holdMs"
+    ]
   },
   {
     "Key": "gamepad.stick",
@@ -2167,7 +2805,12 @@
           "Right stick"
         ]
       }
-    }
+    },
+    "Summary": [
+      "stick",
+      "x",
+      "y"
+    ]
   },
   {
     "Key": "gamepad.trigger",
@@ -2179,7 +2822,11 @@
           "Right trigger"
         ]
       }
-    }
+    },
+    "Summary": [
+      "trigger",
+      "amount"
+    ]
   },
   {
     "Key": "gamepad.release",
@@ -2211,7 +2858,19 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "rect"
+    ],
+    "Outputs": [
+      "image"
+    ],
+    "Summary": [
+      "anchorMode",
+      "window",
+      "x"
+    ]
   },
   {
     "Key": "vision.captureWindow",
@@ -2229,7 +2888,17 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Outputs": [
+      "image"
+    ],
+    "Summary": [
+      "window",
+      "path"
+    ]
   },
   {
     "Key": "vision.findImage",
@@ -2342,7 +3011,20 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "region"
+    ],
+    "Outputs": [
+      "found",
+      "match"
+    ],
+    "Summary": [
+      "anchorMode",
+      "window",
+      "confidence"
+    ]
   },
   {
     "Key": "vision.waitImage",
@@ -2455,7 +3137,19 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "region"
+    ],
+    "Outputs": [
+      "match"
+    ],
+    "Summary": [
+      "anchorMode",
+      "window",
+      "confidence"
+    ]
   },
   {
     "Key": "vision.clickImage",
@@ -2568,7 +3262,19 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "region"
+    ],
+    "Outputs": [
+      "match"
+    ],
+    "Summary": [
+      "anchorMode",
+      "window",
+      "confidence"
+    ]
   },
   {
     "Key": "vision.getPixel",
@@ -2590,7 +3296,19 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "place"
+    ],
+    "Outputs": [
+      "color"
+    ],
+    "Summary": [
+      "anchorMode",
+      "window",
+      "x"
+    ]
   },
   {
     "Key": "vision.waitColor",
@@ -2615,7 +3333,16 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "place"
+    ],
+    "Summary": [
+      "anchorMode",
+      "window",
+      "x"
+    ]
   },
   {
     "Key": "vision.matchColor",
@@ -2640,7 +3367,19 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "place"
+    ],
+    "Outputs": [
+      "matches"
+    ],
+    "Summary": [
+      "anchorMode",
+      "window",
+      "x"
+    ]
   },
   {
     "Key": "vision.findColor",
@@ -2677,7 +3416,20 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "region"
+    ],
+    "Outputs": [
+      "found",
+      "match"
+    ],
+    "Summary": [
+      "anchorMode",
+      "window",
+      "color"
+    ]
   },
   {
     "Key": "vision.waitStable",
@@ -2706,7 +3458,16 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "region"
+    ],
+    "Summary": [
+      "anchorMode",
+      "window",
+      "quietMs"
+    ]
   },
   {
     "Key": "vision.findColors",
@@ -2747,7 +3508,20 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "region"
+    ],
+    "Outputs": [
+      "found",
+      "match"
+    ],
+    "Summary": [
+      "anchorMode",
+      "window",
+      "color"
+    ]
   },
   {
     "Key": "vision.clickColor",
@@ -2784,7 +3558,19 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "region"
+    ],
+    "Outputs": [
+      "match"
+    ],
+    "Summary": [
+      "anchorMode",
+      "window",
+      "color"
+    ]
   },
   {
     "Key": "vision.detect",
@@ -2865,7 +3651,20 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "region"
+    ],
+    "Outputs": [
+      "found",
+      "match"
+    ],
+    "Summary": [
+      "anchorMode",
+      "window",
+      "model"
+    ]
   },
   {
     "Key": "vision.waitDetect",
@@ -2946,7 +3745,19 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "region"
+    ],
+    "Outputs": [
+      "match"
+    ],
+    "Summary": [
+      "anchorMode",
+      "window",
+      "model"
+    ]
   },
   {
     "Key": "vision.clickDetect",
@@ -3027,7 +3838,19 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "region"
+    ],
+    "Outputs": [
+      "match"
+    ],
+    "Summary": [
+      "anchorMode",
+      "window",
+      "model"
+    ]
   },
   {
     "Key": "ocr.recognize",
@@ -3081,7 +3904,19 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "region"
+    ],
+    "Outputs": [
+      "text"
+    ],
+    "Summary": [
+      "anchorMode",
+      "window",
+      "content"
+    ]
   },
   {
     "Key": "ocr.findText",
@@ -3180,7 +4015,20 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "region"
+    ],
+    "Outputs": [
+      "found",
+      "match"
+    ],
+    "Summary": [
+      "anchorMode",
+      "window",
+      "queryText"
+    ]
   },
   {
     "Key": "ocr.clickText",
@@ -3279,7 +4127,19 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window",
+      "region"
+    ],
+    "Outputs": [
+      "match"
+    ],
+    "Summary": [
+      "anchorMode",
+      "window",
+      "queryText"
+    ]
   },
   {
     "Key": "uia.exists",
@@ -3316,7 +4176,17 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Outputs": [
+      "exists"
+    ],
+    "Summary": [
+      "window",
+      "uiSelector"
+    ]
   },
   {
     "Key": "uia.find",
@@ -3353,7 +4223,18 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Outputs": [
+      "found",
+      "match"
+    ],
+    "Summary": [
+      "window",
+      "uiSelector"
+    ]
   },
   {
     "Key": "uia.waitElement",
@@ -3393,7 +4274,17 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Outputs": [
+      "element"
+    ],
+    "Summary": [
+      "window",
+      "uiSelector"
+    ]
   },
   {
     "Key": "uia.click",
@@ -3427,7 +4318,15 @@
       "matchIndex": {
         "Advanced": true
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "window",
+      "uiSelector",
+      "button"
+    ]
   },
   {
     "Key": "uia.invoke",
@@ -3461,7 +4360,14 @@
       "matchIndex": {
         "Advanced": true
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "window",
+      "uiSelector"
+    ]
   },
   {
     "Key": "uia.setText",
@@ -3498,7 +4404,15 @@
       "valueText": {
         "Placeholder": "Hello"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "window",
+      "uiSelector",
+      "valueText"
+    ]
   },
   {
     "Key": "uia.read",
@@ -3535,7 +4449,17 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Outputs": [
+      "element"
+    ],
+    "Summary": [
+      "window",
+      "uiSelector"
+    ]
   },
   {
     "Key": "uia.select",
@@ -3583,7 +4507,15 @@
           ""
         ]
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "window",
+      "uiSelector",
+      "item"
+    ]
   },
   {
     "Key": "uia.check",
@@ -3624,7 +4556,15 @@
           "The other way round"
         ]
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "window",
+      "uiSelector",
+      "checkState"
+    ]
   },
   {
     "Key": "uia.expand",
@@ -3665,7 +4605,15 @@
           "The other way round"
         ]
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "window",
+      "uiSelector",
+      "expandState"
+    ]
   },
   {
     "Key": "uia.scrollIntoView",
@@ -3699,7 +4647,14 @@
       "matchIndex": {
         "Advanced": true
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "window",
+      "uiSelector"
+    ]
   },
   {
     "Key": "uia.readTable",
@@ -3739,7 +4694,17 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Outputs": [
+      "table"
+    ],
+    "Summary": [
+      "window",
+      "uiSelector"
+    ]
   },
   {
     "Key": "uia.focusWindow",
@@ -3748,7 +4713,13 @@
       "window": {
         "Placeholder": "Click the target window, then press F1"
       }
-    }
+    },
+    "Ports": [
+      "window"
+    ],
+    "Summary": [
+      "window"
+    ]
   },
   {
     "Key": "browser.open",
@@ -3772,7 +4743,11 @@
       "profile": {
         "Advanced": true
       }
-    }
+    },
+    "Summary": [
+      "url",
+      "browser"
+    ]
   },
   {
     "Key": "browser.goTo",
@@ -3781,7 +4756,10 @@
       "url": {
         "Placeholder": "https://example.com"
       }
-    }
+    },
+    "Summary": [
+      "url"
+    ]
   },
   {
     "Key": "browser.click",
@@ -3806,7 +4784,11 @@
       "matchIndex": {
         "Advanced": true
       }
-    }
+    },
+    "Summary": [
+      "pageSelector",
+      "clickHow"
+    ]
   },
   {
     "Key": "browser.fill",
@@ -3836,7 +4818,12 @@
       "matchIndex": {
         "Advanced": true
       }
-    }
+    },
+    "Summary": [
+      "pageSelector",
+      "fillText",
+      "fillHow"
+    ]
   },
   {
     "Key": "browser.readText",
@@ -3873,7 +4860,15 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "text"
+    ],
+    "Summary": [
+      "pageSelector",
+      "readWhat",
+      "attribute"
+    ]
   },
   {
     "Key": "browser.readAll",
@@ -3908,7 +4903,15 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "items"
+    ],
+    "Summary": [
+      "pageSelector",
+      "readWhat",
+      "attribute"
+    ]
   },
   {
     "Key": "browser.readTable",
@@ -3929,7 +4932,13 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "table"
+    ],
+    "Summary": [
+      "pageSelector"
+    ]
   },
   {
     "Key": "browser.readPage",
@@ -3938,7 +4947,10 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "url"
+    ]
   },
   {
     "Key": "browser.select",
@@ -3962,7 +4974,12 @@
       "matchIndex": {
         "Advanced": true
       }
-    }
+    },
+    "Summary": [
+      "pageSelector",
+      "optionValue",
+      "by"
+    ]
   },
   {
     "Key": "browser.check",
@@ -3977,7 +4994,11 @@
       "matchIndex": {
         "Advanced": true
       }
-    }
+    },
+    "Summary": [
+      "pageSelector",
+      "checked"
+    ]
   },
   {
     "Key": "browser.hover",
@@ -3992,7 +5013,10 @@
       "matchIndex": {
         "Advanced": true
       }
-    }
+    },
+    "Summary": [
+      "pageSelector"
+    ]
   },
   {
     "Key": "browser.press",
@@ -4016,7 +5040,11 @@
         ],
         "Advanced": true
       }
-    }
+    },
+    "Summary": [
+      "pageSelector",
+      "keyChord"
+    ]
   },
   {
     "Key": "browser.waitFor",
@@ -4039,7 +5067,11 @@
       "matchIndex": {
         "Advanced": true
       }
-    }
+    },
+    "Summary": [
+      "pageSelector",
+      "elementState"
+    ]
   },
   {
     "Key": "browser.waitForUrl",
@@ -4074,7 +5106,11 @@
         ],
         "Advanced": true
       }
-    }
+    },
+    "Summary": [
+      "urlMatch",
+      "urlHow"
+    ]
   },
   {
     "Key": "browser.waitForLoad",
@@ -4087,7 +5123,10 @@
           "The network is quiet"
         ]
       }
-    }
+    },
+    "Summary": [
+      "loadState"
+    ]
   },
   {
     "Key": "browser.scroll",
@@ -4119,7 +5158,11 @@
         ],
         "Advanced": true
       }
-    }
+    },
+    "Summary": [
+      "pageSelector",
+      "scrollHow"
+    ]
   },
   {
     "Key": "browser.download",
@@ -4149,7 +5192,14 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "path"
+    ],
+    "Summary": [
+      "pageSelector",
+      "folder"
+    ]
   },
   {
     "Key": "browser.dialog",
@@ -4168,7 +5218,14 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "message"
+    ],
+    "Summary": [
+      "dialogHow",
+      "dialogText"
+    ]
   },
   {
     "Key": "browser.evaluate",
@@ -4181,7 +5238,13 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "result"
+    ],
+    "Summary": [
+      "script"
+    ]
   },
   {
     "Key": "browser.upload",
@@ -4201,7 +5264,11 @@
       "matchIndex": {
         "Advanced": true
       }
-    }
+    },
+    "Summary": [
+      "pageSelector",
+      "uploadFiles"
+    ]
   },
   {
     "Key": "browser.switchTab",
@@ -4228,7 +5295,12 @@
           "url"
         ]
       }
-    }
+    },
+    "Summary": [
+      "tabHow",
+      "tabIndex",
+      "tabMatch"
+    ]
   },
   {
     "Key": "browser.closeTab",
@@ -4327,7 +5399,15 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "output"
+    ],
+    "Summary": [
+      "kind",
+      "scriptSource",
+      "script"
+    ]
   },
   {
     "Key": "script.python",
@@ -4359,7 +5439,13 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "value"
+    ],
+    "Summary": [
+      "script"
+    ]
   },
   {
     "Key": "script.pip",
@@ -4379,7 +5465,13 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "packages"
+    ],
+    "Summary": [
+      "packages"
+    ]
   },
   {
     "Key": "script.csharp",
@@ -4404,7 +5496,13 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "value"
+    ],
+    "Summary": [
+      "script"
+    ]
   },
   {
     "Key": "script.ahk",
@@ -4436,7 +5534,13 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "value"
+    ],
+    "Summary": [
+      "script"
+    ]
   },
   {
     "Key": "script.nuget",
@@ -4449,7 +5553,13 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "packages"
+    ],
+    "Summary": [
+      "packages"
+    ]
   },
   {
     "Key": "browser.exists",
@@ -4475,6 +5585,13 @@
       "returns": {
         "Kind": "Returns"
       }
-    }
+    },
+    "Outputs": [
+      "found"
+    ],
+    "Summary": [
+      "pageSelector",
+      "elementState"
+    ]
   }
 ]

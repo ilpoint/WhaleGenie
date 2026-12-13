@@ -103,6 +103,9 @@ public static class ActionCatalog
                 Preview = PreviewOf(shown.Preview, semantics.Key),
                 Parameters = parameters,
                 Returns = returns,
+                Ports = shown.Ports,
+                Outputs = shown.Outputs,
+                Summary = shown.Summary,
             });
         }
 
@@ -167,7 +170,7 @@ public static class ActionCatalog
     private static ActionContractDisplay Shown(DisplayAction action)
         => new(action.Key,
             [.. action.Fields.Select(field => new ActionContractParameter(field.Key, field.Value.Kind))],
-            [.. action.Results.Keys]);
+            [.. action.Results.Keys], action.Ports, action.Outputs, action.Summary);
 
     /// <summary>
     /// The editor control for one field: what the display file asks for, or — when it asks for
@@ -259,6 +262,12 @@ public static class ActionCatalog
         /// </summary>
         public IReadOnlyDictionary<string, DisplayField> Fields { get; init; }
             = new Dictionary<string, DisplayField>(StringComparer.Ordinal);
+
+        public IReadOnlyList<string> Ports { get; init; } = [];
+
+        public IReadOnlyList<string> Outputs { get; init; } = [];
+
+        public IReadOnlyList<string> Summary { get; init; } = [];
 
         public IReadOnlyDictionary<string, DisplayResult> Results { get; init; }
             = new Dictionary<string, DisplayResult>(StringComparer.Ordinal);

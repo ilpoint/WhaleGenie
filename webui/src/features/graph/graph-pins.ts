@@ -57,9 +57,7 @@ export function takesAReturn(parameter: PinParameter): boolean {
  */
 export function pinnedNames(node: GraphNode, edges: readonly GraphEdge[]): Set<string> {
   const action = ACTION_SEMANTICS[node.type];
-  const pins = new Set<string>((action?.parameters ?? [])
-    .filter(hasDefaultPin)
-    .map((parameter) => parameter.name));
+  const pins = new Set<string>(action?.ports ?? []);
   for (const name of node.pins) {
     pins.add(name);
   }
@@ -88,8 +86,10 @@ export function linkableParameters(sourceType: string, resultKey: string, node: 
   const fed = new Set(edges
     .filter((edge) => edge.kind === 'data' && edge.to.node === node.id && edge.to.port.startsWith(PARAM))
     .map((edge) => edge.to.port.slice(PARAM.length)));
+  const ports = new Set(ACTION_SEMANTICS[node.type]?.ports ?? []);
   return (ACTION_SEMANTICS[node.type]?.parameters ?? [])
-    .filter((parameter) => !fed.has(parameter.name) && typesFit(result.type, parameter));
+    .filter((parameter) => ports.has(parameter.name)
+      && !fed.has(parameter.name) && typesFit(result.type, parameter));
 }
 
 /** The result key a source handle stands for, or empty when the handle is not a result. */

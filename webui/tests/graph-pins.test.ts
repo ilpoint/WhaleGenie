@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { ACTION_SEMANTICS } from '../src/features/graph/action-semantics.generated.js';
 import type { GraphEdge, GraphNode } from '../src/features/graph/graph-model.js';
 import {
-  hasDefaultPin,
   linkableParameters,
   pinnedNames,
   resultKeyOf,
@@ -36,7 +35,7 @@ function parameter(action: string, name: string) {
 describe('the pin rules', () => {
   it('give the actions the default pins the fixture names', () => {
     for (const [action, expected] of Object.entries(fixture.defaultPins)) {
-      const names = ACTION_SEMANTICS[action]?.parameters.filter(hasDefaultPin).map((entry) => entry.name);
+      const names = ACTION_SEMANTICS[action]?.ports;
       expect(names, action).toEqual(expected);
     }
   });
@@ -51,8 +50,7 @@ describe('the pin rules', () => {
   it('give the catalogue the number of default pins the fixture counts', () => {
     const count = Object.values(ACTION_SEMANTICS)
       .filter((action) => !action.hidden)
-      .flatMap((action) => action.parameters)
-      .filter(hasDefaultPin).length;
+      .flatMap((action) => action.ports).length;
 
     expect(count).toBe(fixture.defaultPinCount);
   });
@@ -87,7 +85,7 @@ describe('the parameters a result may be wired into', () => {
     expect(linkableParameters('vision.findImage', 'match', node('input.mouseClick'), []).map((entry) => entry.name))
       .toEqual(['window', 'place']);
     expect(linkableParameters('control.waitUntil', 'elapsed', node('control.delay'), []).map((entry) => entry.name))
-      .toEqual(['ms']);
+      .toEqual([]);
     expect(linkableParameters('vision.findImage', 'match', node('control.delay'), []).map((entry) => entry.name))
       .toEqual([]);
     expect(linkableParameters('vision.findImage', 'nope', node('input.mouseClick'), []).map((entry) => entry.name))

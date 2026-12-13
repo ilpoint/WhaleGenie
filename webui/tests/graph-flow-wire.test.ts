@@ -92,7 +92,7 @@ describe('a wire let go over a card', () => {
     ]);
   });
 
-  it('joins the one parameter that fits at once', () => {
+  it('offers nothing when the target action declares no matching port', () => {
     const document = parseGraph({
       entry: 'a',
       nodes: [{ id: 'a', type: 'control.waitUntil' }, { id: 'c', type: 'control.delay' }],
@@ -101,12 +101,7 @@ describe('a wire let go over a card', () => {
     const { canvas, changes } = mount(document);
 
     expect(canvas.wireDropped(wire('a', 'result:elapsed'), under('c', false), 10, 20)).toBeNull();
-    expect(dataEdges(changes.at(-1)!)).toEqual([
-      {
-        id: expect.any(String), kind: 'data',
-        from: { node: 'a', port: 'result:elapsed' }, to: { node: 'c', port: 'param:ms' },
-      },
-    ]);
+    expect(changes).toEqual([]);
   });
 
   it('leaves a wire alone that ended on a port, on nothing or from an execution port', () => {

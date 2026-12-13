@@ -102,7 +102,7 @@ export function inputPorts(node: GraphNode, edges: readonly GraphEdge[]): string
 /** Which outputs a node shows: the results the catalogue declares, plus any an edge already reads. */
 export function outputPorts(node: GraphNode, edges: readonly GraphEdge[]): string[] {
   const action = ACTION_SEMANTICS[node.type];
-  const ports = new Set<string>(action ? action.returns.map((result) => result.key) : []);
+  const ports = new Set<string>(action ? action.outputs : []);
   for (const edge of edges) {
     if (edge.from.node === node.id && edge.from.port.startsWith('result:')) {
       ports.add(edge.from.port.slice('result:'.length));

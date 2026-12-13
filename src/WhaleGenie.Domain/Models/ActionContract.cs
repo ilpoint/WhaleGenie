@@ -31,7 +31,8 @@ public sealed record ActionContractParameter(string Name, string Kind);
 
 /// <summary>One action as the display file has it, cut down to what a contract check reads.</summary>
 public sealed record ActionContractDisplay(
-    string Key, IReadOnlyList<ActionContractParameter> Parameters, IReadOnlyList<string> Returns);
+    string Key, IReadOnlyList<ActionContractParameter> Parameters, IReadOnlyList<string> Returns,
+    IReadOnlyList<string> Ports, IReadOnlyList<string> Outputs, IReadOnlyList<string> Summary);
 
 /// <summary>
 /// What the engine's catalogue and the display catalogue say about each other. The engine names
@@ -78,6 +79,7 @@ public static class ActionContract
 
             CheckParameters(facts, shown, issues);
             CheckReturns(facts, shown, issues);
+            CheckEditorContract(facts, shown, issues);
         }
 
         foreach (var facts in semantics.Where(action => !shownKeys.Contains(action.Key)))
@@ -124,6 +126,39 @@ public static class ActionContract
                     $"the display catalogue asks for the editor kind \"{parameter.Kind}\", "
                     + "which the editor does not have"));
             }
+        }
+    }
+
+    private static void CheckEditorContract(ActionSemantics facts, ActionContractDisplay shown,
+        List<ActionContractIssue> issues)
+    {
+        var parameters = facts.Parameters.ToDictionary(parameter => parameter.Name, StringComparer.Ordinal);
+        foreach (var port in shown.Ports)
+        {
+            if (!parameters.TryGetValue(port, out var parameter))
+            {
+                issues.Add(new ActionContractIssue("PortNotDeclared", facts.Key, port,
+                    "the display catalogue lists a port that is not a parameter"));
+            }
+            else if (parameter.Shape is ActionValueShape.Steps
+                || (parameter.Shape is ActionValueShape.Rows && parameter.Picker != ActionPickerKind.Region))
+            {
+                issues.Add(new ActionContractIssue("PortShape", facts.Key, port,
+                    "a steps or non-region rows parameter cannot be a port"));
+            }
+        }
+
+        var results = facts.Returns.Select(result => result.Key).ToHashSet(StringComparer.Ordinal);
+        foreach (var output in shown.Outputs.Where(output => !results.Contains(output)))
+        {
+            issues.Add(new ActionContractIssue("PortNotDeclared", facts.Key, output,
+                "the display catalogue lists an output that is not a return"));
+        }
+
+        foreach (var summary in shown.Summary.Where(summary => !parameters.ContainsKey(summary)))
+        {
+            issues.Add(new ActionContractIssue("PortNotDeclared", facts.Key, summary,
+                "the display catalogue lists a summary field that is not a parameter"));
         }
     }
 
