@@ -16,9 +16,9 @@ internal sealed partial class GraphNodeFormBridge
     {
         var session = Required();
         var form = session.ActionForm;
-        if (!form.Form.CanSave)
+        if (!form.CanSave)
         {
-            return new EditorTrialReply(false, null, null, form.Form.ValidationMessage, null);
+            return new EditorTrialReply(false, null, null, form.ValidationMessage, null);
         }
 
         if (form.CannotBeUndone && OptionalBool(parameters, "confirmed") != true)
@@ -36,7 +36,7 @@ internal sealed partial class GraphNodeFormBridge
         var layer = devices;
         var window = Hosts.Aside;
         var library = new ProjectMacroLibrary(CallableMacros.Entries(workspace.Macros));
-        async Task<EditorTrialResult> Run() => await session.ActionForm.RunTrialAsync(
+        async Task<EditorTrialResult> Run() => await form.RunTrialAsync(
             layer, library, workspace.Variables);
 
         using var aside = window is null ? null : await window.StepAsideAsync(layer.Screen);

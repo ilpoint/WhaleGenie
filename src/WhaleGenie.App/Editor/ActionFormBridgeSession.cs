@@ -1,0 +1,218 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using WhaleGenie.Contracts;
+using WhaleGenie.Core.Devices;
+using WhaleGenie.Core.Execution;
+using WhaleGenie.Editing;
+using WhaleGenie.Models;
+using WhaleGenie.Storage;
+using WhaleGenie.ValueEditing;
+
+namespace WhaleGenie.Bridge;
+
+/// <summary>
+/// The host-side seam for the action form. The bridge asks this session for the form it already
+/// knows; the editing layer stays behind the adapter, so the next migration can replace the
+/// implementation without changing the bridge's call sites.
+/// </summary>
+internal sealed class ActionFormBridgeSession
+{
+    private readonly HeadlessEditorSession _session;
+    private ActionFormBridgeDraft? _draft;
+
+    private ActionFormBridgeSession(HeadlessEditorSession session) => _session = session;
+
+    public static ActionFormBridgeSession OpenDraft(ProjectWorkspace workspace, MacroItem draft,
+        IDeviceLayer? devices, IEditorSettings? settings)
+        => new(HeadlessEditorSession.OpenDraft(workspace, draft, devices, settings));
+
+    public ActionFormBridgeDraft ActionForm => _draft
+        ?? throw new InvalidOperationException("no action is being edited");
+
+    public EditorActionFormSnapshot OpenStepDraft(string stepId)
+    {
+        var snapshot = _session.OpenStepDraft(stepId);
+        _draft = new ActionFormBridgeDraft(_session.ActionForm);
+        return snapshot;
+    }
+
+    public EditorActionFormSnapshot OpenActionDraft(string type, string parentId, string listName)
+    {
+        var snapshot = _session.OpenActionDraft(type, parentId, listName);
+        _draft = new ActionFormBridgeDraft(_session.ActionForm);
+        return snapshot;
+    }
+
+    public void ConfirmActionDraft()
+    {
+        _session.ConfirmActionDraft();
+        _draft = null;
+    }
+
+    public void CancelActionDraft()
+    {
+        _session.CancelActionDraft();
+        _draft = null;
+    }
+
+    public EditorValueSnapshot OpenCallArgumentValue(string name) => _session.OpenCallArgumentValue(name);
+
+    public EditorValueSnapshot OpenDeclarationValue(int index) => _session.OpenDeclarationValue(index);
+
+    public EditorValueSnapshot OpenGlobalValue() => _session.OpenGlobalValue();
+
+    public EditorValueSnapshot OpenVariableValue(string family, string name)
+        => _session.OpenVariableValue(family, name);
+
+    public EditorValueSnapshot OpenRowValue(string step, string parameter, int row, string column)
+        => _session.OpenRowValue(step, parameter, row, column);
+
+    public EditorValueSnapshot OpenConditionValue(string step, string parameter, int[] path, string field)
+        => _session.OpenConditionValue(step, parameter, path, field);
+
+    public EditorValueSnapshot OpenValue(string step, string parameter)
+        => _session.OpenValue(step, parameter);
+
+    public EditorValueSnapshot ValueCommand(ValueEditorCommand command) => _session.ValueCommand(command);
+
+    public EditorValueOutcome ConfirmValue() => _session.ConfirmValue();
+
+    public EditorValueOutcome CancelValue() => _session.CancelValue();
+
+    public void CloseValueEditor() => _session.CloseValueEditor();
+}
+
+/// <summary>The command surface of one open action draft; every method returns the next snapshot.</summary>
+internal sealed class ActionFormBridgeDraft(HeadlessActionSession form)
+{
+    public bool IsEditing => form.IsEditing;
+
+    public bool CanSave => form.Form.CanSave;
+
+    public string ValidationMessage => form.Snapshot().ValidationMessage;
+
+    public bool CannotBeUndone => form.CannotBeUndone;
+
+    public string IrreversibleQuestion => form.IrreversibleQuestion;
+
+    public EditorActionFormSnapshot Snapshot() => form.Snapshot();
+
+    public MacroStep BuildStepForSave() => form.BuildStepForSave();
+
+    public EditorActionFormSnapshot MarkProvided(IReadOnlySet<string> names)
+    {
+        foreach (var parameter in form.Form.Parameters.Where(parameter => names.Contains(parameter.Definition.Name)))
+        {
+            parameter.IsProvidedExternally = true;
+        }
+
+        return Snapshot();
+    }
+
+    public EditorActionFormSnapshot SetPage(string page) => form.SetPage(page);
+
+    public EditorActionFormSnapshot PatchField(string name, string field, string value)
+        => form.PatchField(name, field, value);
+
+    public EditorActionFormSnapshot AddRow(string name) => form.AddRow(name);
+
+    public EditorActionFormSnapshot RemoveRow(string name, int index) => form.RemoveRow(name, index);
+
+    public EditorActionFormSnapshot MoveRow(string name, int index, int by) => form.MoveRow(name, index, by);
+
+    public EditorActionFormSnapshot PatchRow(string name, int index, string column, string value,
+        IReadOnlyList<EditorValuePartSnapshot>? parts) => form.PatchRow(name, index, column, value, parts);
+
+    public EditorActionFormSnapshot PatchReturn(string key, bool? ticked, string? name)
+        => form.PatchReturn(key, ticked, name);
+
+    public EditorActionFormSnapshot FixReturnName(string key) => form.FixReturnName(key);
+
+    public EditorActionFormSnapshot PatchCallArgument(string name, bool? given, string? value,
+        IReadOnlyList<EditorValuePartSnapshot>? parts) => form.PatchCallArgument(name, given, value, parts);
+
+    public EditorActionFormSnapshot PatchMeta(string field, string value, string unit)
+        => form.PatchMeta(field, value, unit);
+
+    public EditorActionFormSnapshot PatchGlobal(string field, string value,
+        IReadOnlyList<EditorValuePartSnapshot>? parts) => form.PatchGlobal(field, value, parts);
+
+    public EditorActionFormSnapshot AddBranch() => form.AddBranch();
+
+    public EditorActionFormSnapshot PatchWindow(string name, string choice, string value)
+        => form.PatchWindow(name, choice, value);
+
+    public EditorActionFormSnapshot ApplyWindowRule(string name, string rule)
+        => form.ApplyWindowRule(name, rule);
+
+    public EditorActionFormSnapshot ApplyPadKey(string name, string key, int index, string mode)
+        => form.ApplyPadKey(name, key, index, mode);
+
+    public EditorKeyPadSnapshot KeyPad(string mode) => form.KeyPad(mode);
+
+    public EditorWindowPreviewSnapshot? PreviewWindowRule(string name, string? rule)
+        => form.PreviewWindowRule(name, rule);
+
+    public Task<EditorTrialResult> RunTrialAsync(IDeviceLayer devices, IMacroLibrary library,
+        VariableSession variables) => form.RunTrialAsync(devices, library, variables);
+
+    public PageTarget BrowserTarget(string selectorName, int? upto = null) => form.BrowserTarget(selectorName, upto);
+
+    public string FieldText(string name) => form.FieldText(name);
+
+    public WindowRule TestWindowRule(string name) => form.TestWindowRule(name);
+
+    public EditorActionFormSnapshot Say(string message, bool warning) => form.Say(message, warning);
+
+    public EditorActionFormSnapshot SayNarrow(string name, int index, HighlightResult found)
+        => form.SayNarrow(name, index, found);
+
+    public EditorActionFormSnapshot AddConditionRow(string name, int[] path)
+        => form.AddConditionRow(name, path);
+
+    public EditorActionFormSnapshot AddConditionGroup(string name, int[] path)
+        => form.AddConditionGroup(name, path);
+
+    public EditorActionFormSnapshot RemoveConditionNode(string name, int[] path)
+        => form.RemoveConditionNode(name, path);
+
+    public EditorActionFormSnapshot SetConditionRow(string name, int[] path, string field, string value)
+        => form.SetConditionRow(name, path, field, value);
+
+    public EditorActionFormSnapshot SetConditionJoin(string name, int[] path, string value)
+        => form.SetConditionJoin(name, path, value);
+
+    public EditorPickRequest? PreparePick(string name, int index, string mode)
+        => form.PreparePick(name, index, mode);
+
+    public EditorActionFormSnapshot ApplyPick(EditorPickRequest request, EditorPickResult result)
+        => form.ApplyPick(request, result);
+
+    public EditorLookRequest PrepareLook(IDeviceLayer devices, string name, string mode)
+        => form.PrepareLook(devices, name, mode);
+
+    public EditorActionFormSnapshot ApplyLook(EditorLookRequest request, EditorLookResult result)
+        => form.ApplyLook(request, result);
+}
+
+/// <summary>The catalogue the page and the form share; kept off the editing session class.</summary>
+internal static class ActionFormCatalogue
+{
+    public static IReadOnlyList<EditorActionSnapshot> Actions() => HeadlessEditorSession.Actions();
+
+    public static IReadOnlyList<EditorActionCategorySnapshot> ActionCategories()
+        => HeadlessEditorSession.ActionCategories();
+
+    public static IReadOnlyList<EditorValueFunctionSnapshot> ValueFunctions => HeadlessEditorSession.ValueFunctions;
+
+    public static IReadOnlyList<EditorVariableTypeSnapshot> VariableTypes => HeadlessEditorSession.VariableTypes;
+
+    public static IReadOnlyList<EditorConditionCompareSnapshot> ConditionCompares => HeadlessEditorSession.ConditionCompares;
+
+    public static IReadOnlyList<EditorTriggerKindSnapshot> TriggerKindOptions => HeadlessEditorSession.TriggerKindOptions;
+
+    public static IReadOnlyList<EditorValueChoiceSnapshot> SystemValueChoices => HeadlessEditorSession.SystemValueChoices;
+}

@@ -41,20 +41,20 @@ internal sealed partial class GraphNodeFormBridge
             switch (command.Kind)
             {
                 case "rowAdd":
-                    session.AddConditionRow(step, name, path);
+                    session.ActionForm.AddConditionRow(name, path);
                     break;
                 case "groupAdd":
-                    session.AddConditionGroup(step, name, path);
+                    session.ActionForm.AddConditionGroup(name, path);
                     break;
                 case "rowRemove":
-                    session.RemoveConditionNode(step, name, path);
+                    session.ActionForm.RemoveConditionNode(name, path);
                     break;
                 case "row":
-                    session.SetConditionRow(step, name, path, ConditionText(command.Field),
+                    session.ActionForm.SetConditionRow(name, path, ConditionText(command.Field),
                         command.Value ?? string.Empty);
                     break;
                 case "join":
-                    session.SetConditionJoin(step, name, ConditionText(command.Join), path);
+                    session.ActionForm.SetConditionJoin(name, path, ConditionText(command.Join));
                     break;
                 default:
                     throw new BridgeFailureException(BridgeErrors.BadArgument,

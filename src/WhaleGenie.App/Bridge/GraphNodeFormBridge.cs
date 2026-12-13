@@ -41,7 +41,7 @@ internal sealed partial class GraphNodeFormBridge(
 
     private readonly DesktopHosts Hosts = new(pickers, aside, browserTests, elementTests);
 
-    private HeadlessEditorSession? _session;
+    private ActionFormBridgeSession? _session;
 
     public void Register(BridgeServer server)
     {
@@ -83,7 +83,7 @@ internal sealed partial class GraphNodeFormBridge(
             draft.Locals.AddRange(project.Locals);
         }
 
-        var session = HeadlessEditorSession.OpenDraft(workspace, draft, devices, settings);
+        var session = ActionFormBridgeSession.OpenDraft(workspace, draft, devices, settings);
         var stepId = OptionalString(parameters, "nodeId");
         var type = OptionalString(parameters, "type");
         try
@@ -109,7 +109,7 @@ internal sealed partial class GraphNodeFormBridge(
     /// tree and holds no edges: without the mark a required parameter the graph feeds reads as
     /// empty, and the form refuses to confirm a node nobody could fill in here.
     /// </summary>
-    private static EditorActionFormSnapshot WithProvided(HeadlessActionSession session, MacroGraph graph,
+    private static EditorActionFormSnapshot WithProvided(ActionFormBridgeDraft session, MacroGraph graph,
         string? nodeId)
     {
         if (nodeId is not { Length: > 0 })
@@ -122,13 +122,7 @@ internal sealed partial class GraphNodeFormBridge(
                 && edge.To.Port.StartsWith("param:", StringComparison.Ordinal))
             .Select(edge => edge.To.Port["param:".Length..])
             .ToHashSet(StringComparer.Ordinal);
-        foreach (var parameter in session.Form.Parameters
-            .Where(parameter => fed.Contains(parameter.Definition.Name)))
-        {
-            parameter.IsProvidedExternally = true;
-        }
-
-        return session.Snapshot();
+        return session.MarkProvided(fed);
     }
 
     /// <summary>
@@ -138,9 +132,9 @@ internal sealed partial class GraphNodeFormBridge(
     private object? ActionConfirm()
     {
         var form = Required().ActionForm;
-        if (!form.Form.CanSave)
+        if (!form.CanSave)
         {
-            var message = form.Snapshot().ValidationMessage;
+            var message = form.ValidationMessage;
             throw new BridgeFailureException(BridgeErrors.BadArgument,
                 message.Length > 0 ? message : Strings.Get("Bridge.EditorNeedsField"));
         }
@@ -181,7 +175,7 @@ internal sealed partial class GraphNodeFormBridge(
         };
     }
 
-    private HeadlessEditorSession Required()
+    private ActionFormBridgeSession Required()
         => _session ?? throw new BridgeFailureException(BridgeErrors.BadArgument,
             Strings.Get("Bridge.EditorNoSession"));
 

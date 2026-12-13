@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using WhaleGenie.Contracts;
-using WhaleGenie.Editing;
 using WhaleGenie.Models;
 using WhaleGenie.Storage;
 
@@ -15,14 +14,14 @@ internal sealed partial class GraphNodeFormBridge
     private EditorCatalogue Actions()
         => new(
             ActionCatalog.RunnableActions.Count,
-            HeadlessEditorSession.Actions(),
-            HeadlessEditorSession.ActionCategories(),
+            ActionFormCatalogue.Actions(),
+            ActionFormCatalogue.ActionCategories(),
             PublicMacros(),
-            HeadlessEditorSession.ValueFunctions,
-            HeadlessEditorSession.VariableTypes,
-            HeadlessEditorSession.ConditionCompares,
-            HeadlessEditorSession.TriggerKindOptions,
-            HeadlessEditorSession.SystemValueChoices);
+            ActionFormCatalogue.ValueFunctions,
+            ActionFormCatalogue.VariableTypes,
+            ActionFormCatalogue.ConditionCompares,
+            ActionFormCatalogue.TriggerKindOptions,
+            ActionFormCatalogue.SystemValueChoices);
 
     /// <summary>
     /// The project's own shelf, and the machine's public library when a store was handed in. A
