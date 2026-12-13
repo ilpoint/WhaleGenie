@@ -97,6 +97,9 @@ public sealed class GraphNodeResult
 
     /// <summary>How many tries this node made before it failed; one for a single attempt.</summary>
     public int Attempts { get; init; } = 1;
+
+    /// <summary>The run itself was stopped while this node was executing; the graph ends here.</summary>
+    public bool Stopped { get; init; }
 }
 
 /// <summary>One failure a graph run met, and whether an error edge or a failure rule took it.</summary>
@@ -123,4 +126,10 @@ public sealed class GraphRunResult
 
     /// <summary>True when a failure was left without an error edge or a rule that handled it.</summary>
     public bool Failed => Failures.Any(failure => !failure.Handled);
+
+    /// <summary>The run was stopped from inside a step; no failure is reported.</summary>
+    public bool Stopped { get; init; }
+
+    /// <summary>The run result that produced this graph walk, when a MacroRunner drove it.</summary>
+    public RunResult? Outcome { get; init; }
 }

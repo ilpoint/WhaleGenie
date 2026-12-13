@@ -159,6 +159,13 @@ WhaleGenie.Core.Execution.GraphNodeResult.FailureDetail.get -> string!
 WhaleGenie.Core.Execution.GraphNodeResult.FailureDetail.init -> void
 WhaleGenie.Core.Execution.GraphNodeResult.Attempts.get -> int
 WhaleGenie.Core.Execution.GraphNodeResult.Attempts.init -> void
+WhaleGenie.Core.Execution.GraphNodeResult.Stopped.get -> bool
+WhaleGenie.Core.Execution.GraphNodeResult.Stopped.init -> void
+WhaleGenie.Core.Execution.GraphRunResult.Stopped.get -> bool
+WhaleGenie.Core.Execution.GraphRunResult.Stopped.init -> void
+WhaleGenie.Core.Execution.GraphRunResult.Outcome.get -> WhaleGenie.Core.Execution.RunResult?
+WhaleGenie.Core.Execution.GraphRunResult.Outcome.init -> void
+WhaleGenie.Core.Execution.MacroRunner.RunGraphAsync(WhaleGenie.Core.Execution.ExecutableGraph! graph, System.Func<WhaleGenie.Core.Execution.ExecutableStep!, WhaleGenie.Core.Execution.ExecutableStep!>? prepare = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<WhaleGenie.Core.Execution.GraphRunResult!>!
 WhaleGenie.Core.Execution.GraphNodeFailure
 WhaleGenie.Core.Execution.GraphNodeFailure.GraphNodeFailure(string! NodeId, string! Key, string! Detail, int Attempts, bool Handled) -> void
 WhaleGenie.Core.Execution.GraphNodeFailure.Attempts.get -> int
