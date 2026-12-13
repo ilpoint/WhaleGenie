@@ -36,6 +36,21 @@ public class GraphErrorRunTests
     }
 
     [Fact]
+    public async Task The_handler_reads_the_caught_failure_as_a_variable()
+    {
+        var graph = new MacroGraph { Entry = "fail" };
+        graph.Nodes.Add(Fail("fail", "boom"));
+        graph.Nodes.Add(SetVariable("handler", "seen", "caught.key"));
+        graph.Edges.Add(Error("err", "fail", "handler"));
+
+        var runner = new MacroRunner(MacroVariables.Seed());
+        var outcome = await new MacroGraphRunner().RunAsync(graph, runner);
+
+        Assert.True(outcome.Run.Succeeded, outcome.Run.Key + " " + outcome.Run.Detail);
+        Assert.Equal(RunKeys.StepFailedByMacro, runner.Variables.Local.Values["seen"].AsText());
+    }
+
+    [Fact]
     public async Task A_failed_node_with_no_error_edge_stops_the_run()
     {
         var graph = new MacroGraph { Entry = "fail" };
@@ -62,6 +77,18 @@ public class GraphErrorRunTests
         Id = id,
         Type = "control.note",
         Parameters = new JsonObject { ["note"] = note },
+    };
+
+    private static GraphNode SetVariable(string id, string name, string value) => new()
+    {
+        Id = id,
+        Type = "control.setVariable",
+        Parameters = new JsonObject
+        {
+            ["name"] = name,
+            ["scope"] = "local",
+            ["value"] = new JsonObject { ["name"] = value },
+        },
     };
 
     private static GraphEdge Exec(string id, string from, string to) => new()
