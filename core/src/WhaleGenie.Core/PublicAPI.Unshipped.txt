@@ -162,6 +162,8 @@ WhaleGenie.Core.Execution.GraphNodeResult.Attempts.get -> int
 WhaleGenie.Core.Execution.GraphNodeResult.Attempts.init -> void
 WhaleGenie.Core.Execution.GraphNodeResult.Stopped.get -> bool
 WhaleGenie.Core.Execution.GraphNodeResult.Stopped.init -> void
+WhaleGenie.Core.Execution.GraphNodeResult.ExecutedNodeIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+WhaleGenie.Core.Execution.GraphNodeResult.ExecutedNodeIds.init -> void
 WhaleGenie.Core.Execution.GraphRunResult.Stopped.get -> bool
 WhaleGenie.Core.Execution.GraphRunResult.Stopped.init -> void
 WhaleGenie.Core.Execution.GraphRunResult.Outcome.get -> WhaleGenie.Core.Execution.RunResult?
