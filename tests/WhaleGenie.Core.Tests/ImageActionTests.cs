@@ -39,8 +39,9 @@ public class ImageActionTests
         context.Machine.Vision.Match = new ImageMatch(0.9, new ScreenPoint(5, 6),
             new ScreenSize(2, 2));
 
-        await Run(context, "vision.waitImage", Step("vision.waitImage",
-            Pictures(), SampleFiles.Returns("match")));
+        await Run(context, "vision.findImage", Step("vision.findImage",
+            Pictures(), Fields.Text("recognitionMode", "wait"),
+            Fields.Text("waitIntervalMs", "0"), SampleFiles.Returns("match")));
 
         Assert.Equal(3, context.Machine.Vision.Searches);
     }
@@ -52,9 +53,9 @@ public class ImageActionTests
         context.Machine.Vision.Match = new ImageMatch(0.9, new ScreenPoint(20, 10),
             new ScreenSize(4, 4));
 
-        await Run(context, "vision.clickImage", Step("vision.clickImage",
-            Pictures(), Fields.Text("offsetX", "1"), Fields.Text("offsetY", "2"),
-            SampleFiles.Returns("match", "every")));
+        await Run(context, "vision.findImage", Step("vision.findImage",
+            Pictures(), Fields.Text("followUp", "click"), Fields.Text("offsetX", "1"),
+            Fields.Text("offsetY", "2"), SampleFiles.Returns("match", "every")));
 
         Assert.Contains("click left 23 14 1 0", context.Machine.Desk.Calls);
     }
