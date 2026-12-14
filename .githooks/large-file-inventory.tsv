@@ -170,11 +170,11 @@
 470	tests/WhaleGenie.Tests/GraphInspectorBridgeTests.cs	keep: 检视器三个桥方法的读取、写入、改名与拒绝用例，同属一个入口
 21100	webui/tests/graph-inspector.test.ts	keep: 检视器各模块的用例按模块分节，同属一个入口
 420	src/WhaleGenie.App/Bridge/GraphSessionBridge.cs	keep: 图会话桥的注册与读写入口，各功能分在同名的分片文件里
-38042	webui/e2e/graph-editing.spec.ts	keep: 图页真实行为的 e2e，用例按场景排列，同属一个入口
+38013	webui/e2e/graph-editing.spec.ts	keep: 图页真实行为的 e2e，用例按场景排列，同属一个入口
 42152	webui/src/shared/bridge/generated/types.ts	exempt: 契约生成器的产物，按契约类型逐条列出
 303	tests/WhaleGenie.Tests/GraphRecordBridgeTests.cs	keep: 录制桥的启动、状态、停止、选项与拒绝用例，同属一个入口
 27865	docs/dev/testing-graph.md	keep: 图编辑的自动化覆盖与真机验收记录，按片追加，同属一个入口
-24709	webui/src/features/graph/popup/action-editor.ts	keep: 动作浮窗的单一对话框：页签、页内容、取值窗口与试运行浮层同属一个草稿表单
+24271	webui/src/features/graph/popup/action-editor.ts	keep: 动作浮窗的单一对话框：页签、页内容、取值窗口与试运行浮层同属一个草稿表单
 422	src/WhaleGenie.App/Editor/ActionFormBridgeSession.cs	keep: 动作表单适配器：会话生命周期、草稿命令、批量字段应用与条件树应用同属一个宿主边界
 361	src/WhaleGenie.App/Bridge/GraphNodeFormBridge.cs	keep: 节点表单桥的统一入口：打开、确认、取消、发布值与批量草稿的字段应用同属一个协议适配层
 25514	webui/src/features/graph/popup/popup-core.ts	keep: 浮窗状态与草稿投影集中在一个状态盒，避免多份选择/草稿副本

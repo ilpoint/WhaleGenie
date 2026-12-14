@@ -144,21 +144,21 @@ test('单击节点打开参数浮窗：五页签、拾取器和自动保存', as
 
   const popup = page.locator('wg-action-editor');
   await expect(popup).toBeVisible();
-  await expect(popup.locator('.tabs button')).toHaveCount(5);
-  await expect(popup.locator('.tabs button').nth(0)).toHaveAttribute('aria-selected', 'true');
+  await expect(popup.locator('fluent-tab')).toHaveCount(5);
+  await expect(popup.locator('fluent-tablist')).toHaveAttribute('activeid', 'common');
   await expect(popup.locator('wg-inspector-picker-strip .card')).toHaveCount(2);
   await expect(popup.locator('footer')).toContainText('自动保存');
 
-  await popup.locator('.tabs button').nth(1).click();
-  await expect(popup.locator('.tabs button').nth(1)).toHaveAttribute('aria-selected', 'true');
+  await popup.locator('fluent-tab').nth(1).click();
+  await expect(popup.locator('fluent-tablist')).toHaveAttribute('activeid', 'all');
 
-  await popup.locator('.tabs button').nth(2).click();
+  await popup.locator('fluent-tab').nth(2).click();
   await expect(popup.locator('wg-action-exec')).toBeVisible();
 
-  await popup.locator('.tabs button').nth(3).click();
+  await popup.locator('fluent-tab').nth(3).click();
   await expect(popup.locator('wg-action-returns')).toBeVisible();
 
-  await popup.locator('.tabs button').nth(4).click();
+  await popup.locator('fluent-tab').nth(4).click();
   await expect(popup.locator('.body')).toContainText('没有');
 });
 

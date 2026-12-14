@@ -49,10 +49,8 @@ export class WgActionEditor extends LitElement {
     header .title-row { display: flex; align-items: center; gap: var(--spacingHorizontalXS); min-width: 0; }
     header h2 { margin: 0; overflow: hidden; color: var(--colorNeutralForeground1); font-size: var(--fontSizeBase500); font-weight: var(--fontWeightSemibold); line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
     header .close { margin-left: auto; }
-    .tabs { display: flex; flex: none; gap: 4px; padding: var(--spacingVerticalS) var(--spacingHorizontalL); border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2); background: var(--colorNeutralBackground1); }
-    .tabs button { min-width: 0; height: 30px; padding: 0 var(--spacingHorizontalS); border: var(--strokeWidthThin) solid transparent; border-radius: var(--borderRadiusMedium); background: transparent; color: var(--colorNeutralForeground2); font: inherit; font-size: var(--fontSizeBase200); cursor: pointer; }
-    .tabs button[aria-selected='true'] { border-color: var(--colorNeutralStroke2); background: var(--colorNeutralBackground2); color: var(--colorNeutralForeground1); font-weight: var(--fontWeightSemibold); }
-    .tabs button:focus-visible { outline: var(--strokeWidthThicker) solid var(--colorStrokeFocus2); outline-offset: 1px; }
+    .tabs { display: block; flex: none; padding: 0 var(--spacingHorizontalL); border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2); background: var(--colorNeutralBackground1); }
+    fluent-tablist { width: 100%; }
     .body { flex: 1; min-height: 0; overflow: auto; padding: var(--spacingVerticalL) var(--spacingHorizontalL); display: grid; gap: var(--spacingVerticalM); align-content: start; }
     .sections { display: grid; gap: var(--spacingVerticalS); }
     .sections h3 { display: flex; align-items: center; gap: var(--spacingHorizontalXS); margin: 0; color: var(--colorNeutralForeground1); font-size: var(--fontSizeBase300); font-weight: var(--fontWeightSemibold); }
@@ -258,13 +256,14 @@ export class WgActionEditor extends LitElement {
           + 'px;top:' + this.dialogY + 'px'}
         @change=${() => void this.autoSave()}>
         ${renderActionDialogHeader(form, this.drag, this.dialogX, this.dialogY)}
-        <div class="tabs" role="tablist">
+        <fluent-tablist class="tabs" activeid=${this.inspectorTab}
+          @change=${() => { const id = (this.renderRoot.querySelector('fluent-tablist') as HTMLElement & { activeid?: string })?.activeid; if (id === 'common' || id === 'all' || id === 'run' || id === 'returns' || id === 'problem') this.inspectorTab = id; }}>
           ${this.tabButton('common', t('Add.Inspector.Common'))}
           ${this.tabButton('all', t('Add.Inspector.All'))}
           ${this.tabButton('run', t('Add.Inspector.Run'))}
           ${this.tabButton('returns', t('Add.Page.Returns'))}
           ${this.tabButton('problem', t('Add.Inspector.Problems'))}
-        </div>
+        </fluent-tablist>
         <div class="body">
           ${state.actionError
             ? html`<p class="banner problem" role="alert">${state.actionError}</p>`
@@ -306,10 +305,7 @@ export class WgActionEditor extends LitElement {
 
   private tabButton(tab: 'common' | 'all' | 'run' | 'returns' | 'problem', label: string) {
     return html`
-      <button type="button" role="tab"
-        aria-selected=${this.inspectorTab === tab ? 'true' : 'false'}
-        title=${label}
-        @click=${() => { this.inspectorTab = tab; }}>${label}</button>
+      <fluent-tab id=${tab} @click=${() => { this.inspectorTab = tab; }}>${label}</fluent-tab>
     `;
   }
 
@@ -391,7 +387,7 @@ export class WgActionEditor extends LitElement {
 
   /** The fields the action declares as its summary, plus the two merged-action pivots. */
   private commonRows(form: NonNullable<ReturnType<typeof editor.get>['actionForm']>): EditorActionRow[] {
-    const wanted = new Set([...(ACTION_SEMANTICS[form.actionKey]?.summary ?? []), 'recognitionMode', 'followUp']);
+    const wanted = new Set([...(ACTION_SEMANTICS[form.actionKey]?.summary ?? []), 'region', 'recognitionMode', 'followUp']);
     return form.rows
       .map((row) => ({ ...row, cells: row.cells.filter((cell) => wanted.has(cell.name)) }))
       .filter((row) => row.cells.length > 0);

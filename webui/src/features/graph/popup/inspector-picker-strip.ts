@@ -68,7 +68,8 @@ export class WgInspectorPickerStrip extends LitElement {
           continue;
         }
 
-        found.set(kind, { field, kind, mode: row.picker?.mode ?? '' });
+        const fallback = kind === 'window' ? 'window' : kind === 'region' ? 'region' : '';
+        found.set(kind, { field, kind, mode: row.picker?.mode || fallback });
       }
     }
 

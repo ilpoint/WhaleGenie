@@ -7,6 +7,8 @@ import '@fluentui/web-components/message-bar.js';
 import '@fluentui/web-components/text-input.js';
 import '@fluentui/web-components/switch.js';
 import '@fluentui/web-components/checkbox.js';
+import '@fluentui/web-components/tablist.js';
+import '@fluentui/web-components/tab.js';
 
 import { BridgeClient } from './shared/bridge/client.js';
 import { bridge } from './shared/bridge/bridge.js';
