@@ -20,5 +20,5 @@
     { "action": "uia.select", "parameter": "itemIndex", "controls": { "item": "x" }, "applies": false },
     { "action": "control.delay", "parameter": "ms", "controls": {}, "applies": true }
   ],
-  "requiredConditionalCount": 67
+  "requiredConditionalCount": 82
 }
