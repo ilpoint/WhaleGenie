@@ -20,16 +20,10 @@ public sealed partial class MacroRunner
         new(StringComparer.Ordinal)
         {
             ["vision.findImage"] = (run, step) => ImageActions.Preview(run, step),
-            ["vision.waitImage"] = (run, step) => ImageActions.Preview(run, step),
-            ["vision.clickImage"] = (run, step) => ImageActions.Preview(run, step),
 
             ["vision.detect"] = (run, step) => run._sight.Watching(() => DetectionActions.Sightings(run, step, run._run.RunToken)),
-            ["vision.waitDetect"] = (run, step) => run._sight.Watching(() => DetectionActions.Sightings(run, step, run._run.RunToken)),
-            ["vision.clickDetect"] = (run, step) => run._sight.Watching(() => DetectionActions.Sightings(run, step, run._run.RunToken)),
 
             ["vision.findColor"] = (run, step) => ColourActions.Preview(run, step),
-            ["vision.waitColor"] = (run, step) => ColourActions.Preview(run, step),
-            ["vision.clickColor"] = (run, step) => ColourActions.Preview(run, step),
             ["vision.findColors"] = (run, step) => ColourActions.Preview(run, step),
             ["vision.matchColor"] = (run, step) => ColourActions.Preview(run, step),
             ["vision.getPixel"] = (run, step) => ColourActions.Preview(run, step),
@@ -42,7 +36,6 @@ public sealed partial class MacroRunner
 
             ["ocr.recognize"] = (run, step) => run._sight.Watching(() => run._reads.WasRead(step, run._reads.ReadBox(step))),
             ["ocr.findText"] = (run, step) => run._sight.Watching(() => run._reads.SawSought(step)),
-            ["ocr.clickText"] = (run, step) => run._sight.Watching(() => run._reads.SawSought(step)),
         };
 
     /// <summary>

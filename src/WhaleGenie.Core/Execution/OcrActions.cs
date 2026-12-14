@@ -37,12 +37,6 @@ internal static class OcrActions
                 return Signal.Normal;
             },
 
-            ["ocr.clickText"] = async (run, step, depth, token) =>
-            {
-                await run.Reads.WaitForScreen(token);
-                await run.Reads.Showing(() => ClickText(run, step, depth, token));
-                return Signal.Normal;
-            },
         };
 
     private static void Recognize(IRunContext run, ExecutableStep step, int depth,
@@ -101,8 +95,8 @@ internal static class OcrActions
         TextSpan? span;
         if (mode == "wait")
         {
-            var deadline = Environment.TickCount64 + Math.Max(1, args.Number("waitTimeoutMs"));
-            var interval = Math.Max(0, args.Number("waitIntervalMs"));
+            var deadline = Environment.TickCount64 + FollowUpActions.WaitTimeout(run, step);
+
             while ((span = Look()) is null)
             {
                 if (Environment.TickCount64 >= deadline)
@@ -110,7 +104,7 @@ internal static class OcrActions
                     throw new StepFailure(RunKeys.TextNotFound, wanted);
                 }
 
-                await Task.Delay(interval, token).ConfigureAwait(false);
+                await run.Reads.WaitForScreen(token);
             }
         }
         else

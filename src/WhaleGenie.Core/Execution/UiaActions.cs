@@ -36,17 +36,6 @@ internal static class UiaActions
                 return Signal.Normal;
             },
 
-            ["uia.waitElement"] = async (run, step, depth, token) =>
-            {
-                await WaitElement(run, step, depth, token);
-                return Signal.Normal;
-            },
-
-            ["uia.click"] = async (run, step, depth, token) =>
-            {
-                await ClickElement(run, step, depth, token);
-                return Signal.Normal;
-            },
 
             ["uia.invoke"] = async (run, step, depth, token) =>
             {
@@ -179,6 +168,42 @@ internal static class UiaActions
         var index = run.Index(step, "matchIndex", 1);
         var every = run.Wants(step, "every");
 
+        // A plain element click keeps the old UIA click shape: an element action asks the UI
+        // layer to press the element itself, without needing to read a box and move the pointer.
+        // Offsets or a non-centre target fall through to the pointer path below.
+        var quickButton = args.Text("mouseButton").Trim();
+        if (quickButton.Length == 0)
+        {
+            quickButton = "left";
+        }
+
+        if (follow == "click" && args.Number("offsetX") == 0 && args.Number("offsetY") == 0
+            && args.Text("targetPosition").Trim() is "" or "center")
+        {
+            var query = Query(run, step);
+            if (mode == "wait")
+            {
+                var wait = FollowUpActions.WaitTimeout(run, step);
+                if (!await Pacing.WaitForFlagAsync(() => run.Devices.Ui.Exists(query, 0), wait, 200,
+                        token))
+                {
+                    throw new StepFailure(RunKeys.ElementNotFound, args.Text("uiSelector"));
+                }
+            }
+            else if (!run.Devices.Ui.Exists(query, 0))
+            {
+                throw new StepFailure(RunKeys.ElementNotFound, args.Text("uiSelector"));
+            }
+
+            if (!run.Devices.Ui.Click(query, quickButton))
+            {
+                throw new StepFailure(RunKeys.ElementNotClickable, args.Text("uiSelector"));
+            }
+
+            run.Log(LogLevel.Info, depth, step.Type, LogKeys.ClickedElement, args.Text("uiSelector"));
+            return;
+        }
+
         UiElementInfo? Look()
         {
             var hits = run.Devices.Ui.FindAll(Query(run, step), every ? RunLimits.Matches : index);
@@ -188,8 +213,8 @@ internal static class UiaActions
         UiElementInfo? match;
         if (mode == "wait")
         {
-            var deadline = Environment.TickCount64 + Math.Max(1, args.Number("waitTimeoutMs"));
-            var interval = Math.Max(0, args.Number("waitIntervalMs"));
+            var deadline = Environment.TickCount64 + FollowUpActions.WaitTimeout(run, step);
+
             while ((match = Look()) is null)
             {
                 if (Environment.TickCount64 >= deadline)
@@ -197,7 +222,7 @@ internal static class UiaActions
                     throw new StepFailure(RunKeys.ElementNotFound, args.Text("uiSelector"));
                 }
 
-                await Task.Delay(interval, token).ConfigureAwait(false);
+                await run.Reads.WaitForScreen(token);
             }
         }
         else
@@ -217,6 +242,11 @@ internal static class UiaActions
         }
 
         var source = run.Lookup(step);
+        if (run.Wants(step, "element") && run.Devices.Ui.Facts(Query(run, step)) is { } facts)
+        {
+            run.Give(step, "element", ElementRecord(facts));
+        }
+
         run.Give(step, "found", Value.FromBool(true));
         run.GiveMatch(step, match.Location, match.Size, 1, match.Name);
         run.Give(step, "window", Value.FromText(source?.Title ?? string.Empty));
@@ -227,6 +257,27 @@ internal static class UiaActions
             $"{Centre(match).X},{Centre(match).Y}");
         if (follow.Length > 0 && follow != "none")
         {
+            var button = args.Text("mouseButton").Trim();
+            if (button.Length == 0)
+            {
+                button = "left";
+            }
+
+            // A plain element click stays the element's own invocation: it works in a background
+            // window without moving the pointer. Offsets, double clicks and drags go through the
+            // pointer path instead, because those are about where the pointer lands.
+            if (follow == "click" && args.Number("offsetX") == 0 && args.Number("offsetY") == 0
+                && args.Text("targetPosition").Trim() is "" or "center")
+            {
+                if (!run.Devices.Ui.Click(Query(run, step), button))
+                {
+                    throw new StepFailure(RunKeys.ElementNotClickable, args.Text("uiSelector"));
+                }
+
+                run.Log(LogLevel.Info, depth, step.Type, LogKeys.ClickedElement, args.Text("uiSelector"));
+                return;
+            }
+
             FollowUpActions.Apply(run, step, depth, Centre(match), match.Size,
                 LogKeys.ClickedElement, token);
         }

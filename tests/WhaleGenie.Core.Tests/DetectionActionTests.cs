@@ -38,7 +38,7 @@ public class DetectionActionTests
         context.Machine.Detector.Detections.Add(
             new DetectionHit(0.8, new ScreenPoint(10, 20), new ScreenSize(40, 30), 0, "person"));
 
-        await Run(context, "vision.clickDetect", Step("vision.clickDetect",
+        await Run(context, "vision.detect", Step("vision.detect", Fields.Text("followUp", "click"),
             Fields.Text("model", "model.onnx"),
             Fields.Text("offsetX", "5"),
             SampleFiles.Returns("match", "every")));

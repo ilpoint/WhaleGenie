@@ -474,7 +474,7 @@ public partial class DeviceActionTests
         var started = Stopwatch.GetTimestamp();
         var (result, _, store) = await RunAsync(
         [
-            Within(5000, Step("vision.waitImage", Pictures("anything.png"), Param("confidence", "90"),
+            Within(5000, Step("vision.findImage", Param("recognitionMode", "wait"), Pictures("anything.png"), Param("confidence", "90"),
                 Hit("match", "spot"))),
         ], devices);
 
@@ -501,7 +501,7 @@ public partial class DeviceActionTests
 
         var (result, _, _) = await RunAsync(
         [
-            Within(800, Step("vision.waitColor", Param("x", "0"), Param("y", "0"),
+            Within(800, Step("vision.findColor", Param("recognitionMode", "wait"), Param("x", "0"), Param("y", "0"),
                 Param("color", "#000000"))),
         ], devices);
 

@@ -29,19 +29,6 @@ internal static class DetectionActions
                 return Signal.Normal;
             },
 
-            ["vision.waitDetect"] = async (run, step, depth, token) =>
-            {
-                await run.Reads.WaitForScreen(token);
-                await run.Reads.Showing(() => WaitForObjects(run, step, depth, token));
-                return Signal.Normal;
-            },
-
-            ["vision.clickDetect"] = async (run, step, depth, token) =>
-            {
-                await run.Reads.WaitForScreen(token);
-                await run.Reads.Showing(() => ClickObject(run, step, depth, token));
-                return Signal.Normal;
-            },
         };
 
     /// <summary>
@@ -104,9 +91,7 @@ internal static class DetectionActions
         var args = run.Args(step);
         var mode = args.Text("recognitionMode").Trim();
         var follow = args.Text("followUp").Trim();
-        var timeout = Math.Max(1, args.Number("waitTimeoutMs"));
-        var interval = Math.Max(0, args.Number("waitIntervalMs"));
-
+        var timeout = FollowUpActions.WaitTimeout(run, step);
         FoundObjects? seen = null;
         if (mode == "wait")
         {
@@ -125,7 +110,7 @@ internal static class DetectionActions
                     throw new StepFailure(RunKeys.DetectNotFound, SearchHits.Looking(run, step));
                 }
 
-                await Task.Delay(interval, token).ConfigureAwait(false);
+                await run.Reads.WaitForScreen(token);
             }
         }
         else

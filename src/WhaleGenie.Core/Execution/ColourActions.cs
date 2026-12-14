@@ -36,13 +36,6 @@ internal static class ColourActions
                 return Signal.Normal;
             },
 
-            ["vision.waitColor"] = async (run, step, depth, token) =>
-            {
-                await run.Reads.WaitForScreen(token);
-                await run.Reads.Showing(() => WaitColor(run, step, depth, token));
-                return Signal.Normal;
-            },
-
             ["vision.findColor"] = async (run, step, depth, token) =>
             {
                 await run.Reads.WaitForScreen(token);
@@ -57,12 +50,6 @@ internal static class ColourActions
                 return Signal.Normal;
             },
 
-            ["vision.clickColor"] = async (run, step, depth, token) =>
-            {
-                await run.Reads.WaitForScreen(token);
-                await run.Reads.Showing(() => ClickColor(run, step, depth, token));
-                return Signal.Normal;
-            },
         };
 
     /// <summary>
@@ -176,6 +163,29 @@ internal static class ColourActions
         var least = args.ValueOf("minCoverage").AsNumber() / 100;
         var mode = args.Text("recognitionMode").Trim();
         var follow = args.Text("followUp").Trim();
+        var pointWait = step.Parameters.Any(parameter => parameter.Name is "x" or "y");
+
+        // The old pixel wait named a point rather than a region: keep reading that point on each
+        // frame instead of turning it into a full-colour scan.
+        if (mode == "wait" && pointWait)
+        {
+            var deadline = Environment.TickCount64 + FollowUpActions.WaitTimeout(run, step);
+            while (!Reading(run, step).Matches(target, tolerance))
+            {
+                if (Environment.TickCount64 >= deadline)
+                {
+                    throw new StepFailure(RunKeys.WaitColorTimeout, target.ToHex());
+                }
+
+                await run.Reads.WaitForScreen(token);
+            }
+
+            var (point, window) = run.Shots.Spot(step);
+            run.Points.GivePointAt(step, point, window);
+            run.Shots.SawPixel(step, point, target.ToHex(), window);
+            run.Log(LogLevel.Info, depth, step.Type, LogKeys.SawColor, target.ToHex());
+            return;
+        }
 
         ColourPass? last = null;
         ColourPass? Present()
@@ -187,17 +197,16 @@ internal static class ColourActions
         ColourPass? found;
         if (mode == "wait")
         {
-            var timeout = args.Number("waitTimeoutMs");
-            var interval = Math.Max(0, args.Number("waitIntervalMs"));
+            var timeout = FollowUpActions.WaitTimeout(run, step);
             var deadline = Environment.TickCount64 + Math.Max(1, timeout);
             while ((found = Present()) is null)
             {
                 if (Environment.TickCount64 >= deadline)
                 {
-                    throw new StepFailure(RunKeys.ColourNotFound, target.ToHex());
+                    throw new StepFailure(RunKeys.WaitColorTimeout, target.ToHex());
                 }
 
-                await Task.Delay(interval, token).ConfigureAwait(false);
+                await run.Reads.WaitForScreen(token);
             }
         }
         else

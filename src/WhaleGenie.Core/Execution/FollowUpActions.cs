@@ -33,7 +33,17 @@ internal static class FollowUpActions
                 return;
 
             case "click":
-                device.Click(button, target.X, target.Y, 1, 0);
+                if (string.Equals(button, "left", StringComparison.OrdinalIgnoreCase))
+                {
+                    // The watcher needs the aim as well as the actual input: a run that follows a
+                    // click step should show where the click went.
+                    run.Reads.ClickAt(step, target);
+                }
+                else
+                {
+                    device.Click(button, target.X, target.Y, 1, 0);
+                }
+
                 run.Log(LogLevel.Info, depth, step.Type, clickedLogKey, target.X, target.Y);
                 return;
 
@@ -58,6 +68,18 @@ internal static class FollowUpActions
                     run.Args(step).Number("scrollAmount"), target.X, target.Y);
                 return;
         }
+    }
+
+    /// <summary>The wait budget for a merged recognition action.</summary>
+    public static int WaitTimeout(IRunContext run, ExecutableStep step)
+    {
+        var written = run.Args(step).Number("waitTimeoutMs");
+        if (written > 0)
+        {
+            return written;
+        }
+
+        return step.Meta.TimeoutMs > 0 ? step.Meta.TimeoutMs : 30000;
     }
 
     /// <summary>The anchor inside the match box before the step's offset is added.</summary>

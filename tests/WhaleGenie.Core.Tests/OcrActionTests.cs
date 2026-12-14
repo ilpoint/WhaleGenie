@@ -48,7 +48,7 @@ public class OcrActionTests
         var context = new FakeRunContext();
         context.Machine.Ocr.Spans = [Line("下一頁", 10, 20)];
 
-        await Run(context, "ocr.clickText", Step("ocr.clickText",
+        await Run(context, "ocr.findText", Step("ocr.findText", Fields.Text("followUp", "click"),
             Fields.Text("queryText", "下一頁"),
             SampleFiles.Returns("match", "every")));
 

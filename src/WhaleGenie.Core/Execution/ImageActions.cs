@@ -30,19 +30,6 @@ internal static class ImageActions
                 return Signal.Normal;
             },
 
-            ["vision.waitImage"] = async (run, step, depth, token) =>
-            {
-                await run.Reads.WaitForScreen(token);
-                await run.Reads.Showing(() => WaitForImage(run, step, depth, token));
-                return Signal.Normal;
-            },
-
-            ["vision.clickImage"] = async (run, step, depth, token) =>
-            {
-                await run.Reads.WaitForScreen(token);
-                await run.Reads.Showing(() => ClickImage(run, step, depth, token));
-                return Signal.Normal;
-            },
         };
 
     /// <summary>
@@ -114,8 +101,7 @@ internal static class ImageActions
         CancellationToken token)
     {
         var args = run.Args(step);
-        var timeout = args.Number("waitTimeoutMs");
-        var interval = Math.Max(0, args.Number("waitIntervalMs"));
+        var timeout = FollowUpActions.WaitTimeout(run, step);
         var deadline = Environment.TickCount64 + Math.Max(1, timeout);
         while (true)
         {
@@ -130,7 +116,7 @@ internal static class ImageActions
                 throw new StepFailure(RunKeys.ImageNotFound, StepRows.Written(step.Rows("images")));
             }
 
-            await Task.Delay(interval, token).ConfigureAwait(false);
+            await run.Reads.WaitForScreen(token);
         }
     }
 
