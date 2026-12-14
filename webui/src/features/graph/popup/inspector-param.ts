@@ -49,6 +49,12 @@ export class WgInspectorParam extends LitElement {
     .complex { grid-column: 2; min-width: 0; }
     .section surface-card { padding: var(--spacingVerticalS); }
     .image-section { display: grid; gap: var(--spacingVerticalXS); }
+    .image-summary { display: flex; align-items: center; gap: var(--spacingHorizontalS); padding: var(--spacingVerticalXS) 0; border-top: var(--strokeWidthThin) solid var(--colorNeutralStroke2); }
+    .image-summary-title { color: var(--colorNeutralForeground2); font-size: var(--fontSizeBase200); }
+    .image-summary-count { color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase100); }
+    .image-summary-thumbs { display: flex; gap: var(--spacingHorizontalXS); margin-left: auto; }
+    .image-summary-thumbs img { width: 40px; height: 30px; object-fit: contain; border: var(--strokeWidthThin) solid var(--colorNeutralStroke2); border-radius: var(--borderRadiusSmall); background: var(--colorNeutralBackground2); }
+    .image-summary-empty { width: 40px; height: 30px; border: 1px dashed var(--colorNeutralStroke2); border-radius: var(--borderRadiusSmall); }
     .note-input { width: 100%; height: 30px; box-sizing: border-box; }
     .empty { color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase100); }
   `];
@@ -78,9 +84,8 @@ export class WgInspectorParam extends LitElement {
     return html`
       <div class="page">
         ${this.renderPickerStrip(form)}
-        ${this.renderImages(form)}
-        <wg-action-sources .rows=${this.tab === 'all' ? [...form.rows, ...form.advancedRows] : form.rows}></wg-action-sources>
         ${this.renderGroups(fields)}
+        ${this.tab === 'all' ? this.renderImages(form) : this.renderImageSummary(form)}
         ${this.renderNote(form)}
         ${this.tab === 'all' ? this.tail : nothing}
         ${this.tab === 'common' ? this.renderCommonReturns(form) : nothing}
@@ -97,6 +102,26 @@ export class WgInspectorParam extends LitElement {
     return field
       ? html`<section class="image-section"><h3 class="section-title">${field.label}</h3><wg-action-rows .field=${field}></wg-action-rows></section>`
       : nothing;
+  }
+
+  /** The common page only previews the pictures; the full table belongs to all parameters. */
+  private renderImageSummary(form: EditorActionForm) {
+    const field = this.imageField(form);
+    if (!field) {
+      return nothing;
+    }
+
+    return html`
+      <section class="image-summary">
+        <span class="image-summary-title">${field.label}</span>
+        <span class="image-summary-count">${t('Add.Inspector.ImageCount').replace('{0}', String(field.images.length))}</span>
+        <div class="image-summary-thumbs">
+          ${field.images.slice(0, 4).map((row) => row.preview?.dataUrl
+            ? html`<img src=${row.preview.dataUrl} alt=${row.preview.fileName || row.text} />`
+            : html`<span class="image-summary-empty"></span>`)}
+        </div>
+      </section>
+    `;
   }
 
   private renderGroups(fields: EditorActionField[]) {

@@ -68,6 +68,8 @@ export class WgActionEditor extends LitElement {
     footer .note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     footer .problem { color: var(--colorStatusDangerForeground1); }
     footer .notice { color: var(--colorStatusSuccessForeground1); }
+    footer .autosave { display: inline-flex; align-items: center; gap: var(--spacingHorizontalXS); color: var(--colorStatusSuccessForeground1); font-size: var(--fontSizeBase100); }
+    footer .autosave-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--colorStatusSuccessBackground3); }
     footer fluent-button { min-width: 0; }
     .overlay { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px; background: var(--shell-scrim); }
     .card { width: min(880px, 100%); max-height: 88vh; display: flex; flex-direction: column; gap: var(--spacingVerticalS); padding: var(--spacingVerticalL); background: var(--colorNeutralBackground1); border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusLarge); box-shadow: var(--shadow64); }
@@ -271,7 +273,7 @@ export class WgActionEditor extends LitElement {
             .tail=${this.renderBase(form)}></wg-inspector-param>
         </div>
         <footer>
-          <span class="note notice">${t('Add.Inspector.Saved')}</span>
+          <span class="autosave"><span class="autosave-dot"></span>${t('Add.Inspector.Saved')}</span>
           <span class=${form.validationMessage
             ? 'note problem'
             : form.notice ? (form.noticeIsWarning ? 'note problem' : 'note notice') : 'note'}
