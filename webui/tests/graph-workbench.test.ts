@@ -8,6 +8,7 @@ import type { RunNode } from '../src/shared/bridge/generated/types.js';
 
 class FakeCanvas implements WorkbenchCanvas {
   synced: GraphDocument | null = null;
+  viewPath: readonly GraphPathStep[] = [];
   highlights: Map<string, NodeHighlight> | null = null;
   handler: ((document: GraphDocument) => void) | null = null;
   selectHandler: ((nodeId: string | null) => void) | null = null;
@@ -17,6 +18,10 @@ class FakeCanvas implements WorkbenchCanvas {
 
   sync(document: GraphDocument): void {
     this.synced = document;
+  }
+
+  setViewPath(path: readonly GraphPathStep[]): void {
+    this.viewPath = path;
   }
 
   onChange(handler: ((document: GraphDocument) => void) | null): void {
@@ -98,6 +103,21 @@ describe('graph workbench', () => {
     const workbench = new GraphWorkbench(canvas, graph());
 
     expect(canvas.synced).toBe(workbench.document);
+  });
+
+  it('enters a child list and returns to the parent canvas', () => {
+    const canvas = new FakeCanvas();
+    const document = container();
+    document.nodes[0]!.lists['then'] = graph();
+    const workbench = new GraphWorkbench(canvas, document);
+
+    expect(workbench.enterList('if1', 'then')).toBe(true);
+    expect(workbench.path).toEqual([{ nodeId: 'if1', list: 'then' }]);
+    expect(canvas.viewPath).toEqual([{ nodeId: 'if1', list: 'then' }]);
+
+    expect(workbench.back()).toBe(true);
+    expect(workbench.path).toEqual([]);
+    expect(canvas.viewPath).toEqual([]);
     expect(workbench.canUndo).toBe(false);
   });
 

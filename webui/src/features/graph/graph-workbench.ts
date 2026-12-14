@@ -127,6 +127,8 @@ function listFor(document: GraphDocument, into: readonly GraphPathStep[]):
  */
 export interface WorkbenchCanvas {
   sync(document: GraphDocument): void;
+  /** Tells the canvas which subgraph to draw; the workbench owns the level. */
+  setViewPath?(path: readonly GraphPathStep[]): void;
   onChange(handler: ((document: GraphDocument) => void) | null): void;
   onSelect(handler: ((nodeId: string | null) => void) | null): void;
   onGesture(handler: ((active: boolean) => void) | null): void;
@@ -140,6 +142,7 @@ export interface WorkbenchCanvas {
 export interface GraphWorkbenchHooks {
   changed?: (document: GraphDocument) => void;
   selected?: (nodeId: string | null) => void;
+  path?: (path: readonly GraphPathStep[]) => void;
 }
 
 /** The rows of one run, as one string: a different list means the run may be holding another macro. */
@@ -174,6 +177,7 @@ export class GraphWorkbench {
   private readonly canvas: WorkbenchCanvas;
   private readonly hooks: GraphWorkbenchHooks;
   private clipboard: { node: GraphNode; path: GraphPathStep[] } | null = null;
+  private viewPath: GraphPathStep[] = [];
   private suppress = false;
   private gesture = false;
   private stepped = false;
@@ -194,6 +198,12 @@ export class GraphWorkbench {
       }
     });
     this.reload(this.session.document);
+    this.hooks.path?.(this.viewPath);
+  }
+
+  /** The subgraph the canvas is showing: empty for the macro itself. */
+  get path(): readonly GraphPathStep[] {
+    return this.viewPath;
   }
 
   /** The whole macro, as the canvas draws it. */
@@ -228,7 +238,7 @@ export class GraphWorkbench {
    * the first node becomes the entry of the list it joins. Null when the container declares no such
    * list.
    */
-  addNode(type: string, title = '', into: readonly GraphPathStep[] = []): string | null {
+  addNode(type: string, title = '', into: readonly GraphPathStep[] = this.viewPath): string | null {
     return this.addNodeAt(type, into, null, title);
   }
 
@@ -277,7 +287,7 @@ export class GraphWorkbench {
    * the node it starts at follows the step the list already ended at. Null when the container
    * declares no such list.
    */
-  mergeNodes(recorded: GraphDocument, into: readonly GraphPathStep[] = []): number | null {
+  mergeNodes(recorded: GraphDocument, into: readonly GraphPathStep[] = this.viewPath): number | null {
     const document = this.session.document;
     const target = listFor(document, into);
     if (target === null) {
@@ -320,8 +330,45 @@ export class GraphWorkbench {
     this.hooks.selected?.(flowId);
   }
 
+  /** Opens one child list as its own canvas and returns whether the list exists. */
+  enterList(flowId: string, list: string): boolean {
+    const found = this.locate(flowId);
+    const next = found ? [...found.path, { nodeId: found.node.id, list }] : null;
+    if (!next || !listAt(this.session.document, next)) {
+      return false;
+    }
+
+    this.viewPath = next;
+    this.select(null);
+    this.reload(this.session.document);
+    this.hooks.path?.(this.viewPath);
+    return true;
+  }
+
+  /** Leaves the open child graph and draws its parent again. */
+  back(): boolean {
+    if (this.viewPath.length === 0) {
+      return false;
+    }
+
+    this.viewPath = this.viewPath.slice(0, -1);
+    this.select(null);
+    this.reload(this.session.document);
+    this.hooks.path?.(this.viewPath);
+    return true;
+  }
+
   /** Selects a node and brings it into view; a problem list points at one this way. */
   focus(flowId: string): void {
+    const parsed = parseFlowId(flowId);
+    if (parsed && (parsed.path.length !== this.viewPath.length
+      || parsed.path.some((step, index) => step.nodeId !== this.viewPath[index]?.nodeId
+        || step.list !== this.viewPath[index]?.list))) {
+      this.viewPath = [...parsed.path];
+      this.reload(this.session.document);
+      this.hooks.path?.(this.viewPath);
+    }
+
     this.select(flowId);
     this.canvas.focus(flowId);
   }
@@ -471,6 +518,7 @@ export class GraphWorkbench {
   private reload(document: GraphDocument): void {
     this.suppress = true;
     try {
+      this.canvas.setViewPath?.(this.viewPath);
       this.canvas.sync(document);
     } finally {
       this.suppress = false;

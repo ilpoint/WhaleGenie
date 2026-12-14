@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the canvas adapter keeps React Flow wiring in one file. */
 import type {
   Connection,
   NodeChange,
@@ -22,7 +23,7 @@ import {
 } from './graph-flow-model.js';
 import { FlowSurface, type SetEdges, type SetNodes } from './graph-flow-surface.js';
 import { isTriggerNodeId } from './graph-triggers.js';
-import type { GraphDocument } from './graph-model.js';
+import type { GraphDocument, GraphPathStep } from './graph-model.js';
 import type { WorkbenchCanvas } from './graph-workbench.js';
 import { highlightKind, type NodeHighlight } from './run-highlight.js';
 import type { GraphTriggerSnapshot, RunNode } from '../../shared/bridge/generated/types.js';
@@ -136,6 +137,7 @@ export class FlowCanvas implements WorkbenchCanvas {
   private readonly style: HTMLStyleElement;
   private readonly root: Root;
   private document: GraphDocument | null = null;
+  private viewPath: readonly GraphPathStep[] = [];
   private nodes: FlowNode[] = [];
   private edges: ActionFlowEdge[] = [];
   private flow: ReactFlowInstance<FlowNode, ActionFlowEdge> | null = null;
@@ -199,9 +201,18 @@ export class FlowCanvas implements WorkbenchCanvas {
     this.push();
   }
 
+  /** The subgraph this canvas is showing; empty draws the macro's own graph. */
+  setViewPath(path: readonly GraphPathStep[]): void {
+    this.viewPath = path;
+    if (this.document) {
+      this.sync(this.document);
+    }
+  }
+
   sync(document: GraphDocument): void {
     this.document = document;
-    const flow = toFlow(document, this.nameOf ?? undefined, this.highlights, this.triggers);
+    const flow = toFlow(document, this.nameOf ?? undefined, this.highlights, this.triggers,
+      this.viewPath);
     const selected = new Set(this.nodes.filter((node) => node.selected).map((node) => node.id));
     this.nodes = this.wire(flow.nodes).map((node) => (selected.has(node.id) ? { ...node, selected: true } : node));
     this.edges = flow.edges;
@@ -276,7 +287,7 @@ export class FlowCanvas implements WorkbenchCanvas {
   nodesChanged(changes: readonly NodeChange<FlowNode>[], next: FlowNode[]): void {
     this.nodes = next;
     if (changes.some((change) => change.type === 'position') && this.document) {
-      this.emit(fromFlow(this.document, next, this.edges), false);
+      this.emit(fromFlow(this.document, next, this.edges, this.viewPath), false);
     }
   }
 
@@ -307,7 +318,7 @@ export class FlowCanvas implements WorkbenchCanvas {
         : kind === 'error' ? 'flow-edge error' : 'flow-edge data',
       data: { kind: kind === 'exec' ? 'exec' : kind === 'error' ? 'error' : 'data' },
     };
-    this.emit(fromFlow(this.document, this.nodes, [...this.edges, edge]), true);
+    this.emit(fromFlow(this.document, this.nodes, [...this.edges, edge], this.viewPath), true);
   }
 
   /**
@@ -445,12 +456,13 @@ export class FlowCanvas implements WorkbenchCanvas {
       return;
     }
 
-    const at = dropTarget(this.document, card.type, point, (path, nodeId) => {
-      const node = this.nodes.find((candidate) => candidate.id === flowIdOf(path, nodeId));
+    const base = listAt(this.document, this.viewPath) ?? this.document;
+    const at = dropTarget(base, card.type, point, (path, nodeId) => {
+      const node = this.nodes.find((candidate) => candidate.id === flowIdOf([...this.viewPath, ...path], nodeId));
       return node ? absoluteOf(this.nodes, node) : null;
     });
     this.host.dispatchEvent(new CustomEvent('action-drop', {
-      detail: { ...card, path: at.path, place: at.place },
+      detail: { ...card, path: [...this.viewPath, ...at.path], place: at.place },
       bubbles: true,
       composed: true,
     }));
@@ -459,7 +471,8 @@ export class FlowCanvas implements WorkbenchCanvas {
   /** The document as the canvas holds it, with the viewport it is showing; the surface starts from this. */
   initial(): { nodes: FlowNode[]; edges: ActionFlowEdge[] } {
     const document = this.document ?? { entry: '', nodes: [], edges: [], groups: [], viewport: { tx: 0, ty: 0, zoom: 1 } };
-    const flow = toFlow(document, this.nameOf ?? undefined, this.highlights, this.triggers);
+    const flow = toFlow(document, this.nameOf ?? undefined, this.highlights, this.triggers,
+      this.viewPath);
     this.nodes = this.wire(flow.nodes);
     this.edges = flow.edges;
     return { nodes: this.nodes, edges: this.edges };
@@ -475,6 +488,7 @@ export class FlowCanvas implements WorkbenchCanvas {
         onValue: (id: string, name: string) => this.asked('param-value', id, name),
         onPick: (id: string, name: string) => this.asked('param-pick', id, name),
         onList: (id: string, list: string) => this.asked('param-list', id, list),
+        onOpenList: (id: string, list: string) => this.asked('list-open', id, list),
         onBreakpoint: (id: string) => this.asked('breakpoint-toggle', id, ''),
         addTarget: node.id === this.addTargetId ? this.addTargetList : '',
         canBreak: this.holds && (this.rows.get(bareId(node.id))?.canBreak ?? false),

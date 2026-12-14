@@ -17,6 +17,9 @@ export const workbenchCss = css`
       min-width: 0;
       min-height: 0;
     }
+    .crumbs { display: flex; align-items: center; gap: var(--spacingHorizontalXS); min-height: 30px; padding: 0 var(--spacingHorizontalM); border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2); background: var(--colorNeutralBackground2); color: var(--colorNeutralForeground2); font-size: var(--fontSizeBase200); }
+    .crumb-back { border: 0; background: transparent; color: var(--colorBrandForeground2); font: inherit; cursor: default; }
+    .crumb { padding: 0 var(--spacingHorizontalXS); border-left: var(--strokeWidthThin) solid var(--colorNeutralStroke1); }
     .canvas {
       position: relative;
       flex: 1;

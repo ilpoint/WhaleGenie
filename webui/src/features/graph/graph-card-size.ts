@@ -39,6 +39,12 @@ export function areaSize(list: GraphDocument | undefined): { width: number; heig
   return { width: Math.max(AREA_MIN_WIDTH, width + AREA_INSET), height: Math.max(AREA_EMPTY_HEIGHT, height + AREA_INSET) };
 }
 
+/** The size of a flat card: summary/output rows plus one title row per child list, with no child area. */
+export function flatBox(node: GraphNode): { width: number; height: number } {
+  const card = cardSize(node.type);
+  return { width: card.width, height: card.height + listNames(node).length * LIST_TITLE };
+}
+
 /** The size of a card as drawn: its own rows plus, for a container, a title and an area per child list. */
 export function nodeBox(node: GraphNode): { width: number; height: number } {
   const card = cardSize(node.type);

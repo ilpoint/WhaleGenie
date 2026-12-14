@@ -36,6 +36,10 @@ export class WgGraphWorkbench extends LitElement {
   @state()
   private addTarget: GraphPathStep[] | null = null;
 
+  /** The subgraph the canvas is showing, empty on the macro itself. */
+  @state()
+  private viewPath: readonly GraphPathStep[] = [];
+
   private workbench: GraphWorkbench | null = null;
   private editor: FlowCanvas | null = null;
   private selectedId: string | null = null;
@@ -58,7 +62,8 @@ export class WgGraphWorkbench extends LitElement {
 
   /** The page's action palette adds through the same workbench history as a canvas edit. */
   addNode(type: string, title = '', params: Record<string, unknown> = {}): void {
-    this.workbench?.addNodeAt(type, this.addTarget ?? [], null, title, params);
+    const into = this.addTarget ?? [...(this.workbench?.path ?? [])];
+    this.workbench?.addNodeAt(type, into, null, title, params);
   }
 
   /** A card dropped on the canvas: the page names the list and the place it landed at. */
@@ -69,12 +74,22 @@ export class WgGraphWorkbench extends LitElement {
 
   /** The graph a recording captured joins the list the "＋" add target names, as one undo step. */
   mergeNodes(recorded: GraphDocument): number | null {
-    return this.workbench?.mergeNodes(recorded, this.addTarget ?? []) ?? null;
+    return this.workbench?.mergeNodes(recorded, this.addTarget ?? [...(this.workbench?.path ?? [])]) ?? null;
   }
 
   /** Brings a node into view; the page calls this from a problem, which names the node's subgraph. */
   revealNode(nodeId: string, path: readonly GraphPathStep[] = []): void {
     this.workbench?.focus(flowIdOf(path, nodeId));
+  }
+
+  /** Leaves the open child graph and returns to its parent. */
+  back(): boolean {
+    const done = this.workbench?.back() ?? false;
+    if (done) {
+      this.announce();
+    }
+
+    return done;
   }
 
   get canUndo(): boolean {
@@ -165,7 +180,7 @@ export class WgGraphWorkbench extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    for (const type of ['param-list', 'breakpoint-toggle', 'node-open']) {
+    for (const type of ['param-list', 'list-open', 'breakpoint-toggle', 'node-open']) {
       this.addEventListener(type, this.onCanvasAsk);
     }
     this.addEventListener('keydown', this.onKeyDown);
@@ -173,7 +188,7 @@ export class WgGraphWorkbench extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
-    for (const type of ['param-list', 'breakpoint-toggle', 'node-open']) {
+    for (const type of ['param-list', 'list-open', 'breakpoint-toggle', 'node-open']) {
       this.removeEventListener(type, this.onCanvasAsk);
     }
     this.removeEventListener('keydown', this.onKeyDown);
@@ -186,6 +201,13 @@ export class WgGraphWorkbench extends LitElement {
   render() {
     return html`
       <div class="main">
+        ${this.viewPath.length > 0 ? html`
+          <nav class="crumbs" aria-label="子图路径">
+            <button type="button" class="crumb-back" title="返回上一级" @click=${() => this.back()}>
+              ←
+            </button>
+            ${this.viewPath.map((step) => html`<span class="crumb">${step.list}</span>`)}
+          </nav>` : null}
         <div class="canvas"></div>
       </div>
       <wg-trigger-window .client=${this.triggerClient}
@@ -216,6 +238,9 @@ export class WgGraphWorkbench extends LitElement {
       selected: (nodeId) => {
         this.selectedId = nodeId;
         this.dispatchEvent(new CustomEvent('node-selected', { detail: nodeId }));
+      },
+      path: (path) => {
+        this.viewPath = [...path];
       },
     });
     this.announce();
@@ -253,6 +278,13 @@ export class WgGraphWorkbench extends LitElement {
 
     if (event.type === 'param-list') {
       this.toggleAddTarget(detail.nodeId, detail.name);
+      return;
+    }
+
+    if (event.type === 'list-open') {
+      this.workbench.enterList(detail.nodeId, detail.name);
+      this.dropStaleTarget();
+      this.announce();
       return;
     }
 

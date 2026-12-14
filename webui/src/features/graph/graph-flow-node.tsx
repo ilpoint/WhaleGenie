@@ -29,7 +29,10 @@ export function ActionNode({ id, data, selected }: NodeProps<ActionFlowNode>) {
   const summary = view.summary;
   const shown = new Set(summary);
   const hiddenPorts = (ACTION_SEMANTICS[node.type]?.ports ?? []).filter((name) => !shown.has(name));
-  const lists = listNames(node).map((name) => ({ name, area: listArea(node, name) }));
+  const lists = listNames(node).map((name) => ({
+    name,
+    area: data.flat ? { width: 0, height: 0 } : listArea(node, name),
+  }));
   const classes = ['flow-node', lists.length > 0 ? 'container' : '', selected ? 'selected' : '',
     data.highlight ? `run-${data.highlight}` : ''].filter((part) => part.length > 0).join(' ');
 

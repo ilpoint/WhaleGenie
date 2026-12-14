@@ -1,6 +1,7 @@
 import type { Edge, Node } from '@xyflow/react';
 import { ACTION_SEMANTICS } from './action-semantics.generated.js';
-import { listNames, nodeBox } from './graph-card-size.js';
+import { flatBox, listNames, nodeBox } from './graph-card-size.js';
+import { listAt, replaceList } from './graph-commands.js';
 import { flowIdOf, parseFlowId } from './graph-flow-ids.js';
 import { areaExtent, childOffset, childPosition, clampToArea } from './graph-flow-nest.js';
 import { isTriggerNodeId, triggerNodeId, triggerPosition } from './graph-triggers.js';
@@ -37,7 +38,10 @@ export interface ActionNodeData extends Record<string, unknown> {
   onValue: (flowId: string, name: string) => void;
   onPick: (flowId: string, name: string) => void;
   onList: (flowId: string, list: string) => void;
+  onOpenList?: (flowId: string, list: string) => void;
   onBreakpoint: (flowId: string) => void;
+  /** True when this canvas draws one subgraph only, rather than nesting children in the card. */
+  flat?: boolean;
   canBreak: boolean;
   armed: boolean;
   /** Whether the graph starts at this node. */
@@ -168,10 +172,12 @@ function subgraphKey(path: readonly GraphPathStep[]): string {
  * subgraph's own edges. A child is drawn over the area its list has inside the container's card
  * and cannot be dragged out of it; a container is drawn at the size its areas need.
  */
-function drawGraph(graph: GraphDocument, path: readonly GraphPathStep[], inside: Nesting | null, out: Drawing): void {
+// eslint-disable-next-line complexity -- one branch for the flat view, one for the nested legacy view.
+function drawGraph(graph: GraphDocument, path: readonly GraphPathStep[], inside: Nesting | null, out: Drawing,
+  expand = true): void {
   for (const node of graph.nodes) {
     const lists = listNames(node);
-    const box = nodeBox(node);
+    const box = expand ? nodeBox(node) : flatBox(node);
     const flowId = flowIdOf(path, node.id);
     const drawn: ActionFlowNode = {
       id: flowId,
@@ -190,17 +196,21 @@ function drawGraph(graph: GraphDocument, path: readonly GraphPathStep[], inside:
         onValue: () => undefined,
         onPick: () => undefined,
         onList: () => undefined,
+        onOpenList: () => undefined,
         onBreakpoint: () => undefined,
+        flat: !expand,
         canBreak: false,
         armed: false,
         start: path.length === 0 && node.id === out.start,
       },
     };
     out.nodes.push(drawn);
-    for (const name of lists) {
-      const child = node.lists[name];
-      if (child) {
-        drawGraph(child, [...path, { nodeId: node.id, list: name }], { node, list: name, flowId }, out);
+    if (expand) {
+      for (const name of lists) {
+        const child = node.lists[name];
+        if (child) {
+          drawGraph(child, [...path, { nodeId: node.id, list: name }], { node, list: name, flowId }, out);
+        }
       }
     }
   }
@@ -232,11 +242,13 @@ function drawEdges(graph: GraphDocument, path: readonly GraphPathStep[], out: Dr
  */
 export function toFlow(document: GraphDocument, nameOf?: (type: string) => string,
   highlights?: Map<string, NodeHighlight>,
-  triggers: readonly GraphTriggerSnapshot[] = []): { nodes: FlowNode[]; edges: ActionFlowEdge[] } {
-  const out: Drawing = { nodes: [], edges: [], nameOf, highlights, start: document.entry };
-  drawGraph(document, [], null, out);
+  triggers: readonly GraphTriggerSnapshot[] = [],
+  viewPath?: readonly GraphPathStep[]): { nodes: FlowNode[]; edges: ActionFlowEdge[] } {
+  const graph = viewPath === undefined ? document : listAt(document, viewPath) ?? document;
+  const out: Drawing = { nodes: [], edges: [], nameOf, highlights, start: graph.entry };
+  drawGraph(graph, viewPath ?? [], null, out, viewPath === undefined);
 
-  const start = document.nodes.find((node) => node.id === document.entry);
+  const start = graph.nodes.find((node) => node.id === graph.entry);
   triggers.forEach((trigger, index) => {
     const id = triggerNodeId(trigger.id);
     out.nodes.push({
@@ -255,7 +267,7 @@ export function toFlow(document: GraphDocument, nameOf?: (type: string) => strin
       out.edges.push({
         id: `${id}>${start.id}`,
         source: id,
-        target: flowIdOf([], start.id),
+        target: flowIdOf(viewPath ?? [], start.id),
         sourceHandle: EXEC_OUT,
         targetHandle: EXEC_IN,
         type: 'smoothstep',
@@ -377,8 +389,9 @@ function rebuild(content: GraphDocument, path: readonly GraphPathStep[], all: Re
  * they draw are the canvas's own: they never reach the file, and neither does an edge whose ends
  * live in different subgraphs.
  */
+// eslint-disable-next-line complexity -- the optional view path has its own reconstruction branch.
 export function fromFlow(document: GraphDocument, nodes: readonly FlowNode[],
-  edges: readonly ActionFlowEdge[]): GraphDocument {
+  edges: readonly ActionFlowEdge[], viewPath?: readonly GraphPathStep[]): GraphDocument {
   const all: Rebuilding = { drawn: new Map(), nodes: new Map(), edges: new Map() };
   for (const flow of nodes) {
     if (flow.type !== 'action') {
@@ -401,7 +414,32 @@ export function fromFlow(document: GraphDocument, nodes: readonly FlowNode[],
     }
   }
 
-  return rebuild(document, [], all);
+  if (viewPath === undefined) {
+    return rebuild(document, [], all);
+  }
+
+  // A flat canvas owns one subgraph. The child lists of its nodes are not drawn, so they stay
+  // exactly as the document held them; only this subgraph's nodes, positions and edges change.
+  const content = listAt(document, viewPath) ?? document;
+  const key = subgraphKey(viewPath);
+  const rebuilt: GraphNode[] = [];
+  for (const flow of all.nodes.get(key) ?? []) {
+    const file = content.nodes.find((node) => node.id === bareId(flow.id)) ?? flow.data.node;
+    rebuilt.push({
+      ...file,
+      ...place(flow, undefined, undefined, file),
+      lists: { ...file.lists },
+    });
+  }
+
+  const kept = new Set(rebuilt.map((node) => node.id));
+  const rebuiltEdges = (all.edges.get(key) ?? []).filter((flow) => keeps(flow, kept)).map(fileEdge);
+  return replaceList(document, viewPath, {
+    ...content,
+    entry: entryOf(content, rebuilt, rebuiltEdges),
+    nodes: rebuilt,
+    edges: rebuiltEdges,
+  });
 }
 
 /** The kind an edge of these handles is, or empty when they do not make one. */

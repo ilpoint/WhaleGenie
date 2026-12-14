@@ -77,9 +77,13 @@ export function ParamRow({ node, name, data, pinned }: RowProps & { name: string
 export function ListTitle({ node, name, data, flowId }: RowProps & { name: string; flowId: string }) {
   const count = node.lists[name]?.nodes.length ?? 0;
   return (
-    <div className={data.addTarget === name ? 'flow-list-title target' : 'flow-list-title'}>
+    <div className={data.addTarget === name ? 'flow-list-title target' : 'flow-list-title'}
+      onDoubleClick={() => data.onOpenList?.(flowId, name)}>
       <span className="flow-row-name" title={name}>{name}</span>
       <span className="flow-row-count">{count}</span>
+      <button type="button" className="flow-row-button flow-list-open" title={t('Editor.OpenSubMacro')}
+        aria-label={`${t('Editor.OpenSubMacro')}: ${name}`}
+        onClick={() => data.onOpenList?.(flowId, name)}>↗</button>
       <button type="button" className="flow-row-button flow-list-add" title={name} aria-label={`＋ ${name}`}
         {...pressIsNotADrag}
         onClick={() => data.onList(flowId, name)}>＋</button>

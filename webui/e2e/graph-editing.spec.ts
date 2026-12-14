@@ -246,7 +246,7 @@ test('撤销与重做把节点里改的值拿回再放回', async ({ page }) => 
   await expect.poll(async () => (await readDocument(page)).nodes[0].params.ms).toBe(2500);
 });
 
-test('容器的子步骤嵌套显示在容器节点里，没有面包屑', async ({ page }) => {
+test('容器打开独立子图画布，面包屑可以返回父图', async ({ page }) => {
   await openEditor(page);
   await addAction(page, 'control.if');
   await expect(page.locator('.react-flow__node-action')).toHaveCount(1);
@@ -255,26 +255,22 @@ test('容器的子步骤嵌套显示在容器节点里，没有面包屑', async
   // The list's "＋" says where the library's next action goes.
   await page.getByRole('button', { name: '＋ then' }).click();
   await addAction(page, 'control.delay');
-  await expect(page.locator('.react-flow__node-action')).toHaveCount(2);
+  await expect(page.locator('.react-flow__node-action')).toHaveCount(1);
 
   const document = await readDocument(page);
   expect(Object.keys(document.nodes[0].lists)).toContain('then');
   expect(document.nodes[0].lists.then.nodes).toHaveLength(1);
 
-  // The child is drawn inside the container's card.
-  const container = await page.locator('.react-flow__node-action').first().boundingBox();
-  const child = await page.locator('.react-flow__node-action').nth(1).boundingBox();
-  if (!container || !child) {
-    throw new Error('a card is not drawn');
-  }
-  expect(child.x).toBeGreaterThanOrEqual(container.x);
-  expect(child.y).toBeGreaterThanOrEqual(container.y);
-  expect(child.x + child.width).toBeLessThanOrEqual(container.x + container.width);
-  expect(child.y + child.height).toBeLessThanOrEqual(container.y + container.height);
-
-  // The nested step opens the node form like any other.
-  await editInPopup(page, 1, '2500');
+  // The child list opens as a canvas of its own; the parent card stays a summary.
+  await page.locator('.flow-list-open').click();
+  await expect(page.locator('.crumbs')).toBeVisible();
+  await expect(page.locator('.react-flow__node-action')).toHaveCount(1);
+  await editInPopup(page, 0, '2500');
   await expect.poll(async () => (await readDocument(page)).nodes[0].lists.then.nodes[0].params.ms).toBe(2500);
+
+  await page.locator('.crumb-back').click();
+  await expect(page.locator('.crumbs')).toHaveCount(0);
+  await expect(page.locator('.react-flow__node-action')).toHaveCount(1);
 });
 
 test('工具条复制、粘贴、再制与删除选中的节点，检查器可以收起', async ({ page }) => {
