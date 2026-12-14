@@ -30,6 +30,10 @@ export class WgActionField extends LitElement {
   @property({ attribute: false })
   public field!: EditorActionField;
 
+  /** Draw the label beside the control, as the floating Inspector does. */
+  @property({ type: Boolean, reflect: true })
+  public compact = false;
+
   @state()
   capturing = false;
 
@@ -83,6 +87,10 @@ export class WgActionField extends LitElement {
     .window .summary { color: var(--colorNeutralForeground1); }
     .window .note { color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase100); }
     .preview-note { display: grid; gap: 2px; padding-top: var(--spacingVerticalXS); border-top: var(--strokeWidthThin) solid var(--colorNeutralStroke2); color: var(--colorNeutralForeground2); font-size: var(--fontSizeBase100); }
+    .param.compact { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: var(--spacingHorizontalS); align-items: start; }
+    .param.compact > .label { justify-content: flex-end; text-align: right; padding-top: 7px; }
+    .param.compact > :not(.label) { grid-column: 2; min-width: 0; }
+    .param.compact > .hint, .param.compact > .missing { grid-column: 2; }
   `];
 
   render() {
@@ -92,7 +100,7 @@ export class WgActionField extends LitElement {
     }
 
     return html`
-      <div class="param" data-parameter=${field.name}>
+      <div class=${this.compact ? 'param compact' : 'param'} data-parameter=${field.name}>
       <span class="label">
         ${field.takesFormula ? html`<span class="formula" title=${t('Add.FieldTakesFormula')}>ƒ</span>` : nothing}
         <span>${field.label}</span>

@@ -18,6 +18,8 @@ import './action-exec.js';
 import './action-other.js';
 import './action-returns.js';
 import './action-global.js';
+import './action-rows.js';
+import './inspector-picker-strip.js';
 import '../../../shared/hints/info-hint.js';
 
 /** The action form is a window in the page: keep the last width for the rest of the session. */
@@ -335,10 +337,56 @@ export class WgActionEditor extends LitElement {
 
     const rows = this.inspectorTab === 'common' ? this.commonRows(form) : [...form.rows, ...form.advancedRows];
     return html`
+      <wg-inspector-picker-strip .form=${form} .locked=${this.locked()}></wg-inspector-picker-strip>
+      ${this.renderImages(form)}
       <wg-action-sources .rows=${rows}></wg-action-sources>
-      <wg-action-page .rows=${rows} .locked=${this.locked()}></wg-action-page>
+      <wg-action-page .rows=${this.withoutImages(rows)} .locked=${this.locked()} .compact=${true}></wg-action-page>
+      ${this.renderNote(form)}
       ${this.inspectorTab === 'all' ? this.renderAllTail(form) : nothing}
+      ${this.inspectorTab === 'common' ? this.renderCommonReturn(form) : nothing}
     `;
+  }
+
+  /** The pictures the action searches for, with their real thumbnails and pick buttons. */
+  private renderImages(form: NonNullable<ReturnType<typeof editor.get>['actionForm']>) {
+    const field = [...form.rows, ...form.advancedRows]
+      .flatMap((row) => row.cells)
+      .find((cell) => cell.isImageList);
+    return field
+      ? html`<section class="sections">
+          <h3>${field.label}</h3>
+          <wg-action-rows .field=${field}></wg-action-rows>
+        </section>`
+      : nothing;
+  }
+
+  /** Pictures are drawn as their own thumbnail section, not again as a raw field. */
+  private withoutImages(rows: EditorActionRow[]): EditorActionRow[] {
+    return rows
+      .map((row) => ({ ...row, cells: row.cells.filter((cell) => !cell.isImageList) }))
+      .filter((row) => row.cells.length > 0);
+  }
+
+  private renderNote(form: NonNullable<ReturnType<typeof editor.get>['actionForm']>) {
+    return html`
+      <label class="block">
+        <span>${t('Add.StepComment')}</span>
+        <input .value=${form.meta.comment} placeholder=${t('Add.StepCommentPlaceholder')}
+          @change=${(event: Event) => void editor.action.patchActionMeta('comment',
+            (event.target as HTMLInputElement).value)} />
+      </label>
+    `;
+  }
+
+  private renderCommonReturn(form: NonNullable<ReturnType<typeof editor.get>['actionForm']>) {
+    const wanted = new Set([...((ACTION_SEMANTICS[form.actionKey]?.outputs) ?? [])]);
+    const rows = form.returns.filter((row) => wanted.has(row.key));
+    return rows.length > 0
+      ? html`<section class="sections">
+          <h3>${t('Add.Page.Returns')}</h3>
+          <wg-action-returns .rows=${rows}></wg-action-returns>
+        </section>`
+      : nothing;
   }
 
   /** The fields the action declares as its summary, plus the two merged-action pivots. */

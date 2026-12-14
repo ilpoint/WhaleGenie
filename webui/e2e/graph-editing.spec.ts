@@ -132,22 +132,34 @@ async function dragHandle(page: Page, from: string, to: string): Promise<void> {
 // action and ignores the row commands (`rowAdd`, `rowCell`, `rowRemove`), so the popup's rows
 // editor cannot be driven here; this spec keeps what can be checked: the side panel is gone and
 // the popup is what opens a node.
-test('选中节点不再有侧边参数面板：节点只显示值，双击才打开动作浮窗', async ({ page }) => {
+test('单击节点打开参数浮窗：五页签、拾取器和自动保存', async ({ page }) => {
   await openEditor(page);
-  await addAction(page, 'control.runMacro');
+  await addAction(page, 'vision.findImage');
   const card = page.locator('.react-flow__node').first();
   await card.locator('.flow-node-title span[title]').click();
 
-  // Nothing beside the canvas edits the node, and the card itself stays display-only.
   await expect(page.locator('wg-node-params')).toHaveCount(0);
   await expect(page.locator('wg-graph-workbench aside')).toHaveCount(0);
   await expect(card.locator('input')).toHaveCount(0);
 
-  // Double-clicking the node is what opens the action popup that edits it.
-  await card.locator('.flow-node-title span[title]').dblclick();
   const popup = page.locator('wg-action-editor');
   await expect(popup).toBeVisible();
-  await expect(popup.locator('wg-action-page wg-action-field [data-parameter]').first()).toBeVisible();
+  await expect(popup.locator('.tabs button')).toHaveCount(5);
+  await expect(popup.locator('.tabs button').nth(0)).toHaveAttribute('aria-selected', 'true');
+  await expect(popup.locator('wg-inspector-picker-strip .card')).toHaveCount(2);
+  await expect(popup.locator('footer')).toContainText('自动保存');
+
+  await popup.locator('.tabs button').nth(1).click();
+  await expect(popup.locator('.tabs button').nth(1)).toHaveAttribute('aria-selected', 'true');
+
+  await popup.locator('.tabs button').nth(2).click();
+  await expect(popup.locator('wg-action-exec')).toBeVisible();
+
+  await popup.locator('.tabs button').nth(3).click();
+  await expect(popup.locator('wg-action-returns')).toBeVisible();
+
+  await popup.locator('.tabs button').nth(4).click();
+  await expect(popup.locator('.body')).toContainText('没有');
 });
 
 test('从动作面板添加的节点出现在画布上，带着它的端口并成为入口', async ({ page }) => {

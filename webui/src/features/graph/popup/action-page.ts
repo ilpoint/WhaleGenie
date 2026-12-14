@@ -16,8 +16,14 @@ export class WgActionPage extends LitElement {
   @property({ attribute: false })
   public locked: ReadonlySet<string> = new Set();
 
+  /** One compact field per line, as the Inspector draws them. */
+  @property({ type: Boolean, reflect: true })
+  public compact = false;
+
   static styles = [editorBase, css`
     :host { display: grid; gap: var(--spacingVerticalM); }
+    :host([compact]) .group { gap: var(--spacingVerticalXS); }
+    .row.compact { grid-template-columns: minmax(0, 1fr); max-width: none; }
     .group { display: grid; gap: var(--spacingVerticalS); border-left-width: 3px; border-left-color: var(--editor-brand-line); }
     .group-title { display: flex; align-items: center; gap: var(--spacingHorizontalS); color: var(--colorNeutralForeground1); font-weight: var(--fontWeightSemibold); }
     .group-title .index { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: var(--strokeWidthThin) solid var(--editor-brand-line); border-radius: var(--borderRadiusSmall); background: var(--editor-brand-soft); color: var(--editor-brand-ink); font-family: var(--fontFamilyMonospace); font-size: var(--fontSizeBase100); }
@@ -71,8 +77,9 @@ export class WgActionPage extends LitElement {
     const cells = row.cells.filter((cell) => !this.locked.has(cell.name));
     const first = row.cells[0];
     return html`
-      <div class=${'row ' + this.columns(cells) + (this.isTableRow(cells) ? ' full' : '')}>
-        ${cells.map((cell) => html`<wg-action-field .field=${cell}></wg-action-field>`)}
+      <div class=${'row ' + (this.compact ? 'compact' : this.columns(cells))
+          + (this.isTableRow(cells) ? ' full' : '')}>
+        ${cells.map((cell) => html`<wg-action-field .field=${cell} .compact=${this.compact}></wg-action-field>`)}
       </div>
       ${row.picker && first && !this.locked.has(first.name)
         ? html`<button class="chip" type="button" title=${row.picker.hint}

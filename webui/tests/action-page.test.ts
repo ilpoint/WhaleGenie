@@ -23,9 +23,10 @@ function row(cells: EditorActionField[], picker: EditorActionRow['picker'] = nul
   };
 }
 
-async function mount(rows: EditorActionRow[], locked: string[] = []): Promise<WgActionPage> {
+async function mount(rows: EditorActionRow[], locked: string[] = [], compact = false): Promise<WgActionPage> {
   const page = new WgActionPage();
   page.rows = rows;
+  page.compact = compact;
   page.locked = new Set(locked);
   document.body.append(page);
   await page.updateComplete;
@@ -67,5 +68,12 @@ describe('an action page with fed parameters', () => {
     const page = await mount([row([cell('x')], { kind: 'point', label: '取点', hint: '', mode: 'point' })], ['x']);
 
     expect(page.shadowRoot!.querySelectorAll('button.chip')).toHaveLength(0);
+  });
+
+  it('draws each compact row as a single column', async () => {
+    const page = await mount([row([cell('x'), cell('y')])], [], true);
+
+    expect(page.shadowRoot!.querySelector('.row.compact')).not.toBeNull();
+    expect(page.shadowRoot!.querySelector('wg-action-field[compact]')).not.toBeNull();
   });
 });
