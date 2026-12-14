@@ -28,8 +28,8 @@ let rememberedFormWidth = DEFAULT_FORM_WIDTH;
 @customElement('wg-action-editor')
 export class WgActionEditor extends LitElement {
   static styles = [editorBase, css`
-    :host { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: var(--shell-scrim, rgba(0, 0, 0, 0.35)); box-sizing: border-box; }
-    .dialog { position: relative; display: flex; flex-direction: column; width: min(var(--form-width, 720px), 100%); height: min(700px, 100%); max-height: 100%; min-height: 0; overflow: hidden; background: var(--colorNeutralBackground1); border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusLarge); box-shadow: var(--shadow64); }
+    :host { position: fixed; right: 24px; bottom: 24px; z-index: 50; display: none; width: 430px; height: 560px; max-height: calc(100vh - 48px); padding: 0; background: transparent; box-sizing: border-box; }
+    .dialog { position: relative; display: flex; flex-direction: column; width: min(var(--form-width, 430px), 100%); height: 100%; max-height: 100%; min-height: 0; overflow: hidden; background: var(--colorNeutralBackground1); border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusLarge); box-shadow: var(--shadow64); }
     .grip { position: absolute; z-index: 2; top: 8px; bottom: 8px; width: 6px; touch-action: none; cursor: ew-resize; }
     .grip.left { left: 0; }
     .grip.right { right: 0; }

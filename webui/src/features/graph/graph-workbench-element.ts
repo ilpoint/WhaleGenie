@@ -239,6 +239,11 @@ export class WgGraphWorkbench extends LitElement {
       selected: (nodeId) => {
         this.selectedId = nodeId;
         this.dispatchEvent(new CustomEvent('node-selected', { detail: nodeId }));
+        // A single click opens the parameter window; the canvas keeps its selection as before.
+        if (nodeId && this.workbench && !isTriggerNodeId(nodeId)) {
+          this.nodePopup.open(this.workbench, nodeId, this.macro,
+            (type) => this.names?.nameOf(type) ?? type);
+        }
       },
       path: (path) => {
         this.viewPath = [...path];
