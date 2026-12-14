@@ -9127,7 +9127,12 @@
         "Required": false,
         "DefaultValue": "30000",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
       },
       {
         "Name": "waitIntervalMs",
@@ -9140,7 +9145,12 @@
         "Required": false,
         "DefaultValue": "500",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
       },
       {
         "Name": "followUp",
@@ -9175,7 +9185,16 @@
           "bottomLeft",
           "bottomRight"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
       },
       {
         "Name": "offsetX",
@@ -9188,7 +9207,16 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
       },
       {
         "Name": "offsetY",
@@ -9201,7 +9229,16 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
       },
       {
         "Name": "moveDurationMs",
@@ -9214,7 +9251,12 @@
         "Required": false,
         "DefaultValue": "250",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move"
+        ]
       },
       {
         "Name": "mouseButton",
@@ -9231,7 +9273,13 @@
           "back",
           "forward"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
       },
       {
         "Name": "variance",
@@ -9244,7 +9292,13 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
       },
       {
         "Name": "confirmMs",
@@ -9257,7 +9311,13 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
       },
       {
         "Name": "dragEndOffsetX",
@@ -9270,7 +9330,12 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
       },
       {
         "Name": "dragEndOffsetY",
@@ -9283,7 +9348,12 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
       },
       {
         "Name": "dragDurationMs",
@@ -9296,7 +9366,12 @@
         "Required": false,
         "DefaultValue": "300",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
       },
       {
         "Name": "scrollDirection",
@@ -9312,7 +9387,12 @@
           "left",
           "right"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
       },
       {
         "Name": "scrollAmount",
@@ -9325,7 +9405,12 @@
         "Required": false,
         "DefaultValue": "3",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
       },
       {
         "Name": "returns",
@@ -11165,7 +11250,12 @@
         "Required": false,
         "DefaultValue": "30000",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
       },
       {
         "Name": "waitIntervalMs",
@@ -11178,7 +11268,12 @@
         "Required": false,
         "DefaultValue": "500",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
       },
       {
         "Name": "followUp",
@@ -11213,7 +11308,16 @@
           "bottomLeft",
           "bottomRight"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
       },
       {
         "Name": "offsetX",
@@ -11226,7 +11330,16 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
       },
       {
         "Name": "offsetY",
@@ -11239,7 +11352,16 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
       },
       {
         "Name": "moveDurationMs",
@@ -11252,7 +11374,12 @@
         "Required": false,
         "DefaultValue": "250",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move"
+        ]
       },
       {
         "Name": "mouseButton",
@@ -11269,7 +11396,13 @@
           "back",
           "forward"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
       },
       {
         "Name": "variance",
@@ -11282,7 +11415,13 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
       },
       {
         "Name": "confirmMs",
@@ -11295,7 +11434,13 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
       },
       {
         "Name": "dragEndOffsetX",
@@ -11308,7 +11453,12 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
       },
       {
         "Name": "dragEndOffsetY",
@@ -11321,7 +11471,12 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
       },
       {
         "Name": "dragDurationMs",
@@ -11334,7 +11489,12 @@
         "Required": false,
         "DefaultValue": "300",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
       },
       {
         "Name": "scrollDirection",
@@ -11350,7 +11510,12 @@
           "left",
           "right"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
       },
       {
         "Name": "scrollAmount",
@@ -11363,7 +11528,12 @@
         "Required": false,
         "DefaultValue": "3",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
       },
       {
         "Name": "returns",
@@ -12737,7 +12907,12 @@
         "Required": false,
         "DefaultValue": "30000",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
       },
       {
         "Name": "waitIntervalMs",
@@ -12750,7 +12925,12 @@
         "Required": false,
         "DefaultValue": "500",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
       },
       {
         "Name": "followUp",
@@ -12785,7 +12965,16 @@
           "bottomLeft",
           "bottomRight"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
       },
       {
         "Name": "offsetX",
@@ -12798,7 +12987,16 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
       },
       {
         "Name": "offsetY",
@@ -12811,7 +13009,16 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
       },
       {
         "Name": "moveDurationMs",
@@ -12824,7 +13031,12 @@
         "Required": false,
         "DefaultValue": "250",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move"
+        ]
       },
       {
         "Name": "mouseButton",
@@ -12841,7 +13053,13 @@
           "back",
           "forward"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
       },
       {
         "Name": "variance",
@@ -12854,7 +13072,13 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
       },
       {
         "Name": "confirmMs",
@@ -12867,7 +13091,13 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
       },
       {
         "Name": "dragEndOffsetX",
@@ -12880,7 +13110,12 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
       },
       {
         "Name": "dragEndOffsetY",
@@ -12893,7 +13128,12 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
       },
       {
         "Name": "dragDurationMs",
@@ -12906,7 +13146,12 @@
         "Required": false,
         "DefaultValue": "300",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
       },
       {
         "Name": "scrollDirection",
@@ -12922,7 +13167,12 @@
           "left",
           "right"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
       },
       {
         "Name": "scrollAmount",
@@ -12935,7 +13185,12 @@
         "Required": false,
         "DefaultValue": "3",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
       },
       {
         "Name": "returns",
@@ -14549,7 +14804,12 @@
         "Required": false,
         "DefaultValue": "30000",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
       },
       {
         "Name": "waitIntervalMs",
@@ -14562,7 +14822,12 @@
         "Required": false,
         "DefaultValue": "500",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
       },
       {
         "Name": "followUp",
@@ -14597,7 +14862,16 @@
           "bottomLeft",
           "bottomRight"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
       },
       {
         "Name": "offsetX",
@@ -14610,7 +14884,16 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
       },
       {
         "Name": "offsetY",
@@ -14623,7 +14906,16 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
       },
       {
         "Name": "moveDurationMs",
@@ -14636,7 +14928,12 @@
         "Required": false,
         "DefaultValue": "250",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move"
+        ]
       },
       {
         "Name": "mouseButton",
@@ -14653,7 +14950,13 @@
           "back",
           "forward"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
       },
       {
         "Name": "variance",
@@ -14666,7 +14969,13 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
       },
       {
         "Name": "confirmMs",
@@ -14679,7 +14988,13 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
       },
       {
         "Name": "dragEndOffsetX",
@@ -14692,7 +15007,12 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
       },
       {
         "Name": "dragEndOffsetY",
@@ -14705,7 +15025,12 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
       },
       {
         "Name": "dragDurationMs",
@@ -14718,7 +15043,12 @@
         "Required": false,
         "DefaultValue": "300",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
       },
       {
         "Name": "scrollDirection",
@@ -14734,7 +15064,12 @@
           "left",
           "right"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
       },
       {
         "Name": "scrollAmount",
@@ -14747,7 +15082,12 @@
         "Required": false,
         "DefaultValue": "3",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
       },
       {
         "Name": "returns",
@@ -15723,7 +16063,12 @@
         "Required": false,
         "DefaultValue": "30000",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
       },
       {
         "Name": "waitIntervalMs",
@@ -15736,7 +16081,12 @@
         "Required": false,
         "DefaultValue": "500",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
       },
       {
         "Name": "followUp",
@@ -15771,7 +16121,16 @@
           "bottomLeft",
           "bottomRight"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
       },
       {
         "Name": "offsetX",
@@ -15784,7 +16143,16 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
       },
       {
         "Name": "offsetY",
@@ -15797,7 +16165,16 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
       },
       {
         "Name": "moveDurationMs",
@@ -15810,7 +16187,12 @@
         "Required": false,
         "DefaultValue": "250",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move"
+        ]
       },
       {
         "Name": "mouseButton",
@@ -15827,7 +16209,13 @@
           "back",
           "forward"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
       },
       {
         "Name": "variance",
@@ -15840,7 +16228,13 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
       },
       {
         "Name": "confirmMs",
@@ -15853,7 +16247,13 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
       },
       {
         "Name": "dragEndOffsetX",
@@ -15866,7 +16266,12 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
       },
       {
         "Name": "dragEndOffsetY",
@@ -15879,7 +16284,12 @@
         "Required": false,
         "DefaultValue": "0",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
       },
       {
         "Name": "dragDurationMs",
@@ -15892,7 +16302,12 @@
         "Required": false,
         "DefaultValue": "300",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
       },
       {
         "Name": "scrollDirection",
@@ -15908,7 +16323,12 @@
           "left",
           "right"
         ],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
       },
       {
         "Name": "scrollAmount",
@@ -15921,7 +16341,12 @@
         "Required": false,
         "DefaultValue": "3",
         "Options": [],
-        "ChildKeys": []
+        "ChildKeys": [],
+        "Conditional": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
       },
       {
         "Name": "returns",
