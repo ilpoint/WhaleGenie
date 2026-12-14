@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the action form and its floating Inspector shell share one draft surface. */
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { t } from '../../../shared/strings/strings.js';
@@ -5,7 +6,8 @@ import { popup as editor } from './popup-store.js';
 import { StoreController } from '../../../shared/lit/store-controller.js';
 import { WindowEventController } from '../../../shared/lit/window-event-controller.js';
 import { PointerDrag } from '../../../shared/input/pointer-drag.js';
-import type { EditorActionField, EditorCallArgument, GraphNodeFormResult } from './popup-types.js';
+import type { EditorActionField, EditorActionRow, EditorCallArgument, GraphNodeFormResult } from './popup-types.js';
+import { ACTION_SEMANTICS } from '../action-semantics.generated.js';
 import { editorBase } from '../../../shared/styles/editor-base.js';
 import { renderActionDialogHeader } from './action-dialog-header.js';
 import './action-trial-look.js';
@@ -77,6 +79,9 @@ export class WgActionEditor extends LitElement {
 
   @state()
   private trialAsk: { title: string; question: string } | null = null;
+
+  @state()
+  private inspectorTab: 'common' | 'all' | 'run' | 'returns' | 'problem' = 'common';
 
   @state()
   private dialogWidth = rememberedFormWidth;
@@ -245,11 +250,6 @@ export class WgActionEditor extends LitElement {
       return nothing;
     }
 
-    const pages = form.pages.filter((page) => page.present);
-    const page = pages.some((candidate) => candidate.key === state.actionPage)
-      ? state.actionPage
-      : form.page;
-
     return html`
       <div class="dialog" role="dialog" aria-modal="true" aria-label=${form.name}
         style=${'--form-width:' + this.dialogWidth + 'px;left:' + this.dialogX
@@ -257,22 +257,20 @@ export class WgActionEditor extends LitElement {
         @change=${() => void this.autoSave()}>
         ${renderActionDialogHeader(form, this.drag, this.dialogX, this.dialogY)}
         <div class="tabs" role="tablist">
-          ${pages.map((candidate) => html`
-            <button type="button" role="tab"
-              aria-selected=${candidate.key === page ? 'true' : 'false'}
-              title=${candidate.label}
-              @click=${() => void editor.action.setActionPage(candidate.key)}>
-              ${candidate.label}${candidate.hasDot ? ' ·' : ''}
-            </button>
-          `)}
+          ${this.tabButton('common', t('Add.Inspector.Common'))}
+          ${this.tabButton('all', t('Add.Inspector.All'))}
+          ${this.tabButton('run', t('Add.Inspector.Run'))}
+          ${this.tabButton('returns', t('Add.Page.Returns'))}
+          ${this.tabButton('problem', t('Add.Inspector.Problems'))}
         </div>
         <div class="body">
           ${state.actionError
             ? html`<p class="banner problem" role="alert">${state.actionError}</p>`
             : nothing}
-          ${this.renderPage(form, page)}
+          ${this.renderInspectorPage(form)}
         </div>
         <footer>
+          <span class="note notice">${t('Add.Inspector.Saved')}</span>
           <span class=${form.validationMessage
             ? 'note problem'
             : form.notice ? (form.noticeIsWarning ? 'note problem' : 'note notice') : 'note'}
@@ -284,9 +282,7 @@ export class WgActionEditor extends LitElement {
                 @click=${() => void this.run()}>${form.runLabel || t('Add.RunStep')}</fluent-button>`
             : nothing}
           <fluent-button appearance="subtle"
-            @click=${() => void this.cancel()}>${t('Add.Cancel')}</fluent-button>
-          <fluent-button appearance="accent" ?disabled=${!form.canConfirm}
-            @click=${() => void this.confirm()}>${form.commitLabel}</fluent-button>
+            @click=${() => void this.confirm()}>${t('Common.Close')}</fluent-button>
         </footer>
         <div class="grip left" aria-hidden="true"
           @pointerdown=${(event: PointerEvent) => this.onGripPointerDown(event, 'left')}
@@ -306,27 +302,57 @@ export class WgActionEditor extends LitElement {
     `;
   }
 
-  private renderPage(form: ReturnType<typeof editor.get>['actionForm'], page: string): TemplateResult | typeof nothing {
-    if (!form) {
-      return nothing;
-    }
-
-    if (page === 'exec') {
-      return html`<wg-action-exec .form=${form}></wg-action-exec>`;
-    }
-
-    if (page === 'other') {
-      return html`<wg-action-other .form=${form}></wg-action-other>`;
-    }
-
-    const rows = page === 'advanced' ? form.advancedRows : form.rows;
+  private tabButton(tab: 'common' | 'all' | 'run' | 'returns' | 'problem', label: string) {
     return html`
-      <wg-action-sources .rows=${rows}></wg-action-sources>
-      <wg-action-page .rows=${rows} .locked=${this.locked()}></wg-action-page>
-      ${page === 'base' ? this.renderBase(form) : nothing}
+      <button type="button" role="tab"
+        aria-selected=${this.inspectorTab === tab ? 'true' : 'false'}
+        title=${label}
+        @click=${() => { this.inspectorTab = tab; }}>${label}</button>
     `;
   }
 
+  /** The five fixed Inspector pages: common, every parameter, run, returns, problems. */
+  private renderInspectorPage(form: NonNullable<ReturnType<typeof editor.get>['actionForm']>) {
+    if (this.inspectorTab === 'run') {
+      return html`
+        <wg-action-exec .form=${form}></wg-action-exec>
+        <wg-action-other .form=${form}></wg-action-other>
+      `;
+    }
+
+    if (this.inspectorTab === 'returns') {
+      return html`<wg-action-returns .rows=${form.returns}></wg-action-returns>`;
+    }
+
+    if (this.inspectorTab === 'problem') {
+      const message = form.validationMessage || form.notice;
+      return html`
+        ${message
+          ? html`<p class=${form.validationIsProblem || form.noticeIsWarning ? 'banner problem' : 'note'}>${message}</p>`
+          : html`<p class="note">${t('Add.Inspector.NoProblems')}</p>`}
+      `;
+    }
+
+    const rows = this.inspectorTab === 'common' ? this.commonRows(form) : [...form.rows, ...form.advancedRows];
+    return html`
+      <wg-action-sources .rows=${rows}></wg-action-sources>
+      <wg-action-page .rows=${rows} .locked=${this.locked()}></wg-action-page>
+      ${this.inspectorTab === 'all' ? this.renderAllTail(form) : nothing}
+    `;
+  }
+
+  /** The fields the action declares as its summary, plus the two merged-action pivots. */
+  private commonRows(form: NonNullable<ReturnType<typeof editor.get>['actionForm']>): EditorActionRow[] {
+    const wanted = new Set([...(ACTION_SEMANTICS[form.actionKey]?.summary ?? []), 'recognitionMode', 'followUp']);
+    return form.rows
+      .map((row) => ({ ...row, cells: row.cells.filter((cell) => wanted.has(cell.name)) }))
+      .filter((row) => row.cells.length > 0);
+  }
+
+  /** The sections the old full form kept below the field rows. */
+  private renderAllTail(form: NonNullable<ReturnType<typeof editor.get>['actionForm']>) {
+    return html`${this.renderBase(form)}`;
+  }
   /** The parameters whose value a node before this one hands in: the form shows no field for them. */
   private locked(): ReadonlySet<string> {
     return new Set(editor.get().feeds.map((feed) => feed.param));
