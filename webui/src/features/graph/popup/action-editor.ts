@@ -100,6 +100,12 @@ export class WgActionEditor extends LitElement {
     this.onKeydown(event);
   });
 
+  protected readonly pointerController = new WindowEventController(this, 'pointerdown', (event) => {
+    if (editor.get().actionForm && !event.composedPath().includes(this)) {
+      void this.cancel();
+    }
+  });
+
   private async run(): Promise<void> {
     const reply = await editor.action.runAction();
     if (reply?.needsConfirm && reply.question) {
