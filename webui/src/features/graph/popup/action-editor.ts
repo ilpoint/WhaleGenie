@@ -124,6 +124,18 @@ export class WgActionEditor extends LitElement {
     }
   }
 
+  /** Writes the current field changes back without closing the floating editor. */
+  private async autoSave(): Promise<void> {
+    const result = await editor.action.saveActionDraft();
+    if (result) {
+      this.dispatchEvent(new CustomEvent<GraphNodeFormResult>('popup-save', {
+        detail: result,
+        bubbles: true,
+        composed: true,
+      }));
+    }
+  }
+
   /** Drops the draft; the page hears `popup-cancel`. */
   private async cancel(): Promise<void> {
     await editor.action.cancelAction();
@@ -235,7 +247,8 @@ export class WgActionEditor extends LitElement {
     return html`
       <div class="dialog" role="dialog" aria-modal="true" aria-label=${form.name}
         style=${'--form-width:' + this.dialogWidth + 'px;left:' + this.dialogX
-          + 'px;top:' + this.dialogY + 'px'}>
+          + 'px;top:' + this.dialogY + 'px'}
+        @change=${() => void this.autoSave()}>
         ${renderActionDialogHeader(form, this.drag, this.dialogX, this.dialogY)}
         <div class="tabs" role="tablist">
           ${pages.map((candidate) => html`

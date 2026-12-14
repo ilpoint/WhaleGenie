@@ -69,6 +69,16 @@ export class NodePopup {
     }
   }
 
+  /** Applies an automatic save while the floating editor stays open. */
+  save(workbench: GraphWorkbench | null, event: Event): void {
+    const result = (event as CustomEvent<GraphNodeFormResult>).detail;
+    if (!workbench || !result || result.isNew || this.openedId.length === 0) {
+      return;
+    }
+
+    workbench.applyFormResult(this.openedId, result);
+  }
+
   /**
    * Applies what the popup confirmed for the node it was opened on, and selects that node. A new
    * step (`isNew`) is not added yet: the page has no place to put it.

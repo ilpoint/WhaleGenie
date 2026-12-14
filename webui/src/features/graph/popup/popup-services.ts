@@ -89,6 +89,24 @@ export class PopupActionService {
 
   /** Confirms the draft and hands the node patch back; no document is touched here. */
   async confirmAction(): Promise<GraphNodeFormResult | null> {
+    const result = await this.draftResult();
+    if (!result) {
+      return null;
+    }
+
+    this.core.state.actionForm = null;
+    this.core.state.actionError = '';
+    this.core.endDraft();
+    this.core.notify();
+    return result;
+  }
+
+  /** Saves the current draft without closing the floating editor. */
+  async saveActionDraft(): Promise<GraphNodeFormResult | null> {
+    return this.draftResult();
+  }
+
+  private async draftResult(): Promise<GraphNodeFormResult | null> {
     if (!this.core.state.actionForm?.canConfirm) {
       return null;
     }
@@ -112,17 +130,12 @@ export class PopupActionService {
 
       // The host's step holds no edges and no pins, so the page says which survived the draft.
       const { opened, feeds, pins } = this.core.state;
-      const result: GraphNodeFormResult = {
+      return {
         ...answer,
         feeds: feeds.map(({ param, from }) => ({ param, from })),
         cut: opened.filter((param) => !feeds.some((feed) => feed.param === param)),
         pins: [...pins],
       };
-      this.core.state.actionForm = null;
-      this.core.state.actionError = '';
-      this.core.endDraft();
-      this.core.notify();
-      return result;
     } catch (error) {
       return this.fail(error);
     }

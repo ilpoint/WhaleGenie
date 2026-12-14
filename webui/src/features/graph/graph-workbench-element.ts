@@ -214,7 +214,8 @@ export class WgGraphWorkbench extends LitElement {
       <wg-trigger-window .client=${this.triggerClient}
         @triggers-change=${(event: CustomEvent<GraphTriggersSnapshot>) => this.editor?.setTriggers(event.detail.entries)}
       ></wg-trigger-window>
-      <wg-action-editor @popup-confirm=${this.onPopupConfirm}></wg-action-editor>
+      <wg-action-editor @popup-confirm=${this.onPopupConfirm}
+        @popup-save=${(event: Event) => this.nodePopup.save(this.workbench, event)}></wg-action-editor>
       <wg-value-editor .snapshot=${this.nodePopup.snapshot} .onCommand=${this.nodePopup.command}
         .onConfirm=${this.nodePopup.confirmValue} .onCancel=${this.nodePopup.cancelValue}></wg-value-editor>
     `;
