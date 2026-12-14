@@ -77,8 +77,25 @@ public partial class RunViewModel
             // the same call, and a page that has not drawn the element yet is waited on for the
             // browser's own half-minute. Doing that on the interface thread is half a minute of a
             // window that will not repaint — and of a stop button that cannot be pressed.
-            result = await Task.Run(() => runner.RunAsync(_steps, cancellation.Token),
-                cancellation.Token);
+            if (_graph is { } graph)
+            {
+                var graphRun = await Task.Run(
+                    () => _graphs.RunAsync(graph, runner, cancellation.Token),
+                    cancellation.Token);
+                result = graphRun.Run;
+            }
+            else
+            {
+                result = await Task.Run(() => runner.RunAsync(_steps, cancellation.Token),
+                    cancellation.Token);
+            }
+        }
+        catch (InvalidOperationException error)
+        {
+            // A graph the validator refuses must not start anything: the message names the first
+            // problem, and the run settles as failed rather than as a finished macro.
+            Write(error.Message);
+            result = new RunResult(RunStatus.Failed, RunKeys.Failed, error.Message, 0);
         }
         finally
         {

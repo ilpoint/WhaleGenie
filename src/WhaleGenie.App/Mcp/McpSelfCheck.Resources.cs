@@ -108,7 +108,7 @@ internal sealed partial class McpSelfCheck
             Add("resources.macro",
                 echoed == name ? McpCheckResult.Pass : McpCheckResult.Fail,
                 echoed == name
-                    ? $"\"{name}\" reads as its own page, {OutlineCount(macro)} steps in the outline"
+                    ? $"\"{name}\" reads as its own page, {OutlineCount(macro)} nodes in the outline"
                     : Clip(macro));
         }
         catch (Exception error)
@@ -138,12 +138,14 @@ internal sealed partial class McpSelfCheck
                 .Where(name => name.Length > 0)]
             : [];
 
-    /// <summary>How many steps one macro page says the macro has.</summary>
+    /// <summary>How many nodes one macro page says the macro has.</summary>
     private static int OutlineCount(string macro)
         => Parse(macro) is { } document
             && document.RootElement.ValueKind == JsonValueKind.Object
             && document.RootElement.TryGetProperty("outline", out var outline)
-            && outline.ValueKind == JsonValueKind.Array
-            ? outline.GetArrayLength()
+            && outline.ValueKind == JsonValueKind.Object
+            && outline.TryGetProperty("nodes", out var nodes)
+            && nodes.ValueKind == JsonValueKind.Array
+            ? nodes.GetArrayLength()
             : 0;
 }

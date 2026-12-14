@@ -36,7 +36,7 @@ internal static partial class McpPatches
         var moved = declarations[found];
         declarations.RemoveAt(found);
         declarations.Insert(at, moved);
-        touches.Add(new Touch("declare", null, $"{kind}:{name}"));
+        touches.Add(new Touch("declare", Field: $"{kind}:{name}"));
         return null;
     }
 

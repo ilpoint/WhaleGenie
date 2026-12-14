@@ -13,7 +13,7 @@ export type {
   RunLook,
   RunLookImage,
   RunState,
-  RunStep,
+  RunNode,
   RunTrigger,
   RunWatch,
 } from '../generated/types.js';

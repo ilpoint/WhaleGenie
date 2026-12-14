@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The action form without the old tree editor: one action's parameters, rows, conditions,
+    returns, pickers and trial run, plus the recording adapter. The bridge depends on this narrow
+    project; the tree model has been deleted.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041</TargetFramework>
+    <RootNamespace>WhaleGenie.ActionForm</RootNamespace>
+    <AssemblyName>WhaleGenie.ActionForm</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../WhaleGenie.Contracts/WhaleGenie.Contracts.csproj" />
+    <ProjectReference Include="../WhaleGenie.Domain/WhaleGenie.Domain.csproj" />
+    <ProjectReference Include="../WhaleGenie.Localization/WhaleGenie.Localization.csproj" />
+    <ProjectReference Include="../WhaleGenie.ValueEditing/WhaleGenie.ValueEditing.csproj" />
+    <ProjectReference Include="../../core/src/WhaleGenie.Core/WhaleGenie.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="WhaleGenie" />
+    <InternalsVisibleTo Include="WhaleGenie.App" />
+    <InternalsVisibleTo Include="WhaleGenie.Tests" />
+    <InternalsVisibleTo Include="WhaleGenie.Editor.Tests" />
+    <InternalsVisibleTo Include="WhaleGenie.Actions.Tests" />
+  </ItemGroup>
+
+</Project>

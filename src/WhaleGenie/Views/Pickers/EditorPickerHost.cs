@@ -5,9 +5,10 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using WhaleGenie.Core.Devices;
-using WhaleGenie.Editing;
+using WhaleGenie.ActionForm;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
+using WhaleGenie.ValueEditing;
 
 namespace WhaleGenie.Views;
 

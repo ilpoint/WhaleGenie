@@ -224,10 +224,10 @@ public sealed class McpResources(IProjectGateway live)
         {
             name = macro.Name,
             revision = snapshot.Revision,
-            steps = macro.Steps.Count,
+            nodes = macro.Graph.Nodes.Count,
             outline = McpOutline.Of(macro),
             subMacros = macro.SubMacros
-                .Select(sub => new { name = sub.Name, steps = sub.Steps.Count })
+                .Select(sub => new { name = sub.Name, nodes = sub.Graph.Nodes.Count })
                 .ToList(),
             arguments = McpOutline.Arguments(macro),
             results = McpOutline.Results(macro),
@@ -264,4 +264,32 @@ public sealed class McpResources(IProjectGateway live)
     private static bool Same(string? left, string? right)
         => string.Equals((left ?? string.Empty).Trim(), (right ?? string.Empty).Trim(),
             StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The file contract index: the three JSON files the editor, engine and MCP share, and the protocol page.</summary>
+    [McpServerResource(UriTemplate = "whalegenie://schemas", Name = "File schemas",
+        Title = "File schemas", MimeType = "application/json")]
+    [Description("The machine-readable file contracts this build ships: action-semantics, action-display, graph and the protocol page. Read one schema before writing a file by hand.")]
+    public Task<string> Schemas() => Task.FromResult(McpFileSchemas.Catalogue());
+
+    /// <summary>One JSON Schema or the machine-readable protocol document, read from the embedded copy.</summary>
+    [McpServerResource(UriTemplate = "whalegenie://schemas/{name}", Name = "One file schema",
+        Title = "One file schema", MimeType = "application/json")]
+    [Description("One file contract: action-semantics, action-display, graph or protocol. An unknown name answers with the available names rather than failing.")]
+    public Task<string> Schema(string name)
+        => Task.FromResult(McpFileSchemas.Read(Unescaped(name)) ?? JsonSerializer.Serialize(new
+        {
+            error = new
+            {
+                code = McpErrors.BadArgument,
+                message = $"There is no schema named \"{Unescaped(name)}\".",
+                hint = "Read whalegenie://schemas for the names this build ships.",
+                candidates = McpFileSchemas.Names,
+            },
+        }, Json));
+
+    /// <summary>The protocol page that names the files, resources and tools a client should read first.</summary>
+    [McpServerResource(UriTemplate = "whalegenie://protocol", Name = "File protocol",
+        Title = "File protocol", MimeType = "application/json")]
+    [Description("The machine-readable file protocol: which JSON files exist, which schemas describe them, which resources and tools expose them, and the rules a client must keep when writing a graph or action catalogue.")]
+    public Task<string> Protocol() => Task.FromResult(McpFileSchemas.Read("protocol")!);
 }

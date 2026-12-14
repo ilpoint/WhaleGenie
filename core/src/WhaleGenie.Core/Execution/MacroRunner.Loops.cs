@@ -86,7 +86,9 @@ public sealed partial class MacroRunner
                 nameScope.Set(indexName, Value.FromNumber(index));
             }
 
-            var signal = await RunBody(step, depth, token);
+            var signal = _graphMode
+                ? await RunGraphChildAsync(step, depth, token)
+                : await RunBody(step, depth, token);
             if (signal is Signal.Return or Signal.Stop or Signal.Failed)
             {
                 return signal;
@@ -137,7 +139,9 @@ public sealed partial class MacroRunner
             indexScope.Set(VariableStore.LoopIndexName, Value.FromNumber(round));
             nameScope.Set(counter, Value.FromNumber(value));
 
-            var signal = await RunBody(step, depth, token);
+            var signal = _graphMode
+                ? await RunGraphChildAsync(step, depth, token)
+                : await RunBody(step, depth, token);
             if (signal is Signal.Return or Signal.Stop or Signal.Failed)
             {
                 return signal;
@@ -178,6 +182,12 @@ public sealed partial class MacroRunner
             {
                 if (CaseMatches(step, value, wanted, mode))
                 {
+                    if (_graphMode)
+                    {
+                        _graphBranch = "cases/" + branch.Id + "/body";
+                        return Signal.Normal;
+                    }
+
                     var signal = await RunBranch(branch, depth, token);
 
                     // A branch is a block of the macro like any other, so it says how it went
@@ -190,6 +200,12 @@ public sealed partial class MacroRunner
                     return signal is Signal.Break ? Signal.Normal : signal;
                 }
             }
+        }
+
+        if (_graphMode)
+        {
+            _graphBranch = "otherwise";
+            return Signal.Normal;
         }
 
         var otherwise = await RunBranch(step, depth, token, "otherwise");
@@ -300,6 +316,12 @@ public sealed partial class MacroRunner
     {
         StepChecks.RequireCondition(step, "condition");
         var matched = Check(step, "condition", token);
+        if (_graphMode)
+        {
+            _graphBranch = matched ? "then" : "else";
+            return Signal.Normal;
+        }
+
         return await RunSteps(step.Children(matched ? "then" : "else"), depth + 1, token);
     }
 }

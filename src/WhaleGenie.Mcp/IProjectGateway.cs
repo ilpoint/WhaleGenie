@@ -27,6 +27,12 @@ public interface IProjectGateway
     Task<(McpProjectSnapshot Snapshot, bool Dirty)> ReadAsync();
 
     /// <summary>
+    /// Refuses a draft before the person is asked about it: the graph page holds a macro this draft
+    /// would write, so the question would be about a change that cannot be made.
+    /// </summary>
+    Task GuardAsync(IReadOnlyList<MacroItem> macros);
+
+    /// <summary>
     /// Writes a draft back into the project only if the project has not moved since the snapshot,
     /// answering with the new revision.
     /// </summary>

@@ -48,32 +48,40 @@ internal static class AppServices
     /// this to get the same graph the program has, so a tool cannot depend on something the tests
     /// never wire up.
     /// </summary>
-    internal static ServiceProvider Minimal(ProjectWorkspace project)
-        => Wiring(_ => project, project.Persisted, project.Variables, DirectUiDispatcher.Instance,
-            NoWindowAside.Instance, AppSettings.Shared).BuildServiceProvider();
+    internal static ServiceProvider Minimal(ProjectWorkspace project, IMcpApplyConfirm? confirm = null)
+    {
+        var services = Wiring(_ => project, project.Persisted, project.Variables,
+            DirectUiDispatcher.Instance, NoWindowAside.Instance, AppSettings.Shared);
+        if (confirm is not null)
+        {
+            services.AddSingleton(confirm);
+        }
+
+        return services.BuildServiceProvider();
+    }
 
     /// <summary>
     /// The server over this run's container. The two assemblies the tools live in are named here
     /// because the composition root is what knows both halves; the tools themselves are not, so a
     /// new one is a method with a declaration rather than an entry in a second list.
     /// </summary>
-    internal static McpServerHost Host(IServiceProvider services)
-        => new(services, ToolAssemblies);
+    internal static IMcpHost Host(IServiceProvider services)
+        => new McpServerHost(services, ToolAssemblies);
 
     /// <summary>The same graph a check builds when it has a project and no window.</summary>
-    internal static McpServerHost HostFor(ProjectWorkspace project)
+    internal static IMcpHost HostFor(ProjectWorkspace project, IMcpApplyConfirm? confirm = null)
     {
-        var services = Minimal(project);
+        var services = Minimal(project, confirm);
         return new McpServerHost(services, ToolAssemblies, ownsServices: true);
     }
 
     /// <summary>
-    /// Where the server looks for tools: this server's own project editing tools, and the machine,
-    /// run, run log and project tools the application adds. Both are scanned, so adding a tool on
-    /// either side needs no change here.
+    /// Where the server looks for tools: this server's own project editing tools, and the run log
+    /// tools the application adds. Both are scanned, so adding a tool on either side needs no change
+    /// here.
     /// </summary>
     private static readonly IReadOnlyList<Assembly> ToolAssemblies =
-        [typeof(McpTools).Assembly, typeof(McpRunTools).Assembly];
+        [typeof(McpTools).Assembly, typeof(McpRunLogTools).Assembly];
 
     /// <summary>
     /// Everything a run needs, with the two pieces that differ between a window and no window left
@@ -86,7 +94,11 @@ internal static class AppServices
     {
         var services = new ServiceCollection();
 
+        // No window means nobody to ask: a run without a page lets a draft in, and the windowed
+        // app replaces this with the host that puts the question to the person.
+        services.AddSingleton<IMcpApplyConfirm>(new McpApplyAllowed());
         services.AddSingleton(sp => project(sp));
+        services.AddSingleton<IProjectSession>(sp => new ProjectSessionAdapter(sp.GetRequiredService<ProjectWorkspace>()));
         services.AddSingleton(persisted);
         services.AddSingleton(variables);
 
@@ -119,19 +131,9 @@ internal static class AppServices
         services.AddSingleton(sp => new TriggerRuntime(
             sp.GetRequiredService<IDeviceLayer>(), sp.GetRequiredService<VariableSession>()));
 
-        // The two tool sets that touch the machine take the layer through a function rather than an
-        // instance: a run that never asks for a device never builds one.
-        services.AddSingleton(sp => new McpControlTools(
-            () => sp.GetRequiredService<IDeviceLayer>(),
-            sp.GetRequiredService<IWindowAside>()));
-        services.AddSingleton(sp => new McpRunTools(
-            sp.GetRequiredService<ProjectWorkspace>(),
-            sp.GetRequiredService<McpDraftStore>(),
-            sp.GetRequiredService<IUiDispatcher>(),
-            () => sp.GetRequiredService<IDeviceLayer>()));
-
         services.AddSingleton<McpResources>();
-        services.AddSingleton(sp => Host(sp));
+        services.AddSingleton(sp => new McpServerHost(sp, ToolAssemblies));
+        services.AddSingleton<IMcpHost>(sp => sp.GetRequiredService<McpServerHost>());
 
         return services;
     }

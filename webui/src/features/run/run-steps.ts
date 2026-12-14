@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import type { RunLook, RunState, RunStep } from '../../shared/bridge/protocol.js';
+import type { RunLook, RunState, RunNode } from '../../shared/bridge/protocol.js';
 import { icon } from '../../shared/icons.js';
 import { renderFollowToggle } from './run-follow-toggle.js';
 import { t } from '../../shared/strings/strings.js';
@@ -48,7 +48,7 @@ export function renderSteps(run: RunState | null, actions: StepActions,
   `;
 }
 
-function stepRow(step: RunStep, look: RunLook | undefined,
+function stepRow(step: RunNode, look: RunLook | undefined,
   actions: StepActions): TemplateResult {
   const state = stepStateClass(step);
   return html`
@@ -76,7 +76,7 @@ function stepRow(step: RunStep, look: RunLook | undefined,
   `;
 }
 
-function stepLook(step: RunStep, look: RunLook | undefined, actions: StepActions): TemplateResult {
+function stepLook(step: RunNode, look: RunLook | undefined, actions: StepActions): TemplateResult {
   return html`
     <button type="button" class="step-look" title=${t('Run.OpenLook')}
       @click=${() => actions.openLook(step.id)}>
@@ -85,7 +85,7 @@ function stepLook(step: RunStep, look: RunLook | undefined, actions: StepActions
   `;
 }
 
-function rule(step: RunStep, actions: StepActions): TemplateResult {
+function rule(step: RunNode, actions: StepActions): TemplateResult {
   return html`
     <div class="rule">
       <label class="rule-hits">
@@ -104,7 +104,7 @@ function rule(step: RunStep, actions: StepActions): TemplateResult {
   `;
 }
 
-function hitsChanged(step: RunStep, event: Event, actions: StepActions): void {
+function hitsChanged(step: RunNode, event: Event, actions: StepActions): void {
   const row = (event.target as HTMLElement).closest('.step');
   actions.rule(step.id, hits(row), null);
 }

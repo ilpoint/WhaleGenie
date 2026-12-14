@@ -13,6 +13,13 @@ public static class BridgeErrors
     /// malformed command.
     /// </summary>
     public const string EditorUnsaved = "Editor.Unsaved";
+
+    /// <summary>
+    /// A save that has nowhere to write yet. The page reads this as "ask where it goes", so the
+    /// code is separate from a malformed command: the right answer is a file dialog, not a banner.
+    /// </summary>
+    public const string NeedsPath = "NeedsPath";
+
     public const string PackageOpenFailed = "PackageOpenFailed";
     public const string PackageSaveFailed = "PackageSaveFailed";
     public const string Internal = "Internal";

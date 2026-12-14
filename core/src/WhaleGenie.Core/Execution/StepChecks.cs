@@ -54,20 +54,32 @@ internal static class StepChecks
     }
 
     /// <summary>
-    /// A conditional field is asked for only while the setting it depends on says it applies.
-    /// The controlling field is read from the same step, so the engine follows the form rather than
-    /// guessing from the field's own empty value.
+    /// A conditional field is asked for only while the settings it depends on say it applies.
+    /// The controlling fields are read from the same step, so the engine follows the form rather
+    /// than guessing from the field's own empty value.
     /// </summary>
-    private static bool Applies(ActionParameterSemantics facts, ExecutableStep step)
+    internal static bool Applies(ActionParameterSemantics facts, ExecutableStep step)
     {
         if (!facts.Conditional || facts.AppliesWhen.Length == 0)
         {
             return true;
         }
 
-        var answer = step.Text(facts.AppliesWhen).Trim();
-        return facts.AppliesWhenValues.Count == 0
-            || facts.AppliesWhenValues.Contains(answer, StringComparer.OrdinalIgnoreCase);
+        return Answers(facts.AppliesWhenValues, step.Text(facts.AppliesWhen))
+            && (facts.AppliesWhenAlso.Length == 0
+                || Answers(facts.AppliesWhenAlsoValues, step.Text(facts.AppliesWhenAlso)));
+    }
+
+    /// <summary>
+    /// Whether the answer a controlling field holds is one the field applies to: any answer when
+    /// none is named, one of the named ones, or anything at all when the names say so.
+    /// </summary>
+    private static bool Answers(IReadOnlyList<string> values, string said)
+    {
+        var answer = said.Trim();
+        return values.Count == 0
+            || values.Contains(answer, StringComparer.OrdinalIgnoreCase)
+            || (answer.Length > 0 && values.Contains(ActionParameterSemantics.AnyValue, StringComparer.Ordinal));
     }
 
     /// <summary>

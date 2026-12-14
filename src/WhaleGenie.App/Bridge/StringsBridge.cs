@@ -12,9 +12,9 @@ namespace WhaleGenie.Bridge;
 /// </summary>
 public sealed class StringsBridge : IBridgeHandler, IDisposable
 {
-    private BridgeServer? _server;
+    private IBridgeDispatcher? _server;
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         _server = server;
         server.Register("strings.bundle", _ =>

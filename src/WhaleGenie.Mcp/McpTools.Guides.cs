@@ -29,6 +29,18 @@ public sealed partial class McpTools
             topic == InstructionTopic.Debug ? McpPrompts.DebugMacro() : McpPrompts.WriteMacro()));
 
     [McpReadOnly]
+    [McpServerTool(Name = "whalegenie_schema", ReadOnly = true,
+            Title = "Read a file schema"),
+     Description("Returns the machine-readable schema or protocol page for a WhaleGenie file: action-semantics, action-display, graph or protocol. Read it before writing a file by hand; the same documents are exposed as whalegenie://schemas/{name}.")]
+    public Task<CallToolResult> Schema(
+        [Description("action-semantics, action-display, graph or protocol.")] string name = "action-semantics")
+        => Task.FromResult(McpFileSchemas.Read(name.Trim()) is { } text
+            ? McpErrors.Plain(text)
+            : McpErrors.Fail(McpErrors.BadArgument, $"There is no schema named \"{name}\".",
+                "Use action-semantics, action-display, graph or protocol.", retryable: true,
+                details: new { name, candidates = McpFileSchemas.Names }));
+
+    [McpReadOnly]
     [McpServerTool(Name = "whalegenie_macro_template", ReadOnly = true,
             Title = "Empty macro"),
      Description("Returns an empty macro in the exact JSON shape whalegenie_put_macro accepts.")]
@@ -64,7 +76,7 @@ public sealed partial class McpTools
     [McpReadOnly]
     [McpServerTool(Name = "whalegenie_get_macro", ReadOnly = true,
             Title = "Read one macro"),
-     Description("Returns one macro as the JSON the package stores, triggers included: the same shape whalegenie_put_macro accepts. When only one step's parameters are wanted, whalegenie_get_step reads that step alone instead of the whole macro.")]
+     Description("Returns one macro as the JSON the package stores, triggers included: the same shape whalegenie_put_macro accepts. When only one node's parameters are wanted, whalegenie_get_node reads that node alone instead of the whole macro.")]
     public Task<CallToolResult> GetMacro(
         [Description("The draft id.")] string draftId,
         [Description("The macro name.")] string name)
@@ -80,13 +92,13 @@ public sealed partial class McpTools
         });
 
     [McpReadOnly]
-    [McpServerTool(Name = "whalegenie_get_step", ReadOnly = true,
-            Title = "Read one step"),
-     Description("Returns one step of a macro as the JSON the package stores, the path it sits at, and whatever validation says about that step alone. Reading one step is what a client needs before changing one parameter: fetching the whole macro for that is the cost this avoids.")]
-    public Task<CallToolResult> GetStep(
+    [McpServerTool(Name = "whalegenie_get_node", ReadOnly = true,
+            Title = "Read one node"),
+     Description("Returns one node of a macro as the JSON the package stores, the document it sits in, and whatever validation says about that node alone. Reading one node is what a client needs before changing one parameter: fetching the whole macro for that is the cost this avoids.")]
+    public Task<CallToolResult> GetNode(
         [Description("The draft id.")] string draftId,
         [Description("The macro name.")] string name,
-        [Description("The four-character step id from an outline.")] string stepId)
+        [Description("The node id from an outline.")] string nodeId)
         => McpErrors.RunAsync(async () =>
         {
             var answer = await Ui(() =>
@@ -98,10 +110,9 @@ public sealed partial class McpTools
                     return null;
                 }
 
-                // The outer macro first, then every document written inside it, level by level: an
-                // id is unique across the whole chain, so the first place it turns up is the place
-                // it belongs to, and the label is the path a patch sends back.
-                var found = Find(macro.Steps, stepId, string.Empty);
+                // The outer macro first, then every document written inside it, level by level: the
+                // label is the path a patch sends back for a node that is not in the macro itself.
+                var found = FindNode(macro.Graph, nodeId);
                 var scope = "main";
                 foreach (var (sub, label) in Documents(macro.SubMacros, "main"))
                 {
@@ -110,28 +121,27 @@ public sealed partial class McpTools
                         break;
                     }
 
-                    found = Find(sub.Steps, stepId, string.Empty);
+                    found = FindNode(sub.Graph, nodeId);
                     scope = label;
                 }
 
-                return found is { } place
+                return found is { } node
                     ? new
                     {
                         name,
-                        stepId,
+                        nodeId,
                         macro = scope,
-                        place.Path,
-                        type = place.Step.Type,
-                        step = place.Step.ToJson(),
-                        problems = Problems(draft, name, stepId),
+                        type = node.Type,
+                        node = node.ToJson(),
+                        problems = Problems(draft, name, nodeId),
                     }
                     : null;
             });
 
             return answer is null
-                ? McpErrors.Fail(McpErrors.NoSuchMacro, $"There is no macro named \"{name}\" with step \"{stepId}\".",
-                    "Call whalegenie_get_macro and read its outline; the path there is what insert and move use.",
-                    retryable: true, details: new { name, stepId })
+                ? McpErrors.Fail(McpErrors.NoSuchMacro, $"There is no macro named \"{name}\" with node \"{nodeId}\".",
+                    "Call whalegenie_get_macro and read its outline; it lists every node id.",
+                    retryable: true, details: new { name, nodeId })
                 : McpErrors.Ok(answer);
         });
 

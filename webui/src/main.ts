@@ -7,6 +7,8 @@ import '@fluentui/web-components/message-bar.js';
 import '@fluentui/web-components/text-input.js';
 import '@fluentui/web-components/switch.js';
 import '@fluentui/web-components/checkbox.js';
+import '@fluentui/web-components/tablist.js';
+import '@fluentui/web-components/tab.js';
 
 import { BridgeClient } from './shared/bridge/client.js';
 import { bridge } from './shared/bridge/bridge.js';
@@ -32,8 +34,8 @@ import './features/overlay/panel.js';
 import './features/overlay/picker-bubble.js';
 import './features/overlay/look-pick.js';
 import './features/dialogs/prompt.js';
+import './shared/value-editor/value-editor.js';
 import { installFocusReporting } from './shared/focus/focus.js';
-import { editor } from './features/editor/editor-store.js';
 import './app/shell.js';
 import './app/workbench.js';
 import { isWorkbench } from './shared/window/window-kind.js';
@@ -56,20 +58,6 @@ const query = new URLSearchParams(window.location.search);
 const overlayRoute = query.get('overlay')
   ?? (window.location.hash.startsWith('#overlay/') ? window.location.hash.slice('#overlay/'.length) : null);
 const workbench = overlayRoute === null && isWorkbench();
-
-if (overlayRoute === null) {
-  // The editor's leave question is answered by whichever shell carries the documents: the
-  // workbench normally, the main shell in the rare fallback. Both use the same event names on
-  // their own bridge surface.
-  client.on('editor.leaveAsked', ({ requestId, documents }) => {
-    editor.answerLeaveAsked(requestId, documents);
-  });
-  client.on('editor.leaveCancelled', ({ requestId }) => {
-    editor.cancelLeaveAsked(requestId);
-  });
-  client.on('editor.changed', (snapshot) => editor.applyHostSnapshot(snapshot));
-  client.on('editor.publicMacros', (macros) => editor.applyPublicMacros(macros));
-}
 
 const bundle = await client.call<StringsBundle>('strings.bundle');
 strings.load(bundle);
@@ -106,12 +94,6 @@ if (overlayRoute) {
   if (workbench) {
     client.on('run.openRequested', ({ name }) => {
       void client.call('run.load', { name }).then(() => go('run'));
-    });
-    client.on('editor.openRequested', ({ name }) => {
-      const opened = name.length > 0
-        ? editor.session.open(name)
-        : editor.session.newDocument();
-      void opened.then(() => void go('editor'));
     });
     if (currentRoute() !== 'editor' && currentRoute() !== 'run') {
       window.location.hash = 'editor';

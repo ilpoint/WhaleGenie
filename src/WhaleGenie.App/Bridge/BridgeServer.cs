@@ -21,7 +21,7 @@ namespace WhaleGenie.Bridge;
 /// Pushes may also come from the trigger thread; they go through one locked queue and are sent in
 /// order by a single pump.
 /// </remarks>
-public sealed class BridgeServer
+public sealed class BridgeServer : IBridgeDispatcher
 {
     /// <summary>
     /// Serialization for every envelope. Property names are camelCase; a null is written rather
@@ -445,7 +445,7 @@ public sealed class BridgeFailureException(string code, string message) : Except
 /// <summary>Every handler implements this so the server can register it in one call.</summary>
 public interface IBridgeHandler
 {
-    void Register(BridgeServer server);
+    void Register(IBridgeDispatcher server);
 }
 
 /// <summary>

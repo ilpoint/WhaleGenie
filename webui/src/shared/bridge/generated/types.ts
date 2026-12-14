@@ -5,6 +5,23 @@ export interface AboutState {
   notices: string;
 }
 
+export interface ActionCatalogue {
+  actions: ActionDisplayEntry[];
+}
+
+export interface ActionDisplayEntry {
+  key: string;
+  name: string;
+  group: string;
+  description: string;
+  category: string;
+  categoryLabel: string;
+  categoryShort: string;
+  categoryRank: number;
+  groupLabel: string;
+  groupRank: number;
+}
+
 export interface AppInfo {
   name: string;
   version: string;
@@ -399,17 +416,6 @@ export interface EditorConditionSnapshot {
   editable: boolean;
 }
 
-export interface EditorDeclarationCommand {
-  family: string;
-  kind: string;
-  index?: number | null;
-  field?: string | null;
-  value?: string | null;
-  fieldIndex?: number | null;
-  offset?: number | null;
-  parts?: EditorValuePartSnapshot[] | null;
-}
-
 export interface EditorDocumentSaveResult {
   documentId: string;
   name: string;
@@ -570,13 +576,6 @@ export interface EditorPublicMacroSnapshot {
   source: string;
 }
 
-export interface EditorRecordCommand {
-  kind: string;
-  field?: string | null;
-  value?: string | null;
-  factor?: number | null;
-}
-
 export interface EditorRecordingSnapshot {
   positionIndex: number;
   positionOptions: string[];
@@ -626,107 +625,6 @@ export interface EditorSaveResponse {
   results: EditorDocumentSaveResult[];
 }
 
-export type EditorSessionCommand =
-  | EditorSessionOpenCommand
-  | EditorSessionNewCommand
-  | EditorSessionSubOpenCommand
-  | EditorSessionMacroSettingCommand
-  | EditorSessionActivateCommand
-  | EditorSessionPatchCommand
-  | EditorSessionUndoCommand
-  | EditorSessionRedoCommand
-  | EditorSessionDeactivateCommand
-  | EditorSessionCloseCommand
-  | EditorSessionPublicMacroAddCommand
-  | EditorSessionSubMacroCreateCommand
-  | EditorSessionSubMacroCopyCommand
-  | EditorSessionSubMacroImportCommand
-  | EditorSessionSubMacroDeleteCommand;
-
-export interface EditorSessionOpenCommand {
-  kind: 'open';
-  name?: string | null;
-}
-
-export interface EditorSessionNewCommand {
-  kind: 'new';
-}
-
-export interface EditorSessionSubOpenCommand {
-  kind: 'subOpen';
-  name: string;
-  ownerDocumentId?: string | null;
-}
-
-export interface EditorSessionMacroSettingCommand {
-  kind: 'macroSetting';
-  field: string;
-  value: string;
-}
-
-export interface EditorSessionActivateCommand {
-  kind: 'activate';
-  documentId: string;
-}
-
-export interface EditorSessionPatchCommand {
-  kind: 'patch';
-  name?: string | null;
-  description?: string | null;
-  group?: string | null;
-}
-
-export interface EditorSessionUndoCommand {
-  kind: 'undo';
-}
-
-export interface EditorSessionRedoCommand {
-  kind: 'redo';
-}
-
-export interface EditorSessionDeactivateCommand {
-  kind: 'deactivate';
-}
-
-export interface EditorSessionCloseCommand {
-  kind: 'close';
-  documentId?: string | null;
-  discard?: boolean | null;
-}
-
-export interface EditorSessionPublicMacroAddCommand {
-  kind: 'publicMacroAdd';
-  id: string;
-  version: number;
-  source: string;
-}
-
-export interface EditorSessionSubMacroCreateCommand {
-  kind: 'subMacroCreate';
-  name?: string | null;
-}
-
-export interface EditorSessionSubMacroCopyCommand {
-  kind: 'subMacroCopy';
-  from: string;
-  name?: string | null;
-}
-
-export interface EditorSessionSubMacroImportCommand {
-  kind: 'subMacroImport';
-  source: string;
-  reference?: string | null;
-  path?: string | null;
-  name?: string | null;
-  version: number;
-  librarySource?: string | null;
-}
-
-export interface EditorSessionSubMacroDeleteCommand {
-  kind: 'subMacroDelete';
-  name: string;
-}
-
 export interface EditorSnapshot {
   documentId: string;
   name: string;
@@ -762,20 +660,6 @@ export interface EditorSnapshot {
   actionForm: EditorActionFormSnapshot | null;
   revision: number;
   rootSubMacros: string[] | null;
-}
-
-export interface EditorStepCommand {
-  kind: string;
-  stepId?: string | null;
-  type?: string | null;
-  parentId?: string | null;
-  list?: string | null;
-  parameters?: { [key: string]: string } | null;
-  name?: string | null;
-  field?: string | null;
-  value?: string | null;
-  column?: string | null;
-  index?: number | null;
 }
 
 export interface EditorStepSectionSnapshot {
@@ -819,20 +703,6 @@ export interface EditorSteppingMetaSnapshot {
   timeoutFallbackMs: number;
 }
 
-export interface EditorStepsCommand {
-  kind: string;
-  steps?: string[] | null;
-  enabled?: boolean | null;
-  target?: string | null;
-  before?: boolean | null;
-  delta?: number | null;
-  text?: string | null;
-  after?: string | null;
-  parentId?: string | null;
-  list?: string | null;
-  index?: number | null;
-}
-
 export interface EditorTabSnapshot {
   documentId: string;
   name: string;
@@ -873,111 +743,6 @@ export interface EditorTrialResult {
   originY: number;
   frameWidth: number;
   frameHeight: number;
-}
-
-export type EditorTriggerCommand =
-  | EditorTriggerAddCommand
-  | EditorTriggerRemoveCommand
-  | EditorTriggerBindingCommand
-  | EditorTriggerLoopCommand
-  | EditorTriggerOnceCommand
-  | EditorTriggerEnabledCommand
-  | EditorTriggerFieldCommand
-  | EditorTriggerColorPickCommand
-  | EditorTriggerHotstringCommand
-  | EditorTriggerHotstringEndKeyCommand
-  | EditorTriggerHotstringEndResetCommand
-  | EditorTriggerHotstringEndCaptureCommand
-  | EditorTriggerInterfaceHotkeyCommand
-  | EditorTriggerInterfaceHotkeyClearCommand
-  | EditorTriggerIdleCommand;
-
-export interface EditorTriggerAddCommand {
-  kind: 'add';
-  triggerKind: string;
-}
-
-export interface EditorTriggerRemoveCommand {
-  kind: 'remove';
-  triggerId: string;
-}
-
-export interface EditorTriggerBindingCommand {
-  kind: 'binding';
-  triggerId: string;
-  binding: string;
-}
-
-export interface EditorTriggerLoopCommand {
-  kind: 'loop';
-  triggerId: string;
-  loop: string;
-}
-
-export interface EditorTriggerOnceCommand {
-  kind: 'once';
-  triggerId: string;
-  once: boolean;
-}
-
-export interface EditorTriggerEnabledCommand {
-  kind: 'enabled';
-  triggerId: string;
-  enabled: boolean;
-}
-
-export interface EditorTriggerFieldCommand {
-  kind: 'field';
-  triggerId: string;
-  family: string;
-  field: string;
-  value: string;
-}
-
-export interface EditorTriggerColorPickCommand {
-  kind: 'colorPick';
-  triggerId: string;
-}
-
-export interface EditorTriggerHotstringCommand {
-  kind: 'hotstring';
-  triggerId: string;
-  value: string;
-}
-
-export interface EditorTriggerHotstringEndKeyCommand {
-  kind: 'hotstringEndKey';
-  triggerId: string;
-  value: string;
-  checked: boolean;
-}
-
-export interface EditorTriggerHotstringEndResetCommand {
-  kind: 'hotstringEndReset';
-  triggerId: string;
-}
-
-export interface EditorTriggerHotstringEndCaptureCommand {
-  kind: 'hotstringEndCapture';
-  triggerId: string;
-  character: string;
-}
-
-export interface EditorTriggerInterfaceHotkeyCommand {
-  kind: 'interfaceHotkey';
-  triggerId: string;
-  binding: string;
-}
-
-export interface EditorTriggerInterfaceHotkeyClearCommand {
-  kind: 'interfaceHotkeyClear';
-  triggerId: string;
-}
-
-export interface EditorTriggerIdleCommand {
-  kind: 'idle';
-  triggerId: string;
-  value: string;
 }
 
 export interface EditorTriggerKindSnapshot {
@@ -1174,7 +939,6 @@ export interface EditorValueOutcome {
   closed: boolean;
   applied: boolean;
   snapshot: EditorValueSnapshot;
-  state: EditorSnapshot | null;
 }
 
 export interface EditorValuePartSnapshot {
@@ -1273,16 +1037,6 @@ export interface EditorValueWall {
   shown: EditorValueVariable[];
 }
 
-export interface EditorVariableCommand {
-  family: string;
-  kind: string;
-  name?: string | null;
-  originalName?: string | null;
-  field?: string | null;
-  value?: string | null;
-  parts?: EditorValuePartSnapshot[] | null;
-}
-
 export interface EditorVariableSnapshot {
   name: string;
   type: string;
@@ -1320,6 +1074,283 @@ export interface EditorWindowRuleChoiceSnapshot {
 
 export interface ExportResult {
   path: string;
+}
+
+export interface GraphHotstringEndKeySnapshot {
+  value: string;
+  label: string;
+  checked: boolean;
+  isCustom: boolean;
+}
+
+export interface GraphPublicSubflowSnapshot {
+  id: string;
+  version: number;
+  name: string;
+  description: string;
+  source: string;
+}
+
+export interface GraphRecordCommand {
+  kind: string;
+  field: string | null;
+  value: string | null;
+}
+
+export interface GraphRecordState {
+  recording: boolean;
+  captured: number;
+  options: EditorRecordingSnapshot | null;
+}
+
+export interface GraphSettingCommand {
+  kind: string;
+  field: string | null;
+  value: string | null;
+  flag: boolean | null;
+  number: number | null;
+  family: string | null;
+  action: string | null;
+  index: number;
+  fieldIndex: number;
+  offset: number;
+  parts: EditorValuePartSnapshot[] | null;
+}
+
+export interface GraphSettingsSnapshot {
+  macro: string;
+  editable: boolean;
+  nameEditable: boolean;
+  isNew: boolean;
+  name: string;
+  nameProblem: string;
+  description: string;
+  group: string;
+  followInputLimit: boolean;
+  inputLimit: number;
+  toggleKey: string;
+  delayScale: number;
+  parameters: EditorMacroParameterSnapshot[];
+  results: EditorMacroResultSnapshot[];
+}
+
+export interface GraphSubflowCommand {
+  kind: string;
+  id: string | null;
+  version: number;
+  source: string | null;
+}
+
+export interface GraphSubflowImport {
+  name: string;
+  subflows: GraphSubflowsSnapshot;
+}
+
+export interface GraphSubflowSnapshot {
+  name: string;
+  description: string;
+  group: string;
+  parameters: number;
+  results: number;
+}
+
+export interface GraphSubflowsSnapshot {
+  macro: string;
+  workflows: GraphSubflowSnapshot[];
+  public: GraphPublicSubflowSnapshot[];
+}
+
+export type GraphTriggerCommand =
+  | GraphTriggerAddCommand
+  | GraphTriggerRemoveCommand
+  | GraphTriggerBindingCommand
+  | GraphTriggerLoopCommand
+  | GraphTriggerOnceCommand
+  | GraphTriggerEnabledCommand
+  | GraphTriggerFieldCommand
+  | GraphTriggerColorPickCommand
+  | GraphTriggerHotstringCommand
+  | GraphTriggerHotstringEndKeyCommand
+  | GraphTriggerHotstringEndResetCommand
+  | GraphTriggerHotstringEndCaptureCommand
+  | GraphTriggerInterfaceHotkeyCommand
+  | GraphTriggerInterfaceHotkeyClearCommand
+  | GraphTriggerIdleCommand;
+
+export interface GraphTriggerAddCommand {
+  kind: 'add';
+  triggerKind: string;
+}
+
+export interface GraphTriggerRemoveCommand {
+  kind: 'remove';
+  triggerId: string;
+}
+
+export interface GraphTriggerBindingCommand {
+  kind: 'binding';
+  triggerId: string;
+  binding: string;
+}
+
+export interface GraphTriggerLoopCommand {
+  kind: 'loop';
+  triggerId: string;
+  loop: string;
+}
+
+export interface GraphTriggerOnceCommand {
+  kind: 'once';
+  triggerId: string;
+  once: boolean;
+}
+
+export interface GraphTriggerEnabledCommand {
+  kind: 'enabled';
+  triggerId: string;
+  enabled: boolean;
+}
+
+export interface GraphTriggerFieldCommand {
+  kind: 'field';
+  triggerId: string;
+  family: string;
+  field: string;
+  value: string;
+}
+
+export interface GraphTriggerColorPickCommand {
+  kind: 'colorPick';
+  triggerId: string;
+}
+
+export interface GraphTriggerHotstringCommand {
+  kind: 'hotstring';
+  triggerId: string;
+  value: string;
+}
+
+export interface GraphTriggerHotstringEndKeyCommand {
+  kind: 'hotstringEndKey';
+  triggerId: string;
+  value: string;
+  checked: boolean;
+}
+
+export interface GraphTriggerHotstringEndResetCommand {
+  kind: 'hotstringEndReset';
+  triggerId: string;
+}
+
+export interface GraphTriggerHotstringEndCaptureCommand {
+  kind: 'hotstringEndCapture';
+  triggerId: string;
+  character: string;
+}
+
+export interface GraphTriggerInterfaceHotkeyCommand {
+  kind: 'interfaceHotkey';
+  triggerId: string;
+  binding: string;
+}
+
+export interface GraphTriggerInterfaceHotkeyClearCommand {
+  kind: 'interfaceHotkeyClear';
+  triggerId: string;
+}
+
+export interface GraphTriggerIdleCommand {
+  kind: 'idle';
+  triggerId: string;
+  value: string;
+}
+
+export interface GraphTriggerKindSnapshot {
+  value: string;
+  label: string;
+}
+
+export interface GraphTriggerSnapshot {
+  id: string;
+  kind: string;
+  kindLabel: string;
+  summary: string;
+  enabled: boolean;
+  binding: string;
+  loop: string;
+  once: boolean;
+  timerMode: string;
+  time: string;
+  interval: string;
+  unit: string;
+  filePath: string;
+  fileChange: string;
+  fileFilter: string;
+  fileSubfolders: boolean;
+  processName: string;
+  processChange: string;
+  hotstringText: string;
+  colorMatch: string;
+  colorHex: string;
+  colorTolerance: string;
+  colorX: string;
+  colorY: string;
+  followCursor: boolean;
+  idleSeconds: string;
+  windowTitle: string;
+  windowProcess: string;
+  windowClass: string;
+  windowHow: string;
+  windowChange: string;
+  interfaceTitle: string;
+  interfaceProcess: string;
+  interfaceHow: string;
+  windowCaseSensitive: boolean;
+  windowTrim: boolean;
+  windowMultiline: boolean;
+  hotstringEndChars: string;
+  hotstringCaseSensitive: boolean;
+  hotstringInsideWord: boolean;
+  hotstringRequireEnd: boolean;
+  hotstringEraseTyped: boolean;
+  hotstringKeepEnd: boolean;
+  hotstringMaximumLength: number;
+  hotstringEndKeys: GraphHotstringEndKeySnapshot[];
+  hotstringEndCaptureProblem: string;
+  interfaceHotkey: string;
+  interfaceHotkeyProblem: string;
+  interfaceGroupMembers: string[];
+  hasLoop: boolean;
+}
+
+export interface GraphTriggersSnapshot {
+  macro: string;
+  editable: boolean;
+  kinds: GraphTriggerKindSnapshot[];
+  entries: GraphTriggerSnapshot[];
+}
+
+export interface GraphVariableSnapshot {
+  name: string;
+  display: string;
+  type: string;
+  origin: string;
+  source: string;
+  description: string;
+  persistent: boolean;
+  uses: GraphVariableUseSnapshot[];
+}
+
+export interface GraphVariableUseSnapshot {
+  nodeId: string;
+  label: string;
+}
+
+export interface GraphVariablesSnapshot {
+  macro: string;
+  used: GraphVariableSnapshot[];
+  declared: GraphVariableSnapshot[];
+  readable: number;
 }
 
 export interface ImportDecision {
@@ -1418,11 +1449,30 @@ export interface MacroEntry {
   views: string[];
 }
 
+export interface McpApplyAsk {
+  id: string;
+  draftId: string;
+  forced: boolean;
+  blocking: number;
+  added: number;
+  changed: number;
+  removed: number;
+  macros: McpApplyMacro[];
+}
+
+export interface McpApplyMacro {
+  name: string;
+  change: string;
+  nodes: number;
+  nodesBefore: number;
+}
+
 export interface McpState {
   allowControl: boolean;
   allowRun: boolean;
   config: string;
   auditFile: string;
+  apply: McpApplyAsk | null;
 }
 
 export interface PackagePreview {
@@ -1548,39 +1598,7 @@ export interface RunLookImage {
   metadata: LookMetadata | null;
 }
 
-export interface RunState {
-  loaded: string;
-  status: string;
-  statusKind: string;
-  busy: boolean;
-  paused: boolean;
-  canRun: boolean;
-  canStep: boolean;
-  canStop: boolean;
-  question: string;
-  wantsTypedAnswer: boolean;
-  answerText: string;
-  isAskingUser: boolean;
-  isAsking: boolean;
-  arguments: RunArgument[];
-  look: RunLook | null;
-  globals: RunGlobal[];
-  locals: RunLocal[];
-  steps: RunStep[] | null;
-  log: RunLine[];
-  logFrom: number;
-  inputRate: number;
-  inputRateOwner: string;
-  swapNote: string;
-  triggers: RunTrigger[] | null;
-  watches: RunWatch[] | null;
-  looks: RunLook[] | null;
-  activeLook: string;
-  breakpointChoices: string[] | null;
-  lookPinned: boolean;
-}
-
-export interface RunStep {
+export interface RunNode {
   id: string;
   label: string;
   detail: string;
@@ -1599,6 +1617,39 @@ export interface RunStep {
   result: string;
   hasLook: boolean;
   outcomeKind: string;
+  nodeId: string;
+}
+
+export interface RunState {
+  loaded: string;
+  status: string;
+  statusKind: string;
+  busy: boolean;
+  paused: boolean;
+  canRun: boolean;
+  canStep: boolean;
+  canStop: boolean;
+  question: string;
+  wantsTypedAnswer: boolean;
+  answerText: string;
+  isAskingUser: boolean;
+  isAsking: boolean;
+  arguments: RunArgument[];
+  look: RunLook | null;
+  globals: RunGlobal[];
+  locals: RunLocal[];
+  steps: RunNode[] | null;
+  log: RunLine[];
+  logFrom: number;
+  inputRate: number;
+  inputRateOwner: string;
+  swapNote: string;
+  triggers: RunTrigger[] | null;
+  watches: RunWatch[] | null;
+  looks: RunLook[] | null;
+  activeLook: string;
+  breakpointChoices: string[] | null;
+  lookPinned: boolean;
 }
 
 export interface RunTrigger {

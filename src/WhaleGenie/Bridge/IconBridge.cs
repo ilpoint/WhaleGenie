@@ -14,7 +14,7 @@ namespace WhaleGenie.Bridge;
 /// </summary>
 internal sealed class IconBridge : IBridgeHandler
 {
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         server.Register(BridgeMethods.IconPath, Path);
         server.Register(BridgeMethods.IconNames, _ => Task.FromResult<object?>(

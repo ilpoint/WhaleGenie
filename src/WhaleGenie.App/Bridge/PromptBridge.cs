@@ -20,7 +20,7 @@ public sealed class PromptBridge : IBridgeHandler, IUserPrompt, IDisposable
 
     private readonly Dictionary<int, TaskCompletionSource<PromptResult>> _waiting = [];
 
-    private BridgeServer? _server;
+    private IBridgeDispatcher? _server;
 
     private int _nextRequestId;
 
@@ -33,7 +33,7 @@ public sealed class PromptBridge : IBridgeHandler, IUserPrompt, IDisposable
 
     internal TimeSpan AnswerTimeout { get; set; } = TimeSpan.FromMinutes(5);
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         _server = server;
         server.Register("prompt.respond", Respond);

@@ -1,70 +1,70 @@
 <Solution>
   <Configurations>
-    <BuildType Name="Debug" />
-    <BuildType Name="Release" />
     <Platform Name="x64" />
   </Configurations>
   <Project Path="core/tests/WhaleGenie.Core.Tests/WhaleGenie.Core.Tests.csproj" Id="8302107e-15b8-4668-b07f-99e8cd751013">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
   <Project Path="src/WhaleGenie.App/WhaleGenie.App.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
   <Project Path="src/WhaleGenie.Contracts/WhaleGenie.Contracts.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
-  <Project Path="src/WhaleGenie.Editing/WhaleGenie.Editing.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+  <Project Path="src/WhaleGenie.ValueEditing/WhaleGenie.ValueEditing.csproj">
+    <Platform Project="x64" />
   </Project>
   <Project Path="tools/WhaleGenie.ContractsGen/WhaleGenie.ContractsGen.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
   <Project Path="tests/WhaleGenie.App.TestSupport/WhaleGenie.App.TestSupport.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
+  <Folder Name="/src/">
+    <Project Path="src/WhaleGenie.ActionForm/WhaleGenie.ActionForm.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
   <Project Path="core/src/WhaleGenie.Core/WhaleGenie.Core.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
   <Project Path="core/tests/WhaleGenie.GraphicsCapture.Tests/WhaleGenie.GraphicsCapture.Tests.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
   <Project Path="core/src/WhaleGenie.GraphicsCapture/WhaleGenie.GraphicsCapture.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
   <Project Path="src/WhaleGenie/WhaleGenie.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
   <Project Path="tests/WhaleGenie.Domain.Tests/WhaleGenie.Domain.Tests.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
   <Project Path="src/WhaleGenie.Domain/WhaleGenie.Domain.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
   <Project Path="tests/WhaleGenie.Mcp.Tests/WhaleGenie.Mcp.Tests.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
   <Project Path="src/WhaleGenie.Mcp/WhaleGenie.Mcp.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
   <Project Path="src/WhaleGenie.Localization/WhaleGenie.Localization.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
   <Project Path="core/src/WhaleGenie.Platform.Windows/WhaleGenie.Platform.Windows.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
   <Project Path="core/tests/WhaleGenie.TestSupport/WhaleGenie.TestSupport.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
   <Project Path="core/tests/WhaleGenie.Platform.Tests/WhaleGenie.Platform.Tests.csproj">
-    <Platform Solution="*|x64" Project="x64" />
-  </Project>
-  <Project Path="tests/WhaleGenie.Editor.Tests/WhaleGenie.Editor.Tests.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
   <Project Path="tests/WhaleGenie.Actions.Tests/WhaleGenie.Actions.Tests.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
   <Project Path="tests/WhaleGenie.Tests/WhaleGenie.Tests.csproj">
-    <Platform Solution="*|x64" Project="x64" />
+    <Platform Project="x64" />
   </Project>
 </Solution>

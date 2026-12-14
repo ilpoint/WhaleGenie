@@ -48,11 +48,11 @@ public class StepTimeoutTests
         var (timeout, _) = Subject();
 
         Assert.Equal(RunKeys.WaitColorTimeout,
-            timeout.For(Step("vision.waitColor", Fields.Text("color", "#00FF00"))).Key);
+            timeout.For(Step("vision.findColor", Fields.Text("recognitionMode", "wait"), Fields.Text("color", "#00FF00"))).Key);
         Assert.Equal("#00FF00",
-            timeout.For(Step("vision.waitColor", Fields.Text("color", "#00FF00"))).Detail);
+            timeout.For(Step("vision.findColor", Fields.Text("recognitionMode", "wait"), Fields.Text("color", "#00FF00"))).Detail);
 
-        var click = timeout.For(Step("vision.clickColor", Fields.Text("color", "#00FF00")));
+        var click = timeout.For(Step("vision.findColor", Fields.Text("followUp", "click"), Fields.Text("color", "#00FF00")));
         Assert.Equal(RunKeys.ColourNotFound, click.Key);
         Assert.Equal("#00FF00", click.Detail);
     }
@@ -62,7 +62,7 @@ public class StepTimeoutTests
     {
         var (timeout, _) = Subject();
 
-        var failure = timeout.For(Step("ocr.clickText", Fields.Text("queryText", "Paused")));
+        var failure = timeout.For(Step("ocr.findText", Fields.Text("followUp", "click"), Fields.Text("queryText", "Paused")));
 
         Assert.Equal(RunKeys.TextNotFound, failure.Key);
         Assert.Equal("Paused", failure.Detail);
@@ -73,7 +73,7 @@ public class StepTimeoutTests
     {
         var (timeout, _) = Subject();
 
-        foreach (var type in new[] { "uia.waitElement", "uia.click", "uia.invoke" })
+        foreach (var type in new[] { "uia.find", "uia.find", "uia.invoke" })
         {
             var failure = timeout.For(Step(type, Fields.Text("uiSelector", "name=OK")));
             Assert.Equal(RunKeys.ElementNotFound, failure.Key);
@@ -124,7 +124,7 @@ public class StepTimeoutTests
     {
         var (timeout, _) = Subject();
 
-        var failure = timeout.For(Step("ocr.clickText", Fields.Computed("queryText", Formula.Name("nope"))));
+        var failure = timeout.For(Step("ocr.findText", Fields.Text("followUp", "click"), Fields.Computed("queryText", Formula.Name("nope"))));
 
         Assert.Equal(RunKeys.Timeout, failure.Key);
         Assert.Equal("1250", failure.Detail);
@@ -155,7 +155,7 @@ public class StepTimeoutTests
     {
         var (timeout, _) = Subject();
 
-        foreach (var type in new[] { "vision.waitImage", "vision.clickImage" })
+        foreach (var type in new[] { "vision.findImage", "vision.findImage" })
         {
             var failure = timeout.For(Step(type, Fields.Rows("images",
                 new System.Collections.Generic.Dictionary<string, string>

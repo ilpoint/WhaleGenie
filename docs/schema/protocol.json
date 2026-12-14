@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "title": "WhaleGenie machine-readable file protocol",
+  "files": [
+    {
+      "name": "action-semantics",
+      "schema": "action-semantics.schema.json",
+      "source": "core/src/WhaleGenie.Core/Execution/ActionSemantics.json"
+    },
+    {
+      "name": "action-display",
+      "schema": "action-display.schema.json",
+      "source": "src/WhaleGenie.Domain/Models/ActionDisplay.json"
+    },
+    {
+      "name": "graph",
+      "schema": "graph.schema.json",
+      "source": "a macro's graph / loose graph.json"
+    }
+  ],
+  "resources": [
+    "whalegenie://schemas",
+    "whalegenie://schemas/{name}",
+    "whalegenie://protocol"
+  ],
+  "tools": [
+    "whalegenie_schema"
+  ],
+  "notes": [
+    "ActionSemantics is the engine fact source; ActionDisplay adds editor-only labels, Ports, Outputs and Summary.",
+    "A data edge may enter only a declared Port; an action's Outputs are a subset of its Returns.",
+    "Graph nodes are addressed by id; edges use exec, error or data kinds and node/port refs."
+  ]
+}

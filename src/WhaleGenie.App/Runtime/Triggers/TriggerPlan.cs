@@ -11,10 +11,13 @@ namespace WhaleGenie.Runtime;
 /// thread and a run thread both read it, and neither may touch the model the editor is writing.
 /// </summary>
 public sealed record MacroRef(string Name, IReadOnlyList<MacroStep> Steps, MacroSignature Signature,
-    double DelayScale, int? InputRate)
+    double DelayScale, int? InputRate, MacroGraph? Graph = null)
 {
     public static MacroRef Of(MacroItem macro) => new(
-        macro.Name.Trim(), [.. macro.Steps], macro.Callable.Signature, macro.DelayScale, macro.InputRate);
+        macro.Name.Trim(), [.. macro.Steps], macro.Callable.Signature, macro.DelayScale, macro.InputRate,
+        macro.Graph.Nodes.Count > 0 || macro.Graph.Edges.Count > 0 || macro.Graph.Entry.Length > 0
+            ? GraphFile.Read(macro.Graph.ToJson())
+            : null);
 }
 
 /// <summary>

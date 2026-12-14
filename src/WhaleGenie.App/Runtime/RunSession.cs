@@ -6,9 +6,9 @@ using System.Threading.Tasks;
 using WhaleGenie.Contracts;
 using WhaleGenie.Core.Devices;
 using WhaleGenie.Core.Execution;
-using WhaleGenie.Editing;
 using WhaleGenie.Localization;
 using WhaleGenie.Models;
+using WhaleGenie.RunValues;
 using WhaleGenie.ViewModels;
 
 namespace WhaleGenie.Runtime;
@@ -23,8 +23,10 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
 {
     private readonly IUiPost _ui = ui ?? InlineUiPost.Instance;
     private readonly LookHistory _looks = new();
+    private readonly MacroGraphExecutor _graphs = new();
+    private readonly MacroGraphRunner _graphRuns = new();
     private RunViewModel? _run;
-    private HeadlessValueSession? _breakpointValue;
+    private BreakpointValueSession? _breakpointValue;
     private Timer? _timer;
 
     /// <summary>The run model this session drives, or null before a macro is loaded and after unload.</summary>
@@ -54,6 +56,19 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
     /// <summary>Points the session at a macro without running it; the bridge says how to start it.</summary>
     public async Task LoadAsync(MacroItem macro)
     {
+        // A graph that cannot execute is refused before it reaches the run panel. A tree macro has
+        // no graph nodes yet, so only a graph document is checked here.
+        if (macro.Graph.Nodes.Count > 0 || macro.Graph.Edges.Count > 0
+            || macro.Graph.Entry.Length > 0)
+        {
+            var problems = GraphValidator.Validate(macro.Graph);
+            if (problems.Count > 0)
+            {
+                throw new InvalidOperationException(Strings.Format("Run.GraphInvalid",
+                    problems[0].Code, problems[0].Detail));
+            }
+        }
+
         if (_run is null)
         {
             _run = NewRun();
@@ -67,6 +82,24 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
         // list read once at load time would be about a moment that has passed.
         run.RefreshTriggers();
     }
+
+    /// <summary>
+    /// Runs a graph document through the engine's scheduler. The debugger keeps driving the tree
+    /// path; this is the graph path a caller takes when the macro it holds carries a graph, and it
+    /// refuses a graph the validator rejects rather than letting it start.
+    /// </summary>
+    public Task<GraphRunResult> RunGraphAsync(MacroItem macro, GraphNodeRunner runner,
+        CancellationToken cancellationToken = default)
+        => _graphs.RunAsync(macro.Graph, runner, cancellationToken);
+
+    /// <summary>
+    /// The production graph run: the same guard as above, carried out by the tree runner the
+    /// application already has. A caller holding a macro with a graph takes this road, so the
+    /// engine's scheduler decides the order rather than the file's node list.
+    /// </summary>
+    public Task<GraphRunOutcome> RunGraphAsync(MacroItem macro, MacroRunner runner,
+        CancellationToken cancellationToken = default)
+        => _graphRuns.RunAsync(macro.Graph, runner, cancellationToken);
 
     /// <summary>
     /// Carries out one of the panel's words — run, step, stop, continue or skip — and says whether it
@@ -143,55 +176,26 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
     /// <summary>
     /// Opens the shared value picker on a breakpoint condition. A condition belongs to the run, not
     /// to a step parameter, so it gets its own small value session instead of borrowing the editor's
-    /// action form; the picker still receives the same names and functions the viewer offers.
+    /// action form; the picker still receives the same names and functions the viewer offers. The
+    /// session lives in <see cref="BreakpointValueSession"/> so this runtime class does not name the
+    /// editing layer's value types.
     /// </summary>
     public EditorValueSnapshot OpenBreakpointValue(string stepId)
     {
         var run = _run ?? throw new InvalidOperationException(Strings.Get("Run.NotLoaded"));
         var row = run.Steps.FirstOrDefault(step => string.Equals(step.Id, stepId, StringComparison.Ordinal))
             ?? throw new InvalidOperationException(Strings.Get("Run.UnknownStep"));
-        var rule = run.BreakpointRuleOf(row);
-        var picker = new ValuePickerViewModel(rule.Expression, run.Choices,
-            ActionValueForm.Value, row.Label);
-        _breakpointValue = new HeadlessValueSession(picker, expression =>
-        {
-            var current = run.BreakpointRuleOf(row);
-            run.SetBreakpointRule(row, new BreakpointRule
-            {
-                Expression = expression,
-                HitTimes = current.HitTimes,
-            });
-        }, () => { });
-        return _breakpointValue.Snapshot();
+        _breakpointValue = new BreakpointValueSession(run, row);
+        return _breakpointValue.Open();
     }
 
     /// <summary>One key from the breakpoint's value picker, translated into its headless command.</summary>
     public EditorValueSnapshot BreakpointValueCommand(EditorValueKeyCommand command)
-    {
-        var session = _breakpointValue
-            ?? throw new InvalidOperationException(Strings.Get("Run.NotLoaded"));
-        return session.Execute(new ValueEditorCommand(
-            command.Action,
-            Token: command.Token,
-            Name: command.Name,
-            Sign: command.Sign,
-            Group: command.Group,
-            Text: command.Text,
-            Path: command.Path,
-            Target: command.Target,
-            After: command.After,
-            Number: command.Number,
-            Direction: command.Direction,
-            At: command.At,
-            Width: command.Width,
-            Append: command.Append));
-    }
+        => RequiredBreakpointValue().Execute(command);
 
     public EditorValueOutcome ConfirmBreakpointValue()
     {
-        var session = _breakpointValue
-            ?? throw new InvalidOperationException(Strings.Get("Run.NotLoaded"));
-        var outcome = session.Confirm();
+        var outcome = RequiredBreakpointValue().Confirm();
         if (outcome.Closed)
         {
             _breakpointValue = null;
@@ -202,11 +206,13 @@ internal sealed class RunSession(ProjectWorkspace workspace, TriggerRuntime runt
 
     public EditorValueOutcome CancelBreakpointValue()
     {
-        var session = _breakpointValue
-            ?? throw new InvalidOperationException(Strings.Get("Run.NotLoaded"));
+        var session = RequiredBreakpointValue();
         _breakpointValue = null;
         return session.Cancel();
     }
+
+    private BreakpointValueSession RequiredBreakpointValue()
+        => _breakpointValue ?? throw new InvalidOperationException(Strings.Get("Run.NotLoaded"));
 
     /// <summary>Leaving the panel ends the debugger session: stop the clock and release the run.</summary>
     public void Unload()

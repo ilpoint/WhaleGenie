@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using ModelContextProtocol.Client;
 using WhaleGenie.Mcp;
@@ -52,7 +53,7 @@ public class McpSelfCheckTests : IDisposable
             {
                 var path = Path.Combine(folder, "project.wgmacro");
                 var viewModel = new MainViewModel();
-                viewModel.AddMacro(new MacroItem { Name = "原宏" });
+                viewModel.AddMacro(Ready("原宏"));
                 viewModel.CurrentPath = path;
                 TestProjectFiles.Service.Save(viewModel.Workspace, path);
 
@@ -60,14 +61,13 @@ public class McpSelfCheckTests : IDisposable
                 await using var client = await loop.ConnectAsync();
 
                 // Writing the project is behind the control switch, as it is for a client: a
-                // check that was not allowed to write would skip the two rows it is here for.
+                // check that was not allowed to write would skip the row it is here for.
                 _gate.Control = true;
 
                 var report = await new McpSelfCheck(client, new McpSelfCheckOptions
                 {
                     Where = loop.Label,
                     AllowApply = true,
-                    AllowSave = true,
                 }).RunAsync();
 
                 Save(report);
@@ -75,12 +75,19 @@ public class McpSelfCheckTests : IDisposable
                 foreach (var name in new[]
                          {
                              "loop.status", "loop.open", "loop.put", "loop.validate",
-                             "loop.apply", "loop.save",
+                             "loop.apply",
                          })
                 {
                     var check = report.Checks.Single(entry => entry.Name == name);
                     Assert.True(check.Result == McpCheckResult.Pass, $"{name}: {check.Result} — {check.Detail}");
                 }
+
+                // The check no longer has a save row or a control/run door row: those tools are
+                // not part of the surface any more.
+                Assert.DoesNotContain(report.Checks, check => check.Name == "loop.save");
+                Assert.DoesNotContain(report.Checks,
+                    check => check.Name.StartsWith("gate.control", StringComparison.Ordinal)
+                        || check.Name.StartsWith("gate.run", StringComparison.Ordinal));
 
                 // The scenario ends with a deliberate second apply, so nine is what the same script
                 // costs now; below five the scenario plainly did not run.
@@ -119,7 +126,7 @@ public class McpSelfCheckTests : IDisposable
             {
                 var path = Path.Combine(folder, "project.wgmacro");
                 var viewModel = new MainViewModel();
-                viewModel.AddMacro(new MacroItem { Name = "原宏" });
+                viewModel.AddMacro(Ready("原宏"));
                 viewModel.CurrentPath = path;
                 TestProjectFiles.Service.Save(viewModel.Workspace, path);
 
@@ -137,8 +144,8 @@ public class McpSelfCheckTests : IDisposable
 
                 foreach (var name in new[]
                          {
-                             "reject.action_key", "reject.child_keys", "reject.record_field",
-                             "reject.enum_value", "reject.bad_json", "reject.double_apply",
+                             "reject.action_key", "reject.child_keys", "reject.duplicate_id",
+                             "reject.missing_param", "reject.bad_json", "reject.double_apply",
                          })
                 {
                     var check = report.Checks.Single(entry => entry.Name == name);
@@ -149,72 +156,6 @@ public class McpSelfCheckTests : IDisposable
             }
             finally
             {
-                Directory.Delete(folder, true);
-            }
-
-            return true;
-        });
-    }
-
-    /// <summary>
-    /// A server started with the two permissions open is not a server with a hole in it. The check
-    /// has to read what the server says it allows and expect that, or it reports a failure that is
-    /// not one — and the read-only probe it would otherwise use is a real mouse move, which an
-    /// allowed server carries out while the report calls it broken.
-    /// </summary>
-    [Fact]
-    public void The_self_check_expects_the_permissions_the_server_reports()
-    {
-        Ui.RunAsync(async () =>
-        {
-            var folder = Scratch();
-            var control = _gate.Control;
-            var runs = _gate.Run;
-            try
-            {
-                var path = Path.Combine(folder, "project.wgmacro");
-                var viewModel = new MainViewModel();
-                viewModel.AddMacro(new MacroItem { Name = "原宏" });
-                viewModel.CurrentPath = path;
-                TestProjectFiles.Service.Save(viewModel.Workspace, path);
-
-                _gate.Control = true;
-                _gate.Run = true;
-
-                await using var loop = McpLoopback.Start(viewModel);
-                await using var client = await loop.ConnectAsync();
-
-                // Writing the project is behind the control switch, as it is for a client: a
-                // check that was not allowed to write would skip the two rows it is here for.
-                _gate.Control = true;
-
-                var report = await new McpSelfCheck(client, new McpSelfCheckOptions
-                {
-                    Where = loop.Label,
-                    AllowApply = true,
-                    AllowSave = true,
-                }).RunAsync();
-
-                Assert.True(report.Passed, string.Join("; ", report.Checks
-                    .Where(check => check.Result == McpCheckResult.Fail)
-                    .Select(check => $"{check.Name}: {check.Detail}")));
-
-                foreach (var name in new[] { "gate.control_on", "gate.run_on" })
-                {
-                    var check = report.Checks.Single(entry => entry.Name == name);
-                    Assert.True(check.Result == McpCheckResult.Pass, $"{name}: {check.Detail}");
-                }
-
-                // And the read-only pair is not reported against a server that is not read-only.
-                Assert.DoesNotContain(report.Checks,
-                    check => check.Name.EndsWith("_off", StringComparison.Ordinal));
-
-                await loop.StopAsync();
-            }
-            finally
-            {
-                _gate.Control = control;
-                _gate.Run = runs;
                 Directory.Delete(folder, true);
             }
 
@@ -241,6 +182,20 @@ public class McpSelfCheckTests : IDisposable
             await loop.DisposeAsync();
             return true;
         });
+    }
+
+    /// <summary>A macro the graph validator calls clean: one node, entered, with its parameter filled.</summary>
+    private static MacroItem Ready(string name)
+    {
+        var macro = new MacroItem { Name = name };
+        macro.Graph.Entry = "d1";
+        macro.Graph.Nodes.Add(new GraphNode
+        {
+            Id = "d1",
+            Type = "control.delay",
+            Parameters = new JsonObject { ["ms"] = "1" },
+        });
+        return macro;
     }
 
     private static string Scratch()

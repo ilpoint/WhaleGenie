@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * 运行页的冒烟：跑在 mock 上，守住这一页新补的调试数据——等触发的宏、每步的结局与结果、
- * 监视值、输入速率与换宏说明，以及历史取景的切换。真实桥与真机取景仍走手动清单。
+ * 运行页的冒烟：跑在 mock 上，守住这一页新补的调试数据——等触发的工作流、每步的结局与结果、
+ * 监视值、输入速率与换工作流说明，以及历史取景的切换。真实桥与真机取景仍走手动清单。
  */
 
 test.beforeEach(async ({ page }) => {
@@ -21,7 +21,7 @@ function seen(page: Page, method: string): Promise<boolean> {
 test('运行页显示触发器、每步结果与历史取景，切换取景只发 run.lookSelect', async ({ page }) => {
   await page.locator('wg-run .side .macros .macro-row').first().click();
 
-  // 等触发的宏：一个本该跑却没跑的宏，答案先在这一块里找。
+  // 等触发的工作流：一个本该跑却没跑的工作流，答案先在这一块里找。
   await expect(page.locator('wg-run .triggers .trigger-row')).toHaveCount(2);
   await expect(page.locator('wg-run .triggers .trigger-row .name').first()).toContainText('自动保存');
 
@@ -42,12 +42,12 @@ test('运行页显示触发器、每步结果与历史取景，切换取景只�
   await expect(page.locator('wg-run .looks .look-thumb.active')).toHaveAttribute('data-step', 's2');
   await expect.poll(async () => seen(page, 'run.lookSelect')).toBe(true);
 
-  // 换一个宏来调试：程序把换宏的说明写在面板上。
+  // 换一个工作流来调试：程序把换工作流的说明写在面板上。
   await page.locator('wg-run .side .macros .macro-row').nth(1).click();
   await expect(page.locator('wg-run .swap')).toContainText('游戏连招');
 });
 
-test('运行页的宏栏、变量字号和日志底边保持稳定', async ({ page }) => {
+test('运行页的工作流栏、变量字号和日志底边保持稳定', async ({ page }) => {
   await page.locator('wg-run .side .macros .macro-row').first().click();
 
   const side = await page.locator('wg-run .side').boundingBox();

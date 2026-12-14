@@ -19,7 +19,7 @@ namespace WhaleGenie.Mcp;
 /// and no listener — a client owns the pipe, launches this program, and closes the pipe to end it.
 /// That is what keeps a local helper local: nothing starts listening unless somebody asked.
 /// </summary>
-public sealed class McpServerHost : IAsyncDisposable, IDisposable
+public sealed class McpServerHost : IAsyncDisposable, IDisposable, IMcpHost
 {
     private readonly IReadOnlyList<Assembly> _assemblies;
     private readonly IServiceProvider _services;

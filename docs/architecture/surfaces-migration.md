@@ -11,7 +11,7 @@ tier-1 拾取覆盖层的成本决策（见 §5、§7）。结构见 [ADR 0002](
 | 浮层 | 当前实现 | 规模 | 用户入口 |
 | --- | --- | --- | --- |
 | ~~悬浮菜单~~ **已迁移** | Lit 浮层（`Web/WebOverlayWindow` + `features/overlay/menu`）；原生窗口已删 | — | 菜单键、系统热键、置顶菜单 |
-| ~~轮盘菜单~~ **已迁移** | Lit 浮层（`WheelOverlayHost` + `features/overlay/wheel`）；原生窗口已删 | — | 轮盘手势、重复键、按程序/宏切换 |
+| ~~轮盘菜单~~ **已迁移** | Lit 浮层（`WheelOverlayHost` + `features/overlay/wheel`）；原生窗口已删 | — | 轮盘手势、重复键、按程序/工作流切换 |
 | ~~窗口悬浮按钮组~~ **已迁移** | Lit 浮层（每组一个 `PanelOverlayHost`）；原生窗口已删 | — | 窗口悬浮按钮热键、分组显示、跟随前台窗口 |
 
 桌面拾取器（`Views/Pickers`）的界面分批迁入网页覆盖层，抓屏、取色与跨窗口叠加仍由原生提供；
@@ -153,20 +153,20 @@ dotnet run --project src/WhaleGenie -- --overlay-probe
 
 - 契约 `SurfaceMenuSnapshot/Page/Cell`、`surface.menu.state` 与 `surface.menu.activate` 已生成到页面；
 - App 的 `MenuSurface` 把 `ProjectTriggers.BuildMenuLayout` 投影成线上形状（图标只留名称），并可按
-  `entryId` 运行宏；`MenuSurfaceTests` 覆盖格子、禁用宏与默认上下文页；
+  `entryId` 运行工作流；`MenuSurfaceTests` 覆盖格子、禁用工作流与默认上下文页；
 - 页面 `features/overlay/menu-overlay.ts`（`wg-overlay-menu`）：4×3 格子、分页、搜索、点击运行；
   `main.ts` 见到 `#overlay/menu` 时只挂这一个组件，不画壳；
 - 浮层宿主 `WebOverlayWindow`（透明、置顶、不抢焦点）已建：加载同一份产物，按 `BridgeSurface.Menu`
   附着；`MenuOverlayHost` 管“建一次、光标旁显示、隐藏”，`--menu-overlay`（Debug）在壳旁打开，
   实测真实桥与真实项目数据可画出菜单面板，位置跟随鼠标。
-- `surface.menu.close`：页面按 Esc 收起浮层；`surface.menu.activate` 先收起再运行宏。
+- `surface.menu.close`：页面按 Esc 收起浮层；`surface.menu.activate` 先收起再运行工作流。
   `MenuSurfaceBridgeTests` 覆盖这两条。
 - 置顶钉住：页面右上角有钉住开关，状态经 `surface.menu.pin` 写到宿主。
 - 收起时机：`MenuOverlayPolicy` 规定“可见 + 未钉住 + 前台是别的窗口”才收起，`MenuOverlayHost`
   订阅设备层的前台变化并执行。策略有单测（5 组）；前台事件的真实手感仍需真机确认。
 - 拖动：页面标题按下时发 `surface.menu.drag`，宿主用 `WM_NCLBUTTONDOWN/HTCAPTION` 起系统移动
   （网页自己的指针事件出不了窗口边界，这条必须由系统移动循环做）。
-- 右键菜单：编辑宏 / 调试运行 / 更换图标 / 替换宏 / 为当前程序加规则 / 屏蔽此程序；
+- 右键菜单：编辑工作流 / 调试运行 / 更换图标 / 替换工作流 / 为当前程序加规则 / 屏蔽此程序；
   格子可拖到任意页的任意格（`surface.menu.move`）。`surface.menu.edit/debug` 经 `IMenuSurfaceActions`
   打开编辑器或运行面板；`surface.menu.cell.icon` 让页面内图标选择器写回条目。`MenuSurfaceTests` 覆盖委托与写回。
 - 结构操作已可用：`surface.menu.page.add/remove`、`surface.menu.rule.add`、`surface.menu.block`、
@@ -187,7 +187,7 @@ DPI 125/150/200% 下的落点。
 ### S4 界面面板（已完成）
 
 - 契约 `SurfacePanelSnapshot/Item` 与 `surface.panel.state`；App 的 `PanelSurface` 用
-  `InterfaceMemberResolver` 只投影可显示的成员（停用/缺宏不上面板）。
+  `InterfaceMemberResolver` 只投影可显示的成员（停用/缺工作流不上面板）。
 - 页面 `features/overlay/panel` 画标题与成员（横向/纵向、停用态），`#overlay/panel` 路由。
 - 宿主已改为**每组一个** `PanelOverlayHost`（实现 `IPanelOverlay`）：尺寸由 `PanelGeometry` 按成员数/
   折叠/排列算，位置按目标客户区原点 + `InterfaceLayout` 偏移并夹在客户区内，`PlaceAbove` 把窗口排到
@@ -195,7 +195,7 @@ DPI 125/150/200% 下的落点。
 - **生产已切换**：`NativeSurfaceHost.Panels` 改用 `IPanelOverlay` 与 `PanelGeometry`（尺寸、客户区
   偏移、夹取、`PlaceAbove` z 序、拖动回报 `StoreLayout`）；面板的原生窗口实现、`NativeSurfaceHost.Panels.cs`
   的原生绘制与窗口类用例一并删除，文件现在只留宿主接线（190 行）。真机验收未做。
-- 成员点击：`surface.panel.run` 按名字查找并只在宏启用时运行；页面只对可显示成员发命令。
+- 成员点击：`surface.panel.run` 按名字查找并只在工作流启用时运行；页面只对可显示成员发命令。
 - 折叠与排列：`surface.panel.view` 把状态记在 App 的 `PanelSurface`（按组键），页面标题栏两个按钮
   切换；`Snapshot` 优先读记忆值。
 - **生产已切换**（见上）：原生窗口与窗口类测试已删除。
@@ -205,7 +205,7 @@ DPI 125/150/200% 下的落点。
 **已完成（第一步）**：`WheelGeometry` 早已是纯函数并有 `WheelGestureTests` 覆盖；新增
 `surface.wheel.state`（`SurfaceWheelSnapshot/Slot`）与 App 的 `WheelSurface` 投影，页面
 `features/overlay/wheel` 用生成的 SVG 画扇区（Lit 模板里的嵌套 SVG 会落进 HTML 命名空间，
-必须整段 `unsafeSVG`）。`WheelSurfaceTests` 覆盖“有宏的格子出现在正确环/位置”与空轮盘。
+必须整段 `unsafeSVG`）。`WheelSurfaceTests` 覆盖“有工作流的格子出现在正确环/位置”与空轮盘。
 浮层宿主 `WheelOverlayHost` 已建（`BridgeSurface.Wheel`，预分配透明框），`--wheel-overlay`（Debug）
 实测能用真实项目数据画出扇区。布局帧 `surface.wheel.changed` 走完整快照；瞄准帧改走轻量
 `surface.wheel.aim`（按 Latest 合并），页面只更新动态层，`IWheelOverlay.SetAim` 负责推送。
@@ -317,7 +317,7 @@ Reveal 之前升起，未修时 Z 序为 记事本→轮盘，修复后为 轮�
 用户真机反馈后核对原生实现，修了三处形状与两处浏览器痕迹：
 
 - **菜单**：窗口回到原生 `350×667`（4×80 格、40 标题、34 搜索区、44 分隔、28 底栏）；标题栏
-  鲸鱼/程序名/设置/搜索/钉住/关闭，空格子画 `SquarePlus`、宏格画 44px Lucide 或图片；搜索框
+  鲸鱼/程序名/设置/搜索/钉住/关闭，空格子画 `SquarePlus`、工作流格画 44px Lucide 或图片；搜索框
   默认不可见、不可聚焦，点放大镜才通过 `surface.menu.focus` 激活窗口得到键盘，Esc 关闭并把前台
   还给原程序。页面不再默认 `Activate/FocusPage`。
 - **图标**：新增 `icon.path` 桥（`IconBridge`，`LucideIconExtensions.GetGeometryData`），页面
@@ -336,17 +336,17 @@ Reveal 之前升起，未修时 Z 序为 记事本→轮盘，修复后为 轮�
 
 **菜单交互（Quicker 式）**：呼出与点击不激活窗口；未置顶时全局鼠标钩子把菜单外的点击当作"离开"并收起
 （同进程窗口上点击也算，不依赖前台切换），置顶时只由 Esc、右上角关闭或再次按呼出键收起；搜索仍只在
-点放大镜后临时取得键盘。空格子左键或右键添加宏，右键第二项"添加并设置图标"在选完宏后直接打开页面内
+点放大镜后临时取得键盘。空格子左键或右键添加工作流，右键第二项"添加并设置图标"在选完工作流后直接打开页面内
 图标选择器（Lucide 或图片）；左侧底栏按钮为当前前台程序建立进程名相等的场景规则，右侧为禁止在此程序
 呼出；上半区/下半区的加号各自加分页，滚轮悬在哪个半区就翻哪组页。
 
-**原生选择器迁移（2026-11-24）**：菜单图标与宏选择窗删除，宏选择改为空格右键的二级列表
+**原生选择器迁移（2026-11-24）**：菜单图标与工作流选择窗删除，工作流选择改为空格右键的二级列表
 （`surface.menu.macros` + `surface.menu.cell.assign`），图标选择器由页面内 `wg-icon-picker` 承担
 （`icon.names` + 懒取 `icon.path` + 图片对话框），菜单格与设置轮盘共用；图标写回走
 `surface.menu.cell.icon`，图片对话框经 `surface.menu.image` 在挂起自动关闭的状态下打开。
 置顶状态由宿主持有并在打开/切换时推 surface.menu.pinned，设置里可选择是否跨打开记忆；外边点击
 由宿主自己的 Hook.MouseDown（派发到 UI 线程）加按钮轮询兜底，置顶时不响应。右键层移出
-.panel 的 overflow:hidden 并按窗口四边夹取，二级宏列表位置同源。
+.panel 的 overflow:hidden 并按窗口四边夹取，二级工作流列表位置同源。
 
 **轮盘补缺（2026-11-24）**：`WheelOverlayHost` 现在使用覆盖当前屏幕的全屏透明框，按原生规则只夹取
 可见圆圆心（轮盘画布外的透明区可出屏，引导线不再被方形裁断），

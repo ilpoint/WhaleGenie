@@ -20,12 +20,6 @@ public partial class MacroItem : ObservableObject, ILanguageAware
     /// </summary>
     public JsonObject ToJson()
     {
-        var steps = new JsonArray();
-        foreach (var step in Steps)
-        {
-            steps.Add(step.ToJson());
-        }
-
         var node = new JsonObject
         {
             ["name"] = Name,
@@ -44,9 +38,12 @@ public partial class MacroItem : ObservableObject, ILanguageAware
             ["arguments"] = ArgumentsJson(),
             ["returns"] = ResultsJson(),
             [FieldNames.Locals] = LocalsJson(),
-            ["steps"] = steps,
             [FieldNames.SubMacros] = SubMacrosJson(),
         };
+
+        // One macro has one body, and it is a graph: a tree that arrived from a recording, an
+        // import or a draft is turned into its graph here, and the file carries nothing else.
+        node[GraphFields.Graph] = GraphFile.Write(Body);
 
         // Only a macro that was actually put in a group carries the field: an empty one would say
         // "in no group" where the file could simply not mention it.
@@ -76,12 +73,6 @@ public partial class MacroItem : ObservableObject, ILanguageAware
     /// </summary>
     public JsonObject ToSubMacroJson()
     {
-        var steps = new JsonArray();
-        foreach (var step in Steps)
-        {
-            steps.Add(step.ToJson());
-        }
-
         var node = new JsonObject
         {
             ["name"] = Name.Trim(),
@@ -89,8 +80,9 @@ public partial class MacroItem : ObservableObject, ILanguageAware
             ["arguments"] = ArgumentsJson(),
             ["returns"] = ResultsJson(),
             [FieldNames.Locals] = LocalsJson(),
-            ["steps"] = steps,
         };
+
+        node[GraphFields.Graph] = GraphFile.Write(Body);
 
         if (Origin is { } origin)
         {

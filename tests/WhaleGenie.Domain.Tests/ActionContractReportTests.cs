@@ -19,7 +19,7 @@ public class ActionContractReportTests
         => new(key,
             [.. (parameters ?? []).Select(parameter => new ActionContractParameter(
                 parameter.Name, parameter.Kind))],
-            [.. returns ?? []]);
+            [.. returns ?? []], [], [], []);
 
     /// <summary>
     /// The files the program ships agree, checked without starting the program: the same answer the

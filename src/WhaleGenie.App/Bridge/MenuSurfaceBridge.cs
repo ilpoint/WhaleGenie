@@ -19,7 +19,7 @@ internal sealed class MenuSurfaceBridge(MenuSurface menu, IFileDialogs files) : 
     /// <summary>The window the page speaks through, once the shell has built it.</summary>
     internal IMenuOverlay? Overlay { get; set; }
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         server.Register("surface.menu.state", _ => Task.FromResult<object?>(State()));
         server.Register("surface.menu.activate", Activate);

@@ -13,9 +13,9 @@ namespace WhaleGenie.Bridge;
 /// </summary>
 public sealed class ThemeBridge(IThemeCommands theme) : IBridgeHandler
 {
-    private BridgeServer? _server;
+    private IBridgeDispatcher? _server;
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         _server = server;
         server.Register("theme.get", _ =>

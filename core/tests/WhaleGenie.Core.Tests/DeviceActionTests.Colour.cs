@@ -98,7 +98,7 @@ public partial class DeviceActionTests
 
         var (hit, _, _) = await RunAsync(
         [
-            Step("vision.clickColor", Param("color", "#00FF00"), Param("tolerance", "5"),
+            Step("vision.findColor", Param("followUp", "click"), Param("color", "#00FF00"), Param("tolerance", "5"),
                 Param("offsetX", "3"), Param("offsetY", "4"), Region((0, 0, 2, 2))),
         ], devices);
 
@@ -111,7 +111,7 @@ public partial class DeviceActionTests
 
         var (missed, _, _) = await RunAsync(
         [
-            Within(40, Step("vision.clickColor", Param("color", "#FF0000"), Param("tolerance", "1"),
+            Within(40, Step("vision.findColor", Param("followUp", "click"), Param("color", "#FF0000"), Param("tolerance", "1"),
                 Region((0, 0, 2, 2)))),
         ], empty);
 

@@ -1,5 +1,5 @@
 import type { IconName } from '../../shared/icons.js';
-import type { MacroEntry, RunLine, RunState, RunStep } from '../../shared/bridge/protocol.js';
+import type { MacroEntry, RunLine, RunState, RunNode } from '../../shared/bridge/protocol.js';
 
 /** The five states the run model reports, as the classes the page paints them with. */
 export function statusClass(kind: string): string {
@@ -92,7 +92,7 @@ export function macroMatches(macro: MacroEntry, query: string): boolean {
     .some((text) => text.toLowerCase().includes(wanted));
 }
 
-export function stepMatches(step: RunStep, query: string): boolean {
+export function stepMatches(step: RunNode, query: string): boolean {
   const wanted = query.trim().toLowerCase();
   if (wanted.length === 0) {
     return true;
@@ -103,7 +103,7 @@ export function stepMatches(step: RunStep, query: string): boolean {
 }
 
 /** A stable class for a step's ending; the text remains the accessible answer. */
-export function stepStateClass(step: RunStep): string {
+export function stepStateClass(step: RunNode): string {
   if (step.current) {
     return 'is-current';
   }

@@ -279,7 +279,7 @@ public partial class DeviceActionTests
 
         var (result, _, store) = await RunAsync(
         [
-            Step("ocr.clickText", Param("queryText", "Save"), Param("matchMode", "contains"),
+            Step("ocr.findText", Param("followUp", "click"), Param("queryText", "Save"), Param("matchMode", "contains"),
                 Returns("match=spot")),
         ], devices);
 
@@ -548,7 +548,7 @@ public partial class DeviceActionTests
 
         var (result, _, _) = await RunAsync(
         [
-            Step("ocr.clickText", Param("queryText", "OK"), Param("matchMode", "contains"),
+            Step("ocr.findText", Param("followUp", "click"), Param("queryText", "OK"), Param("matchMode", "contains"),
                 Param("offsetX", "1"), Param("offsetY", "2"), Param("button", "left")),
         ], devices);
 
@@ -568,7 +568,7 @@ public partial class DeviceActionTests
 
         var (result, _, _) = await RunAsync(
         [
-            Within(20, Step("ocr.clickText", Param("queryText", "OK"))),
+            Within(20, Step("ocr.findText", Param("followUp", "click"), Param("queryText", "OK"))),
         ], devices);
 
         Assert.False(result.Succeeded);

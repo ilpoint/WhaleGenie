@@ -87,7 +87,9 @@ public sealed partial class MacroTriggerService
                     Looks = capture,
                     StartSignature = macro.Signature,
                 });
-                var result = await runner.RunAsync(steps, token);
+                var result = macro.Graph is { } graph
+                    ? (await _graphRuns.RunAsync(graph, runner, token)).Run
+                    : await runner.RunAsync(steps, token);
                 last = result;
                 if (result.Status != RunStatus.Completed || !repeating
                     || _hub.Stopping(macro.Name))

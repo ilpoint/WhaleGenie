@@ -24,7 +24,7 @@ public partial class RunLookTests
         // The clock has to outlast more than one look: a wait looks, pauses for the run's own beat,
         // and looks again. What this checks is that it looked more than once, not where the
         // scheduler landed inside two beats — a budget of one beat made the answer the machine's.
-        var step = Within(300, Step("vision.waitImage", Pictures(@"C:\images\ok.png"),
+        var step = Within(300, Step("vision.findImage", Param("recognitionMode", "wait"), Pictures(@"C:\images\ok.png"),
             Param("confidence", "90"), Hit("match", "match")));
 
         var result = await Run(step, devices, looks);
@@ -82,7 +82,7 @@ public partial class RunLookTests
     {
         var devices = Screen(match: new ImageMatch(0.9, new ScreenPoint(30, 40), new ScreenSize(2, 2)));
         var looks = new Watched();
-        var step = Step("vision.clickImage", Pictures(@"C:\images\ok.png"),
+        var step = Step("vision.findImage", Param("followUp", "click"), Pictures(@"C:\images\ok.png"),
             Param("confidence", "90"), Param("offsetX", "3"), Param("offsetY", "-2"),
             Param("button", "left"));
 

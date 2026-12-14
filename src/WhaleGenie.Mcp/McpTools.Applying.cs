@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading;
 using System.Threading.Tasks;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -86,7 +87,38 @@ public sealed partial class McpTools
                     details: new { problems = validation.Blocking.Take(5), total = validation.Blocking.Count });
             }
 
+            // A draft the graph page stands in the way of is not worth a question: the person is
+            // asked only about a change that can be made.
             var macros = draft.MacroSnapshot();
+            await project.GuardAsync(macros);
+
+            // The client asked to apply; the person decides. The question carries what the preview
+            // says, so the answer is given with the change in front of them.
+            var preview = await Ui(() => McpPreview.Of(draft));
+            var request = new McpApplyRequest(Guid.NewGuid().ToString("N"), draft.Id, preview,
+                validation.Blocking.Count, force);
+            bool confirmed;
+            using (var wait = new CancellationTokenSource(ApplyWait))
+            {
+                try
+                {
+                    confirmed = await confirm.AskAsync(request, wait.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    confirmed = false;
+                }
+            }
+
+            if (!confirmed)
+            {
+                return McpErrors.Fail(McpErrors.ApplyNotConfirmed,
+                    "Nobody confirmed the change in WhaleGenie, so the draft was not written.",
+                    "The person answers in the MCP panel. Tell them what whalegenie_preview_apply says, "
+                    + "then call apply again once they have.",
+                    retryable: true);
+            }
+
             var triggers = draft.Triggers.Copy();
             var globals = await Ui(() => draft.Globals.ToList());
             var revision = await project.ApplyAsync(draft.Basis, macros, triggers, globals);
@@ -100,33 +132,4 @@ public sealed partial class McpTools
             });
         });
 
-    [McpAudited(Handled = true)]
-    [McpServerTool(Name = "whalegenie_save_project", Destructive = true,
-            Title = "Save the package"),
-     Description("Saves the open project to its current .wgmacro package, after keeping a .bak copy.")]
-    public Task<CallToolResult> SaveProject()
-        => McpErrors.RunAsync(async () =>
-        {
-            if (RefuseWrite() is { } refused)
-            {
-                return refused;
-            }
-
-            var path = await project.SaveAsync();
-            var status = await project.StatusAsync();
-
-            // Saving writes the project, not a draft: a draft that was never applied is not in the
-            // file, and a client that saved instead of applying would otherwise believe it is.
-            var open = drafts.Open;
-            return open == 0
-                ? McpErrors.Ok(new { path, status.Revision, status.Dirty })
-                : McpErrors.Ok(new
-                {
-                    path,
-                    status.Revision,
-                    status.Dirty,
-                    openDrafts = open,
-                    hint = "This saved the project, not a draft. Call whalegenie_apply first for draft changes to reach the file.",
-                });
-        });
 }

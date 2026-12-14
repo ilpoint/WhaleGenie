@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using WhaleGenie.ContractsGen;
@@ -20,6 +21,13 @@ File.WriteAllText(Path.Combine(directory, "methods.ts"), ContractGenerator.Gener
 // bundle does not carry the whole table.
 var webSrc = Path.Combine(directory, "..", "..", "..");
 var used = UsedKeys(Path.GetFullPath(webSrc));
+// The problem panel builds its key from the validator's code, so these names are not written as
+// literals in the page; without them the mock would answer with the bare key.
+foreach (var key in Strings.English.Keys.Where(key => key.StartsWith("Graph.Problem.", StringComparison.Ordinal)))
+{
+    used.Add(key);
+}
+
 var languages = new
 {
     en = Filtered(Strings.English, used),
@@ -48,7 +56,8 @@ static SortedDictionary<string, string> Filtered(Dictionary<string, string> tabl
 }
 
 // Every dotted name the page mentions, however it is quoted. The mock only has to answer the
-// words the page asks for; the real host still sends the whole table.
+// words the page asks for; the real host still sends the whole table. The canvas is drawn in
+// .tsx files, so those are read as well.
 static HashSet<string> UsedKeys(string sourceFolder)
 {
     var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -57,21 +66,22 @@ static HashSet<string> UsedKeys(string sourceFolder)
         return keys;
     }
 
-    foreach (var file in Directory.EnumerateFiles(sourceFolder, "*.ts", SearchOption.AllDirectories))
-    {
-        if (file.Contains(Path.Combine("bridge", "generated"), StringComparison.Ordinal))
+    foreach (var pattern in new[] { "*.ts", "*.tsx" })
+        foreach (var file in Directory.EnumerateFiles(sourceFolder, pattern, SearchOption.AllDirectories))
         {
-            continue;
-        }
+            if (file.Contains(Path.Combine("bridge", "generated"), StringComparison.Ordinal))
+            {
+                continue;
+            }
 
-        var text = File.ReadAllText(file);
-        foreach (System.Text.RegularExpressions.Match match in
-                 System.Text.RegularExpressions.Regex.Matches(text,
-                     @"[""']([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)[""']"))
-        {
-            keys.Add(match.Groups[1].Value);
+            var text = File.ReadAllText(file);
+            foreach (System.Text.RegularExpressions.Match match in
+                     System.Text.RegularExpressions.Regex.Matches(text,
+                         @"[""']([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)[""']"))
+            {
+                keys.Add(match.Groups[1].Value);
+            }
         }
-    }
 
     return keys;
 }

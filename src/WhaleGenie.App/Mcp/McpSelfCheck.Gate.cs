@@ -38,11 +38,17 @@ internal sealed partial class McpSelfCheck
         var wrong = new JsonObject
         {
             ["name"] = "Gate probe",
-            ["steps"] = new JsonArray(new JsonObject
+            ["graph"] = new JsonObject
             {
-                ["type"] = "control.delai",
-                ["params"] = new JsonObject { ["ms"] = "1" },
-            }),
+                ["entry"] = "g1",
+                ["nodes"] = new JsonArray(new JsonObject
+                {
+                    ["id"] = "g1",
+                    ["type"] = "control.delai",
+                    ["params"] = new JsonObject { ["ms"] = "1" },
+                }),
+                ["edges"] = new JsonArray(),
+            },
         };
         await InvokeAsync("whalegenie_put_macro", MacroArguments(draft!, wrong), token).ConfigureAwait(false);
 
@@ -93,7 +99,7 @@ internal sealed partial class McpSelfCheck
         _report.Metrics["scenario.responseBytes"] = window.Sum(call => call.ResponseBytes);
         _report.Metrics["scenario.longestCall"] = window.Count == 0 ? 0 : window.Max(call => call.ResponseBytes);
         _report.Facts["scenario.policy"] = _tools.Contains("whalegenie_get_actions")
-            ? "status, open, one batch describe, template, put, validate, apply, save"
-            : "status, open, a search and a describe per key, template, put, validate, apply, save";
+            ? "status, open, one batch describe, template, put, validate, apply"
+            : "status, open, a search and a describe per key, template, put, validate, apply";
     }
 }

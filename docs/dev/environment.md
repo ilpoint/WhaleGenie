@@ -90,12 +90,12 @@ GitHub Copilot 的 Agent 工具列表里应出现它。`.vscode/` 按 `.gitignor
 
 ### MCP 自检口径
 
-`--mcp-doctor` 用固定场景覆盖状态读取、草稿、动作查询、写宏、校验、应用、保存、局部补丁、资源、
+`--mcp-doctor` 用固定场景覆盖状态读取、草稿、动作查询、写工作流、校验、应用、保存、局部补丁、资源、
 权限拒绝和清理。比较修改前后的报告时必须使用同一场景与命令；动作数、工具数、字节数等随实现变化的
 数字只留在本机报告中，不另维护一份长期基线。带权限与无窗口路径都要覆盖，跳过项须能由权限状态解释。
 
 `McpSelfCheck` 负责采集并尽量继续执行，不用自检代替行为断言；正确性由 MCP 测试、引擎测试和真实桌面
-验收负责。若失败来自自检脚本或样本宏，先修测量，不能为得到好看的数字改变判定标准。退出码为
+验收负责。若失败来自自检脚本或样本工作流，先修测量，不能为得到好看的数字改变判定标准。退出码为
 0（全部通过）、1（有失败）、2（参数错误）、3（无法通信）、4（子进程无法启动）。
 
 ## 工程结构
@@ -116,13 +116,12 @@ GitHub Copilot 的 Agent 工具列表里应出现它。`.vscode/` 按 `.gitignor
 | `WhaleGenie.Platform.Windows` | SharpHook、FlaUI、OpenCV、PaddleOCR、Playwright、Roslyn/NuGet、VIIPER 等 Windows 适配器与脚本宿主 |
 | `WhaleGenie.App` | 触发器、运行编排、录制翻译、项目服务、MCP 宿主与工具、应用层组合根；不引用 Avalonia |
 | `WhaleGenie.Localization` | 界面字、动作名、表达式与日志措辞的文案表；Avalonia 刷新仍在界面工程 |
-| `WhaleGenie.Domain` | 宏文件模型、工程文档、设计期检查、包读写与图片文件；不引用 Avalonia |
+| `WhaleGenie.Domain` | 工作流文件模型、工程文档、设计期检查、包读写与图片文件；不引用 Avalonia |
 | `WhaleGenie.Mcp` | 协议宿主、草稿、补丁、资源与项目编辑工具；不引用 Avalonia、Views 或 Runtime |
 | `WhaleGenie.GraphicsCapture` | 四种画面获取方式、选路、会话缓存、矩形落位和 BGRA 输出；引用 Core，实现它的画面契约 |
-| `WhaleGenie.Editor.Tests` | 宏编辑窗、步骤树、变量墙、窗口规则与菜单的无头测试 |
 | `WhaleGenie.Actions.Tests` | 动作对话框、页面归属、返回值与拾取器的无头测试 |
 | `WhaleGenie.Tests` | 运行与调试、MCP、设置、界面文案与文档对账，运行于 Avalonia 无头平台 |
-| `WhaleGenie.Domain.Tests` | 宏文档、包格式、设计期检查、变量、触发器与运行期服务；不引用界面工程 |
+| `WhaleGenie.Domain.Tests` | 工作流文档、包格式、设计期检查、变量、触发器与运行期服务；不引用界面工程 |
 | `WhaleGenie.Mcp.Tests` | 协议、工具、拒绝码与容器；不引用界面工程 |
 | `WhaleGenie.App.TestSupport` | 应用侧套件共用的步骤构造与假桌面；自身没有测试 |
 | `WhaleGenie.Core.Tests` | 引擎与动作语义测试，只依赖替身设备层；不引用任何 Windows 适配器 |
@@ -190,4 +189,5 @@ act 的宿主工作区里运行，因此 `%TEMP%` 与进程创建不受本机命
 | `ModelContextProtocol`、`Microsoft.Extensions.Hosting` | Mcp：stdio 协议服务、草稿与工具；界面：MCP 宿主与工具发现 |
 | `AvaloniaUI.DiagnosticsSupport` | 仅 Debug：界面诊断支持 |
 | `lit`、`@fluentui/web-components`、`@fluentui/tokens`（npm） | webui：网页壳的组件与设计令牌；以脚本形式内嵌进 `index.html` 随包分发 |
+| `react`、`react-dom`、`@xyflow/react`（npm） | webui：图页画布（React Flow）与节点组件；由 `graph-flow-canvas.tsx` 隔离第三方细节 |
 | `vite`、`typescript`、`eslint`、`vitest`、`jsdom`、`@playwright/test`（npm，dev） | webui：构建、类型检查、静态检查、单测与端到端冒烟；只在开发与 CI 使用，不随包分发 |

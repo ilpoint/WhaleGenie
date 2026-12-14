@@ -33,7 +33,7 @@ internal sealed partial class SettingsBridge : IBridgeHandler
         _changed = changed ?? (() => { });
     }
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         server.Register("settings.state", _ => Task.FromResult<object?>(State()));
         server.Register("settings.update", Update);

@@ -9,8 +9,7 @@ import { WindowEventController } from '../shared/lit/window-event-controller.js'
 import { windowCommand } from '../shared/window/window-kind.js';
 import { windowMirror } from '../shared/window/window.js';
 import '../shared/window/window-grips.js';
-import '../features/editor/editor-page.js';
-import '../features/editor/editor-unsaved.js';
+import '../features/graph/graph-page.js';
 import '../features/dialogs/confirm.js';
 import '../features/run/run-page.js';
 import whale from '../assets/whale.png';
@@ -184,12 +183,11 @@ export class WgWorkbench extends LitElement {
           @click=${() => void go('run')}>${icon('run')}${t('Shell.Run')}</button>
       </nav>
       <main>
-        <section class="pane" ?hidden=${route !== 'editor'}><wg-editor></wg-editor></section>
+        <section class="pane" ?hidden=${route !== 'editor'}><wg-graph-page></wg-graph-page></section>
         <section class="pane" ?hidden=${route !== 'run'}><wg-run></wg-run></section>
       </main>
       <wg-window-grips></wg-window-grips>
       <wg-confirm></wg-confirm>
-      <wg-editor-unsaved></wg-editor-unsaved>
     `;
   }
 

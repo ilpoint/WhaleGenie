@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://whalegenie.dev/schema/action-semantics.json",
+  "title": "WhaleGenie ActionSemantics",
+  "description": "The engine catalogue: one entry for every action, with its parameters, result values and runtime facts.",
+  "type": "array",
+  "items": {
+    "$ref": "#/$defs/action"
+  },
+  "$defs": {
+    "action": {
+      "type": "object",
+      "required": [
+        "Key",
+        "Category",
+        "Parameters",
+        "Returns"
+      ],
+      "properties": {
+        "Key": {
+          "type": "string",
+          "pattern": "^[a-z][a-zA-Z0-9.]*$"
+        },
+        "Category": {
+          "type": "string"
+        },
+        "Hidden": {
+          "type": "boolean"
+        },
+        "SendsInput": {
+          "type": "boolean"
+        },
+        "LooksAtScreen": {
+          "type": "boolean"
+        },
+        "Waits": {
+          "type": "boolean"
+        },
+        "TimeoutSource": {
+          "type": "string"
+        },
+        "TimeoutField": {
+          "type": "string"
+        },
+        "StepTimeoutMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "SignatureSource": {
+          "type": "string"
+        },
+        "Parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/parameter"
+          }
+        },
+        "Returns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/return"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "parameter": {
+      "type": "object",
+      "required": [
+        "Name",
+        "Shape"
+      ],
+      "properties": {
+        "Name": {
+          "type": "string"
+        },
+        "Shape": {
+          "type": "string"
+        },
+        "ValueForm": {
+          "type": "string"
+        },
+        "Picker": {
+          "type": "string"
+        },
+        "Required": {
+          "type": "boolean"
+        },
+        "DefaultValue": {},
+        "Options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ChildKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "return": {
+      "type": "object",
+      "required": [
+        "Key",
+        "Type"
+      ],
+      "properties": {
+        "Key": {
+          "type": "string"
+        },
+        "Type": {
+          "type": "string"
+        },
+        "Primary": {
+          "type": "boolean"
+        },
+        "Hidden": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

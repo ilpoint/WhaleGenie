@@ -36,17 +36,10 @@ internal static class ColourActions
                 return Signal.Normal;
             },
 
-            ["vision.waitColor"] = async (run, step, depth, token) =>
-            {
-                await run.Reads.WaitForScreen(token);
-                await run.Reads.Showing(() => WaitColor(run, step, depth, token));
-                return Signal.Normal;
-            },
-
             ["vision.findColor"] = async (run, step, depth, token) =>
             {
                 await run.Reads.WaitForScreen(token);
-                run.Reads.Showing(() => FindColor(run, step, depth));
+                await run.Reads.Showing(() => FindColorOrFollow(run, step, depth, token));
                 return Signal.Normal;
             },
 
@@ -57,12 +50,6 @@ internal static class ColourActions
                 return Signal.Normal;
             },
 
-            ["vision.clickColor"] = async (run, step, depth, token) =>
-            {
-                await run.Reads.WaitForScreen(token);
-                await run.Reads.Showing(() => ClickColor(run, step, depth, token));
-                return Signal.Normal;
-            },
         };
 
     /// <summary>
@@ -164,6 +151,111 @@ internal static class ColourActions
         run.Shots.SawPixel(step, point, colour.ToHex(), window);
         run.Log(LogLevel.Info, depth, step.Type,
             matched ? LogKeys.SawColor : LogKeys.ImageMissing, colour.ToHex());
+    }
+
+    /// <summary>The merged colour action: wait or look once, then run the chosen follow-up.</summary>
+    private static async Task FindColorOrFollow(IRunContext run, ExecutableStep step, int depth,
+        CancellationToken token)
+    {
+        var args = run.Args(step);
+        var target = PixelColor.Parse(args.ValueOf("color").AsText());
+        var tolerance = args.ValueOf("tolerance").AsNumber();
+        var least = args.ValueOf("minCoverage").AsNumber() / 100;
+        var mode = args.Text("recognitionMode").Trim();
+        var follow = args.Text("followUp").Trim();
+        var pointWait = step.Parameters.Any(parameter => parameter.Name is "x" or "y");
+
+        // The old pixel wait named a point rather than a region: keep reading that point on each
+        // frame instead of turning it into a full-colour scan.
+        if (mode == "wait" && pointWait)
+        {
+            var deadline = Environment.TickCount64 + FollowUpActions.WaitTimeout(run, step);
+            while (!Reading(run, step).Matches(target, tolerance))
+            {
+                if (Environment.TickCount64 >= deadline)
+                {
+                    throw new StepFailure(RunKeys.WaitColorTimeout, target.ToHex());
+                }
+
+                await run.Reads.WaitForScreen(token);
+            }
+
+            var (point, window) = run.Shots.Spot(step);
+            run.Points.GivePointAt(step, point, window);
+            run.Shots.SawPixel(step, point, target.ToHex(), window);
+            run.Log(LogLevel.Info, depth, step.Type, LogKeys.SawColor, target.ToHex());
+            return;
+        }
+
+        ColourPass? last = null;
+        ColourPass? Present()
+        {
+            last = Scan(run, step, target, tolerance, least > 0 || step.Return("coverage").Length > 0);
+            return last.Enough(least) && SearchHits.Choose(run, last.Hits, step) is not null ? last : null;
+        }
+
+        ColourPass? found;
+        if (mode == "wait")
+        {
+            var timeout = FollowUpActions.WaitTimeout(run, step);
+            var deadline = Environment.TickCount64 + Math.Max(1, timeout);
+            while ((found = Present()) is null)
+            {
+                if (Environment.TickCount64 >= deadline)
+                {
+                    throw new StepFailure(RunKeys.WaitColorTimeout, target.ToHex());
+                }
+
+                await run.Reads.WaitForScreen(token);
+            }
+        }
+        else
+        {
+            found = Present();
+        }
+
+        if (found is null)
+        {
+            if (follow.Length == 0 || follow == "none")
+            {
+                MightHaveMissed(run, step, target.ToHex());
+                if (last?.Coverage is { } share)
+                {
+                    run.Give(step, "coverage", Value.FromNumber(Math.Round(share * 100, 1)));
+                }
+
+                run.Give(step, "found", Value.FromBool(false));
+                run.GiveNothing(step);
+                run.GiveEvery(step, HitRecord.Each(last?.Hits ?? []));
+                run.Log(LogLevel.Info, depth, step.Type, LogKeys.ImageMissing, target.ToHex());
+                return;
+            }
+
+            throw new StepFailure(RunKeys.ColourNotFound, target.ToHex());
+        }
+
+        var match = SearchHits.Choose(run, found.Hits, step)!;
+        GiveColour(run, step, found, match, target, depth);
+        if (follow.Length > 0 && follow != "none")
+        {
+            FollowUpActions.Apply(run, step, depth, match.Center, match.Size,
+                LogKeys.ClickedColour, token);
+        }
+    }
+
+    private static void GiveColour(IRunContext run, ExecutableStep step, ColourPass pass,
+        ImageMatch match, PixelColor target, int depth)
+    {
+        if (pass.Coverage is { } share)
+        {
+            run.Give(step, "coverage", Value.FromNumber(Math.Round(share * 100, 1)));
+        }
+
+        run.Give(step, "found", Value.FromBool(true));
+        run.GiveMatch(step, match.Location, match.Size, match.Score);
+        run.GiveEvery(step, HitRecord.Each(pass.Hits));
+        run.Log(LogLevel.Info, depth, step.Type, LogKeys.ImageFound,
+            $"{match.Center.X},{match.Center.Y}");
     }
 
     /// <summary>

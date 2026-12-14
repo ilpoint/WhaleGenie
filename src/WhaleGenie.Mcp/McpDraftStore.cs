@@ -9,13 +9,13 @@ using WhaleGenie.Models;
 namespace WhaleGenie.Mcp;
 
 /// <summary>One thing validation says about a draft. It names the macro and, where the problem is
-/// about one step, the step id, so a client can point at the row instead of re-reading the macro.</summary>
+/// about one node, the node id, so a client can point at the row instead of re-reading the macro.</summary>
 /// <summary>
 /// One thing validation found. <paramref name="Code"/> is what a client branches on: the sentence in
 /// <paramref name="Message"/> is in whatever language the interface is set to, so comparing it is
 /// not a way to recognise a problem.
 /// </summary>
-public sealed record McpProblem(string Macro, string? StepId, string Code, string Message);
+public sealed record McpProblem(string Macro, string? NodeId, string Code, string Message);
 
 /// <summary>
 /// What validation says about one draft. Blocking problems make a macro that cannot run and stop
@@ -24,12 +24,8 @@ public sealed record McpProblem(string Macro, string? StepId, string Code, strin
 public sealed record McpDraftValidation(
     bool Ok, IReadOnlyList<McpProblem> Blocking, IReadOnlyList<McpProblem> Hints);
 
-/// <summary>
-/// What one write put in the draft: the macro as it now stands, and the ids the repair had to move
-/// because the macro arrived with two steps sharing one. The client is told so it can see that the
-/// names it wrote are not the names that were kept.
-/// </summary>
-public sealed record McpPut(MacroItem Macro, IReadOnlyList<StepIds.Rename> Renamed);
+/// <summary>What one write put in the draft: the macro as it now stands.</summary>
+public sealed record McpPut(MacroItem Macro);
 
 /// <summary>
 /// A copy of the project that an MCP client is editing. It is not the project the window shows:
@@ -85,9 +81,8 @@ public sealed class McpDraft
         var input = McpDraftInput.ReadPut(json);
         var macro = input.Macro;
 
-        // Ids are issued by the host, not by the parser: a pure reader can be given a document
-        // without a session, while a step or trigger that arrived without an id gets one here.
-        var renamed = McpPatches.Settle(macro);
+        // A trigger that arrived without an id gets one here: ids are issued by the host, not by
+        // the parser, which can be given a document without a session.
         var sent = input.Triggers is null ? null : input.Triggers.Select(node =>
         {
             if (node["id"] is null)
@@ -118,8 +113,8 @@ public sealed class McpDraft
             }
         }
 
-        McpAudit.Note("draft.put", $"{macro.Name} ({macro.Steps.Count} steps)");
-        return new McpPut(macro, renamed);
+        McpAudit.Note("draft.put", $"{macro.Name} ({macro.Graph.Nodes.Count} nodes)");
+        return new McpPut(macro);
     }
 
     /// <summary>One macro as a client reads it: the body plus the triggers that point at it.</summary>

@@ -30,7 +30,7 @@ public sealed record RunState(
     RunLook? Look,
     IReadOnlyList<RunGlobal> Globals,
     IReadOnlyList<RunLocal> Locals,
-    IReadOnlyList<RunStep>? Steps,
+    IReadOnlyList<RunNode>? Steps,
     IReadOnlyList<RunLine> Log,
     int LogFrom = 0,
     int InputRate = 0,
@@ -87,13 +87,14 @@ public sealed record RunLocal(string Name, string Macro, string Type);
 [BridgeContract]
 public sealed record RunLogBatch(int LogFrom, IReadOnlyList<RunLine> Lines);
 
-/// <summary>One step row: where it is, what it is doing and what it came to.</summary>
+/// <summary>One run node row: where it is, what it is doing and what it came to.</summary>
 /// <remarks>
-/// The ending and what the step worked out come last: a step that has not run yet has neither, and
-/// an empty field says that rather than a word the panel would have to guess at.
+/// The ending and what the node worked out come last: a node that has not run yet has neither, and
+/// an empty field says that rather than a word the panel would have to guess at. The node id is the
+/// run's own name for the row, kept beside the row's step id so the graph can address it.
 /// </remarks>
 [BridgeContract]
-public sealed record RunStep(
+public sealed record RunNode(
     string Id,
     string Label,
     string Detail,
@@ -111,7 +112,10 @@ public sealed record RunStep(
     string Outcome = "",
     string Result = "",
     bool HasLook = false,
-    string OutcomeKind = "");
+    string OutcomeKind = "")
+{
+    public string NodeId => Id;
+}
 
 /// <summary>One line of the run log.</summary>
 [BridgeContract]

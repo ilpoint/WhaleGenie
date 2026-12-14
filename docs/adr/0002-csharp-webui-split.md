@@ -1,6 +1,6 @@
 # ADR 0002：C# 应用层与 Lit 视图的分工
 
-- 状态：已完成（C#/页面职责分界已落地；P3/P4 的 IO/busy、P5、P8、P9 归入后续技术债）
+- 状态：已完成（C#/页面职责分界已落地；编辑权威部分由 [ADR 0004](0004-frontend-graph-editor.md) 取代；P3/P4 的 IO/busy、P5、P8、P9 归入后续技术债）
 - 日期：2026-11-22
 - 相关：[架构](../architecture.md)、[网页壳结构](../dev/webui.md)、[界面与桥接](../architecture/interface.md)
 

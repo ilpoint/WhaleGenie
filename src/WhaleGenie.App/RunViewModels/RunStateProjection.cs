@@ -22,7 +22,7 @@ internal static class RunStateProjection
     public static RunState Project(RunViewModel? run, RunLook? look,
         IReadOnlyList<RunLook>? looks = null, bool lookPinned = false)
     {
-        RunStep[] steps = [];
+        RunNode[] steps = [];
         RunTrigger[] triggers = [];
         RunWatch[] watches = [];
         string[] choices = [];
@@ -32,7 +32,7 @@ internal static class RunStateProjection
             steps = [.. model.Steps.Select(step =>
             {
                 var rule = model.BreakpointRuleOf(step);
-                return new RunStep(
+                return new RunNode(
                     step.Id,
                     step.Label,
                     step.Detail,
@@ -115,7 +115,7 @@ internal static class RunStateProjection
     /// changes nothing else on its row, and a push that left them out would draw the row as it was
     /// before the step began.
     /// </remarks>
-    public static string StepsSignature(IReadOnlyList<RunStep> steps)
+    public static string StepsSignature(IReadOnlyList<RunNode> steps)
     {
         var text = new StringBuilder();
         foreach (var step in steps)

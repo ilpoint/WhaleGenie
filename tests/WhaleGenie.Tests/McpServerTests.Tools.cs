@@ -36,20 +36,25 @@ public partial class McpServerTests
 
             Assert.Contains(tools, tool => tool.Name == "whalegenie_open_project");
             Assert.Contains(tools, tool => tool.Name == "whalegenie_get_run_log");
-            Assert.Contains(tools, tool => tool.Name == "whalegenie_save_project");
+            Assert.Contains(tools, tool => tool.Name == "whalegenie_put_macro");
+            Assert.Contains(tools, tool => tool.Name == "whalegenie_apply");
 
-            // The looking tools answer whenever the server is on; the driving ones only while the
-            // flyout's own switch is on.
+            // The client reads the project and edits a draft. There is no tool that drives the
+            // machine, runs a macro, or saves the project.
             foreach (var name in new[]
                      {
-                         "whalegenie_capture_screen", "whalegenie_pixel_at", "whalegenie_cursor",
-                         "whalegenie_list_windows", "whalegenie_element_at",
-                         "whalegenie_mouse_move", "whalegenie_mouse_click", "whalegenie_mouse_scroll",
-                         "whalegenie_mouse_drag", "whalegenie_key", "whalegenie_type_text",
-                         "whalegenie_window_activate", "whalegenie_window_move", "whalegenie_window_close",
+                         "whalegenie_save_project", "whalegenie_capture_screen", "whalegenie_pixel_at",
+                         "whalegenie_cursor", "whalegenie_list_windows", "whalegenie_element_at",
+                         "whalegenie_find_elements", "whalegenie_window_info", "whalegenie_mouse_move",
+                         "whalegenie_mouse_click", "whalegenie_mouse_scroll", "whalegenie_mouse_drag",
+                         "whalegenie_key", "whalegenie_type_text", "whalegenie_window_activate",
+                         "whalegenie_window_move", "whalegenie_window_close",
+                         "whalegenie_clipboard_read", "whalegenie_clipboard_write",
+                         "whalegenie_process_list", "whalegenie_run_macro", "whalegenie_stop_macro",
+                         "whalegenie_run_status",
                      })
             {
-                Assert.Contains(tools, tool => tool.Name == name);
+                Assert.DoesNotContain(tools, tool => tool.Name == name);
             }
 
             var prompts = await client.ListPromptsAsync();
@@ -78,10 +83,10 @@ public partial class McpServerTests
             Assert.DoesNotContain("arg.", debugInstructions, StringComparison.Ordinal);
             Assert.Contains("params.arguments", instructions, StringComparison.Ordinal);
 
-            // The debug loop now closes on the machine itself: look at the screen, and drive it
-            // only while the person's own switch is on.
-            Assert.Contains("whalegenie_capture_screen", debugInstructions, StringComparison.Ordinal);
-            Assert.Contains("Allow direct control", debugInstructions, StringComparison.Ordinal);
+            // The debug loop reads the log and edits a draft; the machine and a run are the person's.
+            Assert.DoesNotContain("whalegenie_capture_screen", debugInstructions, StringComparison.Ordinal);
+            Assert.DoesNotContain("whalegenie_run_macro", debugInstructions, StringComparison.Ordinal);
+            Assert.DoesNotContain("Allow direct control", debugInstructions, StringComparison.Ordinal);
 
             var status = await client.CallToolAsync("whalegenie_project_status",
                 new Dictionary<string, object?>());
@@ -181,9 +186,9 @@ public partial class McpServerTests
     }
 
     /// <summary>
-    /// Writing the project is the same favour as driving the machine: a client that may not press a
-    /// key may not rewrite the file either. Reading and editing a draft stays free, which is what
-    /// lets a client prepare a change it cannot put anywhere.
+    /// Writing the project needs the person's switch: a client that may not change the machine may
+    /// not rewrite the file either. Reading and editing a draft stays free, which is what lets a
+    /// client prepare a change it cannot put anywhere.
     /// </summary>
     [Fact]
     public void Writing_the_project_needs_the_control_switch()
@@ -198,7 +203,7 @@ public partial class McpServerTests
             await Wrote(client, "whalegenie_put_macro", new Dictionary<string, object?>
             {
                 ["draftId"] = draft,
-                ["macro"] = JsonNode.Parse("""{"name":"写不进去","steps":[]}"""),
+                ["macro"] = JsonNode.Parse("""{"name":"写不进去","graph":""" + OneNode + "}"),
             });
 
             // The draft was writable; the project is not.
@@ -206,11 +211,6 @@ public partial class McpServerTests
                 new Dictionary<string, object?> { ["draftId"] = draft });
             Assert.True(applied.IsError == true);
             Assert.Equal(McpErrors.ProjectWriteOff, Code(applied));
-
-            var saved = await client.CallToolAsync("whalegenie_save_project",
-                new Dictionary<string, object?>());
-            Assert.True(saved.IsError == true);
-            Assert.Equal(McpErrors.ProjectWriteOff, Code(saved));
 
             // Opening the switch is all it takes, and nothing has to be restarted.
             _gate.Control = true;

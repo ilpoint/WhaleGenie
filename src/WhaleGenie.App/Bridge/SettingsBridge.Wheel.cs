@@ -19,7 +19,7 @@ internal sealed partial class SettingsBridge
 {
     private const double WheelEditorDiameter = 340;
 
-    private void RegisterWheel(BridgeServer server)
+    private void RegisterWheel(IBridgeDispatcher server)
     {
         server.Register("settings.wheel.update", UpdateWheel);
         server.Register("settings.wheel.launcher", SetWheelLauncher);

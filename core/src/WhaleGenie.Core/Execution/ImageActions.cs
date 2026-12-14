@@ -26,23 +26,10 @@ internal static class ImageActions
             ["vision.findImage"] = async (run, step, depth, token) =>
             {
                 await run.Reads.WaitForScreen(token);
-                run.Reads.Showing(() => LookFor(run, step, depth, token));
+                await run.Reads.Showing(() => FindOrFollow(run, step, depth, token));
                 return Signal.Normal;
             },
 
-            ["vision.waitImage"] = async (run, step, depth, token) =>
-            {
-                await run.Reads.WaitForScreen(token);
-                await run.Reads.Showing(() => WaitForImage(run, step, depth, token));
-                return Signal.Normal;
-            },
-
-            ["vision.clickImage"] = async (run, step, depth, token) =>
-            {
-                await run.Reads.WaitForScreen(token);
-                await run.Reads.Showing(() => ClickImage(run, step, depth, token));
-                return Signal.Normal;
-            },
         };
 
     /// <summary>
@@ -51,6 +38,87 @@ internal static class ImageActions
     /// </summary>
     internal static void Preview(IRunContext run, ExecutableStep step)
         => run.Reads.Showing(() => Hits(run, step, CancellationToken.None));
+
+    /// <summary>
+    /// The merged recognition action: wait or look once, then perform the follow-up the step chose.
+    /// The separate wait and click actions remain for the migration round, but new files use this
+    /// action and its fields.
+    /// </summary>
+    private static async Task FindOrFollow(IRunContext run, ExecutableStep step, int depth,
+        CancellationToken token)
+    {
+        var mode = run.Args(step).Text("recognitionMode").Trim();
+        var follow = run.Args(step).Text("followUp").Trim();
+
+        if (follow.Length == 0 || follow == "none")
+        {
+            if (mode == "wait")
+            {
+                var waited = await WaitForMatch(run, step, token);
+                run.Give(step, "found", Value.FromBool(true));
+                run.GiveMatch(step, waited.Match.Location, waited.Match.Size, waited.Match.Score);
+                run.GiveEvery(step, HitRecord.Each(waited.Hits));
+                run.Log(LogLevel.Info, depth, step.Type, LogKeys.ImageFound,
+                    $"{waited.Match.Center.X},{waited.Match.Center.Y}");
+            }
+            else
+            {
+                LookFor(run, step, depth, token);
+            }
+
+            return;
+        }
+
+        var found = mode == "wait"
+            ? await WaitForMatch(run, step, token)
+            : ChooseOne(run, step, token);
+
+        // A click that asks for a confirmation waits, looks once more, and only then acts. A
+        // picture that moved away in the meantime is not clicked at a stale point.
+        var confirm = run.Pace(run.Args(step).Number("confirmMs"));
+        if (confirm > 0)
+        {
+            await Pacing.Pause(confirm, token);
+            found = ChooseOne(run, step, token);
+        }
+
+        run.Give(step, "found", Value.FromBool(true));
+        run.GiveMatch(step, found.Match.Location, found.Match.Size, found.Match.Score);
+        run.GiveEvery(step, HitRecord.Each(found.Hits));
+        FollowUpActions.Apply(run, step, depth, found.Match.Center, found.Match.Size,
+            LogKeys.ClickedImage, token);
+    }
+
+    private static Found ChooseOne(IRunContext run, ExecutableStep step, CancellationToken token)
+    {
+        var hits = Hits(run, step, token);
+        return SearchHits.Choose(run, hits, step) is { } match
+            ? new Found(hits, match)
+            : throw new StepFailure(RunKeys.ImageNotFound, StepRows.Written(step.Rows("images")));
+    }
+
+    private static async Task<Found> WaitForMatch(IRunContext run, ExecutableStep step,
+        CancellationToken token)
+    {
+        var args = run.Args(step);
+        var timeout = FollowUpActions.WaitTimeout(run, step);
+        var deadline = Environment.TickCount64 + Math.Max(1, timeout);
+        while (true)
+        {
+            var found = Hits(run, step, token);
+            if (SearchHits.Choose(run, found, step) is { } match)
+            {
+                return new Found(found, match);
+            }
+
+            if (Environment.TickCount64 >= deadline)
+            {
+                throw new StepFailure(RunKeys.ImageNotFound, StepRows.Written(step.Rows("images")));
+            }
+
+            await run.Reads.WaitForScreen(token);
+        }
+    }
 
     /// <summary>Looks once and writes where the picture was, or an empty value when it was not.</summary>
     private static void LookFor(IRunContext run, ExecutableStep step, int depth,

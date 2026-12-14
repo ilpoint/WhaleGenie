@@ -1,0 +1,62 @@
+{
+  "entry": "if1",
+  "nodes": [
+    {
+      "id": "if1",
+      "type": "control.if",
+      "title": "IF",
+      "x": 100,
+      "y": 80,
+      "params": { "condition": "sys.mouseX > 0" },
+      "meta": { "enabled": true },
+      "lists": {
+        "then": {
+          "entry": "loop1",
+          "nodes": [
+            {
+              "id": "loop1",
+              "type": "control.repeat",
+              "x": 0,
+              "y": 0,
+              "lists": {
+                "body": {
+                  "entry": "a1",
+                  "nodes": [
+                    {
+                      "id": "a1",
+                      "type": "input.mouseClick",
+                      "x": 0,
+                      "y": 0,
+                      "params": { "button": "Left", "x": 640, "y": 360 }
+                    }
+                  ],
+                  "edges": [],
+                  "viewport": { "tx": 0, "ty": 0, "zoom": 1 }
+                }
+              }
+            }
+          ],
+          "edges": [],
+          "viewport": { "tx": 0, "ty": 0, "zoom": 1 }
+        }
+      }
+    },
+    { "id": "out1", "type": "window.activate", "x": 640, "y": 80 }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "kind": "exec",
+      "from": { "node": "if1", "port": "exec-out" },
+      "to": { "node": "out1", "port": "exec-in" }
+    },
+    {
+      "id": "e2",
+      "kind": "data",
+      "from": { "node": "a1", "port": "result:x" },
+      "to": { "node": "out1", "port": "param:x" }
+    }
+  ],
+  "groups": [{ "id": "g1", "label": "前处理", "x": 80, "y": 40, "width": 560, "height": 220 }],
+  "viewport": { "tx": 12, "ty": -8, "zoom": 1.25 }
+}

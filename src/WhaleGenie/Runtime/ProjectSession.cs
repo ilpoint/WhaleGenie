@@ -40,9 +40,6 @@ public sealed partial class ProjectSession
     /// <summary>The one writer of the package, or null when this shell has none.</summary>
     private readonly IProjectSaver? _saver;
 
-    /// <summary>The page's question about open macros; null when this shell has no page prompt.</summary>
-    private readonly IEditorLeavePrompt? _editorPrompt;
-
     private RecoveryDraft? _recovery;
 
     private bool _allowClose;
@@ -55,14 +52,13 @@ public sealed partial class ProjectSession
 
     public ProjectSession(ProjectWorkspace workspace, Func<Task<bool>> save,
         Action<RecoveryContents> restore, IEditorDocuments? editor = null,
-        IProjectSaver? saver = null, IEditorLeavePrompt? editorPrompt = null)
+        IProjectSaver? saver = null)
     {
         _workspace = workspace;
         _save = save;
         _restore = restore;
         _editor = editor;
         _saver = saver;
-        _editorPrompt = editorPrompt;
         AskToSaveProject = () => Task.FromResult(ConfirmChoice.Cancel);
         AskToSaveEditor = () => Task.FromResult(ConfirmChoice.Cancel);
         ShowBlockedEditor = _ => Task.CompletedTask;

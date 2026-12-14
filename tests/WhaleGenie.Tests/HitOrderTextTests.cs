@@ -15,11 +15,7 @@ public class HitOrderTextTests
     /// <summary>图片与检测：四向、综合评分、两种距离、随机，默认档说的是位置而不是相似度。</summary>
     [Theory]
     [InlineData("vision.findImage")]
-    [InlineData("vision.waitImage")]
-    [InlineData("vision.clickImage")]
     [InlineData("vision.detect")]
-    [InlineData("vision.waitDetect")]
-    [InlineData("vision.clickDetect")]
     public void The_picture_and_detection_hint_lists_the_orders(string action)
     {
         var hint = Hint(action);
@@ -39,15 +35,12 @@ public class HitOrderTextTests
     /// <summary>检测的框会变，所以它的说明还得说出权重。</summary>
     [Theory]
     [InlineData("vision.detect")]
-    [InlineData("vision.waitDetect")]
-    [InlineData("vision.clickDetect")]
     public void The_detection_hint_says_what_the_weight_does(string action)
         => Assert.Contains("分数权重", Hint(action), StringComparison.Ordinal);
 
     /// <summary>文字读的是模型给的顺序，所以它只说自己有的四档。</summary>
     [Theory]
     [InlineData("ocr.findText")]
-    [InlineData("ocr.clickText")]
     public void The_reading_hint_says_why_it_has_no_directions(string action)
     {
         var hint = Hint(action);
@@ -62,7 +55,6 @@ public class HitOrderTextTests
     [Theory]
     [InlineData("vision.findColor")]
     [InlineData("vision.findColors")]
-    [InlineData("vision.clickColor")]
     public void The_colour_hint_lists_the_four_directions(string action)
     {
         var hint = Hint(action);

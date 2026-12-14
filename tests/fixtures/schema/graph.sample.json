@@ -1,0 +1,23 @@
+{
+  "entry": "n1",
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "control.delay",
+      "x": 0,
+      "y": 0,
+      "params": {
+        "ms": 1000
+      },
+      "meta": {},
+      "pins": [],
+      "lists": {}
+    }
+  ],
+  "edges": [],
+  "viewport": {
+    "tx": 0,
+    "ty": 0,
+    "zoom": 1
+  }
+}

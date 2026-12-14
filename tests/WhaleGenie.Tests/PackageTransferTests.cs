@@ -180,7 +180,16 @@ public class PackageTransferTests : IDisposable
     {
         var macro = new MacroItem { Name = "空动作宏" };
         macro.Steps.Add(new MacroStep { Type = "control.note" });
-        macro.Steps.Add(new MacroStep { Type = "control.log" });
+        // The log step keeps its one required field: a macro is written as the graph its steps are,
+        // and a graph that cannot run is not written.
+        var log = new MacroStep { Type = "control.log" };
+        log.Parameters.Add(new StepParameter
+        {
+            Name = "level",
+            Kind = ActionParameterKind.Choice,
+            Written = Formula.Text("info"),
+        });
+        macro.Steps.Add(log);
         _project.AddMacro(macro);
 
         var path = Package("empty-steps");
@@ -345,12 +354,14 @@ public class PackageTransferTests : IDisposable
         {
             new MacroStep
             {
-                Type = "test.reads",
+                // A real action: the macro is written as the graph its steps are, and a graph the
+                // validator refuses is not written.
+                Type = "control.note",
                 Parameters =
                 {
                     new StepParameter
                     {
-                        Name = "value",
+                        Name = "note",
                         Kind = ActionParameterKind.Text,
                         Written = Formula.Name(variable),
                     },

@@ -21,23 +21,23 @@ internal sealed class McpLoopback : IAsyncDisposable
     private readonly LoopbackStream _toClient;
     private readonly LoopbackStream _toServer;
 
-    private McpLoopback(McpServerHost host, LoopbackStream toServer, LoopbackStream toClient)
+    private McpLoopback(IMcpHost host, LoopbackStream toServer, LoopbackStream toClient)
     {
         Host = host;
         _toServer = toServer;
         _toClient = toClient;
     }
 
-    public McpServerHost Host { get; }
+    public IMcpHost Host { get; }
 
     /// <summary>What the report calls this run: there is no address to name any more.</summary>
     public string Label => "stdio";
 
-    public static McpLoopback Start(MainViewModel project)
+    public static McpLoopback Start(MainViewModel project, IMcpApplyConfirm? confirm = null)
     {
         var (serverIn, clientOut) = LoopbackStream.Pair();
         var (clientIn, serverOut) = LoopbackStream.Pair();
-        var host = AppServices.HostFor(project.Workspace);
+        var host = AppServices.HostFor(project.Workspace, confirm);
         host.Start(serverIn, serverOut);
         return new McpLoopback(host, clientOut, clientIn);
     }

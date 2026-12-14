@@ -167,6 +167,12 @@ public sealed partial class MacroRunner
         {
             ["control.sequence"] = async (step, depth, token) =>
             {
+                if (_graphMode)
+                {
+                    _graphBranch = "steps";
+                    return Signal.Normal;
+                }
+
                 return await RunSteps(step.Children("steps"), depth + 1, token);
             },
 
@@ -384,6 +390,18 @@ public sealed partial class MacroRunner
     private async Task<Signal> RunRepeat(ExecutableStep step, int depth, CancellationToken token)
     {
         var times = Math.Max(0, Args(step).Number("times"));
+        if (_graphMode)
+        {
+            if (times == 0)
+            {
+                return Signal.Normal;
+            }
+
+            _graphBranch = "body";
+            _graphRepeat = times;
+            return Signal.Normal;
+        }
+
         var interval = Pace(Args(step).Number("intervalMs"));
         using var scope = LoopScope.Round(Variables.Local);
 
@@ -427,7 +445,9 @@ public sealed partial class MacroRunner
                 return Signal.Normal;
             }
 
-            var signal = await RunBody(step, depth, token);
+            var signal = _graphMode
+                ? await RunGraphChildAsync(step, depth, token)
+                : await RunBody(step, depth, token);
             if (signal is Signal.Return or Signal.Stop or Signal.Failed)
             {
                 return signal;

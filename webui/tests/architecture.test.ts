@@ -27,7 +27,17 @@ function walk(dir: string): string[] {
 const files = walk(sourceRoot);
 const relativeToSource = (path: string): string => relative(sourceRoot, path).replaceAll('\\', '/');
 
+// The five checks below each walk the same source tree; without these caches every file is read
+// and every import stat'ed once per check, which turns the suite into a filesystem race.
+const importsCache = new Map<string, string[]>();
+const resolveCache = new Map<string, string | null>();
+
 function importsOf(file: string): string[] {
+  const cached = importsCache.get(file);
+  if (cached) {
+    return cached;
+  }
+
   const text = readFileSync(file, 'utf8');
   const specs = new Set<string>();
   for (const match of text.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)) {
@@ -38,10 +48,23 @@ function importsOf(file: string): string[] {
     specs.add(match[1] as string);
   }
 
-  return [...specs];
+  const result = [...specs];
+  importsCache.set(file, result);
+  return result;
 }
 
 function resolveImport(file: string, spec: string): string | null {
+  const key = file + '\0' + spec;
+  if (resolveCache.has(key)) {
+    return resolveCache.get(key) ?? null;
+  }
+
+  const resolved = resolveRelativeImport(file, spec);
+  resolveCache.set(key, resolved);
+  return resolved;
+}
+
+function resolveRelativeImport(file: string, spec: string): string | null {
   if (!spec.startsWith('.')) {
     return null;
   }

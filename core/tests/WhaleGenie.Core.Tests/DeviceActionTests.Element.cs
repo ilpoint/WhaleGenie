@@ -49,7 +49,7 @@ public partial class DeviceActionTests
 
         await RunAsync(
         [
-            Step("uia.click", Param("uiSelector", "Button[name='保存']"),
+            Step("uia.find", Param("followUp", "click"), Param("uiSelector", "Button[name='保存']"),
                 Param("anchorElement", "Button[name='确定']"),
                 Param("anchorSide", "right"), Param("anchorGap", "40")),
         ], devices);
@@ -68,7 +68,7 @@ public partial class DeviceActionTests
     {
         var devices = new FakeDeviceLayer();
 
-        await RunAsync([Step("uia.click", Param("uiSelector", "Button[name='保存']"))], devices);
+        await RunAsync([Step("uia.find", Param("followUp", "click"), Param("uiSelector", "Button[name='保存']"))], devices);
 
         Assert.Null(devices.Ui.LastQuery!.Anchor);
     }
@@ -83,7 +83,7 @@ public partial class DeviceActionTests
 
         var (result, _, _) = await RunAsync(
         [
-            Step("uia.click", Param("uiSelector", "Button[name='保存']"),
+            Step("uia.find", Param("followUp", "click"), Param("uiSelector", "Button[name='保存']"),
                 Param("anchorElement", "Button[name='确定']"), Param("anchorSide", "diagonal")),
         ], devices);
 
@@ -159,16 +159,18 @@ public partial class DeviceActionTests
     {
         var devices = new FakeDeviceLayer();
         devices.Ui.ElementExists = true;
+        devices.Ui.Elements.Add(new UiElementInfo("Save", string.Empty, "Button", "Button",
+            new ScreenPoint(10, 10), new ScreenSize(20, 10), "Notepad"));
         var (result, _, _) = await RunAsync(
         [
-            Within(2000, Step("uia.waitElement",
+            Within(2000, Step("uia.find", Param("recognitionMode", "wait"),
                 Param("window", "Notepad"),
                 Param("uiSelector", "Button[name='Save']"),
                 Param("pollMs", "1"))),
         ], devices);
 
         Assert.True(result.Succeeded, $"{result.Key}: {result.Detail}");
-        Assert.Contains("ui Button/Save/", devices.Calls);
+        Assert.Contains(devices.Calls, call => call.StartsWith("findElements Button/Save/", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -187,7 +189,7 @@ public partial class DeviceActionTests
 
         var (result, _, store) = await RunAsync(
         [
-            Within(2000, Step("uia.waitElement",
+            Within(2000, Step("uia.find", Param("recognitionMode", "wait"),
                 Param("window", "Notepad"),
                 Param("uiSelector", "Text[name='Count']"),
                 Returns("element=found"))),
@@ -349,7 +351,7 @@ public partial class DeviceActionTests
         var devices = new FakeDeviceLayer();
         await RunAsync(
         [
-            Step("uia.click", Param("uiSelector", "ListItem[automationId='row1']"),
+            Step("uia.find", Param("followUp", "click"), Param("uiSelector", "ListItem[automationId='row1']"),
                 Param("matchIndex", "3")),
         ], devices);
 

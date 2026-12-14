@@ -45,7 +45,7 @@ internal static class ActionStrings
 
     private const string AtPointerHint =
         "勾上后这一步不写坐标，运行时在指针当时停留的地方完成，也不移动指针。要按用户自己放好的位置"
-        + "动作时用它；勾上后上面的“X”“Y”不写进宏文件，也不再参与。";
+        + "动作时用它；勾上后上面的“X”“Y”不写进工作流文件，也不再参与。";
 
     /// <summary>
     /// The hint every step that can hand a result over gives its returns table. It is written once
@@ -91,7 +91,7 @@ internal static class ActionStrings
     private const string TextMatchHint =
         "读到的文字与要查找的文字怎么比，五档：包含（默认）、以…开头、以…结尾、等于、正则匹配，都不区分"
         + "大小写。「等于」在比之前去掉两端的空格，屏幕上读到的字常带着边上的空白。只看一头时用「以…开头」"
-        + "或「以…结尾」，不必写正则；这一段要当通配用才选「正则匹配」。这一格留空按「包含」走；手写的宏"
+        + "或「以…结尾」，不必写正则；这一段要当通配用才选「正则匹配」。这一格留空按「包含」走；手写的工作流"
         + "文件里写了这五档以外的字，这一步失败并写出为什么。";
 
     /// <summary>The hint the four text-file actions share for their encoding picker.</summary>
@@ -436,13 +436,13 @@ internal static class ActionStrings
         ["control.sequence.steps.label"] = "子步骤",
         ["control.sequence.steps.hint"] = "收在这个分组里的子步骤，块内按顺序执行。",
         ["control.holdInput.name"] = "独占输入",
-        ["control.holdInput.desc"] = "这一段里的键鼠连着发完，别的勾了互斥的宏不会插进来。",
+        ["control.holdInput.desc"] = "这一段里的键鼠连着发完，别的勾了互斥的工作流不会插进来。",
         ["control.holdInput.label.label"] = "名称",
         ["control.holdInput.label.hint"] = "可选，步骤列表里显示的名称；留空就显示这个动作的名字。",
         ["control.holdInput.steps.label"] = "子步骤",
         ["control.holdInput.steps.hint"] = "这一段里连续发键鼠的步骤。",
         ["control.holdBrowser.name"] = "独占浏览器",
-        ["control.holdBrowser.desc"] = "这一段里的页面步骤连着做完，别的宏不会切走标签页。",
+        ["control.holdBrowser.desc"] = "这一段里的页面步骤连着做完，别的工作流不会切走标签页。",
         ["control.holdBrowser.label.label"] = "名称",
         ["control.holdBrowser.label.hint"] = "可选，步骤列表里显示的名称；留空就显示这个动作的名字。",
         ["control.holdBrowser.steps.label"] = "子步骤",
@@ -568,8 +568,8 @@ internal static class ActionStrings
         ["control.break.name"] = "跳出",
         ["control.break.desc"] = "立即跳出最内层循环或多分支。",
 
-        ["control.return.name"] = "结束当前宏",
-        ["control.return.desc"] = "当前宏到此结束，调用它的宏接着往下走；已经赋过、声明要交回的结果照常交回。",
+        ["control.return.name"] = "结束当前工作流",
+        ["control.return.desc"] = "当前工作流到此结束，调用它的工作流接着往下走；已经赋过、声明要交回的结果照常交回。",
 
         ["control.rethrow.name"] = "重新抛出失败",
         ["control.rethrow.desc"] = "把当前捕获步骤接住的失败交给上层，失败键与详情保持不变。",
@@ -577,8 +577,8 @@ internal static class ActionStrings
         ["control.continue.name"] = "继续下一轮",
         ["control.continue.desc"] = "跳过本轮剩余步骤，直接开始下一轮。",
 
-        ["control.stop.name"] = "停止宏",
-        ["control.stop.desc"] = "停止正在运行的宏。",
+        ["control.stop.name"] = "停止工作流",
+        ["control.stop.desc"] = "停止正在运行的工作流。",
         ["control.stop.reason.label"] = "原因",
         ["control.stop.reason.hint"] = "可选，写进日志的一句话，可以填变量或算式。",
 
@@ -591,28 +591,28 @@ internal static class ActionStrings
         ["control.setVariable.value.hint"] = "要保存的值：数字、文本、变量，或公式，例如 count + 1、"
             + "upper(name) 或 list(1, 2, 3)。",
         ["control.setVariable.scope.label"] = "作用范围",
-        ["control.setVariable.scope.hint"] = "这个值放在哪一层，默认局部变量。局部变量只属于本宏；全局变量由"
-            + "所有宏共享，可在下面直接新建或编辑。",
-        ["control.setVariable.scope.option.local"] = "局部变量（仅本宏）",
-        ["control.setVariable.scope.option.global"] = "全局变量（所有宏共享）",
+        ["control.setVariable.scope.hint"] = "这个值放在哪一层，默认局部变量。局部变量只属于本工作流；全局变量由"
+            + "所有工作流共享，可在下面直接新建或编辑。",
+        ["control.setVariable.scope.option.local"] = "局部变量（仅本工作流）",
+        ["control.setVariable.scope.option.global"] = "全局变量（所有工作流共享）",
 
         ["control.clearVariable.name"] = "清除变量",
-        ["control.clearVariable.desc"] = "把一个名字清空：局部变量从本宏的表里删掉，之后读它和从没写过一样；"
+        ["control.clearVariable.desc"] = "把一个名字清空：局部变量从本工作流的表里删掉，之后读它和从没写过一样；"
             + "全局变量属于项目、不能删，所以清除是把它的声明初值写回去。",
         ["control.clearVariable.name.label"] = "变量名",
         ["control.clearVariable.name.hint"] = "要清空的名字。清一个不存在的局部变量不会报错；"
             + "全局变量必须先在变量中心创建。",
         ["control.clearVariable.scope.label"] = "作用范围",
         ["control.clearVariable.scope.hint"] = "清哪一层，默认局部变量。全局变量清除后回到它声明的初始值。",
-        ["control.clearVariable.scope.option.local"] = "局部变量（仅本宏）",
-        ["control.clearVariable.scope.option.global"] = "全局变量（所有宏共享）",
+        ["control.clearVariable.scope.option.local"] = "局部变量（仅本工作流）",
+        ["control.clearVariable.scope.option.global"] = "全局变量（所有工作流共享）",
 
         ["control.incrementGlobal.name"] = "增加全局变量",
         ["control.incrementGlobal.desc"] = "给一个全局变量加上一个数，读取和写回是同一步；"
-            + "多条宏同时加也不会丢掉其中一次，加完的数可以从返回值里接住。",
+            + "多条工作流同时加也不会丢掉其中一次，加完的数可以从返回值里接住。",
         ["control.incrementGlobal.name.label"] = "全局变量",
         ["control.incrementGlobal.name.hint"] = "要增加的全局变量，必须先在变量中心创建。"
-            + "它的值由所有宏共享，程序运行期间一直保留，不写进项目文件。",
+            + "它的值由所有工作流共享，程序运行期间一直保留，不写进项目文件。",
         ["control.incrementGlobal.amount.label"] = "增加多少",
         ["control.incrementGlobal.amount.hint"] = "每次加上的数，可以是负数或公式，例如 step；默认 1。",
         ["control.incrementGlobal.returns.label"] = "要留下的结果",
@@ -623,14 +623,14 @@ internal static class ActionStrings
         ["control.listAdd.name"] = "列表追加",
         ["control.listAdd.desc"] = "在一个列表的末尾加入一个值。",
         ["control.listAdd.name.label"] = "列表变量",
-        ["control.listAdd.name.hint"] = "要追加的列表，下拉里列出宏当前看得见的列表。",
+        ["control.listAdd.name.hint"] = "要追加的列表，下拉里列出工作流当前看得见的列表。",
         ["control.listAdd.value.label"] = "追加的值",
         ["control.listAdd.value.hint"] = "放到列表末尾的值，可以填变量或算式。",
 
         ["control.listInsert.name"] = "列表插入",
         ["control.listInsert.desc"] = "把值插入到列表的指定位置。",
         ["control.listInsert.name.label"] = "列表变量",
-        ["control.listInsert.name.hint"] = "要插入的列表，下拉里列出宏当前看得见的列表。",
+        ["control.listInsert.name.hint"] = "要插入的列表，下拉里列出工作流当前看得见的列表。",
         ["control.listInsert.listIndex.label"] = "位置",
         ["control.listInsert.listIndex.hint"] = "插入位置，从 0 数起，0 表示最前面。写 0 到列表长度之间的数；"
             + "超出范围时按最近的一端算。",
@@ -640,14 +640,14 @@ internal static class ActionStrings
         ["control.listRemoveAt.name"] = "列表移除",
         ["control.listRemoveAt.desc"] = "把列表指定位置的项移除。",
         ["control.listRemoveAt.name.label"] = "列表变量",
-        ["control.listRemoveAt.name.hint"] = "要移除项的列表，下拉里列出宏当前看得见的列表。",
+        ["control.listRemoveAt.name.hint"] = "要移除项的列表，下拉里列出工作流当前看得见的列表。",
         ["control.listRemoveAt.listIndex.label"] = "位置",
         ["control.listRemoveAt.listIndex.hint"] = "要移除的位置，从 0 数起；-1 表示最后一项。",
 
         ["control.listSet.name"] = "列表改一项",
         ["control.listSet.desc"] = "把列表某一项换成别的值，其他项不动。",
         ["control.listSet.name.label"] = "列表变量",
-        ["control.listSet.name.hint"] = "要改的列表，下拉里列出宏当前看得见的列表。",
+        ["control.listSet.name.hint"] = "要改的列表，下拉里列出工作流当前看得见的列表。",
         ["control.listSet.listIndex.label"] = "位置",
         ["control.listSet.listIndex.hint"] =
             "要换掉的位置，从 0 数起；-1 表示最后一项。列表没有这个位置时会停下报错，"
@@ -658,7 +658,7 @@ internal static class ActionStrings
         ["control.listClear.name"] = "清空列表",
         ["control.listClear.desc"] = "清空列表内容，变量本身保留。",
         ["control.listClear.name.label"] = "列表变量",
-        ["control.listClear.name.hint"] = "要清空的列表，下拉里列出宏当前看得见的列表；变量本身留着，只是里面"
+        ["control.listClear.name.hint"] = "要清空的列表，下拉里列出工作流当前看得见的列表；变量本身留着，只是里面"
             + "没有项了。",
 
         ["control.log.name"] = "写日志",
@@ -676,17 +676,17 @@ internal static class ActionStrings
         ["control.fail.failureKey.hint"] = "可选，供捕获条件用 caught.key 比较；必须以 User. 开头。留空时报 Run.StepFailedByMacro。",
 
         ["control.note.name"] = "说明",
-        ["control.note.desc"] = "在宏中间写一行说明，运行时不做事。",
+        ["control.note.desc"] = "在工作流中间写一行说明，运行时不做事。",
         ["control.note.note.label"] = "说明",
-        ["control.note.note.hint"] = "这一段是干什么的，写给后面读这个宏的人看。按写下的原文显示："
+        ["control.note.note.hint"] = "这一段是干什么的，写给后面读这个工作流的人看。按写下的原文显示："
             + "不替换变量，也不写进日志。",
 
         ["control.ask.name"] = "询问是否",
         ["control.ask.desc"] = "问一个能用“确定 / 取消”回答的问题，按对方的回答继续；要一行字用「询问文字」。",
         ["control.ask.message.label"] = "问题",
-        ["control.ask.message.hint"] = "要问的整句话，宏等回答时显示给坐在电脑前的人。",
+        ["control.ask.message.hint"] = "要问的整句话，工作流等回答时显示给坐在电脑前的人。",
         ["control.ask.detail.label"] = "补充说明",
-        ["control.ask.detail.hint"] = "写在问题下面的补充内容，例如宏接下来要做什么；留空时只显示问题"
+        ["control.ask.detail.hint"] = "写在问题下面的补充内容，例如工作流接下来要做什么；留空时只显示问题"
             + "本身。",
         ["control.ask.return.confirmed.label"] = "是否确定",
         ["control.ask.return.confirmed.hint"] = "对方点「确定」为真，点「取消」为假；没有人在场可问时"
@@ -695,32 +695,32 @@ internal static class ActionStrings
         ["control.input.name"] = "询问文字",
         ["control.input.desc"] = "要一行文字，存进变量；只要一个“是 / 否”用「询问是否」。",
         ["control.input.message.label"] = "问题",
-        ["control.input.message.hint"] = "要问的整句话，宏等回答时显示给坐在电脑前的人。",
+        ["control.input.message.hint"] = "要问的整句话，工作流等回答时显示给坐在电脑前的人。",
         ["control.input.default.label"] = "输入框的初始内容",
         ["control.input.default.hint"] = "对方还没打字时输入框里的内容。它只是一个起点，"
             + "对方不修改时它也就是回答。",
         ["control.input.return.text.label"] = "回答",
         ["control.input.return.text.hint"] = "对方写下的内容。对方取消、或者没有人在场可问时为空。",
 
-        ["control.runMacro.name"] = "执行子宏",
-        ["control.runMacro.desc"] = "调用一个子宏（别的宏或这个宏自己的子宏），效果相当于把它的步骤写在此处，并等待执行完毕。"
-            + "子宏使用自己的一套变量：这一步按它声明的形参逐个填值，再勾选要取回的结果。",
-        ["control.runMacro.macro.label"] = "子宏",
-        ["control.runMacro.macro.hint"] = "要调用哪一个：本项目的宏，或这个宏自己的子宏都在下拉里。"
+        ["control.runMacro.name"] = "执行 Subflow",
+        ["control.runMacro.desc"] = "调用一个 Subflow（别的工作流或这个工作流自己的 Subflow），效果相当于把它的步骤写在此处，并等待执行完毕。"
+            + "Subflow 使用自己的一套变量：这一步按它声明的形参逐个填值，再勾选要取回的结果。",
+        ["control.runMacro.macro.label"] = "Subflow",
+        ["control.runMacro.macro.hint"] = "要调用哪一个：本项目的工作流，或这个工作流自己的 Subflow 都在下拉里。"
             + "下面的形参与结果由它声明；改名或删除后这里需要跟着改。",
         ["control.runMacro.arguments.label"] = "实参",
-        ["control.runMacro.arguments.hint"] = "子宏声明了哪些形参，这里就有哪些行："
+        ["control.runMacro.arguments.hint"] = "Subflow 声明了哪些形参，这里就有哪些行："
             + "一行一个名字，后面填这一行传过去的值。留空表示这一步不给它，它用自己的默认值；"
             + "要传一个空串就勾「传空值」，那和留空是两件事。",
         ["control.runMacro.returns.label"] = "要带回的结果",
-        ["control.runMacro.returns.hint"] = "勾上子宏声明过、这一步要取回的结果："
-            + "每勾一行就得到一个本宏变量，名字可以在这一行里改。没勾就什么都不带回来。"
+        ["control.runMacro.returns.hint"] = "勾上 Subflow 声明过、这一步要取回的结果："
+            + "每勾一行就得到一个本工作流变量，名字可以在这一行里改。没勾就什么都不带回来。"
             + "这一步等待执行完毕，因此结果写完后即可读取。",
         // --------------------------------------------------------------------- file
         ["file.readText.name"] = "读取文本文件",
         ["file.readText.desc"] = "把文本文件读入变量。",
         ["file.readText.path.label"] = "文件",
-        ["file.readText.path.hint"] = "要读取的文件。只写文件名时会相对宏文件夹解析。",
+        ["file.readText.path.hint"] = "要读取的文件。只写文件名时会相对工作流文件夹解析。",
         ["file.readText.limit.label"] = "只读前几行",
         ["file.readText.limit.hint"] = "「行」结果最多保留多少行，默认 0（全部）；不影响「文本」结果。",
         ["file.readText.skipBlankLines.label"] = "去掉空行",
@@ -737,7 +737,7 @@ internal static class ActionStrings
         ["file.writeText.name"] = "写入文本",
         ["file.writeText.desc"] = "把文本写入文件，可以替换原内容或追加到末尾。",
         ["file.writeText.path.label"] = "文件",
-        ["file.writeText.path.hint"] = "要写入的文件。只写文件名时会相对宏文件夹解析。",
+        ["file.writeText.path.hint"] = "要写入的文件。只写文件名时会相对工作流文件夹解析。",
         ["file.writeText.fileContent.label"] = "文本",
         ["file.writeText.fileContent.hint"] = "要写入的文本。按一个值读取，变量或表达式都可以写成它。",
         ["file.writeText.writeMode.label"] = "写入方式",
@@ -760,7 +760,7 @@ internal static class ActionStrings
         ["file.appendLog.name"] = "追加日志",
         ["file.appendLog.desc"] = "往日志文件的末尾加一行，文件不在就新建。",
         ["file.appendLog.path.label"] = "日志文件",
-        ["file.appendLog.path.hint"] = "要写入的日志文件。只写文件名时会相对宏文件夹解析。",
+        ["file.appendLog.path.hint"] = "要写入的日志文件。只写文件名时会相对工作流文件夹解析。",
         ["file.appendLog.logLine.label"] = "这一行",
         ["file.appendLog.logLine.hint"] = "这一行写什么。按一个值读取，变量或表达式都可以写成它；每行末尾自动补一个换行，"
             + "追加时文件最后一行还没有结束会先补一个换行。",
@@ -776,21 +776,21 @@ internal static class ActionStrings
         ["file.exists.name"] = "文件是否存在",
         ["file.exists.desc"] = "检查文件或文件夹是否存在。",
         ["file.exists.path.label"] = "文件",
-        ["file.exists.path.hint"] = "要查找的文件或文件夹。只写名称时会相对宏文件夹解析。",
+        ["file.exists.path.hint"] = "要查找的文件或文件夹。只写名称时会相对工作流文件夹解析。",
 
         ["file.delete.name"] = "删除文件",
         ["file.delete.desc"] = "删除一个文件。",
         ["file.delete.path.label"] = "文件",
-        ["file.delete.path.hint"] = "要删除的文件。只写文件名时会相对宏文件夹解析。",
+        ["file.delete.path.hint"] = "要删除的文件。只写文件名时会相对工作流文件夹解析。",
         ["file.delete.toRecycleBin.label"] = "放进回收站",
         ["file.delete.toRecycleBin.hint"] = "把文件放进回收站而不是彻底删除，放进回收站的文件可以还原。默认不勾选。",
 
         ["file.copy.name"] = "复制文件",
         ["file.copy.desc"] = "把文件复制到另一个位置。",
         ["file.copy.from.label"] = "源文件",
-        ["file.copy.from.hint"] = "要复制的文件。只写文件名时会相对宏文件夹解析。",
+        ["file.copy.from.hint"] = "要复制的文件。只写文件名时会相对工作流文件夹解析。",
         ["file.copy.to.label"] = "目标",
-        ["file.copy.to.hint"] = "副本要放到哪里。只写文件名时会相对宏文件夹解析。",
+        ["file.copy.to.hint"] = "副本要放到哪里。只写文件名时会相对工作流文件夹解析。",
         ["file.copy.ifExists.label"] = "目标已存在时",
         ["file.copy.ifExists.hint"] = "目标已有同名文件时的做法：替换它、保留原文件（这一步什么也不做），或在文件名后"
             + "补一个编号（report (2).csv）。默认替换它。",
@@ -801,9 +801,9 @@ internal static class ActionStrings
         ["file.move.name"] = "移动 / 重命名文件",
         ["file.move.desc"] = "把文件移到别处，同名目录里换个名字就是重命名。",
         ["file.move.from.label"] = "源文件",
-        ["file.move.from.hint"] = "要移动的文件。只写文件名时会相对宏文件夹解析。",
+        ["file.move.from.hint"] = "要移动的文件。只写文件名时会相对工作流文件夹解析。",
         ["file.move.to.label"] = "目标",
-        ["file.move.to.hint"] = "移到哪里，连文件名一起写。只写文件名时会相对宏文件夹解析。",
+        ["file.move.to.hint"] = "移到哪里，连文件名一起写。只写文件名时会相对工作流文件夹解析。",
         ["file.move.ifExists.label"] = "目标已存在时",
         ["file.move.ifExists.hint"] = "目标已有同名文件时的做法：替换它、保留原文件（这一步什么也不做），或给移过来的"
             + "文件补一个编号（report (2).csv）。默认替换它。",
@@ -814,7 +814,7 @@ internal static class ActionStrings
         ["file.createFolder.name"] = "新建文件夹",
         ["file.createFolder.desc"] = "创建文件夹，上面缺的目录会一起建出来。",
         ["file.createFolder.path.label"] = "文件夹",
-        ["file.createFolder.path.hint"] = "要创建的文件夹。只写名字时会相对宏文件夹解析。",
+        ["file.createFolder.path.hint"] = "要创建的文件夹。只写名字时会相对工作流文件夹解析。",
 
         ["file.path.name"] = "路径处理",
         ["file.path.desc"] = "得到一个路径的组成部分：拼接、拆分，或解析出它所指向的位置。",
@@ -828,7 +828,7 @@ internal static class ActionStrings
         ["file.path.operation.option.extension"] = "扩展名",
         ["file.path.operation.option.full"] = "完整路径",
         ["file.path.operation.option.temp"] = "临时文件夹",
-        ["file.path.operation.option.macros"] = "宏文件夹",
+        ["file.path.operation.option.macros"] = "工作流文件夹",
         ["file.path.path.label"] = "路径",
         ["file.path.path.hint"] = "要处理的路径。选两个文件夹相关的项时用不到它。",
         ["file.path.fileName.label"] = "名字",
@@ -837,7 +837,7 @@ internal static class ActionStrings
         ["file.unzip.name"] = "解压",
         ["file.unzip.desc"] = "把 zip 压缩包解压到文件夹。",
         ["file.unzip.from.label"] = "压缩包",
-        ["file.unzip.from.hint"] = "要解压的 zip 文件。只写文件名时会相对宏文件夹解析。",
+        ["file.unzip.from.hint"] = "要解压的 zip 文件。只写文件名时会相对工作流文件夹解析。",
         ["file.unzip.folder.label"] = "解压到",
         ["file.unzip.folder.hint"] = "内容解压到哪个文件夹，不存在时会建出来。",
         ["file.unzip.ifExists.label"] = "目标已存在时",
@@ -849,17 +849,17 @@ internal static class ActionStrings
         ["file.zip.name"] = "压缩文件夹",
         ["file.zip.desc"] = "把文件夹打包成一个 zip 压缩包。",
         ["file.zip.folder.label"] = "文件夹",
-        ["file.zip.folder.hint"] = "要打包的文件夹。只写文件夹名时会相对宏文件夹解析。",
+        ["file.zip.folder.hint"] = "要打包的文件夹。只写文件夹名时会相对工作流文件夹解析。",
         ["file.zip.includeTopFolder.label"] = "带上这一层文件夹",
         ["file.zip.includeTopFolder.hint"] = "把文件夹本身也放进压缩包，解压后多出这一层目录。默认不带上，"
             + "解压得到的是文件夹里面的内容。",
         ["file.zip.to.label"] = "压缩包",
-        ["file.zip.to.hint"] = "要写出的 zip 文件，已存在时会替换。只写文件名时会相对宏文件夹解析。",
+        ["file.zip.to.hint"] = "要写出的 zip 文件，已存在时会替换。只写文件名时会相对工作流文件夹解析。",
 
         ["file.deleteFolder.name"] = "删除文件夹",
         ["file.deleteFolder.desc"] = "删除文件夹；可选择连同其中的内容一起删除。",
         ["file.deleteFolder.path.label"] = "文件夹",
-        ["file.deleteFolder.path.hint"] = "要删除的文件夹。只写名字时会相对宏文件夹解析。",
+        ["file.deleteFolder.path.hint"] = "要删除的文件夹。只写名字时会相对工作流文件夹解析。",
         ["file.deleteFolder.recurse.label"] = "连里面的内容一起删",
         ["file.deleteFolder.recurse.hint"] = "连同文件夹里的内容一起删除。默认不勾选；不勾选时，文件夹非空则保留原样，"
             + "其中的内容不会被删除。",
@@ -867,7 +867,7 @@ internal static class ActionStrings
         ["file.listFiles.name"] = "列出文件",
         ["file.listFiles.desc"] = "把文件夹里的文件收集成列表。",
         ["file.listFiles.folder.label"] = "文件夹",
-        ["file.listFiles.folder.hint"] = "要在其中查找的文件夹。只写名称时会相对宏文件夹解析。",
+        ["file.listFiles.folder.hint"] = "要在其中查找的文件夹。只写名称时会相对工作流文件夹解析。",
         ["file.listFiles.pattern.label"] = "匹配模式",
         ["file.listFiles.pattern.hint"] = "要收集哪些文件，例如 *.txt。可以使用通配符，也可以用分号一次写多个，"
             + "例如 *.txt; report?.xlsx。默认留空，表示所有文件。",
@@ -909,14 +909,14 @@ internal static class ActionStrings
         ["file.readJson.name"] = "读取 JSON",
         ["file.readJson.desc"] = "从 JSON 文件中读取一个值。",
         ["file.readJson.path.label"] = "文件",
-        ["file.readJson.path.hint"] = "要读取的 JSON 文件。只写文件名时会相对宏文件夹解析。",
+        ["file.readJson.path.hint"] = "要读取的 JSON 文件。只写文件名时会相对工作流文件夹解析。",
         ["file.readJson.query.label"] = "位置",
         ["file.readJson.query.hint"] = "值的路径，例如 server.name 或 items[0].id。默认留空，表示整个文件。",
 
         ["file.writeJson.name"] = "写入 JSON",
         ["file.writeJson.desc"] = "设置 JSON 文件中的一个值，保留其余内容。",
         ["file.writeJson.path.label"] = "文件",
-        ["file.writeJson.path.hint"] = "要更新的 JSON 文件。只写文件名时会相对宏文件夹解析。",
+        ["file.writeJson.path.hint"] = "要更新的 JSON 文件。只写文件名时会相对工作流文件夹解析。",
         ["file.writeJson.query.label"] = "位置",
         ["file.writeJson.query.hint"] = "值的路径，例如 server.name。途经的缺失对象会自动创建。",
         ["file.writeJson.writeValue.label"] = "值",
@@ -925,7 +925,7 @@ internal static class ActionStrings
         ["file.readCsv.name"] = "读取 CSV",
         ["file.readCsv.desc"] = "把 CSV 文件读取成行列表。",
         ["file.readCsv.path.label"] = "文件",
-        ["file.readCsv.path.hint"] = "要读取的 CSV 文件。只写文件名时会相对宏文件夹解析。",
+        ["file.readCsv.path.hint"] = "要读取的 CSV 文件。只写文件名时会相对工作流文件夹解析。",
         ["file.readCsv.separator.label"] = "分隔符",
         ["file.readCsv.separator.hint"] = "两个单元格之间的字符，默认「自动识别」。自动识别按文件的第一行判断，"
             + "文本文件里没有地方写明它用的是什么字符，列表里没有的字符写在下面那一格。",
@@ -988,7 +988,7 @@ internal static class ActionStrings
         ["file.writeCsv.name"] = "写入 CSV",
         ["file.writeCsv.desc"] = "把行列表写入 CSV 文件。",
         ["file.writeCsv.path.label"] = "文件",
-        ["file.writeCsv.path.hint"] = "要写入的 CSV 文件。只写文件名时会相对宏文件夹解析。",
+        ["file.writeCsv.path.hint"] = "要写入的 CSV 文件。只写文件名时会相对工作流文件夹解析。",
         ["file.writeCsv.rows.label"] = "行",
         ["file.writeCsv.rows.hint"] = "行列表。每一行本身也可以是一个单元格列表。",
         ["file.writeCsv.header.label"] = "表头行",
@@ -1036,14 +1036,14 @@ internal static class ActionStrings
         ["file.saveVariables.name"] = "保存变量快照",
         ["file.saveVariables.desc"] = "把选中的局部或全局变量写入 JSON 文件；这是显式快照，不等同于全局变量的持久化值。",
         ["file.saveVariables.path.label"] = "文件",
-        ["file.saveVariables.path.hint"] = "要写入的文件。只写文件名时会相对宏文件夹解析。",
+        ["file.saveVariables.path.hint"] = "要写入的文件。只写文件名时会相对工作流文件夹解析。",
         ["file.saveVariables.names.label"] = "哪些变量",
         ["file.saveVariables.names.hint"] = "要保存的名称，用逗号分隔。默认留空，表示所有局部变量和共享变量。",
 
         ["file.loadVariables.name"] = "恢复变量快照",
         ["file.loadVariables.desc"] = "读取由“保存变量快照”写出的文件并恢复变量；这与全局变量的持久化值相互独立。",
         ["file.loadVariables.path.label"] = "文件",
-        ["file.loadVariables.path.hint"] = "要读取的文件。只写文件名时会相对宏文件夹解析。",
+        ["file.loadVariables.path.hint"] = "要读取的文件。只写文件名时会相对工作流文件夹解析。",
 
         // ------------------------------------------------------------------- data
         ["data.base64Encode.name"] = "Base64 编码",
@@ -1097,7 +1097,7 @@ internal static class ActionStrings
         ["clipboard.writeFiles.name"] = "复制文件到剪贴板",
         ["clipboard.writeFiles.desc"] = "把文件放到剪贴板上，粘贴出来的是文件本身。",
         ["clipboard.writeFiles.files.label"] = "文件",
-        ["clipboard.writeFiles.files.hint"] = "路径列表，也可以只写一个路径。只写文件名时会相对宏文件夹解析；每个文件都要真的存在，"
+        ["clipboard.writeFiles.files.hint"] = "路径列表，也可以只写一个路径。只写文件名时会相对工作流文件夹解析；每个文件都要真的存在，"
             + "否则粘贴时会在对方程序里失败。",
 
         ["clipboard.clear.name"] = "清空剪贴板",
@@ -1143,7 +1143,7 @@ internal static class ActionStrings
             + "控制台程序用进程名就能问到。",
 
         ["process.waitExit.name"] = "等待程序结束",
-        ["process.waitExit.desc"] = "等待本宏启动的某个程序结束。",
+        ["process.waitExit.desc"] = "等待本工作流启动的某个程序结束。",
         ["process.waitExit.window.label"] = "程序",
         ["process.waitExit.window.hint"] = "要等它结束的程序，通常直接填「启动程序」交回的 program；"
             + "按进程名认时，没有窗口的控制台程序也能等。开等之前它就得在运行。",
@@ -1314,7 +1314,7 @@ internal static class ActionStrings
         ["system.showDesktop.desc"] = "把所有窗口都收起来，或者把收起来的窗口再放回来。",
         ["system.showDesktop.desktopAction.label"] = "执行",
         ["system.showDesktop.desktopAction.hint"] = "把所有有标题的窗口都收起来，或者把已经收起来的窗口放回来："
-            + "任务栏最右端那个按钮做的两件事，这里各是一半。宏要在桌面上做点什么、或者要开一个盖在当前窗口上的"
+            + "任务栏最右端那个按钮做的两件事，这里各是一半。工作流要在桌面上做点什么、或者要开一个盖在当前窗口上的"
             + "东西时，先把桌面清出来。它只看得到有标题、看得见的窗口。",
         ["system.showDesktop.desktopAction.option.minimizeAll"] = "收起所有窗口",
         ["system.showDesktop.desktopAction.option.restoreAll"] = "放回来",
@@ -1336,15 +1336,15 @@ internal static class ActionStrings
         ["system.sound.name"] = "提示音",
         ["system.sound.desc"] = "播放系统自带的提示音，也可以播放一个 wav 文件。",
         ["system.sound.soundSource.label"] = "来源",
-        ["system.sound.soundSource.hint"] = "放系统自带的提示音，还是宏自己带的 wav 文件。系统提示音跟着用户选的声音方案走，"
-            + "是他听惯的那一声；文件则原样播放，宏想说什么、系统提示音说不出来的，用这个。",
+        ["system.sound.soundSource.hint"] = "放系统自带的提示音，还是工作流自己带的 wav 文件。系统提示音跟着用户选的声音方案走，"
+            + "是他听惯的那一声；文件则原样播放，工作流想说什么、系统提示音说不出来的，用这个。",
         ["system.sound.soundSource.option.system"] = "系统提示音",
         ["system.sound.soundSource.option.file"] = "wav 文件",
         ["system.sound.soundFile.label"] = "声音文件",
-        ["system.sound.soundFile.hint"] = "要播放的 wav 文件，按它所在的位置写；相对路径按与别处相同的规则从宏所在的文件夹算起。"
+        ["system.sound.soundFile.hint"] = "要播放的 wav 文件，按它所在的位置写；相对路径按与别处相同的规则从工作流所在的文件夹算起。"
             + "Windows 自己只放得了 wav，mp3 之类要先转成 wav。这一格可以写变量和表达式。",
         ["system.sound.sound.label"] = "播放",
-        ["system.sound.sound.hint"] = "播放哪一种系统提示音，默认「默认提示音」。宏执行完毕或中途出错时，可以用它发出声音，"
+        ["system.sound.sound.hint"] = "播放哪一种系统提示音，默认「默认提示音」。工作流执行完毕或中途出错时，可以用它发出声音，"
             + "不必在屏幕上留下内容。具体是什么声音跟着系统的声音设置走：已经静音的机器没有声音，"
             + "这一步照样算完成；机器上没有声音设备时这一步会失败并说明原因。",
         ["system.sound.sound.option.default"] = "默认提示音",
@@ -1357,7 +1357,7 @@ internal static class ActionStrings
         ["system.notify.heading.label"] = "标题",
         ["system.notify.heading.hint"] = "通知的标题。默认留空，此时用程序自己的名字做标题。",
         ["system.notify.notificationText.label"] = "内容",
-        ["system.notify.notificationText.hint"] = "通知的正文。其中的变量按与别处相同的规则替换成值，宏因此可以直接报告它刚做了什么。",
+        ["system.notify.notificationText.hint"] = "通知的正文。其中的变量按与别处相同的规则替换成值，工作流因此可以直接报告它刚做了什么。",
         ["system.notify.notificationKind.label"] = "类型",
         ["system.notify.notificationKind.hint"] = "这条通知算哪一类，默认「提醒」。机器关闭了通知时它什么都不显示，这一步照样算完成。",
         ["system.notify.notificationKind.option.information"] = "提醒",
@@ -1367,8 +1367,8 @@ internal static class ActionStrings
         ["system.ime.desc"] = "读取最前面那个窗口的键盘布局，或者把它切到另一种布局。",
         ["system.ime.imeAction.label"] = "执行",
         ["system.ime.imeAction.hint"] = "这几项都作用于当前最前面的窗口，也就是正在输入的那个，默认「当前是哪种布局」。"
-            + "宏在中文布局下发送西文按键，得到的是候选词而不是快捷键，因此先切换到英文布局往往是"
-            + "宏能否可用的关键。中文输入法自身的中英切换只能通过按键完成，Windows 把这个状态记在"
+            + "工作流在中文布局下发送西文按键，得到的是候选词而不是快捷键，因此先切换到英文布局往往是"
+            + "工作流能否可用的关键。中文输入法自身的中英切换只能通过按键完成，Windows 把这个状态记在"
             + "正在输入的那个程序里，发送 Ctrl+Space 或 Shift 即为此事。",
         ["system.ime.imeAction.option.get"] = "当前是哪种布局",
         ["system.ime.imeAction.option.list"] = "列出已安装的布局",
@@ -1439,7 +1439,7 @@ internal static class ActionStrings
         ["window.move.height.hint"] = "窗口可见区域的高度，单位为像素。需要改变窗口高度时填写；"
             + "范围 1 到 100000。",
         ["window.move.rect.label"] = "矩形",
-        ["window.move.rect.hint"] = "一条说明矩形的记录：命中、窗口、截图都带着 left、top、width、height，单位是屏幕像素；要读刚找到或刚截下的那一块时填它。填了记录，旁边四格数字不参与，也不再写进宏文件。",
+        ["window.move.rect.hint"] = "一条说明矩形的记录：命中、窗口、截图都带着 left、top、width、height，单位是屏幕像素；要读刚找到或刚截下的那一块时填它。填了记录，旁边四格数字不参与，也不再写进工作流文件。",
 
         ["window.close.name"] = "关闭窗口",
         ["window.close.desc"] = "请求符合窗口规则的窗口关闭，相当于点它的关闭按钮。",
@@ -1493,7 +1493,7 @@ internal static class ActionStrings
         ["input.waitKey.returns.label"] = "要留下的结果",
         ["input.waitKey.returns.hint"] = ReturnsHintText,
         ["input.waitKey.return.key.label"] = "按键",
-        ["input.waitKey.return.key.hint"] = "结束等待的那个键，按宏里的写法给出。",
+        ["input.waitKey.return.key.hint"] = "结束等待的那个键，按工作流里的写法给出。",
         ["input.waitKey.return.injected.label"] = "由程序发出",
         ["input.waitKey.return.injected.hint"] = "为真表示这个键是程序发的，不是人按的。",
 
@@ -1549,7 +1549,7 @@ internal static class ActionStrings
         ["input.mouseMove.y.label"] = "Y",
         ["input.mouseMove.y.hint"] = "目标位置的纵坐标，按这一步的输入方式量起，单位是像素，默认 0。",
         ["input.mouseMove.place.label"] = "位置",
-        ["input.mouseMove.place.hint"] = "说明位置的记录：命中、窗口、元素都带有 x、y，取自该矩形的中心，单位为屏幕像素；上一步刚找到的结果可直接填入此处。填写记录后，旁边两格数字不再参与，也不再写入宏文件。",
+        ["input.mouseMove.place.hint"] = "说明位置的记录：命中、窗口、元素都带有 x、y，取自该矩形的中心，单位为屏幕像素；上一步刚找到的结果可直接填入此处。填写记录后，旁边两格数字不再参与，也不再写入工作流文件。",
         ["input.mouseMove.durationMs.label"] = "用时",
         ["input.mouseMove.durationMs.hint"] = "从指针当前所在处走到目标位置用多久，单位是毫秒，默认 0，即瞬间"
             + "到达。",
@@ -1586,11 +1586,11 @@ internal static class ActionStrings
         ["input.mouseClick.useCursor.hint"] = AtPointerHint,
         ["input.mouseClick.x.label"] = "X",
         ["input.mouseClick.x.hint"] = "点击位置的横坐标，按这一步的输入方式量起，单位是像素，默认 0。位置固定时填"
-            + "数字；勾上「就在指针当前所在位置」时这一格不写进宏文件。",
+            + "数字；勾上「就在指针当前所在位置」时这一格不写进工作流文件。",
         ["input.mouseClick.y.label"] = "Y",
         ["input.mouseClick.y.hint"] = "点击位置的纵坐标，按这一步的输入方式量起，单位是像素，默认 0。",
         ["input.mouseClick.place.label"] = "位置",
-        ["input.mouseClick.place.hint"] = "说明位置的记录：命中、窗口、元素都带有 x、y，取自该矩形的中心，单位为屏幕像素；上一步刚找到的结果可直接填入此处。填写记录后，旁边两格数字不再参与，也不再写入宏文件。",
+        ["input.mouseClick.place.hint"] = "说明位置的记录：命中、窗口、元素都带有 x、y，取自该矩形的中心，单位为屏幕像素；上一步刚找到的结果可直接填入此处。填写记录后，旁边两格数字不再参与，也不再写入工作流文件。",
         ["input.mouseClick.repeat.label"] = "重复次数",
         ["input.mouseClick.repeat.hint"] = "一共点几下，从 1 起，默认 1。点几下时两次之间停多久由「间隔」说。",
         ["input.mouseClick.intervalMs.label"] = "间隔",
@@ -1616,11 +1616,11 @@ internal static class ActionStrings
         ["input.mouseDoubleClick.useCursor.hint"] = AtPointerHint,
         ["input.mouseDoubleClick.x.label"] = "X",
         ["input.mouseDoubleClick.x.hint"] = "双击位置的横坐标，按这一步的输入方式量起，单位是像素，默认 0。位置固定"
-            + "时填数字；勾上「就在指针当前所在位置」时这一格不写进宏文件。",
+            + "时填数字；勾上「就在指针当前所在位置」时这一格不写进工作流文件。",
         ["input.mouseDoubleClick.y.label"] = "Y",
         ["input.mouseDoubleClick.y.hint"] = "双击位置的纵坐标，按这一步的输入方式量起，单位是像素，默认 0。",
         ["input.mouseDoubleClick.place.label"] = "位置",
-        ["input.mouseDoubleClick.place.hint"] = "说明位置的记录：命中、窗口、元素都带有 x、y，取自该矩形的中心，单位为屏幕像素；上一步刚找到的结果可直接填入此处。填写记录后，旁边两格数字不再参与，也不再写入宏文件。",
+        ["input.mouseDoubleClick.place.hint"] = "说明位置的记录：命中、窗口、元素都带有 x、y，取自该矩形的中心，单位为屏幕像素；上一步刚找到的结果可直接填入此处。填写记录后，旁边两格数字不再参与，也不再写入工作流文件。",
         ["input.mouseDoubleClick.repeat.label"] = "重复次数",
         ["input.mouseDoubleClick.repeat.hint"] = "连着双击几次，从 1 起，默认 1，即一次双击。",
         ["input.mouseDoubleClick.intervalMs.label"] = "间隔",
@@ -1642,11 +1642,11 @@ internal static class ActionStrings
         ["input.mouseDown.useCursor.hint"] = AtPointerHint,
         ["input.mouseDown.x.label"] = "X",
         ["input.mouseDown.x.hint"] = "按下位置的横坐标，按这一步的输入方式量起，单位是像素，默认 0。勾上「就在指针"
-            + "当前所在位置」时这一格不写进宏文件。",
+            + "当前所在位置」时这一格不写进工作流文件。",
         ["input.mouseDown.y.label"] = "Y",
         ["input.mouseDown.y.hint"] = "按下位置的纵坐标，按这一步的输入方式量起，单位是像素，默认 0。",
         ["input.mouseDown.place.label"] = "位置",
-        ["input.mouseDown.place.hint"] = "说明位置的记录：命中、窗口、元素都带有 x、y，取自该矩形的中心，单位为屏幕像素；上一步刚找到的结果可直接填入此处。填写记录后，旁边两格数字不再参与，也不再写入宏文件。",
+        ["input.mouseDown.place.hint"] = "说明位置的记录：命中、窗口、元素都带有 x、y，取自该矩形的中心，单位为屏幕像素；上一步刚找到的结果可直接填入此处。填写记录后，旁边两格数字不再参与，也不再写入工作流文件。",
 
         ["input.mouseUp.name"] = "松开鼠标",
         ["input.mouseUp.desc"] = "松开当前处于按住状态的鼠标按键。",
@@ -1656,11 +1656,11 @@ internal static class ActionStrings
         ["input.mouseUp.useCursor.hint"] = AtPointerHint,
         ["input.mouseUp.x.label"] = "X",
         ["input.mouseUp.x.hint"] = "松开位置的横坐标，按这一步的输入方式量起，单位是像素，默认 0。勾上「就在指针"
-            + "当前所在位置」时这一格不写进宏文件。",
+            + "当前所在位置」时这一格不写进工作流文件。",
         ["input.mouseUp.y.label"] = "Y",
         ["input.mouseUp.y.hint"] = "松开位置的纵坐标，按这一步的输入方式量起，单位是像素，默认 0。",
         ["input.mouseUp.place.label"] = "位置",
-        ["input.mouseUp.place.hint"] = "说明位置的记录：命中、窗口、元素都带有 x、y，取自该矩形的中心，单位为屏幕像素；上一步刚找到的结果可直接填入此处。填写记录后，旁边两格数字不再参与，也不再写入宏文件。",
+        ["input.mouseUp.place.hint"] = "说明位置的记录：命中、窗口、元素都带有 x、y，取自该矩形的中心，单位为屏幕像素；上一步刚找到的结果可直接填入此处。填写记录后，旁边两格数字不再参与，也不再写入工作流文件。",
 
         ["input.mouseScroll.name"] = "鼠标滚轮",
         ["input.mouseScroll.desc"] = "滚动鼠标滚轮。",
@@ -1678,11 +1678,11 @@ internal static class ActionStrings
             + "滚完。程序自己带动画时用它。",
         ["input.mouseScroll.x.label"] = "X",
         ["input.mouseScroll.x.hint"] = "滚动位置的横坐标，按这一步的输入方式量起，单位是像素，默认 0。勾上「就在指针"
-            + "当前所在位置」时这一格不写进宏文件。",
+            + "当前所在位置」时这一格不写进工作流文件。",
         ["input.mouseScroll.y.label"] = "Y",
         ["input.mouseScroll.y.hint"] = "滚动位置的纵坐标，按这一步的输入方式量起，单位是像素，默认 0。",
         ["input.mouseScroll.place.label"] = "位置",
-        ["input.mouseScroll.place.hint"] = "说明位置的记录：命中、窗口、元素都带有 x、y，取自该矩形的中心，单位为屏幕像素；上一步刚找到的结果可直接填入此处。填写记录后，旁边两格数字不再参与，也不再写入宏文件。",
+        ["input.mouseScroll.place.hint"] = "说明位置的记录：命中、窗口、元素都带有 x、y，取自该矩形的中心，单位为屏幕像素；上一步刚找到的结果可直接填入此处。填写记录后，旁边两格数字不再参与，也不再写入工作流文件。",
         ["input.mouseScroll.useCursor.label"] = AtPointerLabel,
         ["input.mouseScroll.useCursor.hint"] = AtPointerHint,
         ["input.mouseScroll.repeat.label"] = "重复次数",
@@ -1789,7 +1789,7 @@ internal static class ActionStrings
 
         ["gamepad.release.name"] = "松开手柄",
         ["gamepad.release.desc"] = "松开虚拟手柄上所有按键、摇杆和扳机。一次运行结束时本来就会自动松开，"
-            + "这一步用于宏中途想主动交还手柄。",
+            + "这一步用于工作流中途想主动交还手柄。",
 
         // 输入方式与后台输入的目标窗口，14 个输入动作共用一组文案。
         ["input.keyPress.inputMode.label"] = "输入方式",
@@ -1902,11 +1902,6 @@ internal static class ActionStrings
         ["vision.getPixel.anchorMode.option.screen"] = "屏幕",
         ["vision.getPixel.anchorMode.option.window"] = "窗口",
 
-        ["vision.waitColor.anchorMode.label"] = "识别方式",
-        ["vision.waitColor.anchorMode.hint"] = AnchorModeHint,
-        ["vision.waitColor.anchorMode.option.screen"] = "屏幕",
-        ["vision.waitColor.anchorMode.option.window"] = "窗口",
-
         ["ocr.recognize.anchorMode.label"] = "识别方式",
         ["ocr.recognize.anchorMode.hint"] = AnchorModeHint,
         ["ocr.recognize.anchorMode.option.screen"] = "屏幕",
@@ -1958,156 +1953,6 @@ internal static class ActionStrings
         ["vision.findImage.imageSet.option.first"] = "认出的第一张",
         ["vision.findImage.imageSet.option.best"] = "最像的那一张",
         ["vision.findImage.imageSet.option.every"] = "每一张都要",
-
-        ["vision.waitImage.detectAlgorithm.label"] = "识别算法",
-        ["vision.waitImage.detectAlgorithm.hint"] = MatchAlgorithmHint,
-        ["vision.waitImage.detectAlgorithm.option.normed"] = "归一化相关",
-        ["vision.waitImage.detectAlgorithm.option.correlated"] = "相关",
-        ["vision.waitImage.detectAlgorithm.option.difference"] = "逐像素",
-        ["vision.waitImage.detectAlgorithm.option.feature"] = "特征比对",
-        ["vision.waitImage.transparentColors.label"] = "透明色",
-        ["vision.waitImage.transparentColors.hint"] = TransparentColoursHint,
-        ["vision.waitImage.autoTransparent.label"] = "自动识别透明色",
-        ["vision.waitImage.autoTransparent.hint"] = AutoTransparentHint,
-        ["vision.waitImage.tolerance.label"] = "容差 %",
-        ["vision.waitImage.tolerance.hint"] = TransparentToleranceHint,
-        ["vision.waitImage.minFeatures.label"] = "最少特征对数",
-        ["vision.waitImage.minFeatures.hint"] = MinFeaturesHint,
-        ["vision.waitImage.orderBy.label"] = "命中排序",
-        ["vision.waitImage.orderBy.hint"] = MatchOrderHint,
-        ["vision.waitImage.orderBy.option.reading"] = "从左到右，从上到下",
-        ["vision.waitImage.orderBy.option.readingBack"] = "从右到左，从上到下",
-        ["vision.waitImage.orderBy.option.readingUp"] = "从左到右，从下往上",
-        ["vision.waitImage.orderBy.option.readingBackUp"] = "从右到左，从下往上",
-        ["vision.waitImage.orderBy.option.combined"] = "综合评分",
-        ["vision.waitImage.orderBy.option.near"] = "离指定点最近",
-        ["vision.waitImage.orderBy.option.centre"] = "离画面中心最近",
-        ["vision.waitImage.orderBy.option.random"] = "随机",
-        ["vision.waitImage.nearX.label"] = "指定点 X",
-        ["vision.waitImage.nearX.hint"] = NearPointHint,
-        ["vision.waitImage.nearY.label"] = "指定点 Y",
-        ["vision.waitImage.nearY.hint"] = NearPointHint,
-        ["vision.waitImage.region.label"] = "搜索区域",
-        ["vision.waitImage.region.hint"] = RegionHintText,
-        ["vision.waitImage.matchIndex.label"] = "第几个命中",
-        ["vision.waitImage.matchIndex.hint"] = MatchIndexHint,
-        ["vision.waitImage.imageSet.label"] = "认哪一张",
-        ["vision.waitImage.imageSet.hint"] = ImageSetHint,
-        ["vision.waitImage.imageSet.option.first"] = "认出的第一张",
-        ["vision.waitImage.imageSet.option.best"] = "最像的那一张",
-        ["vision.waitImage.imageSet.option.every"] = "每一张都要",
-        ["vision.waitImage.anchorMode.label"] = "识别方式",
-        ["vision.waitImage.anchorMode.hint"] = AnchorModeHint,
-        ["vision.waitImage.anchorMode.option.screen"] = "屏幕",
-        ["vision.waitImage.anchorMode.option.window"] = "窗口",
-
-        ["vision.clickImage.region.label"] = "搜索区域",
-        ["vision.clickImage.region.hint"] = RegionHintText,
-        ["vision.clickImage.detectAlgorithm.label"] = "识别算法",
-        ["vision.clickImage.detectAlgorithm.hint"] = MatchAlgorithmHint,
-        ["vision.clickImage.detectAlgorithm.option.normed"] = "归一化相关",
-        ["vision.clickImage.detectAlgorithm.option.correlated"] = "相关",
-        ["vision.clickImage.detectAlgorithm.option.difference"] = "逐像素",
-        ["vision.clickImage.detectAlgorithm.option.feature"] = "特征比对",
-        ["vision.clickImage.transparentColors.label"] = "透明色",
-        ["vision.clickImage.transparentColors.hint"] = TransparentColoursHint,
-        ["vision.clickImage.autoTransparent.label"] = "自动识别透明色",
-        ["vision.clickImage.autoTransparent.hint"] = AutoTransparentHint,
-        ["vision.clickImage.tolerance.label"] = "容差 %",
-        ["vision.clickImage.tolerance.hint"] = TransparentToleranceHint,
-        ["vision.clickImage.minFeatures.label"] = "最少特征对数",
-        ["vision.clickImage.minFeatures.hint"] = MinFeaturesHint,
-        ["vision.clickImage.orderBy.label"] = "命中排序",
-        ["vision.clickImage.orderBy.hint"] = MatchOrderHint,
-        ["vision.clickImage.orderBy.option.reading"] = "从左到右，从上到下",
-        ["vision.clickImage.orderBy.option.readingBack"] = "从右到左，从上到下",
-        ["vision.clickImage.orderBy.option.readingUp"] = "从左到右，从下往上",
-        ["vision.clickImage.orderBy.option.readingBackUp"] = "从右到左，从下往上",
-        ["vision.clickImage.orderBy.option.combined"] = "综合评分",
-        ["vision.clickImage.orderBy.option.near"] = "离指定点最近",
-        ["vision.clickImage.orderBy.option.centre"] = "离画面中心最近",
-        ["vision.clickImage.orderBy.option.random"] = "随机",
-        ["vision.clickImage.nearX.label"] = "指定点 X",
-        ["vision.clickImage.nearX.hint"] = NearPointHint,
-        ["vision.clickImage.nearY.label"] = "指定点 Y",
-        ["vision.clickImage.nearY.hint"] = NearPointHint,
-        ["vision.clickImage.matchIndex.label"] = "第几个命中",
-        ["vision.clickImage.matchIndex.hint"] = MatchIndexHint,
-        ["vision.clickImage.imageSet.label"] = "认哪一张",
-        ["vision.clickImage.imageSet.hint"] = ImageSetHint,
-        ["vision.clickImage.imageSet.option.first"] = "认出的第一张",
-        ["vision.clickImage.imageSet.option.best"] = "最像的那一张",
-        ["vision.clickImage.imageSet.option.every"] = "每一张都要",
-        ["vision.clickImage.anchorMode.label"] = "识别方式",
-        ["vision.clickImage.anchorMode.hint"] = AnchorModeHint,
-        ["vision.clickImage.anchorMode.option.screen"] = "屏幕",
-        ["vision.clickImage.anchorMode.option.window"] = "窗口",
-
-        ["vision.clickColor.name"] = "点击颜色",
-        ["vision.clickColor.desc"] =
-            "在搜索区域里找这个颜色，找到就点它，最多等到步骤设置里的「超时」；到点这一步算失败。",
-        ["vision.clickColor.anchorMode.label"] = "识别方式",
-        ["vision.clickColor.anchorMode.hint"] = AnchorModeHint,
-        ["vision.clickColor.anchorMode.option.screen"] = "屏幕",
-        ["vision.clickColor.anchorMode.option.window"] = "窗口",
-        ["vision.clickColor.window.label"] = "窗口",
-        ["vision.clickColor.window.hint"] =
-            "获取窗口：先点目标窗口再按 F1；标题、进程名、窗口类和句柄一起记下，运行时按选中的一项重新认窗口。",
-        ["vision.clickColor.region.label"] = "搜索区域",
-        ["vision.clickColor.region.hint"] = RegionHintText,
-        ["vision.clickColor.color.label"] = "颜色",
-        ["vision.clickColor.color.hint"] = "要找的颜色，默认 #000000。",
-        ["vision.clickColor.tolerance.label"] = "容差 %",
-        ["vision.clickColor.tolerance.hint"] =
-            "允许的颜色偏差，0–100（百分比），默认 5。5% 相当于每个通道各自可以偏离约 13 级（满值 255）。",
-        ["vision.clickColor.minCoverage.label"] = "至少占比 %",
-        ["vision.clickColor.minCoverage.hint"] =
-            "搜索区域里至少要有这么多比例是这个颜色才点下去，0–100（百分比），默认 0，即一找到就点。"
-            + "调高它用来点那种“整块亮起来才算数”的东西，例如只有能按时才会亮的按钮；"
-            + "占比按整个搜索区域算，多行区域合起来算一个。",
-        ["vision.clickColor.button.label"] = "按键",
-        ["vision.clickColor.button.hint"] = MouseButtonHint,
-        ["vision.clickColor.button.option.left"] = "左键",
-        ["vision.clickColor.button.option.right"] = "右键",
-        ["vision.clickColor.button.option.middle"] = "中键",
-        ["vision.clickColor.button.option.back"] = "后退键",
-        ["vision.clickColor.button.option.forward"] = "前进键",
-        ["vision.clickColor.offsetX.label"] = "横向偏移",
-        ["vision.clickColor.offsetX.hint"] =
-            "点击位置在命中位置中心基础上水平偏移的像素数，默认 0，即点在中心。",
-        ["vision.clickColor.offsetY.label"] = "纵向偏移",
-        ["vision.clickColor.offsetY.hint"] =
-            "点击位置在命中位置中心基础上垂直偏移的像素数，正数向下，默认 0，即点在中心。",
-        ["vision.clickColor.variance.label"] = "落点随机范围",
-        ["vision.clickColor.variance.hint"] =
-            "落点与命中位置最多相差多少个像素，默认 0，即正好点在那个点上。填了数就在这个范围内"
-            + "随机取一点，连着点两次不会落在同一个像素上。宽按钮上用它避免看起来像机器点的；"
-            + "数字要小到整个范围仍落在被点的对象内部。",
-        ["vision.clickColor.orderBy.label"] = "命中排序",
-        ["vision.clickColor.orderBy.hint"] = MatchOrderColourHint,
-        ["vision.clickColor.orderBy.option.reading"] = "从左到右，从上到下",
-        ["vision.clickColor.orderBy.option.readingBack"] = "从右到左，从上到下",
-        ["vision.clickColor.orderBy.option.readingUp"] = "从左到右，从下往上",
-        ["vision.clickColor.orderBy.option.readingBackUp"] = "从右到左，从下往上",
-        ["vision.clickColor.matchIndex.label"] = "第几个命中",
-        ["vision.clickColor.matchIndex.hint"] = MatchIndexHint,
-        ["vision.clickColor.returns.label"] = "要留下的结果",
-        ["vision.clickColor.returns.hint"] = ReturnsHintText,
-        ["vision.clickColor.return.match.label"] = HitRecordLabel,
-        ["vision.clickColor.return.match.hint"] = HitRecordHintColour,
-        ["vision.clickColor.return.every.label"] = EveryHitLabel,
-        ["vision.clickColor.return.every.hint"] = EveryHitHint,
-        ["vision.clickColor.return.window.label"] = "来源窗口",
-        ["vision.clickColor.return.window.hint"] = "画面取自哪个窗口；直接从屏幕读取时为空。",
-        ["vision.clickColor.return.method.label"] = "取画面方式",
-        ["vision.clickColor.return.method.hint"] =
-            "这一步用哪种方式取的画面，例如 graphicsCapture、gdi、printWindow；没有取画面时为空。",
-        ["vision.clickColor.return.screenPoint.label"] = "屏幕坐标点",
-        ["vision.clickColor.return.screenPoint.hint"] =
-            "这一步实际使用的屏幕坐标，x 与 y 是屏幕像素，basis 为 screen。",
-        ["vision.clickColor.return.windowPoint.label"] = "窗口坐标点",
-        ["vision.clickColor.return.windowPoint.hint"] =
-            "同一点按目标窗口客户区左上角计算，x 与 y 是窗口像素，basis 为 window。",
 
         ["vision.findColor.name"] = "找色",
         ["vision.findColor.desc"] = "在搜索区域里找这个颜色，找到就交出它的坐标；要看一个像素是不是某个颜色，用「比色」。",
@@ -2242,122 +2087,6 @@ internal static class ActionStrings
         ["vision.detect.returns.label"] = "要留下的结果",
         ["vision.detect.returns.hint"] = ReturnsHintText,
 
-        ["vision.waitDetect.name"] = "等待检测到物体",
-        ["vision.waitDetect.desc"] =
-            "等到 YOLOv8 或 YOLO11 的 ONNX 检测模型在屏幕的一块区域里识别到对象为止，最多等到步骤设置里的「超时」；"
-            + "到点这一步算失败。",
-        ["vision.waitDetect.model.label"] = "模型文件",
-        ["vision.waitDetect.model.hint"] = DetectModelHint,
-        ["vision.waitDetect.labelFile.label"] = "标签文件",
-        ["vision.waitDetect.labelFile.hint"] = DetectLabelFileHint,
-        ["vision.waitDetect.labels.label"] = "要认的类",
-        ["vision.waitDetect.labels.hint"] = DetectLabelsHint,
-        ["vision.waitDetect.region.label"] = "检测范围",
-        ["vision.waitDetect.region.hint"] = DetectRegionHint,
-        ["vision.waitDetect.confidence.label"] = "置信度（%）",
-        ["vision.waitDetect.confidence.hint"] = DetectConfidenceHint,
-        ["vision.waitDetect.inputSize.label"] = "模型输入尺寸",
-        ["vision.waitDetect.inputSize.hint"] = DetectInputSizeHint,
-        ["vision.waitDetect.iou.label"] = "允许重叠 %",
-        ["vision.waitDetect.iou.hint"] = DetectOverlapHint,
-        ["vision.waitDetect.orderBy.label"] = "命中排序",
-        ["vision.waitDetect.orderBy.hint"] = MatchOrderDetectHint,
-        ["vision.waitDetect.orderBy.option.reading"] = "从左到右，从上到下",
-        ["vision.waitDetect.orderBy.option.readingBack"] = "从右到左，从上到下",
-        ["vision.waitDetect.orderBy.option.readingUp"] = "从左到右，从下往上",
-        ["vision.waitDetect.orderBy.option.readingBackUp"] = "从右到左，从下往上",
-        ["vision.waitDetect.orderBy.option.combined"] = "综合评分",
-        ["vision.waitDetect.orderBy.option.near"] = "离指定点最近",
-        ["vision.waitDetect.orderBy.option.centre"] = "离画面中心最近",
-        ["vision.waitDetect.orderBy.option.random"] = "随机",
-        ["vision.waitDetect.nearX.label"] = "指定点 X",
-        ["vision.waitDetect.nearX.hint"] = NearPointHint,
-        ["vision.waitDetect.nearY.label"] = "指定点 Y",
-        ["vision.waitDetect.nearY.hint"] = NearPointHint,
-        ["vision.waitDetect.scoreWeight.label"] = "分数权重 %",
-        ["vision.waitDetect.scoreWeight.hint"] = ScoreWeightHint,
-        ["vision.waitDetect.matchIndex.label"] = "第几个命中",
-        ["vision.waitDetect.matchIndex.hint"] = MatchIndexHint,
-        ["vision.waitDetect.anchorMode.label"] = "识别方式",
-        ["vision.waitDetect.anchorMode.hint"] = AnchorModeHint,
-        ["vision.waitDetect.anchorMode.option.screen"] = "屏幕",
-        ["vision.waitDetect.anchorMode.option.window"] = "窗口",
-        ["vision.waitDetect.return.match.label"] = HitRecordLabel,
-        ["vision.waitDetect.return.match.hint"] = HitRecordHintDetect,
-        ["vision.waitDetect.return.every.label"] = EveryHitLabel,
-        ["vision.waitDetect.return.every.hint"] = EveryHitHint,
-        ["vision.waitDetect.returns.label"] = "要留下的结果",
-        ["vision.waitDetect.returns.hint"] = ReturnsHintText,
-
-        ["vision.clickDetect.name"] = "点击检测到的物体",
-        ["vision.clickDetect.desc"] =
-            "用 YOLOv8 或 YOLO11 的 ONNX 检测模型在屏幕的一块区域里找到物体并点击它，点在框中心加上偏移的位置；"
-            + "最多等到步骤设置里的「超时」，到点这一步算失败。",
-        ["vision.clickDetect.model.label"] = "模型文件",
-        ["vision.clickDetect.model.hint"] = DetectModelHint,
-        ["vision.clickDetect.labelFile.label"] = "标签文件",
-        ["vision.clickDetect.labelFile.hint"] = DetectLabelFileHint,
-        ["vision.clickDetect.labels.label"] = "要认的类",
-        ["vision.clickDetect.labels.hint"] = DetectLabelsHint,
-        ["vision.clickDetect.region.label"] = "检测范围",
-        ["vision.clickDetect.region.hint"] = DetectRegionHint,
-        ["vision.clickDetect.confidence.label"] = "置信度（%）",
-        ["vision.clickDetect.confidence.hint"] = DetectConfidenceHint,
-        ["vision.clickDetect.inputSize.label"] = "模型输入尺寸",
-        ["vision.clickDetect.inputSize.hint"] = DetectInputSizeHint,
-        ["vision.clickDetect.iou.label"] = "允许重叠 %",
-        ["vision.clickDetect.iou.hint"] = DetectOverlapHint,
-        ["vision.clickDetect.button.label"] = "按键",
-        ["vision.clickDetect.button.hint"] = MouseButtonHint,
-        ["vision.clickDetect.button.option.left"] = "左键",
-        ["vision.clickDetect.button.option.right"] = "右键",
-        ["vision.clickDetect.button.option.middle"] = "中键",
-        ["vision.clickDetect.button.option.back"] = "后退键",
-        ["vision.clickDetect.button.option.forward"] = "前进键",
-        ["vision.clickDetect.offsetX.label"] = "横向偏移",
-        ["vision.clickDetect.offsetX.hint"] =
-            "点击位置在框中心基础上水平偏移的像素数，默认 0，即点在框中心。",
-        ["vision.clickDetect.offsetY.label"] = "纵向偏移",
-        ["vision.clickDetect.offsetY.hint"] =
-            "点击位置在框中心基础上垂直偏移的像素数，正数向下，默认 0，即点在框中心。",
-        ["vision.clickDetect.orderBy.label"] = "命中排序",
-        ["vision.clickDetect.orderBy.hint"] = MatchOrderDetectHint,
-        ["vision.clickDetect.orderBy.option.reading"] = "从左到右，从上到下",
-        ["vision.clickDetect.orderBy.option.readingBack"] = "从右到左，从上到下",
-        ["vision.clickDetect.orderBy.option.readingUp"] = "从左到右，从下往上",
-        ["vision.clickDetect.orderBy.option.readingBackUp"] = "从右到左，从下往上",
-        ["vision.clickDetect.orderBy.option.combined"] = "综合评分",
-        ["vision.clickDetect.orderBy.option.near"] = "离指定点最近",
-        ["vision.clickDetect.orderBy.option.centre"] = "离画面中心最近",
-        ["vision.clickDetect.orderBy.option.random"] = "随机",
-        ["vision.clickDetect.nearX.label"] = "指定点 X",
-        ["vision.clickDetect.nearX.hint"] = NearPointHint,
-        ["vision.clickDetect.nearY.label"] = "指定点 Y",
-        ["vision.clickDetect.nearY.hint"] = NearPointHint,
-        ["vision.clickDetect.scoreWeight.label"] = "分数权重 %",
-        ["vision.clickDetect.scoreWeight.hint"] = ScoreWeightHint,
-        ["vision.clickDetect.matchIndex.label"] = "第几个命中",
-        ["vision.clickDetect.matchIndex.hint"] = MatchIndexHint,
-        ["vision.clickDetect.anchorMode.label"] = "识别方式",
-        ["vision.clickDetect.anchorMode.hint"] = AnchorModeHint,
-        ["vision.clickDetect.anchorMode.option.screen"] = "屏幕",
-        ["vision.clickDetect.anchorMode.option.window"] = "窗口",
-        ["vision.clickDetect.variance.label"] = "落点随机范围",
-        ["vision.clickDetect.variance.hint"] =
-            "落点与框中心最多相差多少个像素，默认 0，即正好点在那个点上。填了数就在这个范围内"
-            + "随机取一点。数字要小到整个范围仍落在被点的对象内部。",
-        ["vision.clickDetect.confirmMs.label"] = "落手前再确认",
-        ["vision.clickDetect.confirmMs.hint"] =
-            "点之前先等这么多毫秒再确认一次，单位毫秒，默认 0，即一认出就点。填了数就等这么久"
-            + "再确认，仍认得才点；认不得按没找到处理。第二次查看只查一次、不再等，所以画面"
-            + "已经变过就直接算没找到。",
-        ["vision.clickDetect.return.match.label"] = HitRecordLabel,
-        ["vision.clickDetect.return.match.hint"] = HitRecordHintDetect,
-        ["vision.clickDetect.return.every.label"] = EveryHitLabel,
-        ["vision.clickDetect.return.every.hint"] = EveryHitHint,
-        ["vision.clickDetect.returns.label"] = "要留下的结果",
-        ["vision.clickDetect.returns.hint"] = ReturnsHintText,
-
         ["vision.waitStable.name"] = "等画面静止",
         ["vision.waitStable.desc"] =
             "等到画面不再动，让后面的步骤拿到一张不会再变的图，最多等到步骤设置里的「超时」；"
@@ -2393,7 +2122,7 @@ internal static class ActionStrings
         ["vision.capture.height.hint"] = "要截取的那块屏幕有多高，单位像素，至少 1；从左上角向"
             + "下量，留空就一直量到屏幕下边缘。",
         ["vision.capture.rect.label"] = "矩形",
-        ["vision.capture.rect.hint"] = "一条说明矩形的记录：命中、窗口、截图都带着 left、top、width、height，单位是屏幕像素；要读刚找到或刚截下的那一块时填它。填了记录，旁边四格数字不参与，也不再写进宏文件。",
+        ["vision.capture.rect.hint"] = "一条说明矩形的记录：命中、窗口、截图都带着 left、top、width、height，单位是屏幕像素；要读刚找到或刚截下的那一块时填它。填了记录，旁边四格数字不参与，也不再写进工作流文件。",
 
         ["vision.captureWindow.name"] = "截取窗口",
         ["vision.captureWindow.desc"] = "把整个窗口连着标题栏一起截取到图像变量里。",
@@ -2414,38 +2143,6 @@ internal static class ActionStrings
         ["vision.findImage.region.label"] = "搜索区域",
         ["vision.findImage.region.hint"] = RegionHintText,
 
-        ["vision.waitImage.name"] = "等待图片",
-        ["vision.waitImage.desc"] =
-            "等待参考图片在屏幕上出现，最多等到步骤设置里的「超时」；到点这一步算失败。",
-        ["vision.waitImage.images.label"] = "图片文件",
-        ["vision.waitImage.images.hint"] = "要等待的参考图片：文件路径，或截图动作保存的变量。",
-        ["vision.waitImage.confidence.label"] = "置信度（%）",
-        ["vision.waitImage.confidence.hint"] = "要求的相似度下限，写成 0 到 100 的百分数，默认 90；屏幕上的样子画得略有不同时调低。",
-
-        ["vision.clickImage.name"] = "点击图片",
-        ["vision.clickImage.desc"] =
-            "在屏幕上找到参考图片并点击它，最多等到步骤设置里的「超时」；到点这一步算失败。",
-        ["vision.clickImage.images.label"] = "图片文件",
-        ["vision.clickImage.images.hint"] = "图片文件，也可以填前面步骤存下的图片变量。",
-        ["vision.clickImage.confidence.label"] = "置信度（%）",
-        ["vision.clickImage.confidence.hint"] = "要求的相似度下限，写成 0 到 100 的百分数，默认 90；屏幕上的样子画得略有不同时调低。",
-        ["vision.clickImage.offsetX.label"] = "横向偏移",
-        ["vision.clickImage.offsetX.hint"] = "点击位置在匹配中心基础上水平偏移的像素数，默认 0，即点在匹配中心。",
-        ["vision.clickImage.offsetY.label"] = "纵向偏移",
-        ["vision.clickImage.offsetY.hint"] = "点击位置在匹配中心基础上垂直偏移的像素数，正数向下，默认 0，即点在匹配中心。",
-        ["vision.clickImage.variance.label"] = "落点随机范围",
-        ["vision.clickImage.variance.hint"] =
-            "落点与匹配中心最多相差多少个像素，默认 0，即正好点在那个点上。填了数就在这个范围内"
-            + "随机取一点，连着点两次不会落在同一个像素上。宽按钮上用它避免看起来像机器点的；"
-            + "数字要小到整个范围仍落在被点的对象内部。",
-        ["vision.clickImage.confirmMs.label"] = "落手前再确认",
-        ["vision.clickImage.confirmMs.hint"] =
-            "点之前先等这么多毫秒再确认一次，单位毫秒，默认 0，即一认出就点。填了数就等这么久"
-            + "再确认，仍认得才点；认不得按没找到处理。用于按钮一闪而过、或者画面其实已经翻过去"
-            + "的情况。第二次查看只查一次、不再等，所以画面已经变过就直接算没找到。",
-        ["vision.clickImage.button.label"] = "按键",
-        ["vision.clickImage.button.hint"] = MouseButtonHint,
-
         ["vision.matchColor.name"] = "比色",
         ["vision.matchColor.desc"] =
             "判断一个像素现在是不是这个颜色，立即给出是或否，并把实际看到的颜色一起交回来。",
@@ -2462,7 +2159,7 @@ internal static class ActionStrings
         ["vision.matchColor.place.label"] = "位置",
         ["vision.matchColor.place.hint"] =
             "说明位置的记录：命中、窗口、元素都带有 x、y，取自该矩形的中心，单位为屏幕像素；"
-            + "上一步刚找到的结果可直接填入此处。填写记录后，旁边两格数字不再参与，也不再写入宏文件。",
+            + "上一步刚找到的结果可直接填入此处。填写记录后，旁边两格数字不再参与，也不再写入工作流文件。",
         ["vision.matchColor.color.label"] = "颜色",
         ["vision.matchColor.color.hint"] =
             "像素应该显示的颜色，按 #RRGGBB 写，默认 #000000。用吸管取色时，取到的那一点同时写进 X、Y。",
@@ -2489,21 +2186,7 @@ internal static class ActionStrings
         ["vision.getPixel.y.label"] = "Y",
         ["vision.getPixel.y.hint"] = "取样点的纵坐标，按识别方式选定的基准量起，单位是像素，默认 0。",
         ["vision.getPixel.place.label"] = "位置",
-        ["vision.getPixel.place.hint"] = "说明位置的记录：命中、窗口、元素都带有 x、y，取自该矩形的中心，单位为屏幕像素；上一步刚找到的结果可直接填入此处。填写记录后，旁边两格数字不再参与，也不再写入宏文件。",
-
-        ["vision.waitColor.name"] = "等待颜色",
-        ["vision.waitColor.desc"] =
-            "等待某个像素变成指定颜色，最多等到步骤设置里的「超时」；到点这一步算失败。",
-        ["vision.waitColor.x.label"] = "X",
-        ["vision.waitColor.x.hint"] = "监视点的横坐标，按识别方式选定的基准量起，单位是像素，默认 0。",
-        ["vision.waitColor.y.label"] = "Y",
-        ["vision.waitColor.y.hint"] = "监视点的纵坐标，按识别方式选定的基准量起，单位是像素，默认 0。",
-        ["vision.waitColor.place.label"] = "位置",
-        ["vision.waitColor.place.hint"] = "说明位置的记录：命中、窗口、元素都带有 x、y，取自该矩形的中心，单位为屏幕像素；上一步刚找到的结果可直接填入此处。填写记录后，旁边两格数字不再参与，也不再写入宏文件。",
-        ["vision.waitColor.color.label"] = "颜色",
-        ["vision.waitColor.color.hint"] = "像素需要显示的颜色，按 #RRGGBB 写，默认 #000000。用放大镜取色时，取到的那一点同时写进 X、Y。",
-        ["vision.waitColor.tolerance.label"] = "容差 %",
-        ["vision.waitColor.tolerance.hint"] = "允许的颜色偏差，0–100（百分比），默认 5。",
+        ["vision.getPixel.place.hint"] = "说明位置的记录：命中、窗口、元素都带有 x、y，取自该矩形的中心，单位为屏幕像素；上一步刚找到的结果可直接填入此处。填写记录后，旁边两格数字不再参与，也不再写入工作流文件。",
 
         // ---------------------------------------------------------------------- ocr
         ["ocr.recognize.name"] = "识别文字",
@@ -2569,58 +2252,6 @@ internal static class ActionStrings
         ["ocr.findText.fixText.label"] = "纠错表",
         ["ocr.findText.fixText.hint"] = FixTextHint,
 
-        ["ocr.clickText.name"] = "点击文字",
-        ["ocr.clickText.desc"] =
-            "在屏幕上找到文字并点击它，最多等到步骤设置里的「超时」；到点这一步算失败。",
-        ["ocr.clickText.queryText.label"] = "要查找的文字",
-        ["ocr.clickText.queryText.hint"] = "要查找的文字，例如 Save，默认空着要自己填。整段按一个值读，所以变量或算式都能放在这里。",
-        ["ocr.clickText.region.label"] = "搜索区域",
-        ["ocr.clickText.region.hint"] = RegionHintText,
-        ["ocr.clickText.anchorMode.label"] = "识别方式",
-        ["ocr.clickText.anchorMode.hint"] = AnchorModeHint,
-        ["ocr.clickText.anchorMode.option.screen"] = "屏幕",
-        ["ocr.clickText.anchorMode.option.window"] = "窗口",
-        ["ocr.clickText.matchMode.label"] = "匹配方式",
-        ["ocr.clickText.matchMode.hint"] = TextMatchHint,
-        ["ocr.clickText.expected.label"] = "整段须匹配",
-        ["ocr.clickText.expected.hint"] = ExpectedHint,
-        ["ocr.clickText.offsetX.label"] = "横向偏移",
-        ["ocr.clickText.offsetX.hint"] = "点击位置在匹配中心基础上水平偏移的像素数，默认 0，即点在匹配中心。",
-        ["ocr.clickText.offsetY.label"] = "纵向偏移",
-        ["ocr.clickText.offsetY.hint"] = "点击位置在匹配中心基础上垂直偏移的像素数，正数向下，默认 0，即点在匹配中心。",
-        ["ocr.clickText.variance.label"] = "落点随机范围",
-        ["ocr.clickText.variance.hint"] =
-            "落点与读到的文字中心最多相差多少个像素，默认 0，即正好点在那个点上。填了数就在"
-            + "这个范围内随机取一点，连着点两次不会落在同一个像素上。",
-        ["ocr.clickText.confirmMs.label"] = "落手前再确认",
-        ["ocr.clickText.confirmMs.hint"] =
-            "点之前先等这么多毫秒再看一次，单位毫秒，默认 0，即一认出就点。填了数就等这么久再"
-            + "看一眼，这次仍读得到才点；这次读不到按没找到处理。用于那一行文字已经被替掉的情"
-            + "况。第二次查看只查一次、不再等，所以文字已经没了就直接算没找到。",
-        ["ocr.clickText.minScore.label"] = "最低识别分",
-        ["ocr.clickText.minScore.hint"] = MinScoreHint,
-        ["ocr.clickText.orderBy.label"] = "命中排序",
-        ["ocr.clickText.orderBy.hint"] = MatchOrderReadHint,
-        ["ocr.clickText.orderBy.option.reading"] = "按识别顺序",
-        ["ocr.clickText.orderBy.option.score"] = "分数最高",
-        ["ocr.clickText.orderBy.option.area"] = "面积最大",
-        ["ocr.clickText.orderBy.option.random"] = "随机",
-        ["ocr.clickText.content.label"] = "读取内容",
-        ["ocr.clickText.content.hint"] = ContentHint,
-        ["ocr.clickText.contentPattern.label"] = ContentPatternLabel,
-        ["ocr.clickText.contentPattern.hint"] = ContentPatternHint,
-        ["ocr.clickText.preprocess.label"] = "画面预处理",
-        ["ocr.clickText.preprocess.hint"] = "识别前的画面处理：灰度 / 黑白 / 放大两倍 / "
-            + "放大并黑白。黑白的分界取整幅图的平均亮度。",
-        ["ocr.clickText.colorFilter.label"] = "文字颜色",
-        ["ocr.clickText.colorFilter.hint"] = ColourFilterHint,
-        ["ocr.clickText.colorTolerance.label"] = "颜色容差 %",
-        ["ocr.clickText.colorTolerance.hint"] = ColourToleranceHint,
-        ["ocr.clickText.fixText.label"] = "纠错表",
-        ["ocr.clickText.fixText.hint"] = FixTextHint,
-        ["ocr.clickText.button.label"] = "按键",
-        ["ocr.clickText.button.hint"] = MouseButtonHint,
-
         // ---------------------------------------------------------------------- uia
         ["uia.exists.name"] = "界面元素是否存在",
         ["uia.exists.desc"] = "看一次某个界面元素是否存在（UI Automation）。",
@@ -2667,53 +2298,8 @@ internal static class ActionStrings
         ["uia.find.return.found.hint"] = "找到时真，没找到时为假；没找到不让这一步失败。",
         ["uia.find.return.every.label"] = EveryHitLabel,
         ["uia.find.return.every.hint"] = EveryHitHint,
-
-        ["uia.waitElement.name"] = "等待界面元素",
-        ["uia.waitElement.desc"] = "等一个界面元素出现（UI Automation）。",
-        ["uia.waitElement.window.label"] = WindowMatchTextLabel,
-        ["uia.waitElement.uiSelector.label"] = "选择器",
-        ["uia.waitElement.uiSelector.hint"] = "元素选择器，例如 Button[name='Save']。" + SelectorPickHint,
-        ["uia.waitElement.narrow.label"] = "条件",
-        ["uia.waitElement.narrow.hint"] = "要等到的那个元素" + UiNarrowHint,
-        ["uia.waitElement.anchorElement.label"] = "锚点元素",
-        ["uia.waitElement.anchorElement.hint"] = AnchorElementHint,
-        ["uia.waitElement.anchorSide.label"] = "在哪一边",
-        ["uia.waitElement.anchorSide.hint"] = AnchorSideHint,
-        ["uia.waitElement.anchorSide.option.left"] = "左边",
-        ["uia.waitElement.anchorSide.option.right"] = "右边",
-        ["uia.waitElement.anchorSide.option.above"] = "上边",
-        ["uia.waitElement.anchorSide.option.below"] = "下边",
-        ["uia.waitElement.anchorGap.label"] = "至少隔开",
-        ["uia.waitElement.anchorGap.hint"] = AnchorGapHint,
-        ["uia.waitElement.matchIndex.label"] = "第几个命中",
-        ["uia.waitElement.matchIndex.hint"] =
-            "选择器可能匹配到多个元素，这里填要等的是第几个。" + MatchIndexHint,
-        ["uia.waitElement.intervalMs.label"] = "轮询间隔",
-        ["uia.waitElement.intervalMs.hint"] = "两次检查之间隔多久，单位是毫秒，范围 0 到 60000，默认 200；留空按屏幕刷新一次的时间。",
-        ["uia.waitElement.returns.label"] = "要留下的结果",
-        ["uia.waitElement.returns.hint"] = ReturnsHintText,
-
-        ["uia.click.name"] = "点击界面元素",
-        ["uia.click.desc"] = "点击一个界面元素（UI Automation）。",
-        ["uia.click.window.label"] = WindowMatchTextLabel,
-        ["uia.click.uiSelector.label"] = "选择器",
-        ["uia.click.uiSelector.hint"] = "元素选择器，例如 Button[name='Save']。" + SelectorPickHint,
-        ["uia.click.narrow.label"] = "条件",
-        ["uia.click.narrow.hint"] = "要点击的那个元素" + UiNarrowHint,
-        ["uia.click.anchorElement.label"] = "锚点元素",
-        ["uia.click.anchorElement.hint"] = AnchorElementHint,
-        ["uia.click.anchorSide.label"] = "在哪一边",
-        ["uia.click.anchorSide.hint"] = AnchorSideHint,
-        ["uia.click.anchorSide.option.left"] = "左边",
-        ["uia.click.anchorSide.option.right"] = "右边",
-        ["uia.click.anchorSide.option.above"] = "上边",
-        ["uia.click.anchorSide.option.below"] = "下边",
-        ["uia.click.anchorGap.label"] = "至少隔开",
-        ["uia.click.anchorGap.hint"] = AnchorGapHint,
-        ["uia.click.matchIndex.label"] = "第几个命中",
-        ["uia.click.matchIndex.hint"] = "选择器可能匹配到多个元素，这里填要点击的是第几个。" + MatchIndexHint,
-        ["uia.click.button.label"] = "按键",
-        ["uia.click.button.hint"] = MouseButtonHint,
+        ["uia.find.return.element.label"] = "元素",
+        ["uia.find.return.element.hint"] = "找到的元素：名称、可用状态、位置与自动化标识。",
 
         ["uia.invoke.name"] = "按下界面元素",
         ["uia.invoke.desc"] = "用元素自己的方式完成它的默认动作，不移动鼠标。",
@@ -2785,12 +2371,6 @@ internal static class ActionStrings
             + "取其中一项用 field(变量, \"value\")。value 是元素持有的内容，输入框里的文字、"
             + "按钮上的标题，元素本身不持有内容时为空。",
 
-        ["uia.waitElement.return.element.label"] = "等到的元素",
-        ["uia.waitElement.return.element.hint"] = "让这一次等待结束的那个元素，与「读取界面元素」同一种记录："
-            + "enabled 与 visible、value、name、automationId、controlType，然后是 x、y（它的中心），"
-            + "以及 left、top、width、height 与 box。取其中一项用 field(变量, \"value\")；"
-            + "等一个输入框出现再看它里面写着什么，一条步骤就够了，读到的就是让等待结束的那一个。",
-
         ["uia.select.name"] = "选择界面列表项",
         ["uia.select.desc"] = "在下拉框、列表或标签页里选中一项。",
         ["uia.select.window.label"] = WindowMatchTextLabel,
@@ -2835,7 +2415,7 @@ internal static class ActionStrings
         ["uia.check.matchIndex.label"] = "第几个命中",
         ["uia.check.matchIndex.hint"] = "选择器可能匹配到多个控件，这里填要操作的是第几个。" + MatchIndexHint,
         ["uia.check.checkState.label"] = "状态",
-        ["uia.check.checkState.hint"] = "要把它怎么样，默认打开。“反过来”是不管现在是什么状态都切成另一种，宏不知道"
+        ["uia.check.checkState.hint"] = "要把它怎么样，默认打开。“反过来”是不管现在是什么状态都切成另一种，工作流不知道"
             + "开始时是什么状态时用这个。",
         ["uia.check.checkState.option.on"] = "打开",
         ["uia.check.checkState.option.off"] = "关闭",
@@ -3063,7 +2643,7 @@ internal static class ActionStrings
         ["browser.closeTab.desc"] = "关闭浏览器当前所在的标签页，并转到另一个标签页。",
 
         ["browser.close.name"] = "关闭浏览器",
-        ["browser.close.desc"] = "关闭宏打开的浏览器。",
+        ["browser.close.desc"] = "关闭工作流打开的浏览器。",
 
         ["browser.select.name"] = "选择网页下拉项",
         ["browser.select.desc"] = "在页面上的下拉框里选中一个选项。",
@@ -3209,7 +2789,7 @@ internal static class ActionStrings
             + "这一步代替你完成这次点击。一行都不写，也就是默认，等的是页面接下来自己开始的下载，"
             + "页面自身判断某个资源为文件时使用这一档。",
         ["browser.download.folder.label"] = "保存到",
-        ["browser.download.folder.hint"] = "文件存到哪个文件夹；留空就是宏文件所在的那个文件夹。按一个值读取，"
+        ["browser.download.folder.hint"] = "文件存到哪个文件夹；留空就是工作流文件所在的那个文件夹。按一个值读取，"
             + "变量或表达式都可以写成它。同名的文件会被覆盖，与别的程序里保存一次一样。",
         ["browser.download.matchIndex.label"] = "第几个命中",
         ["browser.download.narrow.label"] = "条件",
@@ -3237,7 +2817,7 @@ internal static class ActionStrings
         ["browser.evaluate.script.label"] = "脚本",
         ["browser.evaluate.script.hint"] = "交给页面执行的脚本，写成函数，例如 () => document.title。"
             + "脚本在页面上下文中运行，可访问页面内的全局对象；return 的值就是这一步的结果。"
-            + "其他动作没有覆盖的操作由它完成，代价是宏依赖页面自身的实现。"
+            + "其他动作没有覆盖的操作由它完成，代价是工作流依赖页面自身的实现。"
             + "写 {{变量名}} 的位置在运行前替换为该变量的值。",
         ["browser.evaluate.script.default"] =
             "// return 的值就是这一步的结果。\n"
@@ -3250,7 +2830,7 @@ internal static class ActionStrings
         ["browser.upload.pageSelector.label"] = "选择器",
         ["browser.upload.pageSelector.hint"] = PageTargetHint + "要交给哪个文件选择框，写法与「点击元素」相同。",
         ["browser.upload.uploadFiles.label"] = "文件",
-        ["browser.upload.uploadFiles.hint"] = "一行一个文件的路径，空行会被跳过；相对路径从宏文件所在"
+        ["browser.upload.uploadFiles.hint"] = "一行一个文件的路径，空行会被跳过；相对路径从工作流文件所在"
             + "的文件夹算起，与别的步骤里的路径同一条规则。浏览器的规矩是不许脚本告诉页面一个"
             + "路径，这一步是绕开这条规矩的唯一办法。",
         ["browser.upload.matchIndex.label"] = "第几个命中",
@@ -3287,7 +2867,7 @@ internal static class ActionStrings
         ["script.run.encoding.option.gbk"] = "GBK（中文）",
         ["script.run.encoding.option.utf16"] = "UTF-16",
         ["script.run.script.label"] = "脚本",
-        ["script.run.script.hint"] = "脚本正文，交给上面那个程序运行。写 {{变量名}} 的地方会在运行前换成那个变量的值，这就是宏的值传进脚本的方式；"
+        ["script.run.script.hint"] = "脚本正文，交给上面那个程序运行。写 {{变量名}} 的地方会在运行前换成那个变量的值，这就是工作流的值传进脚本的方式；"
             + "脚本打印出来的内容在能回收的那几种类型上回到「输出」里。",
         ["script.run.scriptSource.label"] = "脚本来源",
         ["script.run.scriptSource.hint"] = "这一步执行什么：写在下面的一段脚本，还是这台机器上已有的一个脚本文件。"
@@ -3297,28 +2877,28 @@ internal static class ActionStrings
         ["script.run.scriptSource.option.file"] = "一个脚本文件",
         ["script.run.scriptFile.label"] = "脚本文件",
         ["script.run.scriptFile.hint"] = "要运行的那个脚本文件，写它现在所在的位置；谁运行它由上面的「脚本类型」说了算，"
-            + "不再看文件自己的后缀。写相对路径时从宏文件所在的目录算起。要执行的是他人维护的脚本、"
+            + "不再看文件自己的后缀。写相对路径时从工作流文件所在的目录算起。要执行的是他人维护的脚本、"
             + "或者太长不方便写进步骤里的脚本时用它。",
         ["script.run.scriptArguments.label"] = "参数",
         ["script.run.scriptArguments.hint"] = "附加在脚本命令行后面的参数，其中的 {{变量名}} 也会替换成变量的值。默认留空，表示不传参数。",
         ["script.run.folder.label"] = "工作目录",
-        ["script.run.folder.hint"] = "脚本在哪个目录中运行。默认留空，表示宏所在的目录；该目录不存在时，改用鲸灵自身的工作目录。",
+        ["script.run.folder.hint"] = "脚本在哪个目录中运行。默认留空，表示工作流所在的目录；该目录不存在时，改用鲸灵自身的工作目录。",
         ["script.run.sendsInput.label"] = "脚本会发键鼠",
         ["script.run.sendsInput.hint"] = "脚本自己会按键或点击时打开。它只用于设计期提示："
             + "脚本直接发出的输入鲸灵看不见，互斥发输入的门也拦不住它。默认关闭。",
         ["script.python.name"] = "运行 Python 脚本",
-        ["script.python.desc"] = "运行一段 Python 脚本，运行期间脚本能读写宏的变量、调用宏的步骤。",
+        ["script.python.desc"] = "运行一段 Python 脚本，运行期间脚本能读写工作流的变量、调用工作流的步骤。",
         ["script.python.script.label"] = "脚本",
-        ["script.python.script.hint"] = "脚本本身。脚本打印的内容会逐行写进运行日志；运行期间宏就在它旁边："
-            + "WhaleGenie.GetProperty(\"名字\") 读一个宏变量，SetProperty(\"名字\", 值) 写一个，"
-            + "StepExecute(\"标识\") 执行本宏中的某一步，Print(文字) 往运行日志写一行，"
+        ["script.python.script.hint"] = "脚本本身。脚本打印的内容会逐行写进运行日志；运行期间工作流就在它旁边："
+            + "WhaleGenie.GetProperty(\"名字\") 读一个工作流变量，SetProperty(\"名字\", 值) 写一个，"
+            + "StepExecute(\"标识\") 执行本工作流中的某一步，Print(文字) 往运行日志写一行，"
             + "SetResult(值) 交回这一步要留下的结果。",
         ["script.python.script.default"] =
-            "# 读一个宏变量的值\n"
+            "# 读一个工作流变量的值\n"
             + "# text = WhaleGenie.GetProperty(\"变量名\")\n\n"
-            + "# 写一个宏变量，后面的步骤读得到\n"
+            + "# 写一个工作流变量，后面的步骤读得到\n"
             + "# WhaleGenie.SetProperty(\"变量名\", 新值)\n\n"
-            + "# 调用本宏的某一步，写它的四字符标识\n"
+            + "# 调用本工作流的某一步，写它的四字符标识\n"
             + "# WhaleGenie.StepExecute(\"a7k2\")\n\n"
             + "# 往运行日志写一行\n"
             + "WhaleGenie.Print(\"Hello World\")\n\n"
@@ -3331,7 +2911,7 @@ internal static class ActionStrings
         ["script.python.python.hint"] = "这一步用哪个 Python 运行，它自己的开关写在前面；路径里有空格时用引号括起来。"
             + "默认留空，表示用本机搜索路径上的 python。",
         ["script.python.folder.label"] = "工作目录",
-        ["script.python.folder.hint"] = "脚本在哪个目录中运行。默认留空，表示宏所在的目录；该目录不存在时，"
+        ["script.python.folder.hint"] = "脚本在哪个目录中运行。默认留空，表示工作流所在的目录；该目录不存在时，"
             + "改用鲸灵自身的工作目录。",
         ["script.python.sendsInput.label"] = "脚本会发键鼠",
         ["script.python.sendsInput.hint"] = "脚本自己会按键或点击时打开。它只用于设计期提示："
@@ -3346,12 +2926,12 @@ internal static class ActionStrings
         ["script.pip.python.hint"] = "用哪个 Python 的 pip 下载这些包，它自己的开关写在前面。"
             + "默认留空，表示用本机搜索路径上的 python。",
         ["script.csharp.name"] = "运行 C# 脚本",
-        ["script.csharp.desc"] = "把一段 C# 编译后运行，运行期间脚本能读写宏的变量、调用宏的步骤。",
+        ["script.csharp.desc"] = "把一段 C# 编译后运行，运行期间脚本能读写工作流的变量、调用工作流的步骤。",
         ["script.csharp.script.label"] = "脚本",
         ["script.csharp.script.hint"] = "脚本本身。它在鲸灵自己的子进程里编译并运行，"
-            + "所以脚本对自己做什么都伤不到宏；运行期间宏就在它旁边：__InjectedServices.DynamicObject 就是宏，"
-            + "GetProperty(\"名字\") 读一个宏变量，SetProperty(\"名字\", 值) 写一个，"
-            + "StepExecute(\"标识\") 执行本宏中的某一步，SetResult(值) 交回这一步要留下的结果，"
+            + "所以脚本对自己做什么都伤不到工作流；运行期间工作流就在它旁边：__InjectedServices.DynamicObject 就是工作流，"
+            + "GetProperty(\"名字\") 读一个工作流变量，SetProperty(\"名字\", 值) 写一个，"
+            + "StepExecute(\"标识\") 执行本工作流中的某一步，SetResult(值) 交回这一步要留下的结果，"
             + "Console.WriteLine 写的内容逐行进运行日志。",
         ["script.csharp.script.default"] = """
             using System;
@@ -3383,24 +2963,24 @@ internal static class ActionStrings
         ["script.csharp.scriptArguments.hint"] = "附加在脚本命令行后面的参数，入口点从调用它时拿到的那个数组里读到它们。"
             + "默认留空，表示不传参数。",
         ["script.csharp.folder.label"] = "工作目录",
-        ["script.csharp.folder.hint"] = "脚本在哪个目录中运行。默认留空，表示宏所在的目录；该目录不存在时，"
+        ["script.csharp.folder.hint"] = "脚本在哪个目录中运行。默认留空，表示工作流所在的目录；该目录不存在时，"
             + "改用鲸灵自身的工作目录。",
         ["script.csharp.sendsInput.label"] = "脚本会发键鼠",
         ["script.csharp.sendsInput.hint"] = "脚本自己会按键或点击时打开。它只用于设计期提示："
             + "脚本直接发出的输入鲸灵看不见，互斥发输入的门也拦不住它。默认关闭。",
         ["script.ahk.name"] = "运行 AHK 脚本",
-        ["script.ahk.desc"] = "运行一段 AutoHotkey v2 脚本，运行期间脚本能读写宏的变量、调用宏的步骤。",
+        ["script.ahk.desc"] = "运行一段 AutoHotkey v2 脚本，运行期间脚本能读写工作流的变量、调用工作流的步骤。",
         ["script.ahk.script.label"] = "脚本",
         ["script.ahk.script.hint"] = "脚本本身，按 AutoHotkey v2 写。脚本打印的内容会逐行写进运行日志；"
-            + "运行期间宏就在它旁边：GetProperty(\"名字\") 读一个宏变量，SetProperty(\"名字\", 值) 写一个，"
-            + "StepExecute(\"标识\") 执行本宏中的某一步，Print(文字) 往运行日志写一行，"
-            + "SetResult(值) 交回这一步要留下的结果。宏里的列表与记录在这边是它们的 JSON 文字。",
+            + "运行期间工作流就在它旁边：GetProperty(\"名字\") 读一个工作流变量，SetProperty(\"名字\", 值) 写一个，"
+            + "StepExecute(\"标识\") 执行本工作流中的某一步，Print(文字) 往运行日志写一行，"
+            + "SetResult(值) 交回这一步要留下的结果。工作流里的列表与记录在这边是它们的 JSON 文字。",
         ["script.ahk.script.default"] =
-            "; 读一个宏变量的值\n"
+            "; 读一个工作流变量的值\n"
             + "; variable := GetProperty(\"变量名\")\n\n"
-            + "; 写一个宏变量，后面的步骤读得到\n"
+            + "; 写一个工作流变量，后面的步骤读得到\n"
             + "; SetProperty(\"变量名\", \"新值\")\n\n"
-            + "; 调用本宏的某一步，写它的四字符标识\n"
+            + "; 调用本工作流的某一步，写它的四字符标识\n"
             + "; StepExecute(\"a7k2\")\n\n"
             + "; 往运行日志写一行\n"
             + "Print(\"Hello World\")\n\n"
@@ -3413,7 +2993,7 @@ internal static class ActionStrings
         ["script.ahk.ahk.hint"] = "这一步用哪个 AutoHotkey 运行，它自己的开关写在前面；路径里有空格时用引号括起来。"
             + "默认留空，表示用这台机器上找到的那个 AutoHotkey。",
         ["script.ahk.folder.label"] = "工作目录",
-        ["script.ahk.folder.hint"] = "脚本在哪个目录中运行。默认留空，表示宏所在的目录；该目录不存在时，"
+        ["script.ahk.folder.hint"] = "脚本在哪个目录中运行。默认留空，表示工作流所在的目录；该目录不存在时，"
             + "改用鲸灵自身的工作目录。",
         ["script.ahk.sendsInput.label"] = "脚本会发键鼠",
         ["script.ahk.sendsInput.hint"] = "脚本自己会按键或点击时打开。它只用于设计期提示："
@@ -3452,22 +3032,6 @@ internal static class ActionStrings
         ["input.mouseDrag.button.option.middle"] = "中键",
         ["input.mouseDrag.button.option.back"] = "后退键",
         ["input.mouseDrag.button.option.forward"] = "前进键",
-        ["vision.clickImage.button.option.left"] = "左键",
-        ["vision.clickImage.button.option.right"] = "右键",
-        ["vision.clickImage.button.option.middle"] = "中键",
-        ["vision.clickImage.button.option.back"] = "后退键",
-        ["vision.clickImage.button.option.forward"] = "前进键",
-        ["ocr.clickText.button.option.left"] = "左键",
-        ["ocr.clickText.button.option.right"] = "右键",
-        ["ocr.clickText.button.option.middle"] = "中键",
-        ["ocr.clickText.button.option.back"] = "后退键",
-        ["ocr.clickText.button.option.forward"] = "前进键",
-        ["uia.click.button.option.left"] = "左键",
-        ["uia.click.button.option.right"] = "右键",
-        ["uia.click.button.option.middle"] = "中键",
-        ["uia.click.button.option.back"] = "后退键",
-        ["uia.click.button.option.forward"] = "前进键",
-
         ["input.mouseScroll.direction.option.up"] = "向上",
         ["input.mouseScroll.direction.option.down"] = "向下",
         ["input.mouseScroll.direction.option.left"] = "向左",
@@ -3485,12 +3049,6 @@ internal static class ActionStrings
         ["ocr.findText.content.option.chinese"] = ContentChinese,
         ["ocr.findText.content.option.lettersAndChinese"] = ContentLettersAndChinese,
         ["ocr.findText.content.option.regex"] = ContentByPattern,
-        ["ocr.clickText.content.option.text"] = ContentAll,
-        ["ocr.clickText.content.option.digits"] = ContentDigits,
-        ["ocr.clickText.content.option.letters"] = ContentLetters,
-        ["ocr.clickText.content.option.chinese"] = ContentChinese,
-        ["ocr.clickText.content.option.lettersAndChinese"] = ContentLettersAndChinese,
-        ["ocr.clickText.content.option.regex"] = ContentByPattern,
         ["ocr.recognize.preprocess.option.none"] = "原样",
         ["ocr.recognize.preprocess.option.greyscale"] = "灰度",
         ["ocr.recognize.preprocess.option.binarize"] = "黑白",
@@ -3501,22 +3059,11 @@ internal static class ActionStrings
         ["ocr.findText.preprocess.option.binarize"] = "黑白",
         ["ocr.findText.preprocess.option.upscale"] = "放大两倍",
         ["ocr.findText.preprocess.option.upscaleBinarize"] = "放大两倍并黑白",
-        ["ocr.clickText.preprocess.option.none"] = "原样",
-        ["ocr.clickText.preprocess.option.greyscale"] = "灰度",
-        ["ocr.clickText.preprocess.option.binarize"] = "黑白",
-        ["ocr.clickText.preprocess.option.upscale"] = "放大两倍",
-        ["ocr.clickText.preprocess.option.upscaleBinarize"] = "放大两倍并黑白",
-
         ["ocr.findText.matchMode.option.contains"] = "包含",
         ["ocr.findText.matchMode.option.startsWith"] = "以…开头",
         ["ocr.findText.matchMode.option.endsWith"] = "以…结尾",
         ["ocr.findText.matchMode.option.equals"] = "等于",
         ["ocr.findText.matchMode.option.regex"] = "正则匹配",
-        ["ocr.clickText.matchMode.option.contains"] = "包含",
-        ["ocr.clickText.matchMode.option.startsWith"] = "以…开头",
-        ["ocr.clickText.matchMode.option.endsWith"] = "以…结尾",
-        ["ocr.clickText.matchMode.option.equals"] = "等于",
-        ["ocr.clickText.matchMode.option.regex"] = "正则匹配",
         ["control.log.level.option.info"] = "信息",
         ["control.log.level.option.warn"] = "警告",
         ["control.log.level.option.error"] = "错误",
@@ -3822,21 +3369,7 @@ internal static class ActionStrings
         ["vision.findImage.returns.hint"] = ReturnsHintText,
 
         // vision.waitImage
-        ["vision.waitImage.return.match.label"] = HitRecordLabel,
-        ["vision.waitImage.return.match.hint"] = HitRecordHintImage,
-        ["vision.waitImage.return.every.label"] = EveryHitLabel,
-        ["vision.waitImage.return.every.hint"] = EveryHitHint,
-        ["vision.waitImage.returns.label"] = "要留下的结果",
-        ["vision.waitImage.returns.hint"] = ReturnsHintText,
-
         // vision.clickImage
-        ["vision.clickImage.return.match.label"] = HitRecordLabel,
-        ["vision.clickImage.return.match.hint"] = HitRecordHintImage,
-        ["vision.clickImage.return.every.label"] = EveryHitLabel,
-        ["vision.clickImage.return.every.hint"] = EveryHitHint,
-        ["vision.clickImage.returns.label"] = "要留下的结果",
-        ["vision.clickImage.returns.hint"] = ReturnsHintText,
-
         // vision.getPixel
         ["vision.getPixel.return.color.label"] = "颜色",
         ["vision.getPixel.return.color.hint"] = "这个像素的颜色，写成 #RRGGBB 的文本；同一颜色的数字写法在「颜色数值」里。",
@@ -3865,13 +3398,6 @@ internal static class ActionStrings
         ["ocr.findText.returns.hint"] = ReturnsHintText,
 
         // ocr.clickText
-        ["ocr.clickText.return.match.label"] = HitRecordLabel,
-        ["ocr.clickText.return.match.hint"] = HitRecordHintText,
-        ["ocr.clickText.return.every.label"] = EveryHitLabel,
-        ["ocr.clickText.return.every.hint"] = EveryHitHint,
-        ["ocr.clickText.returns.label"] = "要留下的结果",
-        ["ocr.clickText.returns.hint"] = ReturnsHintText,
-
         // uia.exists
         ["uia.exists.return.exists.label"] = "存在",
         ["uia.exists.return.exists.hint"] = "元素在不在。",
@@ -4040,14 +3566,6 @@ internal static class ActionStrings
         ["vision.findImage.return.window.hint"] = "画面取自哪个窗口；直接从屏幕读取时为空。",
         ["vision.findImage.return.method.label"] = "取画面方式",
         ["vision.findImage.return.method.hint"] = "这一步用哪种方式取的画面，例如 graphicsCapture、gdi、printWindow；没有取画面时为空。",
-        ["vision.waitImage.return.window.label"] = "来源窗口",
-        ["vision.waitImage.return.window.hint"] = "画面取自哪个窗口；直接从屏幕读取时为空。",
-        ["vision.waitImage.return.method.label"] = "取画面方式",
-        ["vision.waitImage.return.method.hint"] = "这一步用哪种方式取的画面，例如 graphicsCapture、gdi、printWindow；没有取画面时为空。",
-        ["vision.clickImage.return.window.label"] = "来源窗口",
-        ["vision.clickImage.return.window.hint"] = "画面取自哪个窗口；直接从屏幕读取时为空。",
-        ["vision.clickImage.return.method.label"] = "取画面方式",
-        ["vision.clickImage.return.method.hint"] = "这一步用哪种方式取的画面，例如 graphicsCapture、gdi、printWindow；没有取画面时为空。",
         ["vision.findColor.return.window.label"] = "来源窗口",
         ["vision.findColor.return.window.hint"] = "画面取自哪个窗口；直接从屏幕读取时为空。",
         ["vision.findColor.return.method.label"] = "取画面方式",
@@ -4060,22 +3578,10 @@ internal static class ActionStrings
         ["vision.detect.return.window.hint"] = "画面取自哪个窗口；直接从屏幕读取时为空。",
         ["vision.detect.return.method.label"] = "取画面方式",
         ["vision.detect.return.method.hint"] = "这一步用哪种方式取的画面，例如 graphicsCapture、gdi、printWindow；没有取画面时为空。",
-        ["vision.waitDetect.return.window.label"] = "来源窗口",
-        ["vision.waitDetect.return.window.hint"] = "画面取自哪个窗口；直接从屏幕读取时为空。",
-        ["vision.waitDetect.return.method.label"] = "取画面方式",
-        ["vision.waitDetect.return.method.hint"] = "这一步用哪种方式取的画面，例如 graphicsCapture、gdi、printWindow；没有取画面时为空。",
-        ["vision.clickDetect.return.window.label"] = "来源窗口",
-        ["vision.clickDetect.return.window.hint"] = "画面取自哪个窗口；直接从屏幕读取时为空。",
-        ["vision.clickDetect.return.method.label"] = "取画面方式",
-        ["vision.clickDetect.return.method.hint"] = "这一步用哪种方式取的画面，例如 graphicsCapture、gdi、printWindow；没有取画面时为空。",
         ["ocr.findText.return.window.label"] = "来源窗口",
         ["ocr.findText.return.window.hint"] = "画面取自哪个窗口；直接从屏幕读取时为空。",
         ["ocr.findText.return.method.label"] = "取画面方式",
         ["ocr.findText.return.method.hint"] = "这一步用哪种方式取的画面，例如 graphicsCapture、gdi、printWindow；没有取画面时为空。",
-        ["ocr.clickText.return.window.label"] = "来源窗口",
-        ["ocr.clickText.return.window.hint"] = "画面取自哪个窗口；直接从屏幕读取时为空。",
-        ["ocr.clickText.return.method.label"] = "取画面方式",
-        ["ocr.clickText.return.method.hint"] = "这一步用哪种方式取的画面，例如 graphicsCapture、gdi、printWindow；没有取画面时为空。",
         ["uia.find.return.window.label"] = "来源窗口",
         ["uia.find.return.window.hint"] = "元素找到时所在的窗口；没写窗口规则时是最前面的窗口。",
         ["vision.capture.return.window.label"] = "来源窗口",
@@ -4162,30 +3668,12 @@ internal static class ActionStrings
         ["vision.findImage.return.screenPoint.hint"] = "这一步实际使用的屏幕坐标，x 与 y 是屏幕像素，basis 为 screen。",
         ["vision.findImage.return.windowPoint.label"] = "窗口坐标点",
         ["vision.findImage.return.windowPoint.hint"] = "同一点按目标窗口客户区左上角计算，x 与 y 是窗口像素，basis 为 window。",
-        ["vision.waitImage.window.label"] = "窗口",
-        ["vision.waitImage.window.hint"] = "获取窗口：先点目标窗口再按 F1；标题、进程名、窗口类和句柄一起记下，运行时按选中的一项重新认窗口。",
-        ["vision.waitImage.return.screenPoint.label"] = "屏幕坐标点",
-        ["vision.waitImage.return.screenPoint.hint"] = "这一步实际使用的屏幕坐标，x 与 y 是屏幕像素，basis 为 screen。",
-        ["vision.waitImage.return.windowPoint.label"] = "窗口坐标点",
-        ["vision.waitImage.return.windowPoint.hint"] = "同一点按目标窗口客户区左上角计算，x 与 y 是窗口像素，basis 为 window。",
-        ["vision.clickImage.window.label"] = "窗口",
-        ["vision.clickImage.window.hint"] = "获取窗口：先点目标窗口再按 F1；标题、进程名、窗口类和句柄一起记下，运行时按选中的一项重新认窗口。",
-        ["vision.clickImage.return.screenPoint.label"] = "屏幕坐标点",
-        ["vision.clickImage.return.screenPoint.hint"] = "这一步实际使用的屏幕坐标，x 与 y 是屏幕像素，basis 为 screen。",
-        ["vision.clickImage.return.windowPoint.label"] = "窗口坐标点",
-        ["vision.clickImage.return.windowPoint.hint"] = "同一点按目标窗口客户区左上角计算，x 与 y 是窗口像素，basis 为 window。",
         ["vision.getPixel.window.label"] = "窗口",
         ["vision.getPixel.window.hint"] = "获取窗口：先点目标窗口再按 F1；标题、进程名、窗口类和句柄一起记下，运行时按选中的一项重新认窗口。",
         ["vision.getPixel.return.screenPoint.label"] = "屏幕坐标点",
         ["vision.getPixel.return.screenPoint.hint"] = "这一步实际使用的屏幕坐标，x 与 y 是屏幕像素，basis 为 screen。",
         ["vision.getPixel.return.windowPoint.label"] = "窗口坐标点",
         ["vision.getPixel.return.windowPoint.hint"] = "同一点按目标窗口客户区左上角计算，x 与 y 是窗口像素，basis 为 window。",
-        ["vision.waitColor.window.label"] = "窗口",
-        ["vision.waitColor.window.hint"] = "获取窗口：先点目标窗口再按 F1；标题、进程名、窗口类和句柄一起记下，运行时按选中的一项重新认窗口。",
-        ["vision.waitColor.return.screenPoint.label"] = "屏幕坐标点",
-        ["vision.waitColor.return.screenPoint.hint"] = "这一步实际使用的屏幕坐标，x 与 y 是屏幕像素，basis 为 screen。",
-        ["vision.waitColor.return.windowPoint.label"] = "窗口坐标点",
-        ["vision.waitColor.return.windowPoint.hint"] = "同一点按目标窗口客户区左上角计算，x 与 y 是窗口像素，basis 为 window。",
         ["vision.findColor.window.label"] = "窗口",
         ["vision.findColor.window.hint"] = "获取窗口：先点目标窗口再按 F1；标题、进程名、窗口类和句柄一起记下，运行时按选中的一项重新认窗口。",
         ["vision.findColor.return.screenPoint.label"] = "屏幕坐标点",
@@ -4210,18 +3698,6 @@ internal static class ActionStrings
         ["vision.detect.return.screenPoint.hint"] = "这一步实际使用的屏幕坐标，x 与 y 是屏幕像素，basis 为 screen。",
         ["vision.detect.return.windowPoint.label"] = "窗口坐标点",
         ["vision.detect.return.windowPoint.hint"] = "同一点按目标窗口客户区左上角计算，x 与 y 是窗口像素，basis 为 window。",
-        ["vision.waitDetect.window.label"] = "窗口",
-        ["vision.waitDetect.window.hint"] = "获取窗口：先点目标窗口再按 F1；标题、进程名、窗口类和句柄一起记下，运行时按选中的一项重新认窗口。",
-        ["vision.waitDetect.return.screenPoint.label"] = "屏幕坐标点",
-        ["vision.waitDetect.return.screenPoint.hint"] = "这一步实际使用的屏幕坐标，x 与 y 是屏幕像素，basis 为 screen。",
-        ["vision.waitDetect.return.windowPoint.label"] = "窗口坐标点",
-        ["vision.waitDetect.return.windowPoint.hint"] = "同一点按目标窗口客户区左上角计算，x 与 y 是窗口像素，basis 为 window。",
-        ["vision.clickDetect.window.label"] = "窗口",
-        ["vision.clickDetect.window.hint"] = "获取窗口：先点目标窗口再按 F1；标题、进程名、窗口类和句柄一起记下，运行时按选中的一项重新认窗口。",
-        ["vision.clickDetect.return.screenPoint.label"] = "屏幕坐标点",
-        ["vision.clickDetect.return.screenPoint.hint"] = "这一步实际使用的屏幕坐标，x 与 y 是屏幕像素，basis 为 screen。",
-        ["vision.clickDetect.return.windowPoint.label"] = "窗口坐标点",
-        ["vision.clickDetect.return.windowPoint.hint"] = "同一点按目标窗口客户区左上角计算，x 与 y 是窗口像素，basis 为 window。",
         ["ocr.recognize.window.label"] = "窗口",
         ["ocr.recognize.window.hint"] = "获取窗口：先点目标窗口再按 F1；标题、进程名、窗口类和句柄一起记下，运行时按选中的一项重新认窗口。",
         ["ocr.recognize.return.screenPoint.label"] = "屏幕坐标点",
@@ -4234,16 +3710,8 @@ internal static class ActionStrings
         ["ocr.findText.return.screenPoint.hint"] = "这一步实际使用的屏幕坐标，x 与 y 是屏幕像素，basis 为 screen。",
         ["ocr.findText.return.windowPoint.label"] = "窗口坐标点",
         ["ocr.findText.return.windowPoint.hint"] = "同一点按目标窗口客户区左上角计算，x 与 y 是窗口像素，basis 为 window。",
-        ["ocr.clickText.window.label"] = "窗口",
-        ["ocr.clickText.window.hint"] = "获取窗口：先点目标窗口再按 F1；标题、进程名、窗口类和句柄一起记下，运行时按选中的一项重新认窗口。",
-        ["ocr.clickText.return.screenPoint.label"] = "屏幕坐标点",
-        ["ocr.clickText.return.screenPoint.hint"] = "这一步实际使用的屏幕坐标，x 与 y 是屏幕像素，basis 为 screen。",
-        ["ocr.clickText.return.windowPoint.label"] = "窗口坐标点",
-        ["ocr.clickText.return.windowPoint.hint"] = "同一点按目标窗口客户区左上角计算，x 与 y 是窗口像素，basis 为 window。",
         ["uia.exists.window.hint"] = "获取窗口：先点目标窗口再按 F1；标题、进程名、窗口类和句柄一起记下，运行时按选中的一项重新认窗口。",
         ["uia.find.window.hint"] = "获取窗口：先点目标窗口再按 F1；标题、进程名、窗口类和句柄一起记下，运行时按选中的一项重新认窗口。",
-        ["uia.waitElement.window.hint"] = "获取窗口：先点目标窗口再按 F1；标题、进程名、窗口类和句柄一起记下，运行时按选中的一项重新认窗口。",
-        ["uia.click.window.hint"] = "获取窗口：先点目标窗口再按 F1；标题、进程名、窗口类和句柄一起记下，运行时按选中的一项重新认窗口。",
         ["uia.invoke.window.hint"] = "获取窗口：先点目标窗口再按 F1；标题、进程名、窗口类和句柄一起记下，运行时按选中的一项重新认窗口。",
         ["uia.setText.window.hint"] = "获取窗口：先点目标窗口再按 F1；标题、进程名、窗口类和句柄一起记下，运行时按选中的一项重新认窗口。",
         ["uia.read.window.hint"] = "获取窗口：先点目标窗口再按 F1；标题、进程名、窗口类和句柄一起记下，运行时按选中的一项重新认窗口。",
@@ -4268,8 +3736,6 @@ internal static class ActionStrings
         ["input.mouseScroll.returns.hint"] = "勾上这一步要留下的结果：每一项各自成为一个变量，名字可以逐行修改；不勾就不留下结果。",
         ["input.mouseDrag.returns.label"] = "要留下的结果",
         ["input.mouseDrag.returns.hint"] = "勾上这一步要留下的结果：每一项各自成为一个变量，名字可以逐行修改；不勾就不留下结果。",
-        ["vision.waitColor.returns.label"] = "要留下的结果",
-        ["vision.waitColor.returns.hint"] = "勾上这一步要留下的结果：每一项各自成为一个变量，名字可以逐行修改；不勾就不留下结果。",
         ["vision.waitStable.returns.label"] = "要留下的结果",
         ["vision.waitStable.returns.hint"] = "勾上这一步要留下的结果：每一项各自成为一个变量，名字可以逐行修改；不勾就不留下结果。",
         ["file.readText.return.lines.label"] = "行",
@@ -4297,6 +3763,276 @@ internal static class ActionStrings
         ["system.ime.return.layouts.label"] = "已安装的布局",
         ["system.ime.return.layouts.hint"] = "「列出已安装的布局」时的布局名，一项一条；读取或切换时为空。",
 
+        ["vision.findImage.recognitionMode.label"] = "识别方式",
+        ["vision.findImage.recognitionMode.hint"] = "选择只查找一次，还是等待出现。",
+        ["vision.findImage.recognitionMode.option.once"] = "只查找一次",
+        ["vision.findImage.recognitionMode.option.wait"] = "等待出现",
+        ["vision.findImage.waitTimeoutMs.label"] = "等待超时",
+        ["vision.findImage.waitTimeoutMs.hint"] = "等待出现时最多等待多久，默认 30000 毫秒。",
+        ["vision.findImage.waitIntervalMs.label"] = "等待间隔",
+        ["vision.findImage.waitIntervalMs.hint"] = "等待期间两次检查之间的间隔，默认 500 毫秒。",
+        ["vision.findImage.followUp.label"] = "附加动作",
+        ["vision.findImage.followUp.hint"] = "命中后要做的动作：无、移动、单击、双击、拖拽或滚动。",
+        ["vision.findImage.followUp.option.none"] = "无",
+        ["vision.findImage.followUp.option.move"] = "移动鼠标",
+        ["vision.findImage.followUp.option.click"] = "单击",
+        ["vision.findImage.followUp.option.doubleClick"] = "双击",
+        ["vision.findImage.followUp.option.drag"] = "拖拽",
+        ["vision.findImage.followUp.option.scroll"] = "滚动",
+        ["vision.findImage.targetPosition.label"] = "目标位置",
+        ["vision.findImage.targetPosition.hint"] = "命中框内从哪里算起，默认中心；再叠加偏移。",
+        ["vision.findImage.targetPosition.option.center"] = "中心",
+        ["vision.findImage.targetPosition.option.topLeft"] = "左上",
+        ["vision.findImage.targetPosition.option.topRight"] = "右上",
+        ["vision.findImage.targetPosition.option.bottomLeft"] = "左下",
+        ["vision.findImage.targetPosition.option.bottomRight"] = "右下",
+        ["vision.findImage.offsetX.label"] = "偏移 X",
+        ["vision.findImage.offsetX.hint"] = "在目标位置基础上向右移动的像素，默认 0。",
+        ["vision.findImage.offsetY.label"] = "偏移 Y",
+        ["vision.findImage.offsetY.hint"] = "在目标位置基础上向下移动的像素，默认 0。",
+        ["vision.findImage.moveDurationMs.label"] = "移动时长",
+        ["vision.findImage.moveDurationMs.hint"] = "移动到目标位置所用的时间，默认 250 毫秒。",
+        ["vision.findImage.mouseButton.label"] = "鼠标按键",
+        ["vision.findImage.mouseButton.hint"] = "单击或双击使用的按键，默认左键。",
+        ["vision.findImage.mouseButton.option.left"] = "左键",
+        ["vision.findImage.mouseButton.option.right"] = "右键",
+        ["vision.findImage.mouseButton.option.middle"] = "中键",
+        ["vision.findImage.mouseButton.option.back"] = "后退键",
+        ["vision.findImage.mouseButton.option.forward"] = "前进键",
+        ["vision.findImage.variance.label"] = "随机偏移",
+        ["vision.findImage.variance.hint"] = "在目标点附近随机移动的像素，默认 0。",
+        ["vision.findImage.confirmMs.label"] = "确认等待",
+        ["vision.findImage.confirmMs.hint"] = "命中后等待多久再确认目标仍在，默认 0 毫秒。",
+        ["vision.findImage.dragEndOffsetX.label"] = "拖拽终点偏移 X",
+        ["vision.findImage.dragEndOffsetX.hint"] = "拖拽终点相对于起点的横向偏移，默认 0。",
+        ["vision.findImage.dragEndOffsetY.label"] = "拖拽终点偏移 Y",
+        ["vision.findImage.dragEndOffsetY.hint"] = "拖拽终点相对于起点的纵向偏移，默认 0。",
+        ["vision.findImage.dragDurationMs.label"] = "拖拽时长",
+        ["vision.findImage.dragDurationMs.hint"] = "从起点拖到终点所用的时间，默认 300 毫秒。",
+        ["vision.findImage.scrollDirection.label"] = "滚动方向",
+        ["vision.findImage.scrollDirection.hint"] = "滚轮滚动的方向，默认向下。",
+        ["vision.findImage.scrollDirection.option.up"] = "向上",
+        ["vision.findImage.scrollDirection.option.down"] = "向下",
+        ["vision.findImage.scrollDirection.option.left"] = "向左",
+        ["vision.findImage.scrollDirection.option.right"] = "向右",
+        ["vision.findImage.scrollAmount.label"] = "滚动量",
+        ["vision.findImage.scrollAmount.hint"] = "滚轮滚动的格数，默认 3。",
+        ["ocr.findText.recognitionMode.label"] = "识别方式",
+        ["ocr.findText.recognitionMode.hint"] = "选择只查找一次，还是等待出现。",
+        ["ocr.findText.recognitionMode.option.once"] = "只查找一次",
+        ["ocr.findText.recognitionMode.option.wait"] = "等待出现",
+        ["ocr.findText.waitTimeoutMs.label"] = "等待超时",
+        ["ocr.findText.waitTimeoutMs.hint"] = "等待出现时最多等待多久，默认 30000 毫秒。",
+        ["ocr.findText.waitIntervalMs.label"] = "等待间隔",
+        ["ocr.findText.waitIntervalMs.hint"] = "等待期间两次检查之间的间隔，默认 500 毫秒。",
+        ["ocr.findText.followUp.label"] = "附加动作",
+        ["ocr.findText.followUp.hint"] = "命中后要做的动作：无、移动、单击、双击、拖拽或滚动。",
+        ["ocr.findText.followUp.option.none"] = "无",
+        ["ocr.findText.followUp.option.move"] = "移动鼠标",
+        ["ocr.findText.followUp.option.click"] = "单击",
+        ["ocr.findText.followUp.option.doubleClick"] = "双击",
+        ["ocr.findText.followUp.option.drag"] = "拖拽",
+        ["ocr.findText.followUp.option.scroll"] = "滚动",
+        ["ocr.findText.targetPosition.label"] = "目标位置",
+        ["ocr.findText.targetPosition.hint"] = "命中框内从哪里算起，默认中心；再叠加偏移。",
+        ["ocr.findText.targetPosition.option.center"] = "中心",
+        ["ocr.findText.targetPosition.option.topLeft"] = "左上",
+        ["ocr.findText.targetPosition.option.topRight"] = "右上",
+        ["ocr.findText.targetPosition.option.bottomLeft"] = "左下",
+        ["ocr.findText.targetPosition.option.bottomRight"] = "右下",
+        ["ocr.findText.offsetX.label"] = "偏移 X",
+        ["ocr.findText.offsetX.hint"] = "在目标位置基础上向右移动的像素，默认 0。",
+        ["ocr.findText.offsetY.label"] = "偏移 Y",
+        ["ocr.findText.offsetY.hint"] = "在目标位置基础上向下移动的像素，默认 0。",
+        ["ocr.findText.moveDurationMs.label"] = "移动时长",
+        ["ocr.findText.moveDurationMs.hint"] = "移动到目标位置所用的时间，默认 250 毫秒。",
+        ["ocr.findText.mouseButton.label"] = "鼠标按键",
+        ["ocr.findText.mouseButton.hint"] = "单击或双击使用的按键，默认左键。",
+        ["ocr.findText.mouseButton.option.left"] = "左键",
+        ["ocr.findText.mouseButton.option.right"] = "右键",
+        ["ocr.findText.mouseButton.option.middle"] = "中键",
+        ["ocr.findText.mouseButton.option.back"] = "后退键",
+        ["ocr.findText.mouseButton.option.forward"] = "前进键",
+        ["ocr.findText.variance.label"] = "随机偏移",
+        ["ocr.findText.variance.hint"] = "在目标点附近随机移动的像素，默认 0。",
+        ["ocr.findText.confirmMs.label"] = "确认等待",
+        ["ocr.findText.confirmMs.hint"] = "命中后等待多久再确认目标仍在，默认 0 毫秒。",
+        ["ocr.findText.dragEndOffsetX.label"] = "拖拽终点偏移 X",
+        ["ocr.findText.dragEndOffsetX.hint"] = "拖拽终点相对于起点的横向偏移，默认 0。",
+        ["ocr.findText.dragEndOffsetY.label"] = "拖拽终点偏移 Y",
+        ["ocr.findText.dragEndOffsetY.hint"] = "拖拽终点相对于起点的纵向偏移，默认 0。",
+        ["ocr.findText.dragDurationMs.label"] = "拖拽时长",
+        ["ocr.findText.dragDurationMs.hint"] = "从起点拖到终点所用的时间，默认 300 毫秒。",
+        ["ocr.findText.scrollDirection.label"] = "滚动方向",
+        ["ocr.findText.scrollDirection.hint"] = "滚轮滚动的方向，默认向下。",
+        ["ocr.findText.scrollDirection.option.up"] = "向上",
+        ["ocr.findText.scrollDirection.option.down"] = "向下",
+        ["ocr.findText.scrollDirection.option.left"] = "向左",
+        ["ocr.findText.scrollDirection.option.right"] = "向右",
+        ["ocr.findText.scrollAmount.label"] = "滚动量",
+        ["ocr.findText.scrollAmount.hint"] = "滚轮滚动的格数，默认 3。",
+        ["vision.findColor.recognitionMode.label"] = "识别方式",
+        ["vision.findColor.recognitionMode.hint"] = "选择只查找一次，还是等待出现。",
+        ["vision.findColor.recognitionMode.option.once"] = "只查找一次",
+        ["vision.findColor.recognitionMode.option.wait"] = "等待出现",
+        ["vision.findColor.waitTimeoutMs.label"] = "等待超时",
+        ["vision.findColor.waitTimeoutMs.hint"] = "等待出现时最多等待多久，默认 30000 毫秒。",
+        ["vision.findColor.waitIntervalMs.label"] = "等待间隔",
+        ["vision.findColor.waitIntervalMs.hint"] = "等待期间两次检查之间的间隔，默认 500 毫秒。",
+        ["vision.findColor.followUp.label"] = "附加动作",
+        ["vision.findColor.followUp.hint"] = "命中后要做的动作：无、移动、单击、双击、拖拽或滚动。",
+        ["vision.findColor.followUp.option.none"] = "无",
+        ["vision.findColor.followUp.option.move"] = "移动鼠标",
+        ["vision.findColor.followUp.option.click"] = "单击",
+        ["vision.findColor.followUp.option.doubleClick"] = "双击",
+        ["vision.findColor.followUp.option.drag"] = "拖拽",
+        ["vision.findColor.followUp.option.scroll"] = "滚动",
+        ["vision.findColor.targetPosition.label"] = "目标位置",
+        ["vision.findColor.targetPosition.hint"] = "命中框内从哪里算起，默认中心；再叠加偏移。",
+        ["vision.findColor.targetPosition.option.center"] = "中心",
+        ["vision.findColor.targetPosition.option.topLeft"] = "左上",
+        ["vision.findColor.targetPosition.option.topRight"] = "右上",
+        ["vision.findColor.targetPosition.option.bottomLeft"] = "左下",
+        ["vision.findColor.targetPosition.option.bottomRight"] = "右下",
+        ["vision.findColor.offsetX.label"] = "偏移 X",
+        ["vision.findColor.offsetX.hint"] = "在目标位置基础上向右移动的像素，默认 0。",
+        ["vision.findColor.offsetY.label"] = "偏移 Y",
+        ["vision.findColor.offsetY.hint"] = "在目标位置基础上向下移动的像素，默认 0。",
+        ["vision.findColor.moveDurationMs.label"] = "移动时长",
+        ["vision.findColor.moveDurationMs.hint"] = "移动到目标位置所用的时间，默认 250 毫秒。",
+        ["vision.findColor.mouseButton.label"] = "鼠标按键",
+        ["vision.findColor.mouseButton.hint"] = "单击或双击使用的按键，默认左键。",
+        ["vision.findColor.mouseButton.option.left"] = "左键",
+        ["vision.findColor.mouseButton.option.right"] = "右键",
+        ["vision.findColor.mouseButton.option.middle"] = "中键",
+        ["vision.findColor.mouseButton.option.back"] = "后退键",
+        ["vision.findColor.mouseButton.option.forward"] = "前进键",
+        ["vision.findColor.variance.label"] = "随机偏移",
+        ["vision.findColor.variance.hint"] = "在目标点附近随机移动的像素，默认 0。",
+        ["vision.findColor.confirmMs.label"] = "确认等待",
+        ["vision.findColor.confirmMs.hint"] = "命中后等待多久再确认目标仍在，默认 0 毫秒。",
+        ["vision.findColor.dragEndOffsetX.label"] = "拖拽终点偏移 X",
+        ["vision.findColor.dragEndOffsetX.hint"] = "拖拽终点相对于起点的横向偏移，默认 0。",
+        ["vision.findColor.dragEndOffsetY.label"] = "拖拽终点偏移 Y",
+        ["vision.findColor.dragEndOffsetY.hint"] = "拖拽终点相对于起点的纵向偏移，默认 0。",
+        ["vision.findColor.dragDurationMs.label"] = "拖拽时长",
+        ["vision.findColor.dragDurationMs.hint"] = "从起点拖到终点所用的时间，默认 300 毫秒。",
+        ["vision.findColor.scrollDirection.label"] = "滚动方向",
+        ["vision.findColor.scrollDirection.hint"] = "滚轮滚动的方向，默认向下。",
+        ["vision.findColor.scrollDirection.option.up"] = "向上",
+        ["vision.findColor.scrollDirection.option.down"] = "向下",
+        ["vision.findColor.scrollDirection.option.left"] = "向左",
+        ["vision.findColor.scrollDirection.option.right"] = "向右",
+        ["vision.findColor.scrollAmount.label"] = "滚动量",
+        ["vision.findColor.scrollAmount.hint"] = "滚轮滚动的格数，默认 3。",
+        ["vision.detect.recognitionMode.label"] = "识别方式",
+        ["vision.detect.recognitionMode.hint"] = "选择只查找一次，还是等待出现。",
+        ["vision.detect.recognitionMode.option.once"] = "只查找一次",
+        ["vision.detect.recognitionMode.option.wait"] = "等待出现",
+        ["vision.detect.waitTimeoutMs.label"] = "等待超时",
+        ["vision.detect.waitTimeoutMs.hint"] = "等待出现时最多等待多久，默认 30000 毫秒。",
+        ["vision.detect.waitIntervalMs.label"] = "等待间隔",
+        ["vision.detect.waitIntervalMs.hint"] = "等待期间两次检查之间的间隔，默认 500 毫秒。",
+        ["vision.detect.followUp.label"] = "附加动作",
+        ["vision.detect.followUp.hint"] = "命中后要做的动作：无、移动、单击、双击、拖拽或滚动。",
+        ["vision.detect.followUp.option.none"] = "无",
+        ["vision.detect.followUp.option.move"] = "移动鼠标",
+        ["vision.detect.followUp.option.click"] = "单击",
+        ["vision.detect.followUp.option.doubleClick"] = "双击",
+        ["vision.detect.followUp.option.drag"] = "拖拽",
+        ["vision.detect.followUp.option.scroll"] = "滚动",
+        ["vision.detect.targetPosition.label"] = "目标位置",
+        ["vision.detect.targetPosition.hint"] = "命中框内从哪里算起，默认中心；再叠加偏移。",
+        ["vision.detect.targetPosition.option.center"] = "中心",
+        ["vision.detect.targetPosition.option.topLeft"] = "左上",
+        ["vision.detect.targetPosition.option.topRight"] = "右上",
+        ["vision.detect.targetPosition.option.bottomLeft"] = "左下",
+        ["vision.detect.targetPosition.option.bottomRight"] = "右下",
+        ["vision.detect.offsetX.label"] = "偏移 X",
+        ["vision.detect.offsetX.hint"] = "在目标位置基础上向右移动的像素，默认 0。",
+        ["vision.detect.offsetY.label"] = "偏移 Y",
+        ["vision.detect.offsetY.hint"] = "在目标位置基础上向下移动的像素，默认 0。",
+        ["vision.detect.moveDurationMs.label"] = "移动时长",
+        ["vision.detect.moveDurationMs.hint"] = "移动到目标位置所用的时间，默认 250 毫秒。",
+        ["vision.detect.mouseButton.label"] = "鼠标按键",
+        ["vision.detect.mouseButton.hint"] = "单击或双击使用的按键，默认左键。",
+        ["vision.detect.mouseButton.option.left"] = "左键",
+        ["vision.detect.mouseButton.option.right"] = "右键",
+        ["vision.detect.mouseButton.option.middle"] = "中键",
+        ["vision.detect.mouseButton.option.back"] = "后退键",
+        ["vision.detect.mouseButton.option.forward"] = "前进键",
+        ["vision.detect.variance.label"] = "随机偏移",
+        ["vision.detect.variance.hint"] = "在目标点附近随机移动的像素，默认 0。",
+        ["vision.detect.confirmMs.label"] = "确认等待",
+        ["vision.detect.confirmMs.hint"] = "命中后等待多久再确认目标仍在，默认 0 毫秒。",
+        ["vision.detect.dragEndOffsetX.label"] = "拖拽终点偏移 X",
+        ["vision.detect.dragEndOffsetX.hint"] = "拖拽终点相对于起点的横向偏移，默认 0。",
+        ["vision.detect.dragEndOffsetY.label"] = "拖拽终点偏移 Y",
+        ["vision.detect.dragEndOffsetY.hint"] = "拖拽终点相对于起点的纵向偏移，默认 0。",
+        ["vision.detect.dragDurationMs.label"] = "拖拽时长",
+        ["vision.detect.dragDurationMs.hint"] = "从起点拖到终点所用的时间，默认 300 毫秒。",
+        ["vision.detect.scrollDirection.label"] = "滚动方向",
+        ["vision.detect.scrollDirection.hint"] = "滚轮滚动的方向，默认向下。",
+        ["vision.detect.scrollDirection.option.up"] = "向上",
+        ["vision.detect.scrollDirection.option.down"] = "向下",
+        ["vision.detect.scrollDirection.option.left"] = "向左",
+        ["vision.detect.scrollDirection.option.right"] = "向右",
+        ["vision.detect.scrollAmount.label"] = "滚动量",
+        ["vision.detect.scrollAmount.hint"] = "滚轮滚动的格数，默认 3。",
+        ["uia.find.recognitionMode.label"] = "识别方式",
+        ["uia.find.recognitionMode.hint"] = "选择只查找一次，还是等待出现。",
+        ["uia.find.recognitionMode.option.once"] = "只查找一次",
+        ["uia.find.recognitionMode.option.wait"] = "等待出现",
+        ["uia.find.waitTimeoutMs.label"] = "等待超时",
+        ["uia.find.waitTimeoutMs.hint"] = "等待出现时最多等待多久，默认 30000 毫秒。",
+        ["uia.find.waitIntervalMs.label"] = "等待间隔",
+        ["uia.find.waitIntervalMs.hint"] = "等待期间两次检查之间的间隔，默认 500 毫秒。",
+        ["uia.find.followUp.label"] = "附加动作",
+        ["uia.find.followUp.hint"] = "命中后要做的动作：无、移动、单击、双击、拖拽或滚动。",
+        ["uia.find.followUp.option.none"] = "无",
+        ["uia.find.followUp.option.move"] = "移动鼠标",
+        ["uia.find.followUp.option.click"] = "单击",
+        ["uia.find.followUp.option.doubleClick"] = "双击",
+        ["uia.find.followUp.option.drag"] = "拖拽",
+        ["uia.find.followUp.option.scroll"] = "滚动",
+        ["uia.find.targetPosition.label"] = "目标位置",
+        ["uia.find.targetPosition.hint"] = "命中框内从哪里算起，默认中心；再叠加偏移。",
+        ["uia.find.targetPosition.option.center"] = "中心",
+        ["uia.find.targetPosition.option.topLeft"] = "左上",
+        ["uia.find.targetPosition.option.topRight"] = "右上",
+        ["uia.find.targetPosition.option.bottomLeft"] = "左下",
+        ["uia.find.targetPosition.option.bottomRight"] = "右下",
+        ["uia.find.offsetX.label"] = "偏移 X",
+        ["uia.find.offsetX.hint"] = "在目标位置基础上向右移动的像素，默认 0。",
+        ["uia.find.offsetY.label"] = "偏移 Y",
+        ["uia.find.offsetY.hint"] = "在目标位置基础上向下移动的像素，默认 0。",
+        ["uia.find.moveDurationMs.label"] = "移动时长",
+        ["uia.find.moveDurationMs.hint"] = "移动到目标位置所用的时间，默认 250 毫秒。",
+        ["uia.find.mouseButton.label"] = "鼠标按键",
+        ["uia.find.mouseButton.hint"] = "单击或双击使用的按键，默认左键。",
+        ["uia.find.mouseButton.option.left"] = "左键",
+        ["uia.find.mouseButton.option.right"] = "右键",
+        ["uia.find.mouseButton.option.middle"] = "中键",
+        ["uia.find.mouseButton.option.back"] = "后退键",
+        ["uia.find.mouseButton.option.forward"] = "前进键",
+        ["uia.find.variance.label"] = "随机偏移",
+        ["uia.find.variance.hint"] = "在目标点附近随机移动的像素，默认 0。",
+        ["uia.find.confirmMs.label"] = "确认等待",
+        ["uia.find.confirmMs.hint"] = "命中后等待多久再确认目标仍在，默认 0 毫秒。",
+        ["uia.find.dragEndOffsetX.label"] = "拖拽终点偏移 X",
+        ["uia.find.dragEndOffsetX.hint"] = "拖拽终点相对于起点的横向偏移，默认 0。",
+        ["uia.find.dragEndOffsetY.label"] = "拖拽终点偏移 Y",
+        ["uia.find.dragEndOffsetY.hint"] = "拖拽终点相对于起点的纵向偏移，默认 0。",
+        ["uia.find.dragDurationMs.label"] = "拖拽时长",
+        ["uia.find.dragDurationMs.hint"] = "从起点拖到终点所用的时间，默认 300 毫秒。",
+        ["uia.find.scrollDirection.label"] = "滚动方向",
+        ["uia.find.scrollDirection.hint"] = "滚轮滚动的方向，默认向下。",
+        ["uia.find.scrollDirection.option.up"] = "向上",
+        ["uia.find.scrollDirection.option.down"] = "向下",
+        ["uia.find.scrollDirection.option.left"] = "向左",
+        ["uia.find.scrollDirection.option.right"] = "向右",
+        ["uia.find.scrollAmount.label"] = "滚动量",
+        ["uia.find.scrollAmount.hint"] = "滚轮滚动的格数，默认 3。",
     };
 
     /// <summary>
@@ -4368,7 +4104,7 @@ internal static class ActionStrings
     /// </summary>
     private static readonly string[] ElementActions =
     [
-        "uia.exists", "uia.find", "uia.waitElement", "uia.click", "uia.invoke", "uia.setText",
+        "uia.exists", "uia.find", "uia.invoke", "uia.setText",
         "uia.read", "uia.select", "uia.check", "uia.expand", "uia.scrollIntoView",
         "uia.readTable",
     ];

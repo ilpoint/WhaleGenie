@@ -13,7 +13,6 @@ import { WindowEventController } from '../shared/lit/window-event-controller.js'
 import { windowCommand } from '../shared/window/window-kind.js';
 import { windowMirror } from '../shared/window/window.js';
 import { startExport, startImport, startOpen, transfer } from '../features/transfer/index.js';
-import { editor } from '../features/editor/editor-store.js';
 import type { BridgeMethod } from '../shared/bridge/protocol.js';
 import whale from '../assets/whale.png';
 
@@ -385,8 +384,7 @@ export class WgTitlebar extends LitElement {
     this.menu = null;
     try {
       const session = await startExport(bridge.value);
-      const active = editor.get().snapshot?.name ?? '';
-      transfer.show(session, active.length > 0 ? [active] : []);
+      transfer.show(session, []);
     } catch (error) {
       transfer.fail('export', describeError(error));
     }

@@ -150,3 +150,7 @@ public sealed record EditorValueWall(
     string Details,
     bool IsEmpty,
     IReadOnlyList<EditorValueVariable> Shown);
+
+/// <summary>The answer of the value editor: whether it closed, and whether the field was written.</summary>
+[BridgeContract]
+public sealed record EditorValueOutcome(bool Closed, bool Applied, EditorValueSnapshot Snapshot);

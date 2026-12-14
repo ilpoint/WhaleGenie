@@ -38,16 +38,33 @@ public sealed partial class McpTools
     }
 
     /// <summary>
-    /// The ids a write had to move because two steps arrived sharing one, said as the pairs they
-    /// are. A client that wrote expressions against its own ids can see what was kept instead.
+    /// One node of a graph, looked for in the child graphs its containers carry as well.
     /// </summary>
-    private static IReadOnlyList<object> Renamed(IReadOnlyList<StepIds.Rename> renamed)
-        => [.. renamed.Select(rename => (object)new { from = rename.Old, to = rename.New })];
+    private static GraphNode? FindNode(MacroGraph graph, string id)
+    {
+        foreach (var node in graph.Nodes)
+        {
+            if (node.Id == id)
+            {
+                return node;
+            }
+
+            foreach (var child in node.Lists.Values)
+            {
+                if (FindNode(child, id) is { } found)
+                {
+                    return found;
+                }
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>
-    /// The two tools that write the project stand behind one door: the switch that allows this
-    /// machine to be changed. Editing a draft is not behind it — a draft is a copy, and looking at
-    /// what it would do costs nothing.
+    /// The tools that write the project or store a picture stand behind one door: the switch that
+    /// allows this machine to be changed. Editing a draft is not behind it — a draft is a copy, and
+    /// looking at what it would do costs nothing.
     /// </summary>
     private static CallToolResult? RefuseWrite()
         => McpControl.Allowed

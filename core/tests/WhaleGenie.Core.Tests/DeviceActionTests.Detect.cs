@@ -97,7 +97,7 @@ public partial class DeviceActionTests
 
         var (result, _, store) = await RunAsync(
         [
-            Within(5000, Step("vision.waitDetect", Param("model", "yolo.onnx"),
+            Within(5000, Step("vision.detect", Param("recognitionMode", "wait"), Param("model", "yolo.onnx"),
                 Hit("match", "spot"))),
         ], devices);
 
@@ -117,7 +117,7 @@ public partial class DeviceActionTests
 
         var (result, _, _) = await RunAsync(
         [
-            Within(40, Step("vision.waitDetect", Param("model", @"models\enemy.onnx"),
+            Within(40, Step("vision.detect", Param("recognitionMode", "wait"), Param("model", @"models\enemy.onnx"),
                 Param("labels", "enemy"))),
         ], devices);
 
@@ -166,7 +166,7 @@ public partial class DeviceActionTests
 
         var (result, _, store) = await RunAsync(
         [
-            Within(5000, Step("vision.clickDetect", Param("model", "yolo.onnx"),
+            Within(5000, Step("vision.detect", Param("followUp", "click"), Param("model", "yolo.onnx"),
                 Param("offsetX", "10"), Param("offsetY", "-5"), Returns("match=spot"))),
         ], devices);
 

@@ -4,7 +4,7 @@ import { bridge } from '../../shared/bridge/bridge.js';
 import { strings, t } from '../../shared/strings/strings.js';
 import { StoreController } from '../../shared/lit/store-controller.js';
 import { SubscriptionController } from '../../shared/lit/subscription-controller.js';
-import type { McpState } from '../../shared/bridge/protocol.js';
+import type { McpApplyAsk, McpApplyMacro, McpState } from '../../shared/bridge/protocol.js';
 
 /**
  * MCP 浮层：两个授权开关、给客户端配置用的那段 JSON、审计入口。与旧主窗的 MCP 按钮同职责；
@@ -17,6 +17,10 @@ export class WgMcpPanel extends LitElement {
 
   @state()
   private state: McpState | null = null;
+
+  /** The id of the question whose buttons were already pressed, so it is answered once. */
+  @state()
+  private answered: string | null = null;
 
   static styles = css`
     :host {
@@ -96,13 +100,45 @@ export class WgMcpPanel extends LitElement {
       align-items: center;
       flex-wrap: wrap;
     }
+
+    .ask {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(460px, calc(100vw - 48px));
+      max-height: calc(100vh - 96px);
+      overflow: auto;
+      background: var(--colorNeutralBackground1);
+      border: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
+      border-radius: var(--borderRadiusLarge);
+      padding: var(--spacingVerticalL) var(--spacingHorizontalXL);
+      box-shadow: var(--shadow16);
+      z-index: 102;
+    }
+
+    .macros {
+      margin: 0 0 var(--spacingVerticalL);
+      padding-left: var(--spacingHorizontalXL);
+      color: var(--colorNeutralForeground1);
+    }
+
+    .macros .kind {
+      color: var(--colorNeutralForeground3);
+      margin-right: var(--spacingHorizontalS);
+    }
+
+    .warn {
+      color: var(--colorPaletteRedForeground1);
+      margin: 0 0 var(--spacingVerticalL);
+    }
   `;
 
   protected readonly stringsController = new StoreController(this, strings);
 
   protected readonly mcpController = new SubscriptionController(this, () =>
     bridge.value.on('mcp.changed', (state) => {
-      this.state = state;
+      this.adopt(state);
     }));
 
   /** filebar 的入口按钮调这个：打开浮层并把当前授权拿回来。 */
@@ -113,14 +149,62 @@ export class WgMcpPanel extends LitElement {
 
   /** 启动装配与事件接线共用的装载口。 */
   load(state: McpState): void {
+    this.adopt(state);
+  }
+
+  /** A new question gets its buttons back; the same one keeps the answer that was just given. */
+  private adopt(state: McpState): void {
+    if (state.apply?.id !== this.state?.apply?.id) {
+      this.answered = null;
+    }
+
     this.state = state;
   }
 
   render() {
-    if (!this.open) {
-      return nothing;
-    }
+    const ask = this.state?.apply ?? null;
+    return html`
+      ${ask === null ? nothing : this.renderAsk(ask)}
+      ${this.open ? this.renderPanel() : nothing}
+    `;
+  }
 
+  /**
+   * The question an apply waits on. It shows whether or not the panel is open, because the tool
+   * call is waiting for it: nothing is written into the project until one of these is pressed.
+   */
+  private renderAsk(ask: McpApplyAsk) {
+    const done = this.answered === ask.id;
+    return html`
+      <div class="ask" role="alertdialog" aria-modal="true">
+        <h2>${t('Mcp.ApplyTitle')}</h2>
+        <p class="intro">${t('Mcp.ApplyIntro')}</p>
+        <ul class="macros">
+          ${ask.macros.map((macro) => html`<li>${this.macroLine(macro)}</li>`)}
+        </ul>
+        ${ask.blocking > 0
+          ? html`<p class="warn">${t('Mcp.ApplyBlocking').replace('{0}', String(ask.blocking))}</p>`
+          : nothing}
+        <div class="actions">
+          <fluent-button appearance="accent" ?disabled=${done} @click=${() => this.onAnswer(ask.id, true)}>
+            ${t('Mcp.ApplyAccept')}
+          </fluent-button>
+          <fluent-button appearance="subtle" ?disabled=${done} @click=${() => this.onAnswer(ask.id, false)}>
+            ${t('Mcp.ApplyRefuse')}
+          </fluent-button>
+        </div>
+      </div>
+    `;
+  }
+
+  private macroLine(macro: McpApplyMacro) {
+    const kind = macro.change === 'added' ? 'Mcp.ApplyAdded'
+      : macro.change === 'removed' ? 'Mcp.ApplyRemoved'
+        : 'Mcp.ApplyChanged';
+    return html`<span class="kind">${t(kind)}</span>${macro.name}`;
+  }
+
+  private renderPanel() {
     return html`
       <div class="overlay" @click=${this.onDismiss}></div>
       <div class="card" @click=${(event: Event) => event.stopPropagation()}>
@@ -156,6 +240,11 @@ export class WgMcpPanel extends LitElement {
             `}
       </div>
     `;
+  }
+
+  private onAnswer(id: string, accept: boolean): void {
+    this.answered = id;
+    void bridge.value.call('mcp.answerApply', { id, accept });
   }
 
   private onGrants(kind: 'control' | 'run', value: boolean): void {

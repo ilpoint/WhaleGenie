@@ -18,7 +18,7 @@ namespace WhaleGenie.Runtime;
 /// machine — the hook, the timers and the window notices — is attached on the switch and released
 /// on it, so a program that is not watching holds no handle and fires no timer.
 /// </remarks>
-public sealed partial class MacroTriggerService : IDisposable, ITriggerRunner
+public sealed partial class MacroTriggerService : IDisposable, ITriggerRunner, IRunCoordinator
 {
     private readonly IDeviceLayer _devices;
     private readonly IWindowEvents _windowEvents;
@@ -29,6 +29,7 @@ public sealed partial class MacroTriggerService : IDisposable, ITriggerRunner
     private readonly Timer _programs;
     private readonly Timer _pad;
     private readonly Dictionary<string, RunSlot> _running = new(StringComparer.OrdinalIgnoreCase);
+    private readonly MacroGraphRunner _graphRuns = new();
     private readonly object _gate = new();
 
     private IInputHook? _hook;

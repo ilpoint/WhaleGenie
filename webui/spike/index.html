@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>canvas-flow spike</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #1f1f1f;
+        color: #eee;
+        font: 13px system-ui, sans-serif;
+      }
+      #layout {
+        display: grid;
+        grid-template-columns: 1fr 380px;
+        height: 100%;
+      }
+      #editor {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #panel {
+        overflow: auto;
+        border-left: 1px solid #444;
+        padding: 12px;
+      }
+      #result {
+        white-space: pre-wrap;
+        font: 12px ui-monospace, monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="layout">
+      <canvas-flow-editor id="editor"></canvas-flow-editor>
+      <aside id="panel">
+        <h2>canvas-flow spike</h2>
+        <p>容器嵌套 / 500 节点 / Fluent 主题 / 打包</p>
+        <pre id="result">loading…</pre>
+      </aside>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

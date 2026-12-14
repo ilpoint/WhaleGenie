@@ -38,7 +38,9 @@ public sealed partial class MacroRunner
         var signal = Signal.Normal;
         try
         {
-            signal = await RunSteps(step.Children("body"), depth + 1, token);
+            signal = _graphMode
+                ? await RunGraphChildAsync(step, depth, token)
+                : await RunSteps(step.Children("body"), depth + 1, token);
 
             if (signal is Signal.Failed)
             {
@@ -54,7 +56,9 @@ public sealed partial class MacroRunner
                     {
                         Remember(step, failure);
                         Log(LogLevel.Warn, depth, step.Type, LogKeys.Caught);
-                        signal = await RunSteps(step.Children("catch"), depth + 1, token);
+                        signal = _graphMode
+                            ? await RunGraphChildAsync(step, depth, token, "catch")
+                            : await RunSteps(step.Children("catch"), depth + 1, token);
                     }
                     else
                     {
@@ -82,7 +86,9 @@ public sealed partial class MacroRunner
                 Log(LogLevel.Debug, depth, step.Type, LogKeys.Finally);
                 try
                 {
-                    closingSignal = await RunSteps(closing, depth + 1, cleanup);
+                    closingSignal = _graphMode
+                        ? await RunGraphChildAsync(step, depth, cleanup, "finally")
+                        : await RunSteps(closing, depth + 1, cleanup);
 
                     // A clean-up step that fails during a stop is not a second failure to report as
                     // the ending: the run is stopping either way, so it is only said in the log.

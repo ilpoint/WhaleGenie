@@ -16,7 +16,7 @@ namespace WhaleGenie.Bridge;
 /// </summary>
 public sealed class AppBridge(Func<IAppExit?> exit) : IBridgeHandler
 {
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         server.Register("app.info", _ => Task.FromResult<object?>(Info()));
         server.Register("app.about", _ => Task.FromResult<object?>(About()));

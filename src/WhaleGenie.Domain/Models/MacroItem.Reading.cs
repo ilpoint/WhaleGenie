@@ -82,8 +82,21 @@ public partial class MacroItem : ObservableObject, ILanguageAware
             }
         }
 
-        if (node["steps"] is JsonArray steps)
+        if (node[GraphFields.Graph] is JsonObject graphNode)
         {
+            macro.Graph = GraphFile.Read(graphNode);
+        }
+
+        if (macro.Graph.Nodes.Count > 0 || macro.Graph.Entry.Length > 0)
+        {
+            // A document written from a graph carries no step list: the tree the runner walks is
+            // rebuilt here, in execution order, so opening a graph package leaves one shape behind.
+            macro.Steps.AddRange(MacroGraphSteps.ToSteps(macro.Graph));
+        }
+        else if (node["steps"] is JsonArray steps)
+        {
+            // A body handed over as a tree — a draft, an import — stays a tree while it is being
+            // worked on; it becomes a graph when it is written.
             foreach (var step in steps)
             {
                 if (step is JsonObject child)

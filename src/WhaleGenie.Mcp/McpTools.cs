@@ -24,13 +24,19 @@ namespace WhaleGenie.Mcp;
 /// so a client can branch on what went wrong instead of reading English back to itself.
 /// </summary>
 [McpServerToolType]
-public sealed partial class McpTools(McpDraftStore drafts, IProjectGateway project)
+public sealed partial class McpTools(McpDraftStore drafts, IProjectGateway project, IMcpApplyConfirm confirm)
 {
     /// <summary>
     /// The largest picture a client may hand over. A template a step matches against is a crop of
     /// the screen, not a photograph, so anything past this is a client sending the wrong file.
     /// </summary>
     private const int MaxImageBytes = 8 * 1024 * 1024;
+
+    /// <summary>
+    /// How long an apply waits for the person. Nobody at the window is an answer in itself, so a
+    /// question left alone ends as a refusal rather than as a draft that goes in by itself.
+    /// </summary>
+    public static TimeSpan ApplyWait { get; set; } = TimeSpan.FromMinutes(3);
 
     // The drafts and the catalogue are plain objects; nothing here belongs to a window, so a call
     // runs on the calling thread. The name stays because it says why a tool reads as one turn.

@@ -18,7 +18,7 @@ internal sealed partial class RunBridge : IBridgeHandler, IDisposable
     private readonly ProjectWorkspace _workspace;
     private readonly RunSession _session;
     private readonly IFileDialogs? _files;
-    private BridgeServer? _server;
+    private IBridgeDispatcher? _server;
 
     private static readonly JsonSerializerOptions ValueOptions = new()
     {
@@ -34,7 +34,7 @@ internal sealed partial class RunBridge : IBridgeHandler, IDisposable
         Watch();
     }
 
-    public void Register(BridgeServer server)
+    public void Register(IBridgeDispatcher server)
     {
         _server = server;
         server.Register("run.state", _ => Task.FromResult<object?>(Snapshot()));
@@ -174,7 +174,7 @@ internal sealed partial class RunBridge : IBridgeHandler, IDisposable
         return Task.FromResult<object?>(Snapshot());
     }
 
-    private Task<object?> Breakpoint(JsonElement parameters)
+    private async Task<object?> Breakpoint(JsonElement parameters)
     {
         var id = parameters.TryGetProperty("id", out var given) ? given.GetString() : null;
         var row = _session.Run?.Steps.FirstOrDefault(step =>
@@ -185,7 +185,11 @@ internal sealed partial class RunBridge : IBridgeHandler, IDisposable
         }
 
         _session.Run!.ToggleBreakpointCommand.Execute(row);
-        return Task.FromResult<object?>(Snapshot());
+
+        // A breakpoint is drawn wherever the rows are: the run panel and the graph page both follow
+        // them, and the command may have come from either.
+        await PushAsync();
+        return Snapshot();
     }
 
     private Task<object?> BreakpointRule(JsonElement parameters)

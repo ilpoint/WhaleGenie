@@ -28,7 +28,12 @@ public class BridgeMethodInventoryTests
     /// must not leave its old door behind) and when a page starts calling one (the list is then
     /// stale and has to go), so this table cannot outlive its reasons.
     /// </summary>
-    private static readonly Dictionary<string, string> DoorsWithoutCallers = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, string> DoorsWithoutCallers = new(StringComparer.Ordinal)
+    {
+        ["library.publish"] = "T13 图编辑页接入公共宏库的发布入口",
+        ["project.importPlan"] = "T13 图编辑页接入导入向导",
+        ["workbench.focusMain"] = "T13 图编辑页接入返回主窗口的入口",
+    };
 
     private static readonly Regex[] CallSitePatterns =
     [

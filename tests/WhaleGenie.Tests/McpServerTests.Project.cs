@@ -24,7 +24,7 @@ namespace WhaleGenie.Tests;
 public partial class McpServerTests
 {
     [Fact]
-    public void A_client_can_open_edit_apply_and_save_a_project()
+    public void A_client_can_open_edit_and_apply_a_project()
     {
         Ui.RunAsync(async () =>
         {
@@ -34,7 +34,7 @@ public partial class McpServerTests
             {
                 var path = Path.Combine(folder, "project.wgmacro");
                 var viewModel = new MainViewModel();
-                viewModel.AddMacro(new MacroItem { Name = "原宏" });
+                viewModel.AddMacro(Ready("原宏"));
                 viewModel.CurrentPath = path;
                 TestProjectFiles.Service.Save(viewModel.Workspace, path);
 
@@ -52,7 +52,7 @@ public partial class McpServerTests
                 var put = await Call(client, "whalegenie_put_macro", new Dictionary<string, object?>
                 {
                     ["draftId"] = draft,
-                    ["macro"] = JsonNode.Parse("""{"name":"AI宏","steps":[]}"""),
+                    ["macro"] = JsonNode.Parse("""{"name":"AI宏","graph":""" + OneNode + "}"),
                 });
                 Assert.Equal("AI宏", JsonDocument.Parse(put).RootElement
                     .GetProperty("name").GetString());
@@ -61,9 +61,6 @@ public partial class McpServerTests
                     new Dictionary<string, object?> { ["draftId"] = draft });
                 Assert.Contains("revision", applied, StringComparison.Ordinal);
                 Assert.Contains(viewModel.Macros, macro => macro.Name == "AI宏");
-
-                await Call(client, "whalegenie_save_project", new Dictionary<string, object?>());
-                Assert.True(File.Exists(MacroPackage.BackupPathFor(path)));
                 await loop.StopAsync();
             }
             finally
@@ -119,10 +116,10 @@ public partial class McpServerTests
 
             // A closed set of values is a set in the schema, not a sentence in a description: a
             // client can then refuse "elbow" before the call instead of after it.
-            var click = tools.Single(tool => tool.Name == "whalegenie_mouse_click");
-            var button = click.JsonSchema.GetProperty("properties").GetProperty("button");
-            Assert.True(button.TryGetProperty("enum", out var allowed), button.GetRawText());
-            Assert.Contains("Right", allowed.EnumerateArray().Select(value => value.ToString()));
+            var instructions = tools.Single(tool => tool.Name == "whalegenie_instructions");
+            var topic = instructions.JsonSchema.GetProperty("properties").GetProperty("topic");
+            Assert.True(topic.TryGetProperty("enum", out var allowed), topic.GetRawText());
+            Assert.Contains("Debug", allowed.EnumerateArray().Select(value => value.ToString()));
 
             // A macro is an object, not JSON written inside a string: nothing is escaped twice.
             var put = tools.Single(tool => tool.Name == "whalegenie_put_macro");
@@ -145,7 +142,7 @@ public partial class McpServerTests
             {
                 var path = Path.Combine(folder, "project.wgmacro");
                 var viewModel = new MainViewModel();
-                viewModel.AddMacro(new MacroItem { Name = "原宏" });
+                viewModel.AddMacro(Ready("原宏"));
                 viewModel.CurrentPath = path;
                 TestProjectFiles.Service.Save(viewModel.Workspace, path);
 
@@ -158,7 +155,7 @@ public partial class McpServerTests
                 {
                     ["draftId"] = draft,
                     ["macro"] = JsonNode.Parse(
-                        """{"name":"错的","steps":[{"type":"control.delai","params":{"ms":"1"}}]}"""),
+                        """{"name":"错的","graph":{"entry":"g1","nodes":[{"id":"g1","type":"control.delai","params":{"ms":"1"}}],"edges":[]}}"""),
                 });
 
                 var refused = await client.CallToolAsync("whalegenie_apply",

@@ -14,7 +14,7 @@ using WhaleGenie.Core.Execution;
 
 namespace WhaleGenie.Mcp;
 
-// One full loop: opening a project, changing a step and applying the draft back.
+// One full loop: opening a project, writing a macro and applying the draft back.
 internal sealed partial class McpSelfCheck
 {
     private async Task LoopAsync(CancellationToken token)
@@ -47,11 +47,11 @@ internal sealed partial class McpSelfCheck
 
         var put = await InvokeAsync("whalegenie_put_macro", MacroArguments(draft!, Scenario()), token)
             .ConfigureAwait(false);
-        var steps = Field(put.Text, "steps");
-        Add("loop.put", put.Failed || string.IsNullOrWhiteSpace(steps)
+        var nodes = Field(put.Text, "nodes");
+        Add("loop.put", put.Failed || string.IsNullOrWhiteSpace(nodes)
                 ? McpCheckResult.Fail
                 : McpCheckResult.Pass,
-            put.Failed ? put.Text : $"{steps} steps written");
+            put.Failed ? put.Text : $"{nodes} nodes written");
 
         var validated = await InvokeAsync("whalegenie_validate",
             new Dictionary<string, object?>(StringComparer.Ordinal) { ["draftId"] = draft }, token)
@@ -67,7 +67,6 @@ internal sealed partial class McpSelfCheck
         {
             var why = _controlAllowed ? "the run may not write the project" : WriteOff;
             Add("loop.apply", McpCheckResult.Skip, why);
-            Add("loop.save", McpCheckResult.Skip, why);
             MeasureCost(start);
             await MeasurePagingAsync(draft!, token).ConfigureAwait(false);
             return;
@@ -86,21 +85,6 @@ internal sealed partial class McpSelfCheck
             .ConfigureAwait(false);
         Add("reject.double_apply", again.Failed ? McpCheckResult.Pass : McpCheckResult.Fail,
             again.Failed ? again.Text : "a second apply was accepted");
-
-        if (!_options.AllowSave)
-        {
-            Add("loop.save", McpCheckResult.Skip, "the run may not write the package");
-            MeasureCost(start);
-            await MeasurePagingAsync(draft!, token).ConfigureAwait(false);
-            return;
-        }
-
-        var saved = await InvokeAsync("whalegenie_save_project", [], token).ConfigureAwait(false);
-        var path = Field(saved.Text, "path");
-        Add("loop.save", saved.Failed || string.IsNullOrWhiteSpace(path)
-                ? McpCheckResult.Fail
-                : McpCheckResult.Pass,
-            saved.Failed ? saved.Text : path!);
 
         MeasureCost(start);
         await MeasurePagingAsync(draft!, token).ConfigureAwait(false);

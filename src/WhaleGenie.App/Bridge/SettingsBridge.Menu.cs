@@ -16,7 +16,7 @@ internal sealed partial class SettingsBridge
     private string _menuPreviewRule = "default";
     private bool _menuPreviewBlocked;
 
-    private void RegisterMenu(BridgeServer server)
+    private void RegisterMenu(IBridgeDispatcher server)
     {
         server.Register("settings.menu.capture", CaptureMenuLauncher);
         server.Register("settings.menu.clear", _ => Task.FromResult<object?>(ClearMenuLauncher()));

@@ -294,7 +294,7 @@ public class ProjectBridgeTests : IDisposable
 
         var request = JsonDocument.Parse(_channel.Sent.Single(text => text.Contains("\"event\":\"dialog.request\""))).RootElement;
         var payload = request.GetProperty("payload");
-        Assert.Equal("删除宏", payload.GetProperty("title").GetString());
+        Assert.Equal("删除工作流", payload.GetProperty("title").GetString());
         Assert.Contains("自动保存", payload.GetProperty("message").GetString(), StringComparison.Ordinal);
 
         var requestId = payload.GetProperty("requestId").GetInt32();
@@ -548,7 +548,7 @@ public class ProjectBridgeTests : IDisposable
             Assert.False(answer.GetProperty("ok").GetBoolean());
             Assert.Equal(BridgeErrors.BadArgument,
                 answer.GetProperty("error").GetProperty("code").GetString());
-            Assert.Contains("公共宏库", answer.GetProperty("error").GetProperty("message").GetString());
+            Assert.Contains("公共 Subflow 库", answer.GetProperty("error").GetProperty("message").GetString());
             Assert.Empty(_workspace.Macros);
         }
         finally

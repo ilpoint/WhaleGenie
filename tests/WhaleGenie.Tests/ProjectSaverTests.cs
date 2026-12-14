@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using WhaleGenie.Editing;
 using WhaleGenie.Localization;
 using WhaleGenie.Mcp;
 using WhaleGenie.Models;
@@ -160,44 +159,6 @@ public class ProjectSaverTests
             await auto.FlushAsync();
             Assert.Equal(package, project.CurrentPath);
             Assert.Null(auto.Error);
-        }
-        finally
-        {
-            Directory.Delete(folder, true);
-        }
-    }
-
-    [Fact]
-    public async Task Editing_a_macro_does_not_write_until_the_macro_is_saved()
-    {
-        var folder = Folder();
-        try
-        {
-            var settings = Settings(folder, autoSave: true);
-            var package = Path.Combine(folder, "macros.wgmacro");
-            var project = new ProjectWorkspace { CurrentPath = package };
-            project.AddMacro(new MacroItem { Name = "one", Description = "before" });
-            Assert.True((await TestProjectFiles.Service.SaveAsync(project, package)).Ok);
-            using var auto = new ProjectSaver(project, settings, DirectUiDispatcher.Instance, TestProjectFiles.Service,
-                TimeSpan.FromMilliseconds(10));
-            var documents = new EditorDocumentSet(project);
-            var session = documents.Open("one");
-
-            session.Patch(description: "edited but not saved");
-            await Task.Delay(100);
-
-            // The editor's own dirty state is not the project's: nothing was written and the
-            // workspace still holds the version it had.
-            Assert.False(project.IsDirty);
-            Assert.Equal("before", project.Macros.Single().Description);
-            Assert.True(session.IsDirty);
-
-            Assert.True(session.Save().Succeeded);
-            await Until(() => File.Exists(package) && !project.IsDirty);
-
-            var reopened = new ProjectWorkspace();
-            Assert.True(TestProjectFiles.Service.Open(reopened, package).Ok);
-            Assert.Equal("edited but not saved", reopened.Macros.Single().Description);
         }
         finally
         {
