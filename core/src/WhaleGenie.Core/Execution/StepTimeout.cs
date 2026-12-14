@@ -44,12 +44,17 @@ internal sealed class StepTimeout(IRunContext run, WindowFacts windows)
                     PixelColor.Parse(run.Args(step).ValueOf("color").AsText()).ToHex()),
                 "vision.clickColor" => new StepFailure(RunKeys.ColourNotFound,
                     PixelColor.Parse(run.Args(step).ValueOf("color").AsText()).ToHex()),
-                "vision.waitImage" or "vision.clickImage" => new StepFailure(RunKeys.ImageNotFound,
-                    StepRows.Written(step.Rows("images"))),
-                "vision.waitDetect" or "vision.clickDetect" => new StepFailure(RunKeys.DetectNotFound,
-                    SearchHits.Looking(run, step)),
+                "vision.findColor" => run.Args(step).Text("followUp").Trim() == "click"
+                    ? new StepFailure(RunKeys.ColourNotFound,
+                        PixelColor.Parse(run.Args(step).ValueOf("color").AsText()).ToHex())
+                    : new StepFailure(RunKeys.WaitColorTimeout,
+                        PixelColor.Parse(run.Args(step).ValueOf("color").AsText()).ToHex()),
+                "vision.waitImage" or "vision.clickImage" or "vision.findImage" =>
+                    new StepFailure(RunKeys.ImageNotFound, StepRows.Written(step.Rows("images"))),
+                "vision.waitDetect" or "vision.clickDetect" or "vision.detect" =>
+                    new StepFailure(RunKeys.DetectNotFound, SearchHits.Looking(run, step)),
                 "vision.waitStable" => new StepFailure(RunKeys.ScreenNotStable, patience),
-                "ocr.clickText" => new StepFailure(RunKeys.TextNotFound,
+                "ocr.clickText" or "ocr.findText" => new StepFailure(RunKeys.TextNotFound,
                     run.Args(step).ValueOf("queryText").AsText()),
                 "control.waitUntil" => new StepFailure(RunKeys.WaitTimeout, WaitingFor(step, patience)),
                 "clipboard.waitChange" or "clipboard.copy" =>
@@ -57,7 +62,7 @@ internal sealed class StepTimeout(IRunContext run, WindowFacts windows)
                 "process.waitFor" => new StepFailure(RunKeys.ProgramNotFound, windows.Text(step)),
                 "process.waitExit" => new StepFailure(RunKeys.ProcessTimeout, windows.Text(step)),
                 "window.waitFor" => new StepFailure(RunKeys.WindowTimeout, windows.Text(step)),
-                "uia.waitElement" or "uia.click" or "uia.invoke" =>
+                "uia.waitElement" or "uia.click" or "uia.invoke" or "uia.find" =>
                     new StepFailure(RunKeys.ElementNotFound, run.Args(step).Text("uiSelector")),
                 "command.run" => new StepFailure(RunKeys.CommandTimeout,
                     run.Args(step).ValueOf("commandFile").AsText()),

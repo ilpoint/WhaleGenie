@@ -44,7 +44,7 @@ public partial class DeviceActionTests
         var host = new SilentRunHost();
 
         var result = await new MacroRunner(new VariableStore(), host, devices).RunAsync(
-            [Step("vision.waitColor", Param("x", "5"), Param("y", "6"), Param("color", "#FF0000"),
+            [Step("vision.findColor", Param("recognitionMode", "wait"), Param("x", "5"), Param("y", "6"), Param("color", "#FF0000"),
                 Param("tolerance", "5"))]);
 
         Assert.True(result.Succeeded);
@@ -58,7 +58,7 @@ public partial class DeviceActionTests
         devices.Screen.Pixel = new PixelColor(0x00, 0x00, 0x00);
 
         var (result, _, _) = await RunAsync(
-            [Within(20, Step("vision.waitColor", Param("x", "5"), Param("y", "6"),
+            [Within(20, Step("vision.findColor", Param("recognitionMode", "wait"), Param("x", "5"), Param("y", "6"),
                 Param("color", "#FFFFFF"), Param("tolerance", "1")))],
             devices);
 

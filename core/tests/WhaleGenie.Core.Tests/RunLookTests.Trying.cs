@@ -66,7 +66,7 @@ public partial class RunLookTests
     public void Trying_the_looking_of_a_clicking_step_clicks_nothing()
     {
         var devices = Screen(match: new ImageMatch(0.9, new ScreenPoint(30, 40), new ScreenSize(2, 2)));
-        var step = Step("vision.clickImage", Pictures(@"C:\images\ok.png"),
+        var step = Step("vision.findImage", Param("followUp", "click"), Pictures(@"C:\images\ok.png"),
             Param("confidence", "90"), Param("offsetX", "3"), Param("offsetY", "-2"),
             Param("button", "left"), Hit("match", "match"));
 

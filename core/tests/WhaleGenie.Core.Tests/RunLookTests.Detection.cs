@@ -61,7 +61,7 @@ public partial class RunLookTests
         var devices = Screen(width: 200, height: 100);
         devices.Detector.Detections.Add(
             new DetectionHit(0.7, new ScreenPoint(30, 40), new ScreenSize(10, 10), 0, "person"));
-        var step = Step("vision.clickDetect", Param("model", "yolo.onnx"),
+        var step = Step("vision.detect", Param("followUp", "click"), Param("model", "yolo.onnx"),
             Param("offsetX", "3"), Param("offsetY", "-2"), Param("button", "left"),
             Hit("match", "match"));
 
@@ -81,7 +81,7 @@ public partial class RunLookTests
     public void Trying_the_looking_of_a_wait_does_not_wait()
     {
         var devices = Screen();
-        var step = Step("vision.waitImage", Pictures(@"C:\images\ok.png"),
+        var step = Step("vision.findImage", Param("recognitionMode", "wait"), Pictures(@"C:\images\ok.png"),
             Param("confidence", "90"), Hit("match", "match"));
 
         var outcome = MacroRunner.LookOnce(step, devices);

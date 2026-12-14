@@ -46,7 +46,7 @@ public partial class DeviceActionTests
 
         var (result, _, store) = await RunAsync(
         [
-            Within(2000, Step("vision.waitImage", Pictures("anything.png"), Param("confidence", "90"),
+            Within(2000, Step("vision.findImage", Param("recognitionMode", "wait"), Pictures("anything.png"), Param("confidence", "90"),
                 Hit("match", "spot"))),
         ], devices);
 
@@ -64,7 +64,7 @@ public partial class DeviceActionTests
 
         var (result, _, _) = await RunAsync(
         [
-            Within(20, Step("vision.waitImage", Pictures("anything.png"), Param("confidence", "90"),
+            Within(20, Step("vision.findImage", Param("recognitionMode", "wait"), Pictures("anything.png"), Param("confidence", "90"),
                 Hit("match", "spot"))),
         ], devices);
 
@@ -87,7 +87,7 @@ public partial class DeviceActionTests
 
         var (result, _, _) = await RunAsync(
         [
-            Step("vision.clickImage", Pictures("ok.png"), Param("confidence", "90"),
+            Step("vision.findImage", Param("followUp", "click"), Pictures("ok.png"), Param("confidence", "90"),
                 Param("confirmMs", "10")),
         ], devices);
 
@@ -111,7 +111,7 @@ public partial class DeviceActionTests
 
         var (result, _, _) = await RunAsync(
         [
-            Step("vision.clickImage", Pictures("ok.png"), Param("confidence", "90"),
+            Step("vision.findImage", Param("followUp", "click"), Pictures("ok.png"), Param("confidence", "90"),
                 Param("confirmMs", "10")),
         ], devices);
 
@@ -136,7 +136,7 @@ public partial class DeviceActionTests
         var result = await new MacroRunner(new VariableStore(), new SilentRunHost(), devices)
         {
             RunName = "看图",
-        }.RunAsync([Step("vision.clickImage", Pictures("ok.png"), Param("confidence", "90"))]);
+        }.RunAsync([Step("vision.findImage", Param("followUp", "click"), Pictures("ok.png"), Param("confidence", "90"))]);
 
         Assert.True(result.Succeeded, result.Key);
 
@@ -157,7 +157,7 @@ public partial class DeviceActionTests
 
         var (result, _, store) = await RunAsync(
         [
-            Step("vision.clickImage", Pictures("ok.png"), Param("confidence", "90"),
+            Step("vision.findImage", Param("followUp", "click"), Pictures("ok.png"), Param("confidence", "90"),
                 Returns("match=spot")),
         ], devices);
 

@@ -79,7 +79,7 @@ public partial class RunLookTests
     {
         var devices = Screen();
         var looks = new Watched();
-        var step = Within(60, Step("vision.waitImage", Pictures(@"C:\images\ok.png"),
+        var step = Within(60, Step("vision.findImage", Param("recognitionMode", "wait"), Pictures(@"C:\images\ok.png"),
             Param("confidence", "90"), Hit("match", "match")));
 
         var result = await Run(step, devices, looks);
