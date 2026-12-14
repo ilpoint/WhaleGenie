@@ -18,21 +18,21 @@ public partial class MacroCheckTests
     [Fact]
     public void A_wait_without_a_timeout_is_reported_when_a_retry_or_outer_clock_relies_on_it()
     {
-        var retried = Step("vision.waitImage");
+        var retried = Step("browser.waitFor", Text("pageSelector", "#x"));
         retried.Meta = new StepMeta { RetryCount = 1 };
         var problem = Assert.Single(Inspect(retried));
         Assert.Same(retried, problem.Step);
         Assert.Equal(Strings.Get("Editor.Problem.WaitWithoutTimeout"), problem.Message);
 
-        var waiting = Step("vision.waitImage");
+        var waiting = Step("browser.waitFor", Text("pageSelector", "#x"));
         var bounded = Step("control.repeat", Text("times", "1"), Steps("body", waiting));
         bounded.Meta = new StepMeta { TimeoutMs = 1_000 };
         Assert.Single(Inspect(bounded));
 
         // Neither answer on its own is a reason to mark the step: waiting for ever is legal, and
         // a timeout of its own is exactly what the check asks for.
-        Assert.Empty(Inspect(Step("vision.waitImage")));
-        var timed = Step("vision.waitImage");
+        Assert.Empty(Inspect(Step("browser.waitFor", Text("pageSelector", "#x"))));
+        var timed = Step("browser.waitFor", Text("pageSelector", "#x"));
         timed.Meta = new StepMeta { RetryCount = 1, TimeoutMs = 1_000 };
         Assert.Empty(Inspect(timed));
     }

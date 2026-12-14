@@ -75,11 +75,11 @@
 300	core/src/WhaleGenie.Core/Execution/OcrReading.cs	keep: 一类动作的执行，失败键与日志只在这一点
 369	core/src/WhaleGenie.Core/Execution/ProcessActions.cs	keep: 一类动作：启动、查找、等待、结束与命令执行共用同一套程序规则
 507	core/src/WhaleGenie.Core/Execution/SystemActions.cs	keep: 一类动作：机器事实、屏幕、环境、注册表、电源、声音与显示设置
-487	core/src/WhaleGenie.Core/Execution/UiaActions.cs	keep: 一类动作：找到元素、操作元素、读元素与读表格
+550	core/src/WhaleGenie.Core/Execution/UiaActions.cs	keep: 一类动作：找到元素、操作元素、读元素与读表格
 533	core/src/WhaleGenie.Core/Execution/FileActions.cs	keep: 一类动作：文本、单个文件、文件夹与归档、列表与变量快照
 342	core/src/WhaleGenie.Core/Execution/CaptureActions.cs	keep: 一类动作：截图、整窗截图与等屏幕静止共用同一次取图
-544	core/src/WhaleGenie.Core/Execution/ColourActions.cs	keep: 一类动作：像素读色、比色与找色；图案解析属于找色本身
-446	core/src/WhaleGenie.Core/Execution/ImageActions.cs	keep: 一类动作：找图、等图与点图；参考图与命中规则已抽出
+627	core/src/WhaleGenie.Core/Execution/ColourActions.cs	keep: 一类动作：像素读色、比色与找色；识别方式与附加动作复用同一匹配
+528	core/src/WhaleGenie.Core/Execution/ImageActions.cs	keep: 一类动作：找图与识别方式、附加动作；参考图与命中规则已抽出
 379	core/src/WhaleGenie.Core/Execution/FileCsvActions.cs	keep: 一类动作：CSV 读写、列名与行筛选
 327	core/src/WhaleGenie.Core/Execution/PointerActions.cs	keep: 一类动作：移动、点击、双击、滚轮与拖拽
 659	core/src/WhaleGenie.Core/Execution/BrowserActions.cs	keep: 一类动作：打开页面、读写页面与元素、等待、下载、对话框
@@ -99,13 +99,13 @@
 354	tests/WhaleGenie.Tests/ScriptHostRunTests.cs	keep: 一组同主题用例，共用同一套夹具与同一个行为
 476	tests/WhaleGenie.Tests/TrayTests.cs	keep: 托盘行为的一组用例，共用一套假通知区
 453	tests/WhaleGenie.Actions.Tests/ValueDraftTests.cs	keep: 形状编辑契约的一组用例，共用 ValueDraft 与 SlotReader.Shape 两套夹具
-4384	src/WhaleGenie.Localization/ActionStrings.cs	exempt: 文案查表，键与文案一一对应
-2516	src/WhaleGenie.Localization/ActionEnglish.cs	exempt: 文案查表，键与中文表一一对应
+4654	src/WhaleGenie.Localization/ActionStrings.cs	exempt: 文案查表，键与文案一一对应
+2786	src/WhaleGenie.Localization/ActionEnglish.cs	exempt: 文案查表，键与中文表一一对应
 514	src/WhaleGenie.App/Settings/AppSettings.cs	keep: 设置文件的一个实例——读取、写入、默认值与迁移规则同属一份文件
 389	src/WhaleGenie.App/Runtime/RunSession.cs	keep: 运行会话的一族：状态快照、取景历史与调试面板的编排同属一次运行生命周期
 396	src/WhaleGenie/Web/WebShellWindow.axaml.cs	keep: 主窗口与工作台共用的一张网页外框——装载、窗口命令、焦点与关闭生命周期，拆开仍要共享同一份页面入口
 362	src/WhaleGenie/Runtime/ProjectSession.cs	keep: 工程恢复、未保存询问与关闭/退出流程共用一份窗口生命周期，拆开会让“谁先问”出现两处
-6410	src/WhaleGenie.Localization/Strings.cs	exempt: 文案查表，键与文案一一对应
+6418	src/WhaleGenie.Localization/Strings.cs	exempt: 文案查表，键与文案一一对应
 331	src/WhaleGenie.Mcp/ActionKnowledge.cs	keep: 动作目录的查询与描述投影，单一职责
 619	src/WhaleGenie.Domain/Models/ActionDefinition.cs	keep: 动作定义模型
 331	src/WhaleGenie.Domain/Models/ActionCatalog.cs	keep: 动作目录投影：语义目录加展示覆盖项，并按值形态推断默认控件
@@ -166,11 +166,11 @@
 656	tests/WhaleGenie.Domain.Tests/GraphValidatorTests.cs	keep: 每条校验规则各有通过与失败用例，同属一个入口
 590	src/WhaleGenie.ActionForm/Actions/HeadlessActionSession.cs	keep: 迁移前的编辑层原样恢复，职责单一；拆分留到接入图节点表单之后评估
 398	tests/WhaleGenie.Tests/GraphRecordEdgeTests.cs	keep: 结构值接到点位、矩形、窗口规则参数时运行期的通过与拒绝用例，同属一个入口
-35505	webui/tests/graph-workbench.test.ts	keep: 图页控制器的用例按行为分节，同属一个入口
+36214	webui/tests/graph-workbench.test.ts	keep: 图页控制器的用例按行为分节，同属一个入口
 470	tests/WhaleGenie.Tests/GraphInspectorBridgeTests.cs	keep: 检视器三个桥方法的读取、写入、改名与拒绝用例，同属一个入口
 21100	webui/tests/graph-inspector.test.ts	keep: 检视器各模块的用例按模块分节，同属一个入口
 420	src/WhaleGenie.App/Bridge/GraphSessionBridge.cs	keep: 图会话桥的注册与读写入口，各功能分在同名的分片文件里
-37793	webui/e2e/graph-editing.spec.ts	keep: 图页真实行为的 e2e，用例按场景排列，同属一个入口
+37578	webui/e2e/graph-editing.spec.ts	keep: 图页真实行为的 e2e，用例按场景排列，同属一个入口
 42152	webui/src/shared/bridge/generated/types.ts	exempt: 契约生成器的产物，按契约类型逐条列出
 303	tests/WhaleGenie.Tests/GraphRecordBridgeTests.cs	keep: 录制桥的启动、状态、停止、选项与拒绝用例，同属一个入口
 27865	docs/dev/testing-graph.md	keep: 图编辑的自动化覆盖与真机验收记录，按片追加，同属一个入口

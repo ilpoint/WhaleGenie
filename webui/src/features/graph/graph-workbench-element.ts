@@ -1,6 +1,7 @@
 import { LitElement, html, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { bridge } from '../../shared/bridge/bridge.js';
+import { t } from '../../shared/strings/strings.js';
 import { FlowCanvas } from './graph-flow-canvas.js';
 import { flowIdOf, parseFlowId } from './graph-flow-ids.js';
 import { GraphWorkbench, type NodePlace } from './graph-workbench.js';
@@ -202,8 +203,8 @@ export class WgGraphWorkbench extends LitElement {
     return html`
       <div class="main">
         ${this.viewPath.length > 0 ? html`
-          <nav class="crumbs" aria-label="子图路径">
-            <button type="button" class="crumb-back" title="返回上一级" @click=${() => this.back()}>
+          <nav class="crumbs" aria-label=${t('Editor.SubflowPath')}>
+            <button type="button" class="crumb-back" title=${t('Editor.BackToParent')} @click=${() => this.back()}>
               ←
             </button>
             ${this.viewPath.map((step) => html`<span class="crumb">${step.list}</span>`)}

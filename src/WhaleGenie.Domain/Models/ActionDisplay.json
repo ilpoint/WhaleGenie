@@ -3315,6 +3315,121 @@
       },
       "returns": {
         "Kind": "Returns"
+      },
+      "recognitionMode": {},
+      "waitTimeoutMs": {
+        "Advanced": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
+      },
+      "waitIntervalMs": {
+        "Advanced": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
+      },
+      "followUp": {},
+      "targetPosition": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
+      },
+      "offsetX": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
+      },
+      "offsetY": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
+      },
+      "moveDurationMs": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move"
+        ]
+      },
+      "mouseButton": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
+      },
+      "variance": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
+      },
+      "confirmMs": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
+      },
+      "dragEndOffsetX": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
+      },
+      "dragEndOffsetY": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
+      },
+      "dragDurationMs": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
+      },
+      "scrollDirection": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
+      },
+      "scrollAmount": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
       }
     },
     "Ports": [
@@ -3456,7 +3571,8 @@
       "anchorMode",
       "window",
       "confidence"
-    ]
+    ],
+    "Hidden": true
   },
   {
     "Key": "vision.clickImage",
@@ -3583,7 +3699,8 @@
       "anchorMode",
       "window",
       "confidence"
-    ]
+    ],
+    "Hidden": true
   },
   {
     "Key": "vision.getPixel",
@@ -3654,7 +3771,8 @@
       "anchorMode",
       "window",
       "x"
-    ]
+    ],
+    "Hidden": true
   },
   {
     "Key": "vision.matchColor",
@@ -3729,6 +3847,121 @@
       },
       "returns": {
         "Kind": "Returns"
+      },
+      "recognitionMode": {},
+      "waitTimeoutMs": {
+        "Advanced": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
+      },
+      "waitIntervalMs": {
+        "Advanced": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
+      },
+      "followUp": {},
+      "targetPosition": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
+      },
+      "offsetX": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
+      },
+      "offsetY": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
+      },
+      "moveDurationMs": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move"
+        ]
+      },
+      "mouseButton": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
+      },
+      "variance": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
+      },
+      "confirmMs": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
+      },
+      "dragEndOffsetX": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
+      },
+      "dragEndOffsetY": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
+      },
+      "dragDurationMs": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
+      },
+      "scrollDirection": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
+      },
+      "scrollAmount": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
       }
     },
     "Ports": [
@@ -3892,7 +4125,8 @@
       "anchorMode",
       "window",
       "color"
-    ]
+    ],
+    "Hidden": true
   },
   {
     "Key": "vision.detect",
@@ -3972,6 +4206,121 @@
       },
       "returns": {
         "Kind": "Returns"
+      },
+      "recognitionMode": {},
+      "waitTimeoutMs": {
+        "Advanced": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
+      },
+      "waitIntervalMs": {
+        "Advanced": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
+      },
+      "followUp": {},
+      "targetPosition": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
+      },
+      "offsetX": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
+      },
+      "offsetY": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
+      },
+      "moveDurationMs": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move"
+        ]
+      },
+      "mouseButton": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
+      },
+      "variance": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
+      },
+      "confirmMs": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
+      },
+      "dragEndOffsetX": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
+      },
+      "dragEndOffsetY": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
+      },
+      "dragDurationMs": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
+      },
+      "scrollDirection": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
+      },
+      "scrollAmount": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
       }
     },
     "Ports": [
@@ -4087,7 +4436,8 @@
       "anchorMode",
       "window",
       "model"
-    ]
+    ],
+    "Hidden": true
   },
   {
     "Key": "vision.clickDetect",
@@ -4185,7 +4535,8 @@
       "anchorMode",
       "window",
       "model"
-    ]
+    ],
+    "Hidden": true
   },
   {
     "Key": "ocr.recognize",
@@ -4351,6 +4702,121 @@
       },
       "returns": {
         "Kind": "Returns"
+      },
+      "recognitionMode": {},
+      "waitTimeoutMs": {
+        "Advanced": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
+      },
+      "waitIntervalMs": {
+        "Advanced": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
+      },
+      "followUp": {},
+      "targetPosition": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
+      },
+      "offsetX": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
+      },
+      "offsetY": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
+      },
+      "moveDurationMs": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move"
+        ]
+      },
+      "mouseButton": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
+      },
+      "variance": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
+      },
+      "confirmMs": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
+      },
+      "dragEndOffsetX": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
+      },
+      "dragEndOffsetY": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
+      },
+      "dragDurationMs": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
+      },
+      "scrollDirection": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
+      },
+      "scrollAmount": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
       }
     },
     "Ports": [
@@ -4485,7 +4951,8 @@
       "anchorMode",
       "window",
       "queryText"
-    ]
+    ],
+    "Hidden": true
   },
   {
     "Key": "uia.exists",
@@ -4569,6 +5036,121 @@
       },
       "returns": {
         "Kind": "Returns"
+      },
+      "recognitionMode": {},
+      "waitTimeoutMs": {
+        "Advanced": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
+      },
+      "waitIntervalMs": {
+        "Advanced": true,
+        "AppliesWhen": "recognitionMode",
+        "AppliesWhenValues": [
+          "wait"
+        ]
+      },
+      "followUp": {},
+      "targetPosition": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
+      },
+      "offsetX": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
+      },
+      "offsetY": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move",
+          "click",
+          "doubleClick",
+          "drag",
+          "scroll"
+        ]
+      },
+      "moveDurationMs": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "move"
+        ]
+      },
+      "mouseButton": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
+      },
+      "variance": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
+      },
+      "confirmMs": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "click",
+          "doubleClick"
+        ]
+      },
+      "dragEndOffsetX": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
+      },
+      "dragEndOffsetY": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
+      },
+      "dragDurationMs": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "drag"
+        ]
+      },
+      "scrollDirection": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
+      },
+      "scrollAmount": {
+        "Advanced": true,
+        "AppliesWhen": "followUp",
+        "AppliesWhenValues": [
+          "scroll"
+        ]
       }
     },
     "Ports": [
@@ -4633,7 +5215,8 @@
     "Summary": [
       "window",
       "uiSelector"
-    ]
+    ],
+    "Hidden": true
   },
   {
     "Key": "uia.click",
@@ -4677,7 +5260,8 @@
       "window",
       "uiSelector",
       "button"
-    ]
+    ],
+    "Hidden": true
   },
   {
     "Key": "uia.invoke",

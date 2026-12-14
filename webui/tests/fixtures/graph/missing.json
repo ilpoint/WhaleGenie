@@ -37,5 +37,5 @@
     { "kind": "GamepadDown", "action": "gamepad.button", "parameters": ["button", "mode"], "missing": [] },
     { "kind": "GamepadUp", "action": "gamepad.button", "parameters": ["button", "mode"], "missing": [] }
   ],
-  "counts": { "required": 493, "asked": 119 }
+  "counts": { "required": 518, "asked": 119 }
 }
