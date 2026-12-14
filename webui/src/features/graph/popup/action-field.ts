@@ -34,6 +34,10 @@ export class WgActionField extends LitElement {
   @property({ type: Boolean, reflect: true })
   public compact = false;
 
+  /** The Inspector shell supplies its own label beside the control. */
+  @property({ type: Boolean, reflect: true })
+  public hideLabel = false;
+
   @state()
   capturing = false;
 
@@ -91,6 +95,8 @@ export class WgActionField extends LitElement {
     .param.compact > .label { justify-content: flex-end; text-align: right; padding-top: 7px; }
     .param.compact > :not(.label) { grid-column: 2; min-width: 0; }
     .param.compact > .hint, .param.compact > .missing { grid-column: 2; }
+    .param.hide-label > .label { display: none; }
+    .param.hide-label { grid-template-columns: minmax(0, 1fr); }
   `];
 
   render() {
@@ -100,8 +106,8 @@ export class WgActionField extends LitElement {
     }
 
     return html`
-      <div class=${this.compact ? 'param compact' : 'param'} data-parameter=${field.name}>
-      <span class="label">
+      <div class=${(this.compact ? 'param compact' : 'param') + (this.hideLabel ? ' hide-label' : '')} data-parameter=${field.name}>
+      <span class="label" style=${this.hideLabel ? 'display:none' : ''}>
         ${field.takesFormula ? html`<span class="formula" title=${t('Add.FieldTakesFormula')}>ƒ</span>` : nothing}
         <span>${field.label}</span>
         ${field.required ? html`<span class="required">*</span>` : nothing}

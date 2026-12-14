@@ -1,4 +1,3 @@
-/* eslint-disable max-lines -- the action form and its floating Inspector shell share one draft surface. */
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { t } from '../../../shared/strings/strings.js';
@@ -6,8 +5,7 @@ import { popup as editor } from './popup-store.js';
 import { StoreController } from '../../../shared/lit/store-controller.js';
 import { WindowEventController } from '../../../shared/lit/window-event-controller.js';
 import { PointerDrag } from '../../../shared/input/pointer-drag.js';
-import type { EditorActionField, EditorActionRow, EditorCallArgument, GraphNodeFormResult } from './popup-types.js';
-import { ACTION_SEMANTICS } from '../action-semantics.generated.js';
+import type { EditorActionField, EditorCallArgument, GraphNodeFormResult } from './popup-types.js';
 import { editorBase } from '../../../shared/styles/editor-base.js';
 import { renderActionDialogHeader } from './action-dialog-header.js';
 import './action-trial-look.js';
@@ -20,6 +18,7 @@ import './action-returns.js';
 import './action-global.js';
 import './action-rows.js';
 import './inspector-picker-strip.js';
+import './inspector-param.js';
 import '../../../shared/hints/info-hint.js';
 
 /** The action form is a window in the page: keep the last width for the rest of the session. */
@@ -268,7 +267,8 @@ export class WgActionEditor extends LitElement {
           ${state.actionError
             ? html`<p class="banner problem" role="alert">${state.actionError}</p>`
             : nothing}
-          ${this.renderInspectorPage(form)}
+          <wg-inspector-param .form=${form} .tab=${this.inspectorTab} .locked=${this.locked()}
+            .tail=${this.renderBase(form)}></wg-inspector-param>
         </div>
         <footer>
           <span class="note notice">${t('Add.Inspector.Saved')}</span>
@@ -309,94 +309,6 @@ export class WgActionEditor extends LitElement {
     `;
   }
 
-  /** The five fixed Inspector pages: common, every parameter, run, returns, problems. */
-  private renderInspectorPage(form: NonNullable<ReturnType<typeof editor.get>['actionForm']>) {
-    if (this.inspectorTab === 'run') {
-      return html`
-        <wg-action-exec .form=${form}></wg-action-exec>
-        <wg-action-other .form=${form}></wg-action-other>
-      `;
-    }
-
-    if (this.inspectorTab === 'returns') {
-      return html`<wg-action-returns .rows=${form.returns}></wg-action-returns>`;
-    }
-
-    if (this.inspectorTab === 'problem') {
-      const message = form.validationMessage || form.notice;
-      return html`
-        ${message
-          ? html`<p class=${form.validationIsProblem || form.noticeIsWarning ? 'banner problem' : 'note'}>${message}</p>`
-          : html`<p class="note">${t('Add.Inspector.NoProblems')}</p>`}
-      `;
-    }
-
-    const rows = this.inspectorTab === 'common' ? this.commonRows(form) : [...form.rows, ...form.advancedRows];
-    return html`
-      <wg-inspector-picker-strip .form=${form} .locked=${this.locked()}></wg-inspector-picker-strip>
-      ${this.renderImages(form)}
-      <wg-action-sources .rows=${rows}></wg-action-sources>
-      <wg-action-page .rows=${this.withoutImages(rows)} .locked=${this.locked()} .compact=${true}></wg-action-page>
-      ${this.renderNote(form)}
-      ${this.inspectorTab === 'all' ? this.renderAllTail(form) : nothing}
-      ${this.inspectorTab === 'common' ? this.renderCommonReturn(form) : nothing}
-    `;
-  }
-
-  /** The pictures the action searches for, with their real thumbnails and pick buttons. */
-  private renderImages(form: NonNullable<ReturnType<typeof editor.get>['actionForm']>) {
-    const field = [...form.rows, ...form.advancedRows]
-      .flatMap((row) => row.cells)
-      .find((cell) => cell.isImageList);
-    return field
-      ? html`<section class="sections">
-          <h3>${field.label}</h3>
-          <wg-action-rows .field=${field}></wg-action-rows>
-        </section>`
-      : nothing;
-  }
-
-  /** Pictures are drawn as their own thumbnail section, not again as a raw field. */
-  private withoutImages(rows: EditorActionRow[]): EditorActionRow[] {
-    return rows
-      .map((row) => ({ ...row, cells: row.cells.filter((cell) => !cell.isImageList) }))
-      .filter((row) => row.cells.length > 0);
-  }
-
-  private renderNote(form: NonNullable<ReturnType<typeof editor.get>['actionForm']>) {
-    return html`
-      <label class="block">
-        <span>${t('Add.StepComment')}</span>
-        <input .value=${form.meta.comment} placeholder=${t('Add.StepCommentPlaceholder')}
-          @change=${(event: Event) => void editor.action.patchActionMeta('comment',
-            (event.target as HTMLInputElement).value)} />
-      </label>
-    `;
-  }
-
-  private renderCommonReturn(form: NonNullable<ReturnType<typeof editor.get>['actionForm']>) {
-    const wanted = new Set([...((ACTION_SEMANTICS[form.actionKey]?.outputs) ?? [])]);
-    const rows = form.returns.filter((row) => wanted.has(row.key));
-    return rows.length > 0
-      ? html`<section class="sections">
-          <h3>${t('Add.Page.Returns')}</h3>
-          <wg-action-returns .rows=${rows}></wg-action-returns>
-        </section>`
-      : nothing;
-  }
-
-  /** The fields the action declares as its summary, plus the two merged-action pivots. */
-  private commonRows(form: NonNullable<ReturnType<typeof editor.get>['actionForm']>): EditorActionRow[] {
-    const wanted = new Set([...(ACTION_SEMANTICS[form.actionKey]?.summary ?? []), 'region', 'recognitionMode', 'followUp']);
-    return form.rows
-      .map((row) => ({ ...row, cells: row.cells.filter((cell) => wanted.has(cell.name)) }))
-      .filter((row) => row.cells.length > 0);
-  }
-
-  /** The sections the old full form kept below the field rows. */
-  private renderAllTail(form: NonNullable<ReturnType<typeof editor.get>['actionForm']>) {
-    return html`${this.renderBase(form)}`;
-  }
   /** The parameters whose value a node before this one hands in: the form shows no field for them. */
   private locked(): ReadonlySet<string> {
     return new Set(editor.get().feeds.map((feed) => feed.param));
