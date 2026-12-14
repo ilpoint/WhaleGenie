@@ -33,7 +33,7 @@ internal static class OcrActions
             ["ocr.findText"] = async (run, step, depth, token) =>
             {
                 await run.Reads.WaitForScreen(token);
-                run.Reads.Showing(() => FindText(run, step, depth, token));
+                await run.Reads.Showing(() => FindTextOrFollow(run, step, depth, token));
                 return Signal.Normal;
             },
 
@@ -75,6 +75,78 @@ internal static class OcrActions
         }
 
         run.Store(step, "text", Value.FromText(text), depth);
+    }
+
+    /// <summary>The merged text action: wait or look once, then run the chosen follow-up.</summary>
+    private static async Task FindTextOrFollow(IRunContext run, ExecutableStep step, int depth,
+        CancellationToken token)
+    {
+        var args = run.Args(step);
+        var wanted = args.ValueOf("queryText").AsText();
+        var way = TextWay(run, step, wanted);
+        var mode = args.Text("recognitionMode").Trim();
+        var follow = args.Text("followUp").Trim();
+
+        IReadOnlyList<TextSpan> readings = [];
+        IReadOnlyList<(ImageFrame Frame, ScreenPoint Origin)> areas = [];
+        List<TextSpan> hits = [];
+        var chosen = 0;
+        TextSpan? Look()
+        {
+            (readings, areas) = run.Reads.Read(step, token);
+            (hits, chosen) = run.Reads.Counting(step, readings, wanted, way);
+            return hits.Count > 0 ? hits[0] : null;
+        }
+
+        TextSpan? span;
+        if (mode == "wait")
+        {
+            var deadline = Environment.TickCount64 + Math.Max(1, args.Number("waitTimeoutMs"));
+            var interval = Math.Max(0, args.Number("waitIntervalMs"));
+            while ((span = Look()) is null)
+            {
+                if (Environment.TickCount64 >= deadline)
+                {
+                    throw new StepFailure(RunKeys.TextNotFound, wanted);
+                }
+
+                await Task.Delay(interval, token).ConfigureAwait(false);
+            }
+        }
+        else
+        {
+            span = Look();
+        }
+
+        if (span is null)
+        {
+            if (follow.Length == 0 || follow == "none")
+            {
+                FindText(run, step, depth, token);
+                return;
+            }
+
+            throw new StepFailure(RunKeys.TextNotFound, wanted);
+        }
+
+        run.Reads.SawSearch(step, LookKind.Text, areas, TextMarks.Of(readings, default), chosen, wanted,
+            minimum: args.Number("minScore"));
+        var confirm = run.Pace(args.Number("confirmMs"));
+        if (confirm > 0)
+        {
+            await Pacing.Pause(confirm, token);
+            span = Look() ?? throw new StepFailure(RunKeys.TextNotFound, wanted);
+            run.Reads.SawSearch(step, LookKind.Text, areas, TextMarks.Of(readings, default), chosen, wanted,
+                minimum: args.Number("minScore"));
+        }
+
+        run.Give(step, "found", Value.FromBool(true));
+        run.GiveMatch(step, span.Location, span.Size, span.Confidence, span.Text);
+        run.GiveEvery(step, Hits(hits));
+        if (follow.Length > 0 && follow != "none")
+        {
+            FollowUpActions.Apply(run, step, depth, span.Center, span.Size, LogKeys.ClickedText, token);
+        }
     }
 
     private static void FindText(IRunContext run, ExecutableStep step, int depth,
