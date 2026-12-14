@@ -30,10 +30,10 @@ internal static class UiaActions
                 return Task.FromResult(Signal.Normal);
             },
 
-            ["uia.find"] = (run, step, depth, _) =>
+            ["uia.find"] = async (run, step, depth, token) =>
             {
-                FindElement(run, step, depth);
-                return Task.FromResult(Signal.Normal);
+                await FindElementOrFollow(run, step, depth, token);
+                return Signal.Normal;
             },
 
             ["uia.waitElement"] = async (run, step, depth, token) =>
@@ -169,6 +169,69 @@ internal static class UiaActions
     /// "x,y", and the parts as name.x, name.y, name.width and name.height. That is what lets a
     /// later step point at the element — or a little way from it — without hunting for it again.
     /// </summary>
+    /// <summary>The merged element action: wait or look once, then run the chosen follow-up.</summary>
+    private static async Task FindElementOrFollow(IRunContext run, ExecutableStep step, int depth,
+        CancellationToken token)
+    {
+        var args = run.Args(step);
+        var mode = args.Text("recognitionMode").Trim();
+        var follow = args.Text("followUp").Trim();
+        var index = run.Index(step, "matchIndex", 1);
+        var every = run.Wants(step, "every");
+
+        UiElementInfo? Look()
+        {
+            var hits = run.Devices.Ui.FindAll(Query(run, step), every ? RunLimits.Matches : index);
+            return index <= hits.Count ? hits[index - 1] : null;
+        }
+
+        UiElementInfo? match;
+        if (mode == "wait")
+        {
+            var deadline = Environment.TickCount64 + Math.Max(1, args.Number("waitTimeoutMs"));
+            var interval = Math.Max(0, args.Number("waitIntervalMs"));
+            while ((match = Look()) is null)
+            {
+                if (Environment.TickCount64 >= deadline)
+                {
+                    throw new StepFailure(RunKeys.ElementNotFound, args.Text("uiSelector"));
+                }
+
+                await Task.Delay(interval, token).ConfigureAwait(false);
+            }
+        }
+        else
+        {
+            match = Look();
+        }
+
+        if (match is null)
+        {
+            if (follow.Length == 0 || follow == "none")
+            {
+                FindElement(run, step, depth);
+                return;
+            }
+
+            throw new StepFailure(RunKeys.ElementNotFound, args.Text("uiSelector"));
+        }
+
+        var source = run.Lookup(step);
+        run.Give(step, "found", Value.FromBool(true));
+        run.GiveMatch(step, match.Location, match.Size, 1, match.Name);
+        run.Give(step, "window", Value.FromText(source?.Title ?? string.Empty));
+        run.GiveEvery(step, run.Devices.Ui.FindAll(Query(run, step),
+            every ? RunLimits.Matches : index).Select(element =>
+            HitRecord.Of(element.Location, element.Size, 1, element.Name)));
+        run.Log(LogLevel.Info, depth, step.Type, LogKeys.ElementWhere,
+            $"{Centre(match).X},{Centre(match).Y}");
+        if (follow.Length > 0 && follow != "none")
+        {
+            FollowUpActions.Apply(run, step, depth, Centre(match), match.Size,
+                LogKeys.ClickedElement, token);
+        }
+    }
+
     private static void FindElement(IRunContext run, ExecutableStep step, int depth)
     {
         var every = run.Wants(step, "every");

@@ -25,7 +25,7 @@ internal static class DetectionActions
             ["vision.detect"] = async (run, step, depth, token) =>
             {
                 await run.Reads.WaitForScreen(token);
-                run.Reads.Showing(() => LookForObjects(run, step, depth, token));
+                await run.Reads.Showing(() => DetectOrFollow(run, step, depth, token));
                 return Signal.Normal;
             },
 
@@ -94,6 +94,78 @@ internal static class DetectionActions
             }
 
             await run.Reads.WaitForScreen(token);
+        }
+    }
+
+    /// <summary>The merged detection action: wait or look once, then run the chosen follow-up.</summary>
+    private static async Task DetectOrFollow(IRunContext run, ExecutableStep step, int depth,
+        CancellationToken token)
+    {
+        var args = run.Args(step);
+        var mode = args.Text("recognitionMode").Trim();
+        var follow = args.Text("followUp").Trim();
+        var timeout = Math.Max(1, args.Number("waitTimeoutMs"));
+        var interval = Math.Max(0, args.Number("waitIntervalMs"));
+
+        FoundObjects? seen = null;
+        if (mode == "wait")
+        {
+            var deadline = Environment.TickCount64 + timeout;
+            while (true)
+            {
+                var found = Sightings(run, step, token);
+                if (SearchHits.Choose(run, found, step) is { } match)
+                {
+                    seen = new FoundObjects(found, match);
+                    break;
+                }
+
+                if (Environment.TickCount64 >= deadline)
+                {
+                    throw new StepFailure(RunKeys.DetectNotFound, SearchHits.Looking(run, step));
+                }
+
+                await Task.Delay(interval, token).ConfigureAwait(false);
+            }
+        }
+        else
+        {
+            var found = Sightings(run, step, token);
+            if (SearchHits.Choose(run, found, step) is { } match)
+            {
+                seen = new FoundObjects(found, match);
+            }
+        }
+
+        if (seen is null)
+        {
+            if (follow.Length == 0 || follow == "none")
+            {
+                LookForObjects(run, step, depth, token);
+                return;
+            }
+
+            throw new StepFailure(RunKeys.DetectNotFound, SearchHits.Looking(run, step));
+        }
+
+        var confirm = run.Pace(args.Number("confirmMs"));
+        if (confirm > 0)
+        {
+            await Pacing.Pause(confirm, token);
+            var found = Sightings(run, step, token);
+            seen = SearchHits.Choose(run, found, step) is { } match
+                ? new FoundObjects(found, match)
+                : throw new StepFailure(RunKeys.DetectNotFound, SearchHits.Looking(run, step));
+        }
+
+        run.Give(step, "found", Value.FromBool(true));
+        run.GiveMatch(step, seen.Match.Match.Location, seen.Match.Match.Size,
+            seen.Match.Match.Score, label: seen.Match.Label, classId: seen.Match.ClassId);
+        run.GiveEvery(step, Records(seen.Found));
+        if (follow.Length > 0 && follow != "none")
+        {
+            FollowUpActions.Apply(run, step, depth, seen.Match.Match.Center, seen.Match.Match.Size,
+                LogKeys.ClickedObject, token);
         }
     }
 
