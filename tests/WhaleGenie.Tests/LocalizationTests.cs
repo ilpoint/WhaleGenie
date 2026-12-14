@@ -144,7 +144,7 @@ public class LocalizationTests
     {
         string[] textMatchFields =
         [
-            "ocr.findText", "ocr.clickText",
+            "ocr.findText",
         ];
 
         Ui.Run(() =>

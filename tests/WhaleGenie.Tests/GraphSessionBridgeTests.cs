@@ -515,7 +515,7 @@ public class GraphSessionBridgeTests
         server.Register(new GraphSessionBridge(graphs, pickers: pickers));
 
         await server.AcceptAsync("""
-            {"id":1,"method":"graph.pick","params":{"type":"uia.click","parameter":"uiSelector",
+            {"id":1,"method":"graph.pick","params":{"type":"uia.find","parameter":"uiSelector",
             "value":null,"params":{"anchorElement":"#old"}}}
             """);
 

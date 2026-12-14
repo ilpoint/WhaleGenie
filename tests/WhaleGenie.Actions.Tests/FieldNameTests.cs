@@ -226,6 +226,13 @@ public class FieldNameTests
             {
                 var display = ActionCatalog.Find(key);
                 var engine = ActionSemanticsCatalog.Find(key);
+                // A retired action is allowed to be gone from both catalogues; that is the end
+                // state of this table. What it may not do is stay in one of them alone.
+                if (display is null && engine is null)
+                {
+                    continue;
+                }
+
                 if (display is null || engine is null)
                 {
                     problems.Add($"{key} is missing from one of the catalogues");

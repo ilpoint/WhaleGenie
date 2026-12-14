@@ -18,9 +18,9 @@ public class GraphPickTests
     {
         Assert.True(GraphPick.TryKind(Parameter("window.activate", "window"), out var window));
         Assert.Equal(GraphPickKind.Window, window);
-        Assert.True(GraphPick.TryKind(Parameter("vision.waitColor", "color"), out var colour));
+        Assert.True(GraphPick.TryKind(Parameter("vision.findColor", "color"), out var colour));
         Assert.Equal(GraphPickKind.Color, colour);
-        Assert.True(GraphPick.TryKind(Parameter("uia.click", "uiSelector"), out var element));
+        Assert.True(GraphPick.TryKind(Parameter("uia.find", "uiSelector"), out var element));
         Assert.Equal(GraphPickKind.Element, element);
         Assert.True(GraphPick.TryKind(Parameter("browser.click", "pageSelector"), out var browser));
         Assert.Equal(GraphPickKind.Browser, browser);

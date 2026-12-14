@@ -1325,37 +1325,6 @@
       "confidence"
     ]
   },
-  "vision.waitImage": {
-    "ports": [
-      "anchorMode",
-      "window",
-      "region"
-    ],
-    "outputs": [
-      "match"
-    ],
-    "summary": [
-      "anchorMode",
-      "window",
-      "confidence"
-    ]
-  },
-  "vision.clickImage": {
-    "ports": [
-      "anchorMode",
-      "window",
-      "region",
-      "button"
-    ],
-    "outputs": [
-      "match"
-    ],
-    "summary": [
-      "anchorMode",
-      "window",
-      "confidence"
-    ]
-  },
   "vision.getPixel": {
     "ports": [
       "anchorMode",
@@ -1365,20 +1334,6 @@
     "outputs": [
       "color"
     ],
-    "summary": [
-      "anchorMode",
-      "window",
-      "x"
-    ]
-  },
-  "vision.waitColor": {
-    "ports": [
-      "anchorMode",
-      "window",
-      "place",
-      "color"
-    ],
-    "outputs": [],
     "summary": [
       "anchorMode",
       "window",
@@ -1448,23 +1403,6 @@
       "color"
     ]
   },
-  "vision.clickColor": {
-    "ports": [
-      "anchorMode",
-      "window",
-      "region",
-      "color",
-      "button"
-    ],
-    "outputs": [
-      "match"
-    ],
-    "summary": [
-      "anchorMode",
-      "window",
-      "color"
-    ]
-  },
   "vision.detect": {
     "ports": [
       "anchorMode",
@@ -1476,43 +1414,6 @@
     ],
     "outputs": [
       "found",
-      "match"
-    ],
-    "summary": [
-      "anchorMode",
-      "window",
-      "model"
-    ]
-  },
-  "vision.waitDetect": {
-    "ports": [
-      "anchorMode",
-      "window",
-      "region",
-      "model",
-      "labelFile",
-      "labels"
-    ],
-    "outputs": [
-      "match"
-    ],
-    "summary": [
-      "anchorMode",
-      "window",
-      "model"
-    ]
-  },
-  "vision.clickDetect": {
-    "ports": [
-      "anchorMode",
-      "window",
-      "region",
-      "model",
-      "labelFile",
-      "labels",
-      "button"
-    ],
-    "outputs": [
       "match"
     ],
     "summary": [
@@ -1556,25 +1457,6 @@
       "queryText"
     ]
   },
-  "ocr.clickText": {
-    "ports": [
-      "anchorMode",
-      "window",
-      "region",
-      "queryText",
-      "matchMode",
-      "content",
-      "button"
-    ],
-    "outputs": [
-      "match"
-    ],
-    "summary": [
-      "anchorMode",
-      "window",
-      "queryText"
-    ]
-  },
   "uia.exists": {
     "ports": [
       "window",
@@ -1595,37 +1477,12 @@
     ],
     "outputs": [
       "found",
-      "match"
-    ],
-    "summary": [
-      "window",
-      "uiSelector"
-    ]
-  },
-  "uia.waitElement": {
-    "ports": [
-      "window",
-      "uiSelector"
-    ],
-    "outputs": [
+      "match",
       "element"
     ],
     "summary": [
       "window",
       "uiSelector"
-    ]
-  },
-  "uia.click": {
-    "ports": [
-      "window",
-      "uiSelector",
-      "button"
-    ],
-    "outputs": [],
-    "summary": [
-      "window",
-      "uiSelector",
-      "button"
     ]
   },
   "uia.invoke": {
